@@ -1,4 +1,4 @@
-"""Set settings in data/config.json from the command line (0.60.10, D-O-022) -- used by deploy/install.ps1.
+"""Set settings in data/config.json from the command line (0.60.10, D-O-022) -- for a server installation (deploy/DEPLOIEMENT_VPS.md).
 
     python tools/write_config.py --data-dir C:\\DynamiteFramework\\data host=0.0.0.0 port=443 dev_mode=false
 

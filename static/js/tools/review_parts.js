@@ -6,7 +6,7 @@
 
   const { api, el, toast } = DA;
 
-  /* « Léa · Étudiante en génie électrique · 2e année · Gestionnaire : Marc » */
+  /* « Léa · Développeuse de solveurs · Gestionnaire : Marc » */
   function banner(p, uid, self, onProfile) {
     const bits = [];
     if (p.kind === "intern") {

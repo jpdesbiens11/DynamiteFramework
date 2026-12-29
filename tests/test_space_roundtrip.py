@@ -1,0 +1,66 @@
+"""A Space comes back whole: DEMO (every module, Headframe first) saved as .zip, deleted, then restored under its own key -- every
+table identical, row for row (ids and links aside), and every link kept. A table tied to a Space by something else than a foreign key
+would be missed by the backup: the first test says which. « Enregistrer sous… » copies the processes into another Space."""
+import json
+
+from core import backup, db
+from tests.server import ServerCase
+from tools.api_client import Client
+
+HOOKED = {"datum_id", "decision_concept_id", "decision_alt_id"}  # ids renumbered by the modules' on_restore hooks
+
+
+def fingerprint(key):
+    with db.connect() as conn:
+        pid = conn.execute("SELECT id FROM projects WHERE key = ?", (key,)).fetchone()[0]
+        info, rows = backup.collect(conn, pid)
+    out = {}
+    for t, rs in rows.items():
+        if t == "projects":
+            continue
+        fks = {col for col, _p, _pc in info[t]["fks"]}
+        skip = fks | HOOKED | {"id", "__rowid"}
+        out[t] = sorted(json.dumps({k: v for k, v in r.items() if k not in skip}, sort_keys=True, default=str) for r in rs)
+        out[t + " (liens)"] = sum(1 for r in rs for col in fks if col != "project_id" and r.get(col) is not None)
+    return out
+
+
+class SpaceRoundTripTest(ServerCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.raw = Client("http://127.0.0.1:{}".format(cls.port))
+        cls.raw.login("admin", "admin")
+
+    def test_01_every_table_of_a_space_is_reached(self):
+        with db.connect() as conn:
+            _info, rows = backup.collect(conn, 1)
+            tables = [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' "
+                                                 "AND sql NOT LIKE 'CREATE VIRTUAL%'")]
+            missed = [t for t in tables if t not in rows and t not in backup.SKIP and t != "projects" and "_fts" not in t
+                      and conn.execute('SELECT COUNT(*) FROM "{}"'.format(t)).fetchone()[0]]
+        self.assertEqual(missed, [], "tables with rows that no Space backup reaches (no foreign key to the Space)")
+
+    def test_02_save_as_copies_the_processes(self):
+        answer = self.raw.post("/api/admin/projects/1/copy", {"key": "COPIE", "name": "Copie", "parts": ["headframe"]})
+        pid = answer["project"]["id"]
+        a, b = (self.raw.get("/api/headframe/p/{}".format(i)) for i in (1, pid))
+        for key in ("processes", "steps", "activities", "tools", "risks", "fmea"):
+            self.assertEqual([x["code"] for x in a[key]], [x["code"] for x in b[key]], key)
+        step_name = {x["id"]: x["name"] for x in b["steps"]}
+        self.assertEqual([step_name[x["step_id"]] for x in b["activities"]],
+                         [next(s["name"] for s in a["steps"] if s["id"] == x["step_id"]) for x in a["activities"]])
+
+    def test_03_backup_delete_restore_is_identical(self):
+        before = fingerprint("DEMO")
+        totals = self.raw.get("/api/headframe/p/1")["totals"]
+        status, _h, data = self.raw.raw_get("/api/admin/projects/1/backup.zip")
+        self.assertEqual(status, 200)
+        with db.connect() as conn:
+            conn.execute("UPDATE projects SET is_archived = 1 WHERE id = 1")
+        self.raw.post("/api/admin/projects/1/delete", {"confirm_key": "DEMO"})
+        done = self.raw.upload("/api/admin/restore", data, "application/zip", "demo.zip")
+        self.assertEqual((done["project"]["key"], done["skipped"]), ("DEMO", {}))
+        after = fingerprint("DEMO")
+        self.assertEqual([t for t in sorted(set(before) | set(after)) if before.get(t) != after.get(t)], [])
+        self.assertEqual(self.raw.get("/api/headframe/p/{}".format(done["project"]["id"]))["totals"], totals)

@@ -1,7 +1,7 @@
 /* FR | EN everywhere (0.60.66, D-O-073): the display dictionary. The frame of the tool is translated with DA.t()
    keys (i18n.js); the screens of the modules are written in French, so in English this file translates on screen the
    French labels it knows -- text nodes and the placeholder / title / aria-label / alt / data-tip attributes -- from the
-   dictionary static/i18n/en_*.json (built by tools/i18n_build.py from the strings of static/js). Loaded only when the
+   dictionary static/i18n/en_*.json (checked by tools/i18n_missing.py against the strings of static/js). Loaded only when the
    language is English; nothing changes for a French interface. Back to French: every node translated is restored.
    Never touched: what people type or wrote (inputs, textarea, contenteditable, code, the wiki page body), and anything
    inside [data-no-i18n]. A label not in the dictionary stays in French until the dictionary learns it. */
@@ -67,9 +67,9 @@
     }
     const filled = template(key);
     if (filled) return lead + filled + trail;
-    /* « F10 Mesurer les distances », « 🧪 TST-FUN-07 · Contournement… », « DEMO · ROVER — la démo… »: a code, then a known text;
+    /* « F10 Mesurer les distances », « 🧪 TST-FUN-07 · Contournement… », « DEMO · la démo… »: a code, then a known text;
        or pieces joined by « · » / « — » of which at least one is known */
-    const coded = key.match(/^((?:[^\sA-Za-zÀ-ÿ0-9]+\s+)?\S*?(?:[A-Z]{1,5}-?\d+(?:\.\d+)?[A-Z]?|DEMO)(?:\s*[·:—-])?\s+)(.+)$/);  // 0.60.108: « → CB-4.4 … »
+    const coded = key.match(/^((?:[^\sA-Za-zÀ-ÿ0-9]+\s+)?(?:[A-Z]{1,5}-\d+,\s+)*\S*?(?:[A-Z]{1,5}-?\d+(?:\.\d+)?[A-Z]?|DEMO)(?:\s*[·:—-])?\s+)(.+)$/);  // « → CB-4.4 … »; 0.1.0: « R-1, R-2 : … »
     if (coded && dict.get(norm(coded[2]))) return lead + coded[1] + norm(dict.get(norm(coded[2]))) + trail;
     if (/ [·—] /.test(key)) {
       let any = false;

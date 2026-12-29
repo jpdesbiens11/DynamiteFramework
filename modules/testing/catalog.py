@@ -80,7 +80,7 @@ def copy_base(conn, source_pid, target_pid, user_id=None):
     """Copy every test of a Space's base into another Space (the target must have none). Returns the count."""
     now = db.utc_now()
     count = 0
-    for r in conn.execute("SELECT * FROM testing_tests WHERE project_id = ? AND origin != 'example' ORDER BY id",  # 0.60.49: not the Rover's
+    for r in conn.execute("SELECT * FROM testing_tests WHERE project_id = ? AND origin != 'example' ORDER BY id",  # 0.60.49: not the example's
                           (source_pid,)).fetchall():
         conn.execute("INSERT INTO testing_tests (project_id, {cols}, created_by, created_at, updated_by, updated_at) "
                      "VALUES (?, {marks}, ?, ?, ?, ?)".format(cols=", ".join(COPY_COLS), marks=", ".join("?" for _ in COPY_COLS)),

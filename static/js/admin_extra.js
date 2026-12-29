@@ -112,7 +112,7 @@
 
   /* D-B-045: new account (intern, new colleague) from an existing profile, same project rights. */
   function duplicateDialog(user, refresh) {
-    const username = el("input", { type: "text", maxlength: 32, required: true, autocomplete: "off", placeholder: "ex. etudiant.meca" });
+    const username = el("input", { type: "text", maxlength: 32, required: true, autocomplete: "off", placeholder: "ex. lea.tremblay" });
     const name = el("input", { type: "text", maxlength: 80, required: true, placeholder: "Prénom Nom" });
     let close = null;
     const form = el("form", { class: "form", onsubmit: async (ev) => {

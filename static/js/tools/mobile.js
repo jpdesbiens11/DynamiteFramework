@@ -1,11 +1,11 @@
-/* 0.60.25 (D-O-034): phones. Under 760 px wide, the top bar keeps the logo, a ☰ button and the account; the tabs, the
+/* 0.60.25 (D-O-034): phones. Under 1080 px wide (0.1.0: a tablet held upright too, the ten tabs do not fit there), the top bar keeps the logo, a ☰ button and the account; the tabs, the
    platform tools (search…), Help and ⚙ Admin move into a drawer that slides from the left -- the usual pattern of a
    phone app (navigation drawer). The drawer closes on a choice, on the backdrop, on Escape or on the next page. The
    layout rules are in css/mobile.css; the desktop top bar is never touched. */
 (function () {
   "use strict";
 
-  const PHONE = window.matchMedia("(max-width: 760px)");
+  const PHONE = window.matchMedia("(max-width: 1080px)");
   const { el } = DA;
   const MOVED = ["nav.tabs", ".topbar-tools", "nav.tabs-end", ".admin-tab"];
 

@@ -28,8 +28,8 @@
     });
     const intro = el("p", { class: "muted", "data-new": "0.60.103-features" }, "Activez ou désactivez des parties de la plateforme pour tous les "
       + "Spaces. Désactivée, une partie disparaît des menus et ses adresses répondent « désactivé » ; ses données sont gardées : "
-      + "réactivée, tout est là. Par exemple, une plateforme d'étudiants du baccalauréat n'a souvent besoin ni des feuilles de temps "
-      + "ni de l'évaluation annuelle.");
+      + "réactivée, tout est là. Par exemple, une équipe qui a déjà un outil de feuilles de temps n'a pas besoin "
+      + "de Timesheet.");
     const sections = groups.map((g) => el("section", { class: "ft-group" }, el("h2", null, g.name), g.items.map((f) => {
       const box = el("input", { type: "checkbox", checked: f.on });
       boxes[f.key] = box;

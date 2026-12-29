@@ -8,6 +8,7 @@ from core import audit, backup, permissions, validate
 from core.errors import ApiError
 from core.files import RawFile
 
+from . import rt_foreign
 from .rt import KINDS, MAX_TEXT, RoundTrip, apply, context, dump, plan
 
 
@@ -57,7 +58,7 @@ def api_export(ctx):
     pid = _pid(ctx, "reader")
     rt = RoundTrip(ctx, pid)
     keys = _keys(rt, ctx.query.get("sections"))
-    doc = dict(dump(rt, keys), _context=context(rt, keys))
+    doc = dict({"_framework": rt_foreign.stamp(ctx.conn, pid)}, **dump(rt, keys), _context=context(rt, keys))
     key = ctx.conn.execute("SELECT key FROM projects WHERE id = ?", (pid,)).fetchone()[0]
     return RawFile((json.dumps(doc, ensure_ascii=False, indent=1) + "\n").encode("utf-8"),
                    "{}_headframe_{}.json".format(key, "-".join(keys) if len(keys) < 4 else "complet"), "application/json")
@@ -80,7 +81,14 @@ def api_import(ctx):
     pid = _pid(ctx, "editor")
     rt = RoundTrip(ctx, pid)
     doc = read_doc(ctx.body.get("file"))
-    entries, warnings = plan(rt, doc)
+    foreign, notes = rt_foreign.is_foreign(rt, doc), []
+    if foreign:
+        doc, notes = rt_foreign.adopt(rt, doc)
+        notes += rt_foreign.same_names(rt, doc)
+        notes.insert(0, "Cadre venu d'ailleurs : tout arrive comme nouveau, avec les codes de ce Space ; les valeurs mesurées restent chez "
+                        "leur auteur.")
+    entries, warnings = plan(rt, doc, removals=not foreign, foreign=foreign)
+    warnings = notes + warnings
     counts = Counter(e["kind"] for e in entries)
     public = [{k: v for k, v in e.items() if not k.startswith("_")} for e in entries]
     summary = {k: counts.get(k, 0) for k in KINDS}

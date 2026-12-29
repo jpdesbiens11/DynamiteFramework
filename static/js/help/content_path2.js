@@ -8,7 +8,7 @@
     { id: "testing", isNew: true, title: "Testing : tests, procédures et Test Plans", tool: "Testing",
       summary: "La Test Base, les procédures, les plans pour un fournisseur, les listes centrales.",
       blocks: [
-        ["p", "**Testing** (après Dynamite) : tous les tests possibles d'un produit grand public mécatronique, par sujet — performance fonctionnelle, sécurité électrique, EMC, thermique, environnement, indice de protection (IP), mécanique et chute, service life, matériaux (RoHS), électronique et software, ergonomie, production, vérification sans test."],
+        ["p", "**Testing** (après Dynamite) : les tests possibles, par sujet — **processus et co-intelligence** (sortie d'une IA contre des cas de référence, contrôle humain, règle sur les données…), performance fonctionnelle, sécurité électrique, EMC, thermique, environnement, indice de protection (IP), mécanique et chute, service life, matériaux (RoHS), électronique et software, ergonomie, production, vérification sans test."],
         ["tip", "Une **Test Base par Space** : TESTING est le catalogue de référence ; chaque Space en reçoit sa propre copie à sa première ouverture (Testing → Space), modifiable sans toucher les autres. Les requirements d'un Space citent les tests de sa propre base ; les listes centrales et les procédures (wiki TESTING) restent communes. La liste déroulante en haut de la marge gauche, comme dans Goldmine et Dynamite, dit toujours dans quel Space vous êtes et change de Space en gardant la même vue."],
         ["steps", [
           "**Test Base** : filtrez (texte, Subject, standard, category **Standard** / **Industry Practice** / **Custom Test**, status, niveau, méthode, cité ou non par un requirement). « Exporter la sélection » n'envoie que les lignes affichées ; « Importer (CSV) » montre un aperçu avant d'écrire.",
@@ -59,9 +59,9 @@
       summary: "Feuille hebdomadaire, codes du PDP, descriptions obligatoires, copies, vacances, approbation, réclamations.",
       blocks: [
         ["steps", [
-          "Timesheet → « Ma semaine » : « + Ajouter une plage » puis jour, Space, code de temps (l'étape du PDP : A-01 … D-21), heures (par quarts d'heure).",
+          "Timesheet → « Ma semaine » : « + Ajouter une plage » puis jour, Space, code de temps (T-01 … T-06 pour un processus, A-01 … D-21 pour un produit), heures (par quarts d'heure).",
           "Écrivez une **courte description** du travail : sans elle, la semaine ne se soumet pas (lignes en rouge).",
-          "« Soumettre la semaine » ; tant qu'elle n'est pas approuvée, « Retirer la soumission » la rend modifiable. Elle est approuvée par **votre approbateur** (l'enseignant, un chef d'équipe ou un gestionnaire : menu à votre nom → Paramètres).",
+          "« Soumettre la semaine » ; tant qu'elle n'est pas approuvée, « Retirer la soumission » la rend modifiable. Elle est approuvée par **votre approbateur** (un chef d'équipe ou un gestionnaire : menu à votre nom → Paramètres).",
           "Renvoyée ? La note s'affiche : corrigez, soumettez de nouveau."]],
         ["h", "Gagner du temps : copier"],
         ["list", [

@@ -13,15 +13,6 @@ from core.errors import ApiError
 from . import countries
 
 MAX_SKILLS = 8
-# Words of a skill typed before 0.60.138 (or in an Excel file) that mean a competency of the catalogue.
-SKILL_WORDS = {"firmware": "FW", "logiciel": "FW", "logiciel embarque": "FW", "software": "FW", "embarque": "FW",
-               "mecanique": "MECH", "mechanical": "MECH", "conception mecanique": "MECH", "electronique": "PCB",
-               "electronics": "PCB", "hardware": "PCB", "thermique": "THERM", "thermal": "THERM", "essais": "TEST",
-               "essai": "TEST", "tests": "TEST", "validation": "TEST", "fabrication": "MFG", "production": "MFG",
-               "qualite": "QUAL", "quality": "QUAL", "metrologie": "QUAL", "securite": "SAFE", "safety": "SAFE",
-               "systeme": "SYS", "systemes": "SYS", "systems": "SYS", "certification": "CERT", "conformite": "CERT",
-               "harnais": "HARN", "cablage": "HARN", "connecteurs": "HARN", "batterie": "CELL", "battery": "CELL",
-               "puissance": "PWR", "power": "PWR", "simulation": "FEA"}
 SKILL_SPLIT = re.compile(r"\s*[,;+/]\s*")
 
 
@@ -31,9 +22,14 @@ def assignees(conn, project_id):
 
 
 def skill_catalog(conn, project_id):
-    """The skills proposed by the plan: the words already typed in this Space. A skill is free text (the catalogue of
-    competencies of DynamiteAgile did not come along)."""
-    return []
+    """The skills proposed by the plan: the words already typed in this Space (a skill is free text)."""
+    words = {}
+    for row in conn.execute("SELECT skill FROM exploration_tasks WHERE project_id = ? AND skill <> ''", (project_id,)):
+        for word in SKILL_SPLIT.split(row[0].strip()):
+            word = " ".join(word.split())
+            if word:
+                words.setdefault(word.lower(), word)
+    return [{"code": w, "name": w} for _, w in sorted(words.items())]
 
 
 def extra(conn, project_id):
@@ -43,8 +39,6 @@ def extra(conn, project_id):
 def skills_key(value, catalog):
     """'pcb, Firmware' -> 'PCB, FW' (code or name of the catalogue); another word stays as typed."""
     by = {}
-    known = {c["code"] for c in catalog or []}
-    by.update({w: code for w, code in SKILL_WORDS.items() if code in known})
     for c in catalog or []:
         by[c["code"].lower()] = c["code"]
         by[countries._norm(c["name"])] = c["code"]

@@ -186,6 +186,11 @@ def read_zip(data, key):
     pack["doc"]["pages"] = _meta(pack["doc"].get("pages") or [], pages)
     if not pack["doc"]["pages"]:
         pack["doc"].pop("pages")
+    bodies = " ".join(str(p.get("body") or "") for p in pack["doc"].get("pages") or [])
+    loose = [path for path in pack["files"] if path not in bodies]
+    if loose:  # 0.1.0: a picture that no page shows has no place here: it is said, never lost in silence
+        pack["warnings"].append("Image(s) ou PDF qu'aucune page ne montre, laissés de côté : {}{}. Correctif : citez le fichier dans une page, "
+                                "par exemple ![Titre]({}).".format(", ".join(loose[:8]), " …" if len(loose) > 8 else "", loose[0]))
     if left:
         pack["warnings"].append("Laissé de côté (ni page, ni donnée, ni image, ni PDF) : {}{}. Correctif : une page en .md, .docx ou "
                                 ".html ; une image en PNG, JPEG, GIF ou WebP ; un document en PDF.".format(

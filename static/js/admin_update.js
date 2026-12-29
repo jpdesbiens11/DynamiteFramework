@@ -3,7 +3,7 @@
    « ↺ Restaurer »: the 2 × 3 chances (static/js/admin_restore.js, DA.adminRestore).
    « Framework »: the code only (functions, menus, options), never the data.
      1. « Exporter le code pour Claude » -> zip (code + UPDATE_PROMPT.md + context + database structure, no data);
-     2. Claude (Opus 5.5 or later) returns a zip of the code with UPDATE_CHANGES.json (one entry per change);
+     2. Claude returns a zip of the code with UPDATE_CHANGES.json (one entry per change);
      3. « Vérifier le zip » -> technical report, then the step-by-step review (DA.updateReview): every change opened
         and approved, or refused with a reason (« Retour pour Claude »); all approved -> « Appliquer »;
      4. history; the 3 most recent copies of the code can be restored.
@@ -59,7 +59,7 @@
     box.append(DA.adminUpdateOnline ? DA.adminUpdateOnline.block() : null, DA.adminUpdateOfficial.block(s), el("div", { class: "up-steps" },
       el("section", { class: "up-step" }, el("h2", null, "1. Exporter le code pour Claude"),
         el("p", null, "Un seul fichier zip : le code, le prompt de départ (UPDATE_PROMPT.md), le contexte de la mise en service et la "
-          + "structure de la base, sans aucune donnée. À donner à " + s.min_claude + " ou plus récent, avec les instructions du projet."),
+          + "structure de la base, sans aucune donnée. À donner à " + s.min_claude + ", avec les instructions du projet."),
         el("a", { class: "btn btn-primary", href: "/api/update/export.zip", download: "" }, "Exporter le code (.zip) — v" + s.version)),
       el("section", { class: "up-step" }, el("h2", null, "2. Importer le zip rendu par Claude"),
         el("p", null, "D'abord la vérification technique, puis la revue : chaque changement déclaré par Claude (UPDATE_CHANGES.json) "

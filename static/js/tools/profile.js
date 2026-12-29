@@ -38,7 +38,7 @@
         : "Fixé par votre gestionnaire : c'est le contexte de vos évaluations. Une erreur ? Parlez-en avec lui."),
       el("div", { class: "pf-grid" },
         field("Type", kind),
-        input("job_title", "text", intern ? "Mandat du stage" : "Titre du poste", intern ? "Ex. « Stage en conception mécanique »" : "Ex. « Étudiante en génie mécanique »"),
+        input("job_title", "text", intern ? "Mandat du stage" : "Titre du poste", intern ? "Ex. « Stage en conception mécanique »" : "Ex. « Développeuse de solveurs »"),
         intern ? null : field("Niveau d'expérience", level),
         intern ? null : input("hire_date", "date", "Date d'embauche", p.seniority ? "Ancienneté : " + p.seniority : null),
         intern ? input("start_date", "date", "Début du stage") : null,

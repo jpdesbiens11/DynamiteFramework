@@ -34,7 +34,7 @@ def body():
            "rien ne s'applique avant que chaque étape de la revue soit approuvée."),
         _h(2, "Ce qu'il faut avant de commencer"),
         gtd._ul("Être administrateur du site (onglet « ⚙ Admin », tout à droite en haut).",
-                "Un accès à " + MIN_CLAUDE + " ou plus récent (les versions plus anciennes ne suffisent pas).",
+                "Un accès à " + MIN_CLAUDE + ".",
                 "Le fichier des instructions du projet (FONDATIONS) — il est dans le projet Claude, ou dans docs/FONDATIONS.md.",
                 "Une heure calme : le site redémarre une dizaine de secondes à la fin."),
         _h(2, "Étape 1 — Mettre le site dans une boîte"),
@@ -45,7 +45,7 @@ def body():
             "Il ne contient aucune donnée des employés : seulement le programme, la lettre de départ (UPDATE_PROMPT.md) et la "
             "description de la base."),
         _h(2, "Étape 2 — Donner la boîte à Claude"),
-        _ol("Ouvrez une nouvelle conversation avec " + MIN_CLAUDE + " ou plus récent.",
+        _ol("Ouvrez une nouvelle conversation avec " + MIN_CLAUDE + ".",
             "Joignez trois choses : le zip de l'étape 1, le fichier des instructions (FONDATIONS) et, s'il existe, le dernier "
             "UPDATE_LOG.md.",
             "Copiez le texte du prompt de départ (plus bas sur cette page, ou dans UPDATE_PROMPT.md du zip) comme premier message.",
@@ -129,7 +129,7 @@ def body():
                 "Un champ retiré de l'écran reste dans la base : rien n'est effacé.",
                 "Les comptes, mots de passe et droits."),
         _h(2, "Questions fréquentes"),
-        gtd._ul("« Puis-je utiliser une version plus ancienne de Claude ? » Non : " + MIN_CLAUDE + " ou plus récent.",
+        gtd._ul("« Puis-je utiliser une version plus ancienne de Claude ? » Prenez " + MIN_CLAUDE + " : le travail touche plusieurs fichiers à la fois.",
                 "« Le zip contient-il des données personnelles ? » Non : seulement le code et la structure de la base (noms des "
                 "tables et des colonnes, nombre de lignes), jamais leur contenu.",
                 "« Combien de temps le site est-il arrêté ? » Une dizaine de secondes, au moment d'appliquer.",

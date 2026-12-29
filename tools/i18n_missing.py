@@ -2,7 +2,7 @@
 does not translate yet, and merge a file of new translations.
 
     python tools/i18n_missing.py                 # prints the missing labels as a JSON list
-    python tools/i18n_missing.py --merge new.json  # {"French": "English", ...} into the six dictionary files
+    python tools/i18n_missing.py --merge new.json  # {"French": "English", ...} into static/i18n/en_7.json
 
 A label is a string literal of the screens' code that looks like French text (an accent, or a capital and a space), or
 a French string constant of the server (modules/, core/) that reaches the screen.
@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent.parent
-FILES = [BASE / "static" / "i18n" / "en_{}.json".format(n) for n in range(1, 7)]
+FILES = [BASE / "static" / "i18n" / "en_{}.json".format(n) for n in range(1, 8)]
 
 
 def dictionary():
@@ -99,21 +99,20 @@ def server_labels():
     return found
 
 
-def write(entries):
-    keys = sorted(entries)
-    size = (len(keys) + len(FILES) - 1) // len(FILES)
-    for n, path in enumerate(FILES):
-        part = {k: entries[k] for k in keys[n * size:(n + 1) * size]}
-        path.write_text(json.dumps(part, ensure_ascii=False, indent=0, sort_keys=True), encoding="utf-8")
+def write(new):
+    """0.1.0: the new translations go to the last file (Dynamite Framework's own); the files of the kernel are not rewritten."""
+    own = json.loads(FILES[-1].read_text(encoding="utf-8")) if FILES[-1].is_file() else {}
+    own.update(new)
+    FILES[-1].write_text(json.dumps(own, ensure_ascii=False, indent=0, sort_keys=True), encoding="utf-8")
 
 
 def main(argv):
     known = dictionary()
     if argv[:1] == ["--merge"]:
         new = json.loads(Path(argv[1]).read_text(encoding="utf-8"))
-        known.update({k: v for k, v in new.items() if isinstance(v, str) and v.strip() and v != k})
-        write(known)
-        print("{} entries".format(len(known)))
+        new = {k: v for k, v in new.items() if isinstance(v, str) and v.strip() and v != k}
+        write(new)
+        print("{} entries".format(len({**known, **new})))
         return 0
     missing = sorted(v for v in labels() | server_labels() if v not in known)
     print(json.dumps(missing, ensure_ascii=False, indent=0))

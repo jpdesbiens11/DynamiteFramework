@@ -1,5 +1,5 @@
 """References of the module documentation (0.60.45, D-O-054): web research of 2026-11-05, every address seen in a search
-result or opened. Each module lists its references from the most to the least relevant for a product-design student or a
+result or opened. Each module lists its references from the most to the least relevant for a person who learns or a
 non-technical entrepreneur; free sources first when they teach as well. Standards and books are paid: only their public
 page is linked (summary, table of contents or preview).
 

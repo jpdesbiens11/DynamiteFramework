@@ -19,21 +19,11 @@ Only the latest published version gets fixes: update through ⚙ Admin → Updat
 
 ## Dans le périmètre · In scope
 
-- Le serveur (`core/`, `modules/`), les pages (`static/`), les scripts d'installation (`deploy/install.sh`,
-  `install_traefik.sh`, `install.ps1`) et la mise à jour en ligne (`core/update.py`, `core/release.py`).
-- The server, the pages, the install scripts and the online update listed above.
+- Le serveur (`core/`, `modules/`) et les pages (`static/`). Le dépôt ne contient aucun service en ligne : testez sur
+  votre propre installation.
+- The server and the pages. The repository runs no online service: test on your own installation.
 
-La démo publique `demo.dynamiteagile.ca` est un bac à sable : n'y lancez ni test de charge ni balayage automatisé ;
-décrivez le problème, nous le reproduirons sur une installation de test.
-The public demo is a sandbox: no load tests or automated scans against it; describe the issue and it will be reproduced
-on a test installation.
+## Hors du périmètre · Out of scope
 
-## Vérifier ce que vous installez · Check what you install
-
-- Tapez toujours `https://dynamiteagile.ca/…`, jamais `http://` : un script reçu en clair peut avoir été modifié en route.
-  Always type `https://dynamiteagile.ca/…`, never `http://`: a script received in clear may have been changed on the way.
-- Le script se lit avant d'être lancé · You can read the script before running it:
-
-  ```bash
-  curl -fsSL https://dynamiteagile.ca/install.sh -o install.sh && less install.sh && sudo bash install.sh <adresse> <courriel>
-  ```
+- Le mode développement (`dev_mode: true`, `admin` / `admin`) : il n'écoute que sur ce poste et ne sert qu'aux essais.
+- Development mode: it listens on this computer only and is meant for trials.

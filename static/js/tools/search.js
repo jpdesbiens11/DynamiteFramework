@@ -81,7 +81,7 @@
   /* ---------- Top-bar box: recent searches, then live suggestions ---------- */
   function searchBox(active) {
     const current = active === "search" ? decodeURIComponent(((location.hash.split("/")[2] || "").split("?")[0])) : "";
-    const input = el("input", { type: "search", class: "ts-input", placeholder: "Recherche", maxlength: 200,
+    const input = el("input", { type: "search", class: "ts-input", placeholder: "Recherche", "data-tip": "Recherche partout ; Ctrl K ouvre la palette", maxlength: 200,
       "aria-label": "Rechercher dans toute la plateforme", autocomplete: "off", value: current || null });
     const list = el("div", { class: "menu ts-recent", role: "listbox", hidden: true, "aria-label": "Suggestions" });
     let timer = null, seq = 0;

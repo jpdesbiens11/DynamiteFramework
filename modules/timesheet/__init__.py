@@ -5,7 +5,7 @@ description) on the projects of the database; the time codes are the steps
 of the product development process of the course (catalog.py: A-01 … D-21),
 the internal codes and the leave of the INT Space, or the Budget Lines of a
 funding program -- exported to Excel and Word for the funding organisms.
-Submitted, then approved or returned by the approver (the instructor, a
+Submitted, then approved or returned by the approver (a manager, a
 team lead) or an administrator; each project may map to an organism and a
 contract number for the export.
 

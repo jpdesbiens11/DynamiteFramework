@@ -1,4 +1,4 @@
-"""Documentation of every module for learning students (0.60.45, D-O-054): why the module exists, the need it covers,
+"""Documentation of every module for people who learn (0.60.45, D-O-054): why the module exists, the need it covers,
 how to use it step by step, what it does from one MVP to the next (MVP 0 to MVP 3, then MVP x) and its references from the
 most to the least relevant (module_docs_refs.py). One source for two readers:
 - the DEMO library in the tool (module_docs_pages.py: one Dynamite page per module, regenerated while nobody edits it);
@@ -29,13 +29,13 @@ FIRST = [
         "role": "Apprendre l'outil et la méthode sans rien casser.",
         "why": "On n'apprend pas la rigueur d'ingénierie dans un document : on l'apprend en la pratiquant. DEMO est un Space "
                "bac à sable où chaque outil a son exercice, avec un exemple complet (une équipe fictive de simulation) ; Training suit ce que chaque membre de l'équipe doit savoir.",
-        "need": "Une équipe nouvelle doit être productive en une semaine, sans peur d'abîmer le vrai projet, et l'enseignant ou le "
+        "need": "Une équipe nouvelle doit être productive en une semaine, sans peur d'abîmer le vrai projet, et le "
                 "chef d'équipe doit voir qui sait faire quoi.",
         "steps": [("Rejoindre DEMO", "Help → « Rejoindre DEMO » : vous devenez éditeur du bac à sable."),
                   ("Suivre le tour", "Help montre les étapes dans l'ordre d'un projet ; chaque étape a son ticket d'exercice."),
                   ("Lire la documentation", "Cette bibliothèque : une page par module, avec ses références."),
                   ("Planifier la formation", "Training : un plan par personne, les topics à couvrir et leur échéance."),
-                  ("Se tester", "Les tests de Training sont corrigés par le serveur ; l'instructeur suit les résultats.")],
+                  ("Se tester", "Les tests de Training sont corrigés par le serveur ; le chef d'équipe suit les résultats.")],
         "mvps": ["Chacun fait le parcours guidé de DEMO et lit les pages Exploration, Goldmine et Dynamite.",
                  "Les pages Headframe et Tools avant de choisir un projet pilote.",
                  "Les pages Agile, Headframe (risques, DFMEA) et Testing avant la première vague.",
@@ -43,13 +43,13 @@ FIRST = [
         "role": "Learn the tool and the method without breaking anything.",
         "why": "Engineering rigour is not learned from a document: it is learned by practising it. DEMO is a sandbox Space where "
                "every tool has its exercise, with a complete example (a fictitious simulation team); Training follows what each team member must know.",
-        "need": "A new team must be productive within a week, without fear of damaging the real project, and the instructor or team "
+        "need": "A new team must be productive within a week, without fear of damaging the real project, and the team "
                 "lead must see who can do what.",
         "steps": [("Join DEMO", "Help → « Rejoindre DEMO »: you become an editor of the sandbox."),
                   ("Follow the tour", "Help shows the steps in the order of a project; every step has its exercise ticket."),
                   ("Read the documentation", "This library: one page per module, with its references."),
                   ("Plan the training", "Training: one plan per person, the topics to cover and their due date."),
-                  ("Test yourself", "Training tests are graded by the server; the instructor follows the results.")],
+                  ("Test yourself", "Training tests are graded by the server; the team lead follows the results.")],
         "mvps": ["Everyone does the DEMO guided tour and reads the Exploration, Goldmine and Dynamite pages.",
                  "The Headframe and Tools pages before choosing a pilot.",
                  "The Agile, Headframe (risks, DFMEA) and Testing pages before the first wave.",

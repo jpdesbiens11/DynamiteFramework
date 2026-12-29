@@ -1,5 +1,5 @@
 """« Méthode Agile avec l'outil Agile — guide pas à pas » (D-A-050): the Agile method (Scrum style) explained with the
-names of the functions of the Agile tab, a worked example on the team project Space EQP, fall-backs, pros and cons,
+names of the functions of the Agile tab, a worked example on a team Space EQP, fall-backs, pros and cons,
 limitations, known issues and a FAQ -- in French, technical terms in English (D-B-085). Page of the « Base de
 connaissances (BDC) » of DEMO, generated at start-up while nobody edited it. Screenshots (guide_agile/*.png),
 when the folder holds some, are stored once as images of the DEMO Space; 0.60.01 ships none (the former ones
@@ -51,8 +51,8 @@ def body(ids):
                ["Labels, Version", "Champs de la fiche", "Étiquettes libres et version livrable visée (ex. v1.0)."]),
         _h(2, "2. Les rôles"),
         _table(["Rôle Agile", "Qui dans l'équipe", "Dans l'outil"],
-               ["Product Owner", "Le chef de projet de l'équipe (ou l'enseignant)", "Priorise le Backlog (flèches ↑ ↓), écrit les Epics et Stories."],
-               ["Équipe", "Les étudiants de l'équipe", "Editor du Space : créent, prennent et font avancer les tickets."],
+               ["Product Owner", "Le responsable du produit ou du processus", "Priorise le Backlog (flèches ↑ ↓), écrit les Epics et Stories."],
+               ["Équipe", "Les membres de l'équipe", "Editor du Space : créent, prennent et font avancer les tickets."],
                ["Facilitateur (Scrum Master)", "Un membre de l'équipe, en rotation", "Anime les réunions, lève les obstacles."],
                ["Admin du Space", "Le responsable du Space", "Paramètres du Space : workflow, types, labels, versions, membres."]),
         _h(2, "3. Le cycle en un coup d'œil"),

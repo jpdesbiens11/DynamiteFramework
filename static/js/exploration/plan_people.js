@@ -1,5 +1,5 @@
 /* Exploration (0.60.138, D-O-151): « Assignees » -- the people who carry the tasks of the plan, with or without an
-   account (a partner team, a supplier, a student who has not joined yet). A name, a country (the flag a task takes
+   account (a partner team, a supplier, a colleague who has not joined yet). A name, a country (the flag a task takes
    when it has none) and, optionally, the account of a member who then follows the task up. Renaming renames every
    task; removing leaves the tasks unassigned. Administrators of the Space change the list; everybody sees it. */
 (function () {

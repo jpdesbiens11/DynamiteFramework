@@ -13,13 +13,9 @@ __pycache__/
 .vscode/
 *.swp
 
-# Personal Claude Code settings (the shared skills in .claude/skills/ ARE versioned, D-B-093)
+# Personal Claude Code settings
 .claude/settings.local.json
 
 # OS noise
 .DS_Store
 Thumbs.db
-
-# 0.60.12 (D-O-024): the official package and its listing are built by the Pages workflow, never committed
-site/updates/
-docs/RELEASE.json

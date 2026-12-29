@@ -20,7 +20,6 @@ import os
 import ssl
 import stat
 import sys
-import threading
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -65,11 +64,6 @@ def parse_args(argv=None):
     parser.add_argument(
         "--dev-admin", action="store_true",
         help="Force development mode for this run (same as dev_mode: true).",
-    )
-    parser.add_argument(
-        "--exemple", action="store_true",
-        help="0.60.41 (D-O-050): also create the example Space EQP and its four students (development only; a fresh "
-             "installation is otherwise empty but for the HeadLamp sandbox).",
     )
     parser.add_argument(
         "--prod", action="store_true",
@@ -188,21 +182,6 @@ def print_dev_admin_warning():
     print("!" * 64)
 
 
-def seed_example_data(port, cafile=None):
-    """Dev mode (0.60.01): the team project Space EQP and its four fictitious students, created through the API
-    (audited like a real user). Idempotent. `cafile`: the development CA when the server speaks HTTPS (D-B-091)."""
-    try:
-        from tools import seed_demo
-        from argparse import Namespace
-        url = "{}://{}:{}".format("https" if cafile else "http", "localhost" if cafile else "127.0.0.1", port)
-        created = seed_demo.run(Namespace(url=url, user="admin", password="admin", cafile=cafile))
-        if created:
-            log.info("Example team created: %s.", ", ".join(sorted(created)))
-    except Exception as exc:  # never take the server down for example data
-        log.warning("Example data not created (%s). If data/ comes from an older "
-                    "version with another admin password, delete data/ once.", exc)
-
-
 def print_initial_admin(temp_password, retired=False):
     """Show the first-launch administrator credentials (or the new ones replacing admin / admin, 0.60.97)."""
     print("=" * 64)
@@ -305,13 +284,6 @@ def main(argv=None):
         except OSError as exc:
             log.warning("HTTP redirect listener not started (%s).", exc)
         log.info("TLS: minimum %s, mTLS %s.", "1.2" if str(cfg.get("tls_min_version")) == "1.2" else "1.3", server.tls_mode)
-
-    if dev and (args.exemple or cfg.get("example_space")):  # 0.60.41 (D-O-050): no example Space unless asked
-        ca = data_dir / "tls" / "ca.crt"
-        cafile = str(ca) if server.use_tls and ca.exists() else None
-        if not server.use_tls or cafile:
-            threading.Thread(target=seed_example_data, args=(server.server_address[1], cafile),
-                             daemon=True).start()
 
     scheme = "https" if server.use_tls else "http"
     shown_host = "127.0.0.1" if cfg["host"] in ("0.0.0.0", "") else cfg["host"]

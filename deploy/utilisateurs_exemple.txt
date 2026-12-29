@@ -1,0 +1,32 @@
+# Règles d'accès — équipe d'exemple Dynamite | Framework (4 personnes fictives : une entreprise de simulation numérique)
+# Import : ⚙ Admin → Comptes → Règles d'accès → « Charger la base d'exemple » → Vérifier → Appliquer.
+# Chaque compte créé reçoit un mot de passe temporaire (affiché une fois) à changer à la première connexion.
+# Remplacez ces lignes par votre propre équipe : un bloc « utilisateur » par personne, et EQP par la clé de votre Space.
+
+utilisateur nina | Nina | utilisateur | actif
+fonction    nina | Responsable de la transformation
+profil      nina | Génie mécanique
+expertise   nina | Processus d'ingénierie, planification, conduite du changement
+diriger     nina | Une question de priorité, de vague ou de satisfaction pendant le changement
+droit       nina | EQP | admin-projet
+
+utilisateur lea | Léa | utilisateur | actif
+fonction    lea | Développeuse de solveurs
+profil      lea | Génie logiciel
+expertise   lea | Éléments finis, CFD, C++, performance, tests unitaires
+diriger     lea | Une question de méthode numérique, de code ou d'assistant de programmation
+droit       lea | EQP | editeur
+
+utilisateur hugo | Hugo | utilisateur | actif
+fonction    hugo | Analyste validation et essais
+profil      hugo | Génie mécanique
+expertise   hugo | Vérification et validation, solutions de référence, étude de convergence, vibration, thermique
+diriger     hugo | Une question d'essai, de tolérance ou de risque à contrôler
+droit       hugo | EQP | editeur
+
+utilisateur alexis | Alexis | utilisateur | actif
+fonction    alexis | Support client
+profil      alexis | Génie informatique
+expertise   alexis | Formation des utilisateurs, demandes des clients, documentation
+diriger     alexis | Une question d'un client, une livraison ou une formation
+droit       alexis | EQP | editeur

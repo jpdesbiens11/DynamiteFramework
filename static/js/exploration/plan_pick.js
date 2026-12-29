@@ -13,8 +13,7 @@
     return (data.countries || []).map((c) => ({ value: c.code, label: c.fr, icon: () => EX.flag(c.code, c.fr) }));
   }
   function skillOptions(data, current) {
-    const opts = (data.skills || []).map((s) => ({ value: s.code, label: s.code + " — " + s.name, icon: () => EX.skillIcon(s.icon),
-      group: s.grid ? "Grille des compétences du Space" : "Catalogue" }));
+    const opts = (data.skills || []).map((s) => ({ value: s.code, label: s.name, group: "Déjà dans ce Space" }));
     EX.list(current).filter((v) => !opts.some((o) => o.value === v)).forEach((v) => opts.push({ value: v, label: v, group: "Texte libre" }));
     return opts;
   }

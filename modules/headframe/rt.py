@@ -218,10 +218,11 @@ def _label(sec, item, rec=None):
     return ""
 
 
-def plan(rt, doc, removals=True, updates=True):
+def plan(rt, doc, removals=True, updates=True, foreign=False):
     """[entries] of a document against the Space, and the warnings. 0.60.144 (D-O-157), the package of a Space: removals=False, an
     item absent from the answer stays (the package held only a part of the Space); updates=False, a change to an existing item
-    starts unticked (the person ticks what the AI may overwrite)."""
+    starts unticked (the person ticks what the AI may overwrite). foreign=True (rt_foreign.py): a framework from elsewhere never takes
+    the place of an artefact of this Space, even under the same name; the names already here are said in a warning."""
     entries, warnings = [], []
     keys = [k for k in rt.sections if k in doc]
     unknown = [k for k in doc if k not in rt.sections and not k.startswith("_")]
@@ -245,7 +246,7 @@ def plan(rt, doc, removals=True, updates=True):
         current = {sec.code(r): r for r in rt.records(key)}
         seen = set()
         by_key = {f.key: f for f in sec.fields}
-        guard = rt_dup.Guard(sec, current, items, lambda name, rec: _out_value(rt, by_key[name], rec))
+        guard = rt_dup.Guard(sec, {} if foreign else current, items, lambda name, rec: _out_value(rt, by_key[name], rec))
         for n, item in enumerate(items, start=1):
             if not isinstance(item, dict):
                 continue

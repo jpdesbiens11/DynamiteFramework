@@ -28,27 +28,11 @@
       codes.length ? codes.map((c) => flag(c, countryName(data, c))) : flag(""));
   }
 
-  /* Skills: a competency of the Diamond catalogue shows its icon (sprite of the grid), another word shows as typed. */
-  const sprite = () => (document.documentElement.hasAttribute("data-term") ? "/img/competencies-term.svg" : "/img/competencies.svg");
-  function skillIcon(icon) {
-    const svg = document.createElementNS(NS, "svg");
-    svg.setAttribute("class", "ex-skill-icon");
-    svg.setAttribute("viewBox", "0 0 24 24");
-    svg.setAttribute("aria-hidden", "true");
-    const use = document.createElementNS(NS, "use");
-    use.setAttribute("href", sprite() + "#k-" + (icon || "person"));
-    svg.append(use);
-    return svg;
-  }
-  const skillOf = (data, code) => (data.skills || []).find((s) => s.code === code);
-  function skills(data, value, short) {
+  /* Skills: free words, « CFD », « C++ »; the plan proposes those already typed in the Space. */
+  function skills(data, value) {
     const codes = list(value);
     if (!codes.length) return el("span", { class: "muted" }, "—");
-    return el("span", { class: "ex-skills" }, codes.map((code) => {
-      const s = skillOf(data, code);
-      return el("span", { class: "ex-skill" + (s ? "" : " ex-skill-text"), title: s ? code + " — " + s.name : code },
-        s ? skillIcon(s.icon) : null, short && s && codes.length > 1 ? null : code);
-    }));
+    return el("span", { class: "ex-skills" }, codes.map((code) => el("span", { class: "ex-skill ex-skill-text", title: code }, code)));
   }
 
   /* Person of a task: an assignee of the plan's list (« a12 ») or a member's account (« u3 »). */
@@ -146,7 +130,7 @@
     return el("div", { class: "ex-filters", role: "group", "aria-label": "Filtres du Gantt", "data-new": "0.60.137-filters" },
       sel("Pays", "country", [["", "Tous"]].concat(used.map((c) => [c, countryName(data, c)]), [["-", "Sans pays"]])),
       sel("Personne", "owner", [["", "Toutes"]].concat(people(data).filter(([k]) => keys.has(k)), [["-", "Non attribuée"]])),
-      sel("Skill", "skill", [["", "Toutes"]].concat(usedSkills.map((s) => [s, s + (skillOf(data, s) ? " — " + skillOf(data, s).name : "")]),
+      sel("Skill", "skill", [["", "Toutes"]].concat(usedSkills.map((s) => [s, s]),
         [["-", "Sans skill"]])),
       sel("Afficher", "view", VIEWS),
       st.active() ? el("span", { class: "ex-chip" }, shown + " / " + tasks.length + " task(s)") : null,
@@ -155,6 +139,6 @@
         onclick: () => { st.clear(); onChange(); } }, "Effacer les filtres") : null);
   }
 
-  Object.assign(EX, { flag, flags, countryName, skills, skillIcon, skillOf, personKey, people, list, columns, titleWidth,
+  Object.assign(EX, { flag, flags, countryName, skills, personKey, people, list, columns, titleWidth,
     setTitleWidth, TITLE_MIN, TITLE_MAX, state, matches, filterBar, VIEWS, load, save });
 })();

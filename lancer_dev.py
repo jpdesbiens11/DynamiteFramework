@@ -1,7 +1,7 @@
-"""Lancer la plateforme en DÉVELOPPEMENT (D-B-091) -- F5 dans Spyder, ou double-clic sur Lancer_dev_local.bat /
-Lancer_dev_reseau.bat. Jamais pour la production (deploy/TLS.md).
+"""Lancer la plateforme en DÉVELOPPEMENT (D-B-091) -- F5 dans Spyder, ou `python lancer_dev.py`.
+Jamais pour la production (deploy/TLS.md).
 
-    MODE = "local"   ce poste seulement : http://localhost:8090, admin / admin pré-rempli, données d'exemple.
+    MODE = "local"   ce poste seulement : http://localhost:8090, admin / admin pré-rempli, Space DEMO.
     MODE = "reseau"  partage avec un collègue du réseau local : https://<adresse de ce poste>:8443 (certificat de
                      développement créé tout seul), réseaux privés seulement ; admin / admin seulement sur ce poste,
                      le collègue a son propre compte (Admin → Utilisateurs).

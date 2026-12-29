@@ -40,11 +40,11 @@
     const filter = el("select", { "aria-label": "Status" }, (guest ? choices.slice(3).concat(choices.slice(0, 3)) : choices)
       .map(([v, l]) => el("option", { value: v }, l)));
     const holder = el("div", { class: "tt-approvals" });
-    page.append(el("div", { class: "page-head" }, el("h1", null, guest ? (en ? "The Rover team's timesheets" : "Les feuilles de temps de l'équipe du Rover")
+    page.append(el("div", { class: "page-head" }, el("h1", null, guest ? (en ? "The demo team's timesheets" : "Les feuilles de temps de l'équipe de démonstration")
       : "Approbation des feuilles de temps"),
       el("p", { class: "muted", "data-new": guest ? "0.60.66-guest-timesheet" : null }, guest
-        ? (en ? "Read-only: each week of Nina, Léa, Hugo and Alexis, hours by PDP step and description. Approved, submitted or draft -- the manager decides, a guest only reads."
-          : "Lecture seule : chaque semaine de Nina, Léa, Hugo et Alexis, les heures par étape du PDP et leur description. Approuvée, soumise ou en brouillon : le gestionnaire décide, l'invité lit.")
+        ? (en ? "Read-only: each week of the demo team, hours by PDP step and description. Approved, submitted or draft -- the manager decides, a guest only reads."
+          : "Lecture seule : chaque semaine de l'équipe de démonstration, les heures par étape du PDP et leur description. Approuvée, soumise ou en brouillon : le gestionnaire décide, l'invité lit.")
         : "Vérifiez les plages, leurs descriptions et les absences (banque de vacances, congé santé), "
         + "puis approuvez ou renvoyez avec une note. Vous voyez les personnes qui vous ont choisi comme gestionnaire.")),
     el("div", { class: "tt-toolbar" }, filter), holder);

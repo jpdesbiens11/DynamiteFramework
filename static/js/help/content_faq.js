@@ -12,6 +12,7 @@
         ["p", "Oui, c'est voulu : la base reste la référence, mais on peut **exporter → modifier dans Excel → réimporter**. Règle d'or : partez toujours d'un export récent."],
         ["table", ["Données", "Où", "Sortir", "Rentrer"], [
           ["Tickets", "Agile → Import / Export", "CSV", "CSV (création, mise à jour, inchangé)"],
+          ["Processus, risques, gains…", "Headframe → ↔ IA", "JSON pour un assistant, CSV par page", "JSON (aperçu, puis appliquer)"],
           ["Questions / réponses client", "Agile → Import / Export", "CSV", "CSV (ajout de réponses seulement)"],
           ["Requirements", "Goldmine → Import / Export", "CSV", "CSV (une spec entière d'un coup ; colonne « test_ref » = Test Procedure)"],
           ["Tests", "Testing", "CSV ou Word .docx (sélection filtrée)", "CSV (aperçu, puis appliquer)"],
@@ -70,14 +71,15 @@
         "« ⚙ Recherche avancée » : choisissez les Spaces et les types de résultats, titres seulement, dates, éléments ouverts seulement ; \"phrase exacte\" et -mot pour exclure.",
         "Les accents et majuscules sont ignorés : « etancheite » trouve « Étanchéité »."]]] },
 
-    { q: "Quelle est la différence entre Goldmine, Agile et Exploration ?",
+    { q: "Quelle est la différence entre Headframe, Goldmine, Agile et Exploration ?",
       blocks: [["table", ["Outil", "Question à laquelle il répond", "Grain"], [
-        ["Goldmine", "Que doit faire le produit ?", "Un requirement vérifiable"],
+        ["Headframe", "Comment l'entreprise travaille-t-elle, et comment travaillera-t-elle ?", "Un processus, ses étapes, ses activités"],
+        ["Goldmine", "Que doit faire ce qu'on construit ?", "Un requirement vérifiable"],
         ["Exploration", "Quand, dans les grandes lignes ?", "Des phases et des semaines"],
         ["Agile", "Qui fait quoi, maintenant ?", "Un ticket, un sprint"]]]] },
 
     { q: "Quel code de temps choisir pour une séance de travail ?",
-      blocks: [["p", "L'étape du PDP sur laquelle vous avez travaillé : A-01 à A-06 (pré-étude), B-07 à B-12 (étude conceptuelle : besoins, fonctions, CdCF, concepts), C-13 à C-15 (conception), D-FAB et D-19 à D-21 (fabrication et validation du prototype)."]] },
+      blocks: [["p", "Vous changez un processus : T-01 à T-06 (comprendre, concevoir la cible, pilote, essais, déploiement, mesure). Vous concevez un produit : A-01 à A-06 (pré-étude), B-07 à B-12 (étude conceptuelle : besoins, fonctions, CdCF, concepts), C-13 à C-15 (conception), D-FAB et D-19 à D-21 (fabrication et validation du prototype)."]] },
 
     { q: "Peut-on empêcher les captures d'écran de la plateforme ?",
       blocks: [["p", "Pas complètement, et aucun site web ne le peut : Impr. écran, l'Outil Capture de Windows ou une photo du "
@@ -139,79 +141,72 @@
     { q: "Mes données sortent-elles de notre serveur ?",
       blocks: [["p", "Non. L'outil tourne sur le serveur de l'équipe, sans CDN, sans police ou service externe ; la page elle-même interdit au navigateur de contacter un autre site, et l'échange est chiffré en HTTPS (TLS 1.3) sur le réseau. Seul ce que **vous** copiez vers un outil externe en sort : d'où la règle sur les agents IA."]] },
 
-    { q: "CC, SC : comment une ligne du DFMEA devient-elle une caractéristique spéciale ?", newTag: "0.60.101-faq-classes",
+    { q: "Pourquoi un échafaudage sur la Vue d'ensemble de Headframe ?",
       blocks: [
-        ["p", "Diamond → DFMEA, colonnes **Class** et **Décision** (D-O-108). La plateforme **propose**, une personne **décide** : rien ne devient CC tout seul."],
-        ["table", ["Classe", "Ce qu'elle veut dire", "Proposée quand (règle de départ)"], [
-          ["CC — Critical Characteristic", "Sécurité ou loi ; Cpk habituel 1,67, traçabilité lot / numéro de série", "S = 9 ou 10"],
-          ["SC — Significant Characteristic", "Ajustement, fonction, performance, satisfaction du client ; Cpk habituel 1,33", "S de 5 à 8 et O ≥ 4"]]],
-        ["steps", [
-          "Une proposition apparaît en pointillé (« CC ? ») : « Confirmer CC » ou « Refuser », avec une justification obligatoire.",
-          "La décision garde le nom, la date, S et O du moment ; un refus est gardé aussi, et « Revoir… » montre les décisions précédentes.",
-          "Filtres au-dessus du tableau : CC · SC, S ≥ 9, CC proposées, SC sans caractéristique (Requirement / Characteristic vide).",
-          "« Classes CC / SC » (en haut du DFMEA) : la règle du Space et le client dont les symboles s'affichent et s'exportent (AIAG générique, Ford YC / YS, aéro CSC / KC)."]],
-        ["warn", "Les symboles d'un autre donneur d'ordres ne sont pas fournis : ajoutez votre client à partir de ses CSR (Customer-Specific Requirements), sans les deviner."]] },
+        ["p", "Au milieu, ce que vous construisez pour votre client. Autour, les processus de l'entreprise : l'échafaudage qui permet de le construire. Sans eux, rien ne monte ; mal tenus, ils font tomber quelqu'un."],
+        ["list", [
+          "Un étage par fonction de l'entreprise, la première au sol. Chaque plateforme est un processus : cliquez-la pour ouvrir sa fiche.",
+          "La couleur et la pastille disent où il en est : **À venir**, **Prévu** (dans une vague), **En cours**, **En place** (toutes ses étapes sont dans une vague terminée).",
+          "Le bâtiment se remplit avec les étapes en place. **⚠** compte les risques élevés dont l'essai n'a pas réussi."]]] },
 
-    { q: "Une SC est confirmée : où écrire sa cote exacte ? (caractéristiques C-n, sommaire)", newTag: "0.60.102-faq-chars",
+    { q: "Comment la priorité d'une étape se calcule-t-elle ?",
       blocks: [
-        ["p", "Une caractéristique spéciale ne vit pas sur une ligne de tableau, mais sur une cote précise d'une pièce précise : c'est la **caractéristique C-n** (Diamond → **Caractéristiques**, D-O-110)."],
-        ["steps", [
-          "Dans le DFMEA, sur une ligne dont la classe est confirmée : « + Caractéristique ». La C-n reprend la ligne, son essai clé et, si la fonction n'a qu'une pièce, cette pièce.",
-          "Sur sa fiche : la cote (nominal et tolérance, ou limites LSL / USL ; une seule limite pour une caractéristique unilatérale), la pièce qui la porte et, pour une interface, la seconde pièce, le plan, la feuille, la zone et le datum, le contrôle (étude de capabilité, essai 100 % ou vérifiée en conception).",
-          "La classe vient toujours de la ligne du DFMEA : rien n'est ressaisi. Le Cpk exigé vient du client du Space (1,67 pour une CC, 1,33 pour une SC au départ), sauf si la caractéristique a le sien.",
-          "Le **Sommaire des caractéristiques spéciales** liste les CC et SC avec leur cote, leur pièce, leur ligne du DFMEA, leur Cpk exigé et leur status ; il part en Excel ou en Word, aux symboles du client."]],
-        ["warn", "Une caractéristique ne s'efface jamais : « Retirer » la sort du sommaire, et son numéro n'est jamais redonné."]] },
+        ["p", "**Valeur ÷ effort**. La valeur réunit quatre parts, chacune comparée à la meilleure étape : le temps libéré, l'argent, l'effet sur les employés et l'effet sur les clients. L'effort est une note de 1 à 5 que vous donnez."],
+        ["list", [
+          "Les poids (30, 40, 15 et 15 au départ) sont un choix maison : changez-les au bas de « Priorités et vagues ».",
+          "Une étape sans effort n'est pas classée : l'outil ne le devine pas.",
+          "Une seule vague est en cours à la fois. C'est voulu : on change une fonction, on mesure, puis on choisit la suivante."]]] },
 
-    { q: "Faire passer le DFMEA, le PFMEA ou un plan de contrôle par Claude ou Gemini, puis le recharger ?", newTag: "0.60.104-faq-ai-io",
+    { q: "L'action de mon risque est faite : pourquoi n'est-il pas « Contrôlé » ?",
       blocks: [
-        ["p", "Diamond → **DFMEA**, **PFMEA** ou **Plans de contrôle** : « Exporter (.csv) », « Importer… » et « ↔ IA » en haut de la page (D-O-116, D-O-126)."],
+        ["p", "Parce qu'une action faite n'est pas une preuve. Un risque ou une ligne du DFMEA devient **Contrôlé** quand tous ses essais liés ont réussi dans Testing."],
         ["steps", [
-          "**Avec un assistant IA** : « ↔ IA », en haut à droite de la page (Entrevue guidée, Révision ou Atelier). Pour le PFMEA, **Générer avec l'IA** le propose aussi à partir du DFMEA et de la ligne.",
-          "Collez le prompt dans Claude, Gemini ou un autre assistant : il contient le tableau actuel, les codes utilisables du Space (fonctions, essais, caractéristiques, opérations, plans, pièces), les échelles et le format de réponse exact.",
-          "**Importer…** : collez la réponse (son bloc JSON) ou choisissez le CSV de « Exporter (.csv) » retouché dans un tableur. L'aperçu dit, ligne par ligne, ce qui est nouveau, modifié (avant → après), identique ou refusé (avec la raison) ; décochez ce que vous ne voulez pas, puis « Appliquer la sélection »."]],
-        ["warn", "Rien n'est effacé : une ligne absente de la réponse reste telle quelle. Dans le PFMEA, une nouvelle ligne arrive en brouillon et la S héritée du DFMEA reste verrouillée. Le prompt se copie et se colle : la plateforme n'appelle aucun service d'IA ; pour des données confidentielles, seulement un assistant approuvé."]] },
+          "Sur la fiche du risque : « Lier un essai », ou « Créer un essai » avec un critère mesurable.",
+          "Passez l'essai dans un Test Plan de Testing et notez son verdict.",
+          "Le risque se met à jour tout seul. Un essai raté le remet en « Essai raté »."]],
+        ["warn", "Une vague qui touche un risque élevé sans preuve ne se termine qu'avec une raison écrite. Elle reste affichée sur la vague."]] },
 
-    { q: "Désactiver Timesheet, les évaluations, le PFMEA ou les plans de contrôle (un cours, des étudiants) ?", newTag: "0.60.103-faq-features",
+    { q: "Quand un changement est-il disruptif, et qu'est-ce que cela change ?",
       blocks: [
-        ["p", "⚙ Admin → Plateforme → **Modules et fonctions** (D-O-111) : un switch par partie optionnelle. Une partie désactivée disparaît des menus, de la recherche et du Dashboard, et ses routes répondent « désactivé » ; ses données restent intactes."],
+        ["p", "Cinq questions, d'après The Innovator's Dilemma (C. M. Christensen) : la technologie est-elle d'abord moins bonne pour vos meilleurs clients, plus simple ou moins chère, bonne pour un petit marché, en progrès rapide, et gênante pour votre façon de gagner de l'argent ? Trois « oui » proposent « disruptif » ; vous décidez."],
+        ["p", "Un changement disruptif échoue souvent dans le quotidien d'une entreprise qui va bien. Donnez-lui une petite équipe à part, un premier client à sa taille, ses propres critères et peu d'argent."]] },
+
+    { q: "Comment faire remplir Headframe par Claude, Gemini ou un autre assistant ?",
+      blocks: [
+        ["p", "Le bouton **↔ IA**, en haut à droite de chaque page de Headframe. La plateforme n'appelle aucun service d'IA : vous copiez, vous collez, vous relisez."],
         ["steps", [
-          "**Timesheet** et **Évaluation, objectifs et profil** (Mes objectifs, évaluation annuelle, profil, Mon équipe) : à couper pour des comptes d'étudiants du baccalauréat, qui n'ont ni feuille de temps ni évaluation.",
-          "Diamond → **Procédés**, **PFMEA**, **Plans de contrôle** : le PFMEA et les plans de contrôle demandent les Procédés ; couper les Procédés les coupe aussi.",
-          "Rallumer une partie la remet telle qu'elle était : rien n'est effacé."]]] },
+          "Choisissez ce qui part (cette page ou tout Headframe) et le mode : **Entrevue guidée** (elle vous pose les questions), **Révision** (elle corrige et complète) ou **Atelier** (elle range vos post-it).",
+          "« Copier le prompt », puis collez-le dans votre assistant. Il contient vos données : seulement un assistant approuvé si elles sont confidentielles.",
+          "« Importer la réponse » : l'aperçu montre ce qui arrive, ce qui change, ce qui part et ce qui est refusé, avec la raison. Décochez, puis appliquez. Une sauvegarde du Space est faite avant."]]] },
 
-    { q: "Relier les pièces Diamond aux # de pièce de l'entreprise (BOM de l'ERP, IA) ?", newTag: "0.60.103-faq-pn",
-      blocks: [
-        ["p", "Diamond → Caractéristiques → **# de pièce de l'entreprise** (D-O-112)."],
-        ["steps", [
-          "Importez la nomenclature de l'ERP en CSV (PN, révision, désignation, fournisseur, matière) : aperçu d'abord, puis appliquer ; une ligne en défaut est signalée avec son numéro.",
-          "« Copier le prompt » : les pièces Diamond, leurs fonctions et la nomenclature, avec une règle stricte : ne jamais inventer un numéro.",
-          "Collez la réponse de l'assistant IA : les correspondances sûres s'appliquent, les autres se choisissent à la main ; un PN absent de la nomenclature est refusé, une pièce sans PN est marquée « à créer dans l'ERP »."]],
-        ["warn", "Boucle externe seulement (copier, coller) : la plateforme ne fait aucun appel réseau sortant. Un modèle installé sur le serveur de l'entreprise reste une décision à prendre."]] },
+    { q: "Les agents IA peuvent-ils se connecter directement ?",
+      blocks: [["p", "Pas encore. « Outils et agents » garde la place : un outil peut être noté « Connexion prévue : API » ou « MCP ». La première version passe par copier et coller, pour que chaque changement soit relu par une personne. La connexion directe viendra avec la même relecture."]] },
 
-    { q: "De la ligne d'assemblage au PFMEA, aux plans de contrôle et au Cpk ?", newTag: "0.60.103-faq-process",
-      blocks: [
-        ["p", "Diamond → **Procédés**, **PFMEA**, **Plans de contrôle** et **Prioriser** (D-O-113 à D-O-115), réservés aux comptes que l'Admin du Space a cochés (Procédés → Accès)."],
-        ["steps", [
-          "**Procédés** : une ou plusieurs configurations de ligne (ligne pilote, cellule prototypes…), leurs opérations OP10, OP20…, les équipements et les points de contrôle ; chaque point nomme la caractéristique C-n qu'il protège.",
-          "**PFMEA** : écrit à la main ou proposé par l'IA à partir du DFMEA final et de la ligne (brouillons à accepter ou rejeter un par un). La sévérité S vient du DFMEA, héritée et verrouillée ; les causes se classent en 5M.",
-          "**Plans de contrôle** : un plan pour la réception des pièces et un par configuration de ligne, en phase Prototype, Pré-lancement ou Production. Une CC a toujours un Reaction Plan.",
-          "**Mesures** (fiche de la C-n) : saisies au poste ou CSV d'un software de SPC ; Cpk (σ = MR̄ / 1,128) et Ppk calculés par le serveur, « échantillon court » sous 25 valeurs.",
-          "**Prioriser** : les lignes clés du DFMEA et du PFMEA, filtrées, puis rangées en vagues datées ; l'échéance de l'action et de son ticket Agile suit la vague.",
-          "Un **ECN** change une cote : tout ce qui cite la C-n (PFMEA, plan de contrôle, étude de capabilité, essai) passe « à revoir » jusqu'à « Revu »."]],
-        ["warn", "Dans DEMO, le Rover montre tout cela ; PF-60.1 (AP High) est laissée en vague 3 : le filtre « AP High » montre l'erreur, un glisser la remonte."]] },
+    { q: "Pourquoi mes gains en argent sont-ils vides ?",
+      blocks: [["p", "Headframe n'invente pas de taux horaire. Sans lui, vous voyez des heures ; donnez-le dans « Client et taux », ou par processus. Les gains face aux clients se notent à part, avec votre confiance : une idée à 50 % compte pour la moitié. Et une heure libérée ne vaut de l'argent que si elle sert à autre chose."]] },
 
-    { q: "Pourquoi Goldmine, Dynamite, Exploration… ? Les noms de la mine", newTag: "0.60.02-faq-mine",
+    { q: "Comment réutiliser un processus réussi comme cadre (framework) ?",
+      blocks: [["list", [
+        "Dans le même Space : la fiche du processus → « Dupliquer ». Les étapes, les activités et les outils suivent ; les mesures, non.",
+        "Vers une autre équipe : ⚙ Admin → Spaces → « Enregistrer sous… », en cochant Headframe.",
+        "Vers un autre site : « ↔ IA » → « Tout Headframe » → fichier .json, à importer là-bas. Tout arrive comme nouveau ; les valeurs mesurées et la satisfaction restent chez vous."]]] },
+
+    { q: "Désactiver Timesheet, les évaluations ou une autre partie ?",
       blocks: [
-        ["p", "Concevoir un produit, c'est exploiter un gisement : on prospecte, on dégage la roche, on extrait ce qui a de la valeur, on en vérifie la teneur. Chaque module porte le nom de son geste."],
-        ["table", ["Module", "Dans la mine", "Dans le projet"], [
+        ["p", "⚙ Admin → Plateforme → **Modules et fonctions** : un switch par partie optionnelle. Une partie désactivée disparaît des menus, de la recherche et du Dashboard, et ses routes répondent « désactivé » ; ses données restent intactes. La rallumer la remet telle qu'elle était."]] },
+
+    { q: "Pourquoi Headframe, Goldmine, Dynamite… ? Les noms de la mine",
+      blocks: [
+        ["p", "Transformer une entreprise, c'est exploiter un gisement : on prospecte, on dégage la roche, on extrait ce qui a de la valeur, on en vérifie la teneur. Chaque module porte le nom de son geste."],
+        ["table", ["Module", "Dans la mine", "Dans l'entreprise"], [
+          ["Headframe", "Le chevalement : la tour au-dessus du puits, qui descend les équipes et remonte le minerai", "Les processus, leurs outils et leurs agents, les gains et les risques"],
           ["Exploration", "La prospection : où creuser, dans quel ordre", "Le plan : phases, jalons, Gantt"],
-          ["Goldmine", "Le filon d'or, trié pépite par pépite", "Besoins et requirements « en or », tracés jusqu'à leur essai"],
-          ["Diamond 💎", "Le diamant, à 1 000 m : la pierre la plus dure, taillée facette par facette", "Analyse fonctionnelle : arbre des fonctions, puis structure fonctionnelle, risques et DFMEA"],
+          ["Goldmine", "Le filon d'or, trié pépite par pépite", "Besoins et requirements du client, tracés jusqu'à leur essai"],
           ["Dynamite", "La charge qui fait sauter la roche : on dynamite le savoir brut", "Le wiki : notes, procédures, décisions"],
           ["Agile", "Les équipes de forage, par quarts", "Backlog, sprints, Board, Change Management"],
-          ["Testing", "L'essai du minerai : mesurer la teneur", "Test Base, procédures et plans d'essai"],
+          ["Testing", "L'essai du minerai : mesurer la teneur", "Test Base, procédures et plans d'essai ; la preuve qu'un risque est contrôlé"],
           ["Tools et Generator", "La boîte à outils et le poinçon des lots", "Méthodes de conception, numéros de documents"],
-          ["Timesheet", "Le carnet de quart", "Heures par étape du PDP, vacances, réclamations"],
-          ["Training, Help & DEMO", "L'école de la mine et la DEMO qui éclaire la galerie", "Formation, tour du site, bac à sable"]]]] }
+          ["Timesheet", "Le carnet de quart", "Heures par code de temps, vacances, réclamations"],
+          ["Training, Help & DEMO", "L'école de la mine", "Formation, tour du site, bac à sable"]]]] }
   ];
 })();

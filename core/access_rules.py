@@ -11,7 +11,7 @@ change it at first login.
 
     # comment
     utilisateur lea | Léa | utilisateur | actif
-    fonction    lea | Étudiante en génie électrique
+    fonction    lea | Développeuse de solveurs
     expertise   lea | Circuits, alimentation, capteurs, ...
     diriger     lea | une question d'alimentation ou de circuit, ...
     droit       lea | EQP | editeur          (lecteur | editeur | admin-projet | aucun)
@@ -63,7 +63,7 @@ def _clean(value):
 # --------------------------------------------------------------------------
 def export_text(conn, author):
     lines = [
-        "# Règles d'accès — Dynamite | Framework (Dynamite · Agile · Goldmine · Exploration)",
+        "# Règles d'accès — Dynamite | Framework (processus, outils et projets)",
         "# Exporté le {} par {}. Import : Administration → Règles d'accès.".format(db.utc_now()[:10], author),
         "# Une directive par ligne, champs séparés par « | » ; les lignes # sont des commentaires.",
         "#   utilisateur <identifiant> | <nom affiché> | <admin|utilisateur> | <actif|inactif>",

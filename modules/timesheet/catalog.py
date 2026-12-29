@@ -1,6 +1,7 @@
 """Timesheet catalogs (D-B-023; product development process since 0.60.01): time codes and week statuses.
 
-One default set of time codes, « pdp »: the steps of the product development process (PDP) taught in the design
+One default set of time codes, « pdp »: first the six steps of a transformation wave (T-01 … T-06, 0.1.0, D-F-012: the hours
+spent changing a process of Headframe), then the steps of the product development process (PDP) taught in the design
 course, grouped by phase -- since 0.60.09 (D-O-021) A. Discovery, B. Concept, C. Design, D. Validation et lancement, each a
 Build-Measure-Learn loop with its MVP. The code gives the phase and the number of the step (A-01 … D-21; the course figure numbers 1 to 15 and
 19 to 21), plus « D-FAB » for the drawings and the making of the prototype, which the figure shows without a number.
@@ -14,7 +15,13 @@ Keys are stable (they go into the Excel exports); labels may be reworded.
 """
 DEFAULT_SET = "pdp"
 TASK_SETS = {
-    "pdp": ("Processus de développement de produit (PDP)", [
+    "pdp": ("Transformation des processus et développement de produit", [
+        ("T-01", "T. Transformation · 1. Comprendre un processus : étapes, activités, heures d'aujourd'hui"),
+        ("T-02", "T. Transformation · 2. Concevoir la cible : qui agit, outils, agents, contrôle humain"),
+        ("T-03", "T. Transformation · 3. Projet pilote et démonstration"),
+        ("T-04", "T. Transformation · 4. Risques, DFMEA et essais de contrôle"),
+        ("T-05", "T. Transformation · 5. Déploiement d'une vague et formation"),
+        ("T-06", "T. Transformation · 6. Mesure des gains et de la satisfaction"),
         ("A-01", "A. Discovery · 1. Étude de marché et entrevues clients"),
         ("A-02", "A. Discovery · 2. Spécifications préliminaires du produit avec le client"),
         ("A-03", "A. Discovery · 3. Définition du projet et Lean Canvas"),

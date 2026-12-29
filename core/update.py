@@ -1,6 +1,6 @@
 """Admin → Update (core lot v0.21, D-A-049): update the CODE of the site online, never its data.
 
-1. Export: one zip with the code only (no data/), the starting prompt for Claude (Opus 5.5 or later), the context
+1. Export: one zip with the code only (no data/), the starting prompt for Claude, the context
    of the installation (version, modules, applied migrations, row counts -- no content) and the database structure.
 2. Claude works on it (FONDATIONS instructions + the prompt) and returns a zip of the code, same structure.
 3. Import, in two steps: « Vérifier » (structure, higher version, Python syntax of every file, no DROP of table or
@@ -36,12 +36,12 @@ SKIP = re.compile(r"(^|/)(__pycache__|\.git|data)(/|$)|\.(pyc|pyo|db|sqlite|db-w
                   r"|^\.claude/settings\.local\.json$")  # personal Claude Code settings never travel
 MAX_ZIP_MB = 60
 DESTRUCTIVE = re.compile(r"\bDROP\s+(TABLE|COLUMN)\b|\bDELETE\s+FROM\s+(users|projects|memberships)\b", re.IGNORECASE)
-MIN_CLAUDE = "Claude Opus 5.5"
+MIN_CLAUDE = "un modèle récent de Claude"
 
 PROMPT = """# Mise à jour du site Dynamite | Framework — prompt de départ
 
-**Modèle requis : {min_claude} ou plus récent.** Joindre à la conversation : ce zip, le fichier des instructions du
-projet (FONDATIONS) et, s'il existe, le dernier UPDATE_LOG.md.
+**Modèle requis : {min_claude}.** Joindre à la conversation : ce zip et, s'il existe, le dernier UPDATE_LOG.md.
+Lire d'abord `CLAUDE.md`, puis `docs/ARCHITECTURE.md`.
 
 Travaille en **mode verbose** : annonce chaque étape, chaque fichier modifié et pourquoi, les tests lancés et leur
 résultat, et pose une question à la fois si une demande est ambiguë.
@@ -50,7 +50,7 @@ résultat, et pose une question à la fois si une demande est ambiguë.
 - Version en ligne : **{version}** (exportée le {date} par {who}).
 - Le zip contient le **code seulement** : `{root}/` (core, modules, static, tools, tests, deploy, docs, .claude). Les
   données (`data/`) restent sur le serveur ; `UPDATE_CONTEXT.json` et `SCHEMA.sql` décrivent la base sans son contenu.
-- Pour tout écran ou style : suivre la skill `.claude/skills/dynamite-design/SKILL.md` (après FONDATIONS).
+- Pour tout écran ou style : suivre `docs/DESIGN.md`.
 
 ## Règles de la mise à jour (non négociables)
 1. **Ne jamais perdre une donnée saisie** : les migrations ajoutent (tables, colonnes, valeurs par défaut) ; jamais de
@@ -58,7 +58,7 @@ résultat, et pose une question à la fois si une demande est ambiguë.
 2. Un champ ou une fonction **nouveaux** portent l'attribut `data-new="<version>-<clé>"` sur leur champ (input, select,
    textarea) ou leur bouton / onglet : la plateforme affiche **[new]** jusqu'à ce que le champ soit rempli ou la
    fonction utilisée.
-3. Augmenter `APP_VERSION` (core/__init__.py) ; mettre à jour `docs/ETAT_PROJET.md`, `docs/DECISIONS.md`, `CLAUDE.md`.
+3. Augmenter `APP_VERSION` (core/__init__.py) ; mettre à jour `docs/ETAT.md`, `docs/DECISIONS.md`, `CLAUDE.md`.
 4. Écrire `UPDATE_LOG.md` à la racine du zip : version, date, liste des changements, migrations ajoutées, champs
    [new], tests passés. Ce journal est gardé par le site et renvoyé au prochain export.
 4b. Écrire `UPDATE_CHANGES.json` à la racine du zip : `{{"changes": [{{"id": "C1", "title": "…", "why": "…",

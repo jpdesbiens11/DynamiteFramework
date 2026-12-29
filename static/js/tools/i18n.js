@@ -23,7 +23,7 @@
       "set.size": "Taille du texte", "set.density": "Densité", "set.landing": "Page d'ouverture",
       "set.work": "Travail", "set.mine": "Filtre « Mes éléments » activé par défaut",
       "set.hr": "Feuille de temps", "set.manager": "Mon approbateur (approuve mes feuilles de temps)",
-      "set.managerHelp": "L'enseignant, le chef d'équipe ou le gestionnaire qui approuve vos feuilles de temps.",
+      "set.managerHelp": "Le chef d'équipe ou le gestionnaire qui approuve vos feuilles de temps.",
       "set.bank": "Banque de vacances (heures restantes)", "set.bankDate": "À la date du",
       "set.bankHelp": "Chaque heure « INT-VAC · Vacances » saisie à partir de cette date est déduite. Votre approbateur voit ce solde en approuvant.",
       "set.saved": "Enregistré.", "set.none": "— personne —",

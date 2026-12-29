@@ -147,7 +147,7 @@ def build_hub(tickets):
         _h(1, "Le parcours en {} étapes".format(len(STEPS))),
         _table(["Étape", "Ce que vous apprenez", "Aide", "Ticket"], *rows),
         _panel("success", _p("Dans Timesheet, chaque séance de travail se déclare sur le Space de votre équipe, avec le "
-                             "code de l'étape du PDP : ", _t("A-01 … D-21", "bold"), ".")),
+                             "code de temps : ", _t("T-01 … T-06", "bold"), " pour changer un processus, ", _t("A-01 … D-21", "bold"), " pour concevoir un produit.")),
         _h(1, "Vos tickets de parcours"),
         *[{"type": "ticket", "key": t["key"]} for t in tickets[:3]],
         _p("… et les suivants dans ", _link("Agile → DEMO", "#/agile/{}/backlog".format(KEY)), "."),

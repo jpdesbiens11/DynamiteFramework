@@ -1,9 +1,9 @@
-# systemd unit of Dynamite | Framework in production (installed by deploy/install.sh).
+# systemd unit of Dynamite | Framework in production (see deploy/DEPLOIEMENT_VPS.md).
 # The server reads host, port and HTTPS from data/config.json (port 443, redirect from 80).
 # For a test behind an SSH tunnel instead: ExecStart=... app_dynamite_framework.py --host 127.0.0.1 --port 8090
 
 [Unit]
-Description=Dynamite | Framework - atelier de transformation des processus
+Description=Dynamite | Framework - transformation des processus d'entreprise
 After=network-online.target
 Wants=network-online.target
 

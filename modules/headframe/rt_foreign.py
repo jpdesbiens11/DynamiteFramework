@@ -1,0 +1,75 @@
+"""Headframe · a framework from elsewhere (0.1.0, D-F-011): the .json of « ↔ IA » exported from another Space, or from another
+company, comes into this one as new artefacts. Its codes (P-1, E-4…) mean nothing here: they become temporary codes (« +P-1 »), the
+links follow, and the round trip creates everything with the numbers of this Space. What was MEASURED elsewhere stays there: a
+framework is a way of working, not somebody else's results."""
+from .rt_dup import norm
+
+MEASURED = ("hours_measured", "lead_measured", "measured")
+LEFT_OUT = {"pulses": "Satisfaction : les mesures d'une autre équipe ne sont pas reprises. Prenez votre mesure de départ."}
+
+
+def stamp(conn, pid):
+    return {"format": "dynamite-framework", "space": conn.execute("SELECT key FROM projects WHERE id = ?", (pid,)).fetchone()[0]}
+
+
+def is_foreign(rt, doc):
+    """A file stamped by another Space, or any document with codes in a Space whose Headframe is still empty."""
+    mark = doc.get("_framework")
+    here = stamp(rt.ctx.conn, rt.pid)["space"]
+    if isinstance(mark, dict) and mark.get("space"):
+        return mark["space"] != here
+    return not any(rt.records(k) for k in rt.sections)
+
+
+def adopt(rt, doc):
+    """(document with temporary codes and without measures, warnings)."""
+    from .rt_sections import known_tests
+    out, warnings = {}, []
+    renamed = {}
+    for key, items in doc.items():
+        if key in rt.sections and isinstance(items, list):
+            codes = [str(i.get("code") or "").strip() for i in items if isinstance(i, dict)]
+            renamed[key] = {c: "+" + c for c in codes if c and not c.startswith("+")}
+    tests = None
+    for key, items in doc.items():
+        if key not in renamed:
+            continue
+        if key in LEFT_OUT:
+            warnings.append(LEFT_OUT[key])
+            continue
+        fields = {f.key: f for f in rt.sections[key].fields}
+        out[key] = []
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            new = {}
+            for name, value in item.items():
+                f = fields.get(name)
+                if name == "code":
+                    value = renamed[key].get(str(value or "").strip(), value)
+                elif name in MEASURED:
+                    continue
+                elif name == "tests" and isinstance(value, list):
+                    tests = known_tests(rt) if tests is None else tests
+                    value = [t for t in value if t in tests]
+                elif f is not None and f.ref:
+                    names = renamed.get(f.ref, {})
+                    if isinstance(value, list):
+                        value = [names.get(str(v).strip(), v) for v in value]
+                    elif value:
+                        value = names.get(str(value).strip(), "" if f.ref not in renamed else value)
+                new[name] = value
+            out[key].append(new)
+    return out, warnings
+
+
+def same_names(rt, doc):
+    """[warning] about the processes and tools of the framework that already stand here under the same name: the person unticks them."""
+    out = []
+    for key in ("processes", "tools"):
+        here = {norm(r["name"]): rt.sections[key].code(r) for r in rt.records(key)}
+        twins = [(here[norm(i.get("name"))], str(i.get("name"))[:60]) for i in doc.get(key, []) if norm(i.get("name")) in here]
+        if twins:
+            out.append("{} déjà ici sous le même nom : {}. Le cadre en ajoute un deuxième ; décochez la ligne si vous n'en voulez pas.".format(
+                rt.sections[key].label, ", ".join("{} « {} »".format(*t) for t in twins[:8])))
+    return out

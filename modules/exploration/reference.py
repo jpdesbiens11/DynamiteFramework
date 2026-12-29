@@ -1,7 +1,7 @@
 """Reference plan (0.60.22, D-O-032): a Gantt drawn from the product development process (PDP) of the course and the size
 of the team -- the starting plan of a Space created by « Commencer », to adjust in Exploration.
 
-The 19 steps of the PDP (the Timesheet codes A-01 … D-21, so hours and tasks share their codes) in four phases that
+The 19 steps of the product development process (the Timesheet codes A-01 … D-21, so hours and tasks share their codes) in four phases that
 share the weeks of the project (A. Discovery 20 %, B. Concept 25 %, C. Design 30 %, D. Validation 25 %), with the
 reviews as milestones: Lean Canvas, Concept Review, PDR, CDR, Validation Report. A larger team runs more steps of a
 phase side by side (1 track up to 2 people, 2 tracks for 3 or 4, 3 tracks from 5): each step lasts longer, the phase

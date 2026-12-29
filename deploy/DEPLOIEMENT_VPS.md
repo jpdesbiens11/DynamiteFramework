@@ -1,64 +1,60 @@
-# Dynamite | Framework — Installer sur un VPS Linux
+# Dynamite | Framework : installer sur un serveur Linux
 
-La procédure illustrée pas à pas, pour débutants, est sur le site du projet (`site/installation.html`) ; un guide pour
-l'assistant IA qui accompagne la personne est publié à côté (`site/installer.md`). Ce fichier en est le résumé.
+> **État : à valider.** Ces étapes viennent de l'installation de DynamiteAgile et utilisent le service et les réglages de ce
+> dépôt. Elles n'ont pas encore été suivies de bout en bout pour Dynamite | Framework. L'installeur en une commande est sur la
+> feuille de route (`docs/ETAT.md`).
 
 ## Ce qu'il faut
 
-- Un VPS Linux (Ubuntu 22.04 / 24.04 ou Debian 12), 1 vCPU et 1 Go de mémoire suffisent pour une équipe ; un accès
-  SSH root (chez Hostinger, par exemple : hPanel → VPS → « SSH username » root, ou le bouton « Web console »).
-- Un nom de domaine dont l'enregistrement **A** pointe vers l'adresse IP du VPS (chez l'hébergeur : gestionnaire DNS).
-- Les ports **22, 80 et 443** ouverts dans le pare-feu du panneau de l'hébergeur, s'il en a un ; aucun autre
-  programme ne doit déjà occuper 80 ou 443 sur ce VPS.
+- Un serveur Linux (Ubuntu 22.04 / 24.04 ou Debian 12), 1 vCPU et 1 Go de mémoire, Python 3.10 ou plus récent.
+- Un nom de domaine dont l'enregistrement **A** pointe vers le serveur, et les ports **22, 80 et 443** ouverts.
 
-## Une commande
+## Les étapes
 
-Connecté au serveur (`ssh root@<IP>` ou la console web de l'hébergeur) :
+1. Le code et l'utilisateur du service :
 
-```bash
-curl -fsSL https://dynamiteagile.ca/install.sh | sudo bash -s -- mon-domaine.ca moi@exemple.ca
-```
+   ```bash
+   sudo apt update && sudo apt install -y git python3 certbot
+   sudo git clone https://github.com/jpdesbiens11/DynamiteFramework.git /opt/dynamite_framework
+   sudo useradd --system --home-dir /opt/dynamite_framework --shell /usr/sbin/nologin dynamite
+   sudo mkdir -p /opt/dynamite_framework/data/tls
+   ```
 
-Messages du script en anglais : `sudo DA_LANG=en bash -s -- …` (page anglaise : `site/en/installation.html`).
+2. Le certificat HTTPS (remplacez le domaine et le courriel) :
 
-La commande récupère le code dans `/opt/dynamite_framework`, puis `deploy/install.sh` installe Python, git, certbot et le
-pare-feu `ufw` (22, 80, 443), crée l'utilisateur système `dynamite`, vérifie que le domaine pointe vers le serveur et que
-les ports 80 / 443 sont libres, obtient le certificat HTTPS Let's Encrypt (renouvelé automatiquement), écrit
-`data/config.json` pour la production (`dev_mode: false`, HTTPS sur 443, redirection depuis 80), installe et démarre le
-service systemd `dynamite-framework`, puis affiche le mot de passe temporaire du compte `admin`. On peut la relancer sans rien
-perdre (`data/` est gardé). Sans curl, en trois commandes :
+   ```bash
+   sudo certbot certonly --standalone -d mon-domaine.ca -m moi@exemple.ca --agree-tos
+   sudo install -m 644 /etc/letsencrypt/live/mon-domaine.ca/fullchain.pem /opt/dynamite_framework/data/tls/server.crt
+   sudo install -m 600 /etc/letsencrypt/live/mon-domaine.ca/privkey.pem /opt/dynamite_framework/data/tls/server.key
+   ```
 
-```bash
-sudo apt update && sudo apt install -y git
-sudo git clone https://github.com/jpdesbiens11/DynamiteFramework.git /opt/dynamite_framework
-sudo bash /opt/dynamite_framework/deploy/install.sh mon-domaine.ca moi@exemple.ca
-```
+3. La configuration de production :
+
+   ```bash
+   cd /opt/dynamite_framework && sudo python3 tools/write_config.py dev_mode=false host=0.0.0.0 port=443 http_redirect_port=80 public_name=mon-domaine.ca tls_cert=tls/server.crt tls_key=tls/server.key
+   sudo chown -R dynamite:dynamite /opt/dynamite_framework
+   ```
+
+4. Le service :
+
+   ```bash
+   sudo cp deploy/dynamite-framework.service /etc/systemd/system/
+   sudo systemctl daemon-reload && sudo systemctl enable --now dynamite-framework
+   sudo journalctl -u dynamite-framework -n 50
+   ```
+
+   Le mot de passe temporaire du compte `admin` s'affiche dans le journal au premier démarrage. Changez-le tout de suite.
 
 ## Ensuite
 
 | Action | Commande ou écran |
 |---|---|
-| Premier accès | `https://mon-domaine.ca`, compte `admin` et le mot de passe affiché (à changer tout de suite) |
-| Créer l'équipe | ⚙ Admin → Comptes → Règles d'accès (une ligne par personne, vérification à blanc) |
-| Mettre à jour le code | `sudo bash /opt/dynamite_framework/deploy/redeploy.sh` |
-| Voir le journal du service | `journalctl -u dynamite-framework -n 100` |
+| Créer l'équipe | ⚙ Admin → Comptes → Règles d'accès |
+| Mettre à jour | `sudo -u dynamite git -C /opt/dynamite_framework pull --ff-only`, puis `sudo systemctl restart dynamite-framework` |
 | Mot de passe admin oublié | `sudo -u dynamite python3 /opt/dynamite_framework/app_dynamite_framework.py --reset-password admin` |
-| Sauvegardes | ⚙ Admin → Update et sauvegardes (points de restauration, sauvegarde d'un Space) ; plus la sauvegarde du VPS chez l'hébergeur |
-| Sécurité réseau | ⚙ Admin → Sécurité réseau (HTTPS actif, TLS 1.3, HSTS) ; mTLS optionnel : `deploy/TLS.md` |
-
-## Essai privé, sans domaine
-
-```bash
-curl -fsSL https://dynamiteagile.ca/install.sh | sudo bash -s -- --essai     # sur le serveur
-ssh -N -L 8080:127.0.0.1:8080 root@<IP du VPS>                                                # sur votre poste
-```
-
-Puis `http://127.0.0.1:8080`, admin / admin, avec l'équipe d'exemple : rien n'est exposé sur Internet (mode
-développement, jamais avec de vraies données). Pour passer en ligne, relancez la commande avec votre domaine et votre
-courriel.
-
-## Le dossier `data/`
+| Sauvegardes | ⚙ Admin → Update et sauvegardes |
+| Certificat renouvelé | recopiez les deux fichiers de l'étape 2, puis redémarrez le service |
+| Sécurité réseau | ⚙ Admin → Sécurité réseau ; certificats clients : `deploy/TLS.md` |
 
 `data/` (base, pièces jointes, journaux, `config.json`, certificats) n'est jamais suivi par git et appartient à chaque
-installation. Ne le copiez pas d'un serveur à l'autre à la main : pour déménager, ⚙ Admin → Update et sauvegardes →
-« Site complet ».
+installation.

@@ -1,5 +1,5 @@
 """Exploration (0.60.138, D-O-151): the plan's assignee list -- the people who carry tasks, with or without an account
-on the platform (a partner team in Switzerland, a supplier, a student who has not joined yet).
+on the platform (a partner team in Switzerland, a supplier, a colleague who has not joined yet).
 
 A person has a name, a country (the flag of the tasks given to them when the task has none) and, optionally, the
 account of a member of the Space: that member then follows the task up (status, progress, note) like an owner.

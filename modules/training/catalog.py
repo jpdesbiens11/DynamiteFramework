@@ -46,7 +46,7 @@ pass: 80
 - [x] Votre approbateur, choisi dans le menu à votre nom → Paramètres
 - [x] Un administrateur
 - [ ] N'importe quel collègue
-> L'approbateur choisi dans vos Paramètres (l'enseignant, un chef d'équipe), ou un administrateur.
+> L'approbateur choisi dans vos Paramètres (un chef d'équipe, un gestionnaire), ou un administrateur.
 ## Les heures se saisissent par…
 - [ ] Minute
 - [x] Quart d'heure (0,25 h)

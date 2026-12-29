@@ -1,11 +1,11 @@
-/* 0.60.25 (D-O-034): phones and narrow screens (under 760 px; a Galaxy S25 is 384 px wide in CSS pixels).
+/* 0.60.25 (D-O-034): phones and narrow screens (under 1080 px since 0.1.0; a Galaxy S25 is 384 px wide in CSS pixels).
    Industry practice: a compact app bar with a navigation drawer, one column, side panels stacked above the content,
    wide tables that scroll sideways inside their own box (never the page), touch targets of 44 px, slightly smaller
    text. Loaded after the themes; the rules start with html.da-phone (set by js/tools/mobile.js) to win over the CSS of
    a module loaded later. */
 .nav-toggle, .nav-drawer, .nav-backdrop { display: none; }
 
-@media (max-width: 760px) {
+@media (max-width: 1080px) {
   html.da-phone body { font-size: 14px; }
   html.da-phone #app { overflow-x: clip; }
   html.da-phone .content { padding: .9rem .75rem 2.5rem; }
@@ -85,7 +85,7 @@
 }
 
 /* ---------- 0.60.27 (D-O-036): what a phone is for ---------- */
-@media (max-width: 760px) {
+@media (max-width: 1080px) {
   /* the big screens stay on the computer */
   html.da-phone .nav-drawer .tab-pc { margin-left: auto; font-size: .72rem; color: var(--muted); }
   html.da-phone.pc-only #main { display: none; }

@@ -1,5 +1,5 @@
 /* Help - the chronological path (D-B-024), « tour du site » 0.47.0 (D-B-092): the chapters follow the top bar
-   (Dashboard, Accueil | Goldmine, Exploration, Agile, Dynamite, Testing | Tools, Training, Timesheet) and the order a
+   (Dashboard, Accueil | Headframe, Goldmine, Exploration, Agile, Dynamite, Testing | Tools, Training, Timesheet) and the order a
    product is developed. Each chapter ends with its DEMO exercise (ticket found by chapter id, modules/help/tour.py).
    Content only (data), rendered by help.js with textContent -- never HTML.
    Blocks: ["p", text] ["h", text] ["steps", [..]] ["list", [..]] ["tip", text] ["warn", text]
@@ -14,14 +14,14 @@
     { id: "bienvenue", title: "Bienvenue, barre du haut et réglages", tool: "Accueil",
       summary: "Ce qu'est la plateforme, la barre du haut dans l'ordre, votre compte, vos thèmes.",
       blocks: [
-        ["p", "Dynamite | Framework réunit les outils de conception de produit en un seul endroit, sur le serveur de l'équipe : **une connexion, "
-          + "tous les outils**, les mêmes Spaces partout. Rien ne part vers un service externe. Nouveau ? La page de connexion "
-          + "a un lien « Découvrez la plateforme en 3 minutes » (page vitrine)."],
+        ["p", "Dynamite | Framework sert à transformer les processus d'une entreprise, avec les gens et avec l'IA, sur le serveur de l'équipe : **une connexion, "
+          + "tous les outils**, les mêmes Spaces partout. Rien ne part tout seul vers un service externe."],
         ["h", "La barre du haut, dans l'ordre d'usage"],
         ["table", ["Groupe", "Onglet", "À quoi il sert"], [
           ["Vous", "Dashboard", "Tout ce qui vous attend, dans tous vos Spaces, et vos Messages (@mentions)"],
           ["Vous", "Accueil", "Vos Spaces, votre rôle dans chacun, « Qui contacter ? »"],
-          ["Planifier → construire → vérifier", "Goldmine", "Needs des stakeholders et requirements d'ingénierie, traçabilité jusqu'au test"],
+          ["Comprendre → construire → vérifier", "Headframe", "Les processus de l'entreprise : avant et après, outils et agents IA, vagues, pilotes, risques, gains, satisfaction"],
+          ["", "Goldmine", "Needs des stakeholders et requirements d'ingénierie, traçabilité jusqu'au test"],
           ["", "Exploration", "Plan sur plusieurs mois (Gantt)"],
           ["", "Agile", "Backlog, Sprints, Board ; Change Management (PR, bugs, ECN)"],
           ["", "Dynamite", "Wiki : pages, procédures, Base de connaissances (BDC)"],
@@ -80,8 +80,30 @@
         ["list", [
           "Un ticket se modifie seulement par **son responsable** (l'assigné) ou un administrateur ; les autres le lisent et le commentent.",
           "Un ticket sans responsable se prend avec « Prendre le ticket ».",
-          "Un Space par produit, autonome de Goldmine à Timesheet. Un seul Space commun : **DEMO**, le bac à sable et la bibliothèque de référence (catalogue d'essais, méthodes de Tools, formation, codes de temps).",
+          "Un Space par entreprise, par équipe ou par produit, autonome de Headframe à Timesheet. Un seul Space commun : **DEMO**, le bac à sable et la bibliothèque de référence (catalogue d'essais, méthodes de Tools, formation, codes de temps).",
           "Un Space qui vous manque ? Demandez l'accès à un administrateur."]]] },
+
+    { id: "headframe", isNew: true, title: "Headframe : les processus de l'entreprise", tool: "Headframe",
+      summary: "Avant et après, qui agit, quels outils et agents, quelle priorité, quels risques, quels gains.",
+      blocks: [
+        ["p", "**Headframe** (premier onglet du travail) tient l'arbre **Processus → étapes → activités**. Pour chaque activité, il dit qui agit (une personne, une personne avec l'IA, l'IA seule, une automatisation), avec quels outils et en combien d'heures, aujourd'hui et dans la cible. Il sert à une entreprise de software seul aussi bien qu'à la mécanique et au hardware."],
+        ["table", ["Page", "La question"], [
+          ["Vue d'ensemble", "Où en est l'échafaudage, et que faire ensuite ?"],
+          ["Arbre des processus · Avant / après", "Qui fait quoi, et que gagne-t-on par étape ?"],
+          ["Outils et agents", "Avec quoi travaille-t-on, avec quelle autonomie et quelle règle sur les données ?"],
+          ["Priorités et vagues", "Par quelle fonction continuer ? Une seule vague en cours."],
+          ["Projets pilotes", "Où démontrer d'abord, chez vous ou avec un client ? Est-ce disruptif ?"],
+          ["Analyse de risques · DFMEA", "Que peut-il se passer, et quel essai prouve que c'est contrôlé ?"],
+          ["Gains · Satisfaction", "Combien cela rapporte-t-il, et comment les gens le vivent-ils ?"]]],
+        ["steps", [
+          "« Client et taux » : nommez le client et ce que vous construisez pour lui.",
+          "Arbre des processus : un premier processus, trois à huit étapes, puis leurs activités (Entrée ajoute la suivante).",
+          "Avant / après : donnez les heures d'aujourd'hui, choisissez qui agira demain, écrivez le contrôle humain.",
+          "Satisfaction : la mesure de départ, avant de changer quoi que ce soit.",
+          "Priorités et vagues : donnez un effort aux étapes, puis « Proposer une vague ».",
+          "Risques et DFMEA : chaque risque élevé reçoit une action et un essai."]],
+        ["tip", "Le bandeau de conseils de chaque page dit ce qui manque ; « Y aller » ouvre l'endroit. Une estimation reste une estimation jusqu'à ce qu'une mesure la remplace."],
+        ["warn", "« ↔ IA » copie vos données dans un prompt : pour des données confidentielles, seulement un assistant approuvé par votre entreprise."]] },
 
     { id: "goldmine", title: "Goldmine : capter les needs et les requirements", tool: "Goldmine",
       summary: "Needs, requirements, Test Procedure, import d'une spec, Q&A client, Pugh.",

@@ -27,13 +27,18 @@ def _set_wave(rt, item_id, wave_id):
     rt.call("PUT", "/steps/{}/wave".format(item_id), {"wave_id": wave_id})
 
 
-def _tests_check(rt, value, temps):
-    codes = value if isinstance(value, list) else [x for x in str(value or "").replace(";", ",").split(",")]
-    codes = [str(c).strip().upper() for c in codes if str(c).strip()]
+def known_tests(rt):
     known = {r[0] for r in rt.ctx.conn.execute("SELECT test_id FROM testing_tests WHERE project_id = ?", (rt.pid,))}
     if not known:  # a new Space: its Test Base is copied the first time a test is needed
         from modules.testing import catalog
         known = set(catalog.known_tests(rt.ctx.conn, None))
+    return known
+
+
+def _tests_check(rt, value, temps):
+    codes = value if isinstance(value, list) else [x for x in str(value or "").replace(";", ",").split(",")]
+    codes = [str(c).strip().upper() for c in codes if str(c).strip()]
+    known = known_tests(rt)
     bad = [c for c in codes if c not in known and c not in temps.get("tests", set())]
     return (None, "tests : « {} » n'est pas un essai de la Test Base du Space.".format(", ".join(bad))) if bad else (codes, "")
 

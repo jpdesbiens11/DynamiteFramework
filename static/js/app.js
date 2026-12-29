@@ -287,8 +287,8 @@
       /* Core lot v0.18 (D-A-039): administration functions only (accounts, Spaces, rights, backups, set-up), at the
          far right, for administrators only -- never mixed with the personal « User » tab. */
       user.is_admin ? el("a", { class: "admin-tab" + (active === "admin" ? " active" : ""), href: "#/admin/users",
-        "aria-current": active === "admin" ? "page" : null, title: "Administration de la plateforme" },
-        DA.icon ? DA.icon("admin") : el("span", { class: "admin-tab-mark", "aria-hidden": "true" }, "⚙"), t("nav.admin")) : null);
+        "aria-current": active === "admin" ? "page" : null, "aria-label": t("nav.admin"), "data-tip": "Administration de la plateforme" },
+        DA.icon ? DA.icon("admin") : el("span", { class: "admin-tab-mark", "aria-hidden": "true" }, "⚙"), el("span", { class: "admin-tab-label" }, t("nav.admin"))) : null);
   }
 
   /* D-B-087: hand-drawn icon in front of the Audit tools of the top bar */
@@ -344,11 +344,12 @@
     const nav = bar.querySelector(".tabs");
     if (!nav) return;
     const over = () => nav.scrollWidth > nav.clientWidth + 2;
-    const fit = () => {  // labels everywhere, then tighter, then icons for side groups, then icons except the active tab
-      bar.classList.remove("tabs-tight", "tabs-partial", "tabs-compact");
-      if (over()) bar.classList.add("tabs-tight");
-      if (over()) bar.classList.add("tabs-partial");  // start and support tools: icon only
-      if (over()) bar.classList.add("tabs-compact");  // everything but the active tab: icon only
+    /* 0.1.0: one step at a time until the tabs fit -- the tools of the right first (icons, short search box), then tighter tabs, icons
+       for the side groups, the search box as a magnifier, icons except for the active tab, and last the name of the logo */
+    const STEPS = ["tabs-tools", "tabs-tight", "tabs-partial", "tabs-search", "tabs-compact", "tabs-bare"];
+    const fit = () => {
+      bar.classList.remove(...STEPS);
+      for (const step of STEPS) { if (!over()) return; bar.classList.add(step); }
     };
     requestAnimationFrame(fit);
     if (!DA._fitTabsBound) { DA._fitTabsBound = true; window.addEventListener("resize", () => {
