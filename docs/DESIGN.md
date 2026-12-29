@@ -24,6 +24,8 @@ Mêmes visuels que DynamiteAgile : un carnet d'ingénieur par défaut, un termin
 Dans « Sombre » et « Système », la barre du haut est sombre et la page de travail reste blanche : c'est le comportement de
 DynamiteAgile. Le seul thème à page sombre est **Terminal**, d'où `html[data-term]` pour toute couleur réservée au fond sombre.
 
+![Le thème Terminal](img/terminal.jpg)
+
 ## Headframe
 
 **Qui agit** a quatre couleurs, choisies pour rester distinctes avec un daltonisme et vérifiées sur leur fond (D-F-010).

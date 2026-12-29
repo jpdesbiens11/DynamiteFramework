@@ -30,6 +30,10 @@ et l'échafaudage tient pendant qu'on travaille.
 
 ![Avant / après d'un processus : les heures selon qui agit, activité par activité](docs/img/avant_apres.jpg)
 
+![Priorités et vagues : une seule vague en cours, la fonction la plus rentable ensuite](docs/img/priorites.jpg)
+
+![Analyse de risques : un risque élevé attend son essai réussi](docs/img/risques.jpg)
+
 Autour de Headframe, les outils venus de [DynamiteAgile](https://github.com/jpdesbiens11/Dynamite-Agile) servent la même
 transformation : Dynamite (wiki), Agile (backlog, sprints, change management), Goldmine (besoins et requirements), Testing
 (les essais qui prouvent qu'un risque est contrôlé), Exploration (plan et Gantt), Tools, Training et Timesheet. Un Space
