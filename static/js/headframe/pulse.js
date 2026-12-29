@@ -1,0 +1,80 @@
+/* Headframe · « Satisfaction » (0.1.0, JP: « la clé de la réussite »): the employees and the customers, before, during and after the change.
+   One line per audience on one scale (0 to 10); the start of the waves is marked, so a fall is read beside what caused it. */
+(function () {
+  "use strict";
+
+  const { el } = DA;
+  const H = DA.headframe;
+  const NS = "http://www.w3.org/2000/svg";
+  const KEYS = ["employees", "customers"];
+  const day = (iso) => Date.parse(iso + "T12:00:00Z") / 86400000;
+
+  function chart(ui) {
+    const m = ui.m, all = m.pulses.slice().sort((a, b) => a.date.localeCompare(b.date) || a.number - b.number);
+    const marks = m.waves.filter((w) => w.start_date && w.status !== "planned");
+    const days = all.map((p) => day(p.date)).concat(marks.map((w) => day(w.start_date)), [day(m.today)]);
+    const first = Math.min(...days) - 4, span = Math.max(...days) + 4 - first;
+    const x = (iso) => 100 * (day(iso) - first) / span, y = (v) => 100 - 10 * v;
+    const plot = el("div", { class: "hf-plot" });
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 100 100");
+    svg.setAttribute("preserveAspectRatio", "none");
+    svg.setAttribute("aria-hidden", "true");
+    const path = (d, cls) => { const p = document.createElementNS(NS, "path"); p.setAttribute("d", d); p.setAttribute("class", cls); p.setAttribute("vector-effect", "non-scaling-stroke"); svg.append(p); };
+    [0, 2, 4, 6, 8, 10].forEach((v) => {
+      path("M0 " + y(v) + " H100", "hf-grid");
+      const tick = el("span", { class: "hf-ytick" }, String(v));
+      tick.style.top = y(v) + "%";
+      plot.append(tick);
+    });
+    marks.forEach((w) => {
+      path("M" + x(w.start_date).toFixed(2) + " 0 V100", "hf-mark");
+      const tag = el("span", { class: "hf-mark-tag", "data-tip": w.name }, el("span", null, "Début de "), w.code);
+      tag.style.left = x(w.start_date) + "%";
+      plot.append(tag);
+    });
+    KEYS.forEach((k) => {
+      const mine = all.filter((p) => p.audience === k);
+      if (mine.length > 1) path("M" + mine.map((p) => x(p.date).toFixed(2) + " " + y(p.score).toFixed(2)).join(" L"), "hf-serie hf-s-" + k);
+      mine.forEach((p, i) => {
+        const tip = m.labels.audiences[k] + " · " + p.date + " · " + H.num(p.score) + " / 10" + (p.responses ? " · " + p.responses + " réponses" : "");
+        const dot = el("button", { type: "button", class: "hf-point hf-s-" + k, "aria-label": tip, "data-tip": tip, onclick: () => ui.open("pulses", p.id) }, el("span", { "aria-hidden": "true" }));
+        dot.style.left = x(p.date) + "%";
+        dot.style.top = y(p.score) + "%";
+        plot.append(dot);
+        if (i === mine.length - 1) {
+          const end = el("span", { class: "hf-end" }, H.num(p.score));
+          end.style.left = x(p.date) + "%";
+          end.style.top = y(p.score) + "%";
+          plot.append(end);
+        }
+      });
+    });
+    plot.prepend(svg);
+    return el("figure", { class: "hf-chart" }, el("figcaption", null, el("strong", null, "Note moyenne, de 0 à 10"), el("span", { class: "hf-legend" }, KEYS.filter((k) => all.some((p) => p.audience === k)).map((k) => el("span", { class: "hf-key hf-s-" + k }, el("span", { class: "hf-line-key", "aria-hidden": "true" }), m.labels.audiences[k])))),
+      plot, el("div", { class: "hf-xaxis" }, el("span", null, all[0].date), el("span", null, m.today)));
+  }
+
+  function phases(ui) {
+    const m = ui.m;
+    return H.table(["Qui", "Avant", "Pendant", "Après", "Écart"], KEYS.map((k) => {
+      const s = m.satisfaction[k];
+      const cell = (ph) => { const v = s.phases[ph]; return el("td", { class: "hf-n" }, v ? el("span", { "data-tip": v.count + " mesure(s), " + v.responses + " réponses" }, H.num(v.score)) : el("span", { class: "muted" }, "—")); };
+      return el("tr", null, el("td", null, m.labels.audiences[k]), cell("before"), cell("during"), cell("after"), el("td", { class: "hf-n" + (s.change !== null && s.change <= -1 ? " hf-missing" : "") }, s.change === null ? "—" : H.signed(s.change)));
+    }));
+  }
+
+  H.page("pulse", {
+    title: "Satisfaction",
+    lead: "La clé d'une transformation : les gens. Mesurez avant de changer, pendant, puis après, avec une seule question notée de 0 à 10. Des groupes, jamais des noms.",
+    tables: ["pulses"],
+    actions: (ui) => [H.guarded(ui, el("button", { type: "button", class: "btn btn-primary btn-small", onclick: () => ui.open("pulses", null, { date: ui.m.today, phase: ui.m.waves.some((w) => w.status === "active") ? "during" : "before" }) }, H.NEW.pulses))],
+    draw(ui) {
+      const m = ui.m;
+      if (!m.pulses.length) return DA.spaces.startHere("La mesure de départ", "Posez la même question à l'équipe et à quelques clients : « De 0 à 10, êtes-vous satisfait de cette façon de travailler ? » Sans départ, rien à comparer ensuite.",
+        ui.editable ? [["Noter la première mesure", () => ui.open("pulses", null, { date: m.today, phase: "before" }), true]] : []);
+      return [chart(ui), phases(ui), el("section", null, el("h2", null, "Toutes les mesures"), H.table(["Code", "Date", "Qui", "Moment", "Note", "Réponses", "Ce que les gens disent"], m.pulses.slice().sort((a, b) => b.date.localeCompare(a.date)).map((p) => H.rowOpen(el("tr", { class: ui.sel && ui.sel.id === p.id ? "hf-sel" : "" },
+        el("td", null, H.code(p)), el("td", { class: "nowrap" }, p.date), el("td", null, m.labels.audiences[p.audience]), el("td", null, m.labels.phases[p.phase]), el("td", { class: "hf-n" }, H.num(p.score)), el("td", { class: "hf-n" }, p.responses === null ? "—" : String(p.responses)), el("td", null, p.comment || "—")), () => ui.open("pulses", p.id)))))];
+    },
+  });
+})();

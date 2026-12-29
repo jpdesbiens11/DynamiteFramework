@@ -1,0 +1,49 @@
+"""Headframe (0.1.0, D-F-002): the processes of a company and how they change -- the first tab of Dynamite Framework.
+
+The headframe is the structure that stands above the mine and lifts what was found: here, the level above the product (Goldmine,
+Testing, Agile…). It holds the tree process -> step -> activity -> tools, the before / after of each activity with who does it (a
+person, a person with an AI, an AI), the gains in time and money, the satisfaction of employees and customers, the pilots, the waves
+(one at a time), and the risks with the tests that prove them under control.
+
+  schema.py tables.py labels.py crud.py     what is kept, checked and named
+  compute.py fmea_ap.py model.py            the figures (compute.py: pure functions)
+  scaffold.py advice.py                     the scaffolding of the overview, the live advice
+  api.py waves.py proof.py follow.py        the writes; export.py: the CSV
+  rt*.py                                    « ↔ IA », the round trip with an AI assistant
+  hooks.py                                  search, « Changements », Dashboard, Bob le mineur
+"""
+from . import api, export, follow, proof, rt_api, waves
+from .hooks import bot_summary, change_link, dashboard, search  # noqa: F401  (hooks of the core)
+from .schema import MIGRATIONS, TABLES  # noqa: F401  (TABLES: « Copier un Space »)
+from .tables import T
+
+SCHEMA = ""
+
+P = r"/api/headframe/p/(?P<pid>\d+)"
+TABLE = P + r"/(?P<table>" + "|".join(T) + ")"
+ITEM = TABLE + r"/(?P<id>\d+)"
+RISK = P + r"/(?P<table>risks|fmea)/(?P<id>\d+)"
+
+ROUTES = [
+    ("GET", P, api.api_model, "user"),
+    ("PUT", P + r"/settings", api.api_settings, "user"),
+    ("GET", P + r"/archives", api.api_archives, "user"),
+    ("GET", P + r"/tests", proof.api_choices, "user"),
+    ("GET", P + r"/export/(?P<what>[a-z]+)\.csv", export.api_export, "user"),
+    ("GET", P + r"/rt/sections", rt_api.api_sections, "user"),
+    ("GET", P + r"/rt/export", rt_api.api_export, "user"),
+    ("GET", P + r"/rt/prompt", rt_api.api_prompt, "user"),
+    ("POST", P + r"/rt/import", rt_api.api_import, "user"),
+    ("POST", P + r"/waves/suggest", waves.api_suggest, "user"),
+    ("PUT", P + r"/(?P<table>waves)/(?P<id>\d+)/status", waves.api_status, "user"),
+    ("PUT", P + r"/(?P<table>steps)/(?P<id>\d+)/wave", waves.api_place, "user"),
+    ("PUT", RISK + r"/tests", proof.api_link, "user"),
+    ("POST", RISK + r"/tests", proof.api_new, "user"),
+    ("POST", P + r"/(?P<table>steps|risks|fmea)/(?P<id>\d+)/track", follow.api_track, "user"),
+    ("POST", P + r"/(?P<table>processes)/(?P<id>\d+)/duplicate", api.api_duplicate, "user"),
+    ("POST", TABLE, api.api_create, "user"),
+    ("PATCH", ITEM, api.api_update, "user"),
+    ("POST", ITEM + r"/archive", api.api_archive, "user"),
+    ("POST", ITEM + r"/restore", api.api_restore, "user"),
+    ("POST", ITEM + r"/move", api.api_move, "user"),
+]

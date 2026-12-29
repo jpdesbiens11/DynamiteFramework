@@ -1,0 +1,138 @@
+"""« Conseils » of Headframe (0.1.0): what is missing or does not hold, said live, each line with the page where it is fixed.
+
+  stop   must be settled before going on;   do   the next thing to do;   tip   worth a look;   ok   it holds.
+The order is the order of a transformation: say for whom, map, estimate, choose one wave, prove the risks, listen to people.
+"""
+from . import labels as L
+
+FEW_ANSWERS = 5  # below, a person may be recognised in the mean (home choice)
+
+
+def _codes(rows, limit=5):
+    codes = [r["code"] for r in rows]
+    return ", ".join(codes[:limit]) + (" et {} autres".format(len(codes) - limit) if len(codes) > limit else "")
+
+
+def _many(rows, one, many):
+    return one if len(rows) == 1 else many
+
+
+def build(d, today):
+    out = []
+
+    def say(level, page, text, focus="", topic=""):
+        out.append({"level": level, "page": page, "text": text, "focus": focus, "topic": topic or page})
+
+    s = d["settings"]
+    if not s["client"] or not s["builds"]:
+        say("do", "overview", "Dites ce que l'entreprise construit et pour quel client : c'est ce que l'échafaudage entoure.", topic="scaffold")
+    if not d["processes"]:
+        say("do", "tree", "Ajoutez le premier processus : choisissez celui qui fait le plus attendre un client.")
+        return out
+    empty = [p for p in d["processes"] if not any(e["process_id"] == p["id"] for e in d["steps"])]
+    if empty:
+        say("do", "tree", "{} : sans étape. Découpez-le en 3 à 8 étapes.".format(_codes(empty)), empty[0]["code"])
+    hollow = [e for e in d["steps"] if not e["hours"]["total"]]
+    if hollow:
+        say("do", "tree", "{} : sans activité. Dites ce qui s'y fait et qui le fait.".format(_codes(hollow)), hollow[0]["code"])
+    no_runs = [p for p in d["processes"] if p["runs_per_year"] is None and p["hours"]["total"]]
+    if no_runs:
+        say("do", "tree", "{} : combien de fois par an ? Sans ce nombre, les heures par an ne se calculent pas.".format(_codes(no_runs)), no_runs[0]["code"])
+    unknown = [a for a in d["activities"] if (a["actor_before"] != "none" and a["hours_before"] is None)
+               or (a["actor_after"] != "none" and a["hours_after"] is None)]
+    if unknown:
+        say("do", "compare", "{} : heures d'aujourd'hui ou de la cible à donner.".format(_codes(unknown)), unknown[0]["code"])
+    if s["hourly_rate"] is None and any(p["hourly_rate"] is None for p in d["processes"]):
+        say("do", "gains", "Donnez le taux horaire moyen pour traduire les heures en argent. L'outil n'en invente pas.")
+    unchecked = [a for a in d["activities"] if a["actor_after"] in ("both", "ai") and not a["checkpoint"]]
+    if unchecked:
+        say("stop", "compare", "{} : une IA y participe, mais personne ne vérifie. Écrivez le contrôle humain.".format(_codes(unchecked)), unchecked[0]["code"])
+    toolless = [a for a in d["activities"] if a["actor_after"] in ("both", "ai", "auto") and not a["tools_after"]]
+    if toolless:
+        say("do", "compare", "{} : avec quel outil ou quel agent ? Choisissez-le dans la cible.".format(_codes(toolless)), toolless[0]["code"])
+    ruleless = [t for t in d["tools"] if t["kind"] in L.AI_KINDS and t["status"] != "dropped" and not t["data_rule"]]
+    if ruleless:
+        say("stop", "tools", "{} : quelles données peut-on lui donner ? Écrivez la règle avant de l'utiliser.".format(_codes(ruleless)), ruleless[0]["code"])
+    lone = [t for t in d["tools"] if t["kind"] == "agent" and t["autonomy"] == "auto" and t["status"] in ("pilot", "adopted")]
+    if lone:
+        say("tip", "tools", "{} : agent qui agit seul. Vérifiez qu'un essai prouve son contrôle.".format(_codes(lone)), lone[0]["code"])
+
+    # one function, one wave at a time
+    active = [w for w in d["waves"] if w["status"] == "active"]
+    unranked = [e for e in d["steps"] if e["open"] and not e["effort"]]
+    if unranked:
+        say("do", "priorities", "{} : effort à estimer (1 à 5) pour {} dans l'ordre.".format(
+            _codes(unranked), _many(unranked, "classer l'étape", "classer ces étapes")), unranked[0]["code"])
+    if not active and d["areas"]:
+        best = d["areas"][0]
+        say("do", "priorities", "Commencez par la fonction « {} » : c'est elle qui rapporte le plus pour l'effort demandé.".format(best["area"]))
+    for w in active:
+        if w["open_risks"]:
+            say("stop", "risks", "{} ({}) ne peut pas se terminer : {} sans essai réussi.".format(w["code"], w["name"], ", ".join(w["open_risks"][:6])), w["open_risks"][0])
+        if w["late"]:
+            say("tip", "priorities", "{} : date de fin dépassée. Terminez-la ou repoussez-la.".format(w["code"]), w["code"])
+        if not w["steps"]:
+            say("do", "priorities", "{} est en cours sans étape.".format(w["code"]), w["code"])
+        crowd = len(w["steps"]) - s["wave_limit"]
+        if crowd > 0:
+            say("tip", "priorities", "{} porte {} étapes, {} de plus que votre limite. Gardez les meilleures.".format(w["code"], len(w["steps"]), crowd), w["code"])
+        blind = [a for a in d["activities"] if a["step_id"] in w["steps"] and a["actor_after"] != "none" and a["hours_measured"] is None]
+        if blind:
+            say("tip", "compare", "{} est en cours : notez les heures réelles de {}, pour remplacer l'estimation par une mesure.".format(w["code"], _codes(blind, 3)), blind[0]["code"])
+
+    # pilots
+    if d["steps"] and not d["pilots"]:
+        say("tip", "pilots", "Aucun projet pilote. Une démonstration courte prouve l'idée avant de changer l'entreprise.")
+    for p in d["pilots"]:
+        if p["stage"] == "done" and not p["decision"]:
+            say("stop", "pilots", "{} est terminé : étendre, pivoter ou arrêter ?".format(p["code"]), p["code"])
+        if p["mode_now"] == "disruptive" and p["stage"] != "done":
+            if not p["separate_team"]:
+                say("do", "pilots", "{} est disruptif : donnez-lui une petite équipe à part, sinon l'urgence du quotidien le mangera.".format(p["code"]), p["code"])
+            if not p["sponsor"]:
+                say("do", "pilots", "{} est disruptif : nommez la personne de la direction qui le protège.".format(p["code"]), p["code"])
+        if p["stage"] in ("ready", "running") and not p["criteria"]:
+            say("stop", "pilots", "{} n'a aucun critère de succès : on ne saura pas s'il a réussi.".format(p["code"]), p["code"])
+        if p["kind"] == "external" and not p["partner"]:
+            say("do", "pilots", "{} est externe : avec quel client ?".format(p["code"]), p["code"])
+
+    # risks and their proof
+    if d["steps"] and not d["risks"] and not d["fmea"]:
+        say("do", "risks", "Aucun risque noté. Demandez à l'équipe ce qui peut mal tourner pour le client.")
+    naked = [r for r in d["risks"] + d["fmea"] if r["high"] and r["control"] == "none"]
+    if naked:
+        page = "risks" if naked[0]["code"].startswith("R-") else "fmea"
+        say("stop", page, "{} : risque élevé sans essai. Un risque n'est contrôlé que lorsqu'un essai le prouve.".format(_codes(naked)), naked[0]["code"])
+    failed = [r for r in d["risks"] + d["fmea"] if r["control"] == "failed"]
+    if failed:
+        page = "risks" if failed[0]["code"].startswith("R-") else "fmea"
+        say("stop", page, "{} : l'essai a échoué, le risque n'est pas contrôlé.".format(_codes(failed)), failed[0]["code"])
+    idle = [r for r in d["risks"] + d["fmea"] if r["high"] and (not r["action"] or not r["owner_id"])]
+    if idle:
+        page = "risks" if idle[0]["code"].startswith("R-") else "fmea"
+        say("do", page, "{} : il manque l'action ou la personne responsable.".format(_codes(idle)), idle[0]["code"])
+    late = [r for r in d["risks"] + d["fmea"] if r["late"]]
+    if late:
+        page = "risks" if late[0]["code"].startswith("R-") else "fmea"
+        say("tip", page, "{} : échéance dépassée.".format(_codes(late)), late[0]["code"])
+
+    # people: the key of the transformation
+    for audience, who in (("employees", "des employés"), ("customers", "des clients")):
+        sat = d["satisfaction"][audience]
+        if "before" not in sat["phases"]:
+            say("do" if active else "tip", "pulse", "Mesurez la satisfaction {} avant de changer : sans départ, pas de comparaison.".format(who))
+        elif active and not ({"during", "after"} & set(sat["phases"])):
+            say("do", "pulse", "Une vague est en cours : reprenez la mesure de la satisfaction {}.".format(who))
+        if sat["change"] is not None and sat["change"] <= -1:
+            say("stop", "pulse", "La satisfaction {} a baissé de {} point(s). Ralentissez et écoutez avant la prochaine vague.".format(
+                who, str(abs(sat["change"])).replace(".", ",")))
+    small = [p for p in d["pulses"] if p["responses"] is not None and p["responses"] < FEW_ANSWERS]
+    if small:
+        say("tip", "pulse", "{} : moins de {} réponses, une personne peut se reconnaître. Regroupez les équipes.".format(_codes(small), FEW_ANSWERS), small[0]["code"])
+    unproved = [g for g in d["gains"] if g["amount"] and not g["evidence"] and g["measured"] is None]
+    if unproved:
+        say("tip", "gains", "{} : sur quoi s'appuie ce montant ? Écrivez-le, même en une phrase.".format(_codes(unproved)), unproved[0]["code"])
+    if not any(a["level"] in ("stop", "do") for a in out):
+        say("ok", "overview", "Rien ne bloque. Relisez les conseils après la prochaine mesure.")
+    order = {"stop": 0, "do": 1, "tip": 2, "ok": 3}
+    return sorted(out, key=lambda a: order[a["level"]])

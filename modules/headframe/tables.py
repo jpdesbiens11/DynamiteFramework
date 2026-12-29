@@ -1,0 +1,101 @@
+"""The fields of every table of Headframe: label, kind, limits (crud.Col). A field that is not here cannot be written."""
+from . import labels as L
+from .crud import Col, Table
+
+HOURS = dict(kind="num", lo=0, hi=100000)
+MONEY = dict(kind="num", lo=0, hi=1e12)
+SCALE5 = dict(kind="int", lo=1, hi=5)
+SCALE10 = dict(kind="int", lo=1, hi=10)
+
+T = {t.key: t for t in (
+    Table("processes", "Processus", "name", {
+        "name": Col("Nom du processus", required=True, hint="ce que l'entreprise fait, ex. « Livrer une version du solveur »."),
+        "area": Col("Fonction de l'entreprise", limit=80),
+        "domain": Col("Domaine", "enum", options=L.DOMAINS),
+        "purpose": Col("Ce qu'il apporte", "long", 1000), "customer": Col("Client du processus", limit=200),
+        "runs_per_year": Col("Fois par an", "num", lo=0, hi=1000000), "hourly_rate": Col("Taux horaire du processus", **MONEY),
+        "lead_before": Col("Délai actuel (jours)", **HOURS), "lead_target": Col("Délai cible (jours)", **HOURS),
+        "lead_measured": Col("Délai mesuré (jours)", **HOURS),
+        "owner_id": Col("Responsable", "user"), "notes": Col("Notes", "long", 4000)}, limit=100, page="tree"),
+    Table("steps", "Étape", "name", {
+        "process_id": Col("Processus", "ref", ref="processes", required=True, hint="choisissez le processus qui contient l'étape."),
+        "name": Col("Nom de l'étape", required=True, hint="un verbe et son complément, ex. « Vérifier le solveur »."),
+        "description": Col("Description", "long", 2000),
+        "employee_effect": Col("Effet sur les employés", "int", lo=-2, hi=2), "customer_effect": Col("Effet sur les clients", "int", lo=-2, hi=2),
+        "effort": Col("Effort du changement", **SCALE5), "notes": Col("Notes", "long", 4000)}, limit=600, page="tree"),
+    Table("activities", "Activité", "name", {
+        "step_id": Col("Étape", "ref", ref="steps", required=True, hint="choisissez l'étape qui contient l'activité."),
+        "name": Col("Nom de l'activité", required=True, hint="un verbe et son complément, ex. « Écrire les cas d'essai »."),
+        "actor_before": Col("Qui, aujourd'hui", "enum", options=L.ACTORS), "actor_after": Col("Qui, dans la cible", "enum", options=L.ACTORS),
+        "hours_before": Col("Heures aujourd'hui", **HOURS), "hours_after": Col("Heures cible", **HOURS),
+        "hours_measured": Col("Heures mesurées", **HOURS),
+        "checkpoint": Col("Contrôle humain", limit=400), "notes": Col("Notes", "long", 4000)}, limit=2000, page="compare"),
+    Table("tools", "Outil", "name", {
+        "name": Col("Nom de l'outil", required=True, hint="le nom que l'équipe utilise."),
+        "kind": Col("Nature", "enum", options=L.TOOL_KINDS), "vendor": Col("Fournisseur", limit=120), "use": Col("À quoi il sert", limit=600),
+        "annual_cost": Col("Coût par an", **MONEY), "setup_cost": Col("Coût de mise en place", **MONEY),
+        "autonomy": Col("Autonomie", "enum", options=L.AUTONOMY), "connection": Col("Connexion", "enum", options=L.CONNECTIONS),
+        "data_rule": Col("Règle sur les données", limit=600), "status": Col("Statut", "enum", options=L.TOOL_STATUSES),
+        "owner_id": Col("Responsable", "user"), "notes": Col("Notes", "long", 4000)}, limit=300, page="tools"),
+    Table("waves", "Vague", "name", {
+        "name": Col("Nom de la vague", limit=120, required=True, hint="ex. « Vague 1 · Validation et essais »."),
+        "goal": Col("But de la vague", limit=600), "start_date": Col("Début", "date"), "end_date": Col("Fin", "date")}, limit=100, page="priorities"),
+    Table("pilots", "Projet pilote", "name", {
+        "name": Col("Nom du pilote", required=True, hint="ex. « Agent de vérification sur le solveur thermique »."),
+        "kind": Col("Interne ou externe", "enum", options=L.PILOT_KINDS), "mode": Col("Type de changement", "enum", options=L.PILOT_MODES),
+        "q1": Col("Question 1", "int", lo=0, hi=1), "q2": Col("Question 2", "int", lo=0, hi=1), "q3": Col("Question 3", "int", lo=0, hi=1),
+        "q4": Col("Question 4", "int", lo=0, hi=1), "q5": Col("Question 5", "int", lo=0, hi=1),
+        "partner": Col("Client ou partenaire", limit=200), "hypothesis": Col("Hypothèse à vérifier", "long", 1000),
+        "team": Col("Équipe", limit=400), "sponsor": Col("Direction qui protège le pilote", limit=200),
+        "separate_team": Col("Équipe à part", "bool"), "budget": Col("Budget", **MONEY),
+        "start_date": Col("Début", "date"), "end_date": Col("Fin", "date"), "stage": Col("Avancement", "enum", options=L.STAGES),
+        "decision": Col("Décision", "enum", options=L.DECISIONS), "learned": Col("Ce qu'on a appris", "long", 4000),
+        "step_id": Col("Étape démontrée", "ref", ref="steps"), "owner_id": Col("Responsable", "user")}, limit=100, page="pilots"),
+    Table("criteria", "Critère de succès", "name", {
+        "pilot_id": Col("Projet pilote", "ref", ref="pilots", required=True, hint="choisissez le pilote."),
+        "name": Col("Critère", required=True, hint="ce qu'on mesure, ex. « Heures par cas de vérification »."),
+        "unit": Col("Unité", limit=30), "direction": Col("Sens", "enum", options=L.DIRECTIONS),
+        "baseline": Col("Avant", "num", lo=-1e12, hi=1e12), "target": Col("Cible", "num", lo=-1e12, hi=1e12),
+        "measured": Col("Mesuré", "num", lo=-1e12, hi=1e12)}, limit=500, page="pilots"),
+    Table("gains", "Gain", "title", {
+        "title": Col("Gain", required=True, hint="ex. « Deux études de plus vendues par an »."),
+        "kind": Col("Nature", "enum", options=L.GAIN_KINDS), "customer": Col("Client", limit=200),
+        "amount": Col("Montant par an", **MONEY), "confidence": Col("Confiance (%)", "int", lo=0, hi=100, default=50),
+        "measured": Col("Montant mesuré", **MONEY), "evidence": Col("Sur quoi l'estimation s'appuie", limit=600),
+        "step_id": Col("Étape", "ref", ref="steps"), "pilot_id": Col("Projet pilote", "ref", ref="pilots"),
+        "notes": Col("Notes", "long", 4000)}, limit=500, page="gains"),
+    Table("pulses", "Mesure de satisfaction", "comment", {
+        "audience": Col("Qui a répondu", "enum", options=L.AUDIENCES), "date": Col("Date", "date", required=True),
+        "phase": Col("Moment", "enum", options=L.PHASES),
+        "score": Col("Note (0 à 10)", "num", lo=0, hi=10, required=True, hint="la moyenne des réponses, de 0 à 10."),
+        "responses": Col("Nombre de réponses", "int", lo=1, hi=1000000), "comment": Col("Ce que les gens disent", "long", 2000),
+        "process_id": Col("Processus", "ref", ref="processes"), "pilot_id": Col("Projet pilote", "ref", ref="pilots")}, limit=1000, page="pulse"),
+    Table("risks", "Risque", "title", {
+        "title": Col("Risque", required=True, hint="« Si <cause>, alors <événement> » en quelques mots."),
+        "cause": Col("Cause", limit=400), "consequence": Col("Conséquence", limit=400),
+        "category": Col("Catégorie", "enum", options=L.RISK_CATEGORIES),
+        "probability": Col("Probabilité", default=3, **SCALE5), "impact": Col("Impact", default=3, **SCALE5),
+        "response": Col("Réponse", "enum", options=L.RESPONSES), "action": Col("Action", limit=600),
+        "action_status": Col("Statut de l'action", "enum", options=L.ACTION_STATUSES), "owner_id": Col("Responsable", "user"),
+        "due_date": Col("Échéance", "date"), "residual_p": Col("Probabilité après l'action", **SCALE5),
+        "residual_i": Col("Impact après l'action", **SCALE5), "process_id": Col("Processus", "ref", ref="processes"),
+        "step_id": Col("Étape", "ref", ref="steps"), "notes": Col("Notes", "long", 4000)}, limit=300, page="risks"),
+    Table("fmea", "Ligne du DFMEA", "failure_mode", {
+        "activity_id": Col("Activité", "ref", ref="activities", required=True, hint="choisissez l'activité qui peut mal se passer."),
+        "failure_mode": Col("Mode de défaillance", limit=300, required=True, hint="comment l'activité rate, ex. « Un cas limite n'est pas essayé »."),
+        "effect": Col("Effet", limit=400), "cause": Col("Cause", limit=400),
+        "severity": Col("Gravité S", **SCALE10), "occurrence": Col("Occurrence O", **SCALE10), "detection": Col("Détection D", **SCALE10),
+        "prevention": Col("Prévention actuelle", limit=400), "current_control": Col("Contrôle actuel", limit=400),
+        "action": Col("Action", limit=600), "action_status": Col("Statut de l'action", "enum", options=L.ACTION_STATUSES),
+        "owner_id": Col("Responsable", "user"), "due_date": Col("Échéance", "date"),
+        "after_o": Col("Occurrence après l'action", **SCALE10), "after_d": Col("Détection après l'action", **SCALE10),
+        "notes": Col("Notes", "long", 4000)}, limit=500, page="fmea"),
+)}
+
+SETTINGS = {
+    "client": Col("Le client", limit=200), "builds": Col("Ce qu'on construit pour lui", limit=300),
+    "hourly_rate": Col("Taux horaire moyen", "num", lo=0, hi=100000), "currency": Col("Devise", "enum", options={
+        "CAD": "$ CA", "USD": "$ US", "EUR": "€", "CHF": "CHF", "GBP": "£"}),
+    "w_time": Col("Poids du temps", "int", lo=0, hi=100, default=0), "w_money": Col("Poids de l'argent", "int", lo=0, hi=100, default=0),
+    "w_employees": Col("Poids des employés", "int", lo=0, hi=100, default=0), "w_customers": Col("Poids des clients", "int", lo=0, hi=100, default=0),
+    "wave_limit": Col("Étapes par vague", "int", lo=1, hi=20, default=3)}

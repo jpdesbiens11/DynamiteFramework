@@ -1,0 +1,90 @@
+"""Headframe · « ↔ IA »: the prompt that carries the page (or all of Headframe) to an AI assistant.
+
+Three modes, the same answer format (one ```json block, the sections complete):
+  review     the assistant reads the artefacts and returns them corrected and completed, in one go;
+  interview  one question at a time, in the order of the method; the document when the person writes « GÉNÈRE »;
+  workshop   the blackboard: the team dictates post-its; the assistant keeps the board, and gives the document at « GÉNÈRE ».
+"""
+import json
+
+from core.terms import RULE_FR
+
+from .rt import context, dump
+
+MODES = {
+    "review": "Révision : lisez ces artéfacts, corrigez ce qui ne tient pas (méthode, cohérence entre sections, formulation), "
+              "complétez ce qui manque, retirez ce qui est en double ou hors sujet ; rendez le document complet en une fois, "
+              "suivi d'une courte liste de ce que vous avez changé et pourquoi.",
+    "interview": "Entrevue guidée : posez UNE question à la fois, dans l'ordre de la méthode : (1) pour quel client et ce qu'on construit "
+                 "pour lui, (2) le processus et combien de fois par an, (3) ses étapes, (4) pour chaque étape, qui fait quoi "
+                 "aujourd'hui, avec quel outil, en combien d'heures, (5) ce qui fait perdre du temps ou de la qualité, (6) la cible "
+                 "(humain, humain + IA, automatisé) et le contrôle humain, (7) ce qui peut mal tourner et l'essai qui le prouverait, "
+                 "(8) l'effet sur les employés et sur les clients. Partez de ce qui est déjà là. Ne rendez le document que lorsque la "
+                 "personne écrit « GÉNÈRE ».",
+    "workshop": "Atelier (tableau blanc) : l'équipe pense, vous tenez le tableau. (1) Chaque message apporte un ou plusieurs post-it : "
+                "numérotez-les P1, P2… sans juger, et répondez seulement par le tableau à jour ; ne proposez vos idées, marquées « (IA) », "
+                "que si l'on écrit « TES IDÉES ». (2) « REGROUPE » : proposez 3 à 8 groupes nommés G1, G2…, chaque post-it dans un seul "
+                "groupe ; l'équipe corrige. (3) Couleur selon la nature : jaune = idée ou outil ; bleu = étape ou activité ; rouge = "
+                "risque ou irritant ; violet = question ouverte ; gris = contrainte ; vert = gain ou décision. (4) « GÉNÈRE » seulement : "
+                "traduisez les groupes retenus en éléments des sections envoyées et rendez le document JSON selon les règles ci-dessous.",
+}
+METHOD = ("Règles du métier : une seule fonction et une seule vague à la fois, la plus rentable d'abord ; un changement disruptif commence par un "
+          "projet pilote petit et protégé ; dès qu'une IA participe, une personne garde un contrôle écrit ; un risque n'est contrôlé que "
+          "lorsqu'un essai l'a prouvé ; la satisfaction des employés et des clients se mesure avant, pendant et après. N'inventez jamais un "
+          "chiffre : laissez le champ vide et posez la question.")
+
+
+def _fields(sec):
+    out = []
+    for f in sec.fields:
+        what = {"ref": "code de " + str(f.ref), "refs": "liste de codes de " + str(f.ref), "bool": "true / false", "int": "entier",
+                "num": "nombre", "json": "liste JSON", "enum": "une de : " + ", ".join(repr(v) for v in (f.values or []) if v != "")
+                + (" ou \"\"" if "" in (f.values or []) else "")}.get(f.kind, "texte")
+        out.append("    - {}{} ({}){}".format(f.key, " [lecture seule]" if f.ro else "", what, " : " + f.note if f.note else ""))
+    return "\n".join(out)
+
+
+def build(rt, keys, mode, goal="", board=None):
+    project = rt.ctx.conn.execute("SELECT key, name FROM projects WHERE id = ?", (rt.pid,)).fetchone()
+    row = rt.ctx.conn.execute("SELECT client, builds, hourly_rate, currency FROM headframe_settings WHERE project_id = ?", (rt.pid,)).fetchone()
+    doc = dump(rt, keys)
+    ctx = context(rt, keys)
+    parts = [
+        "Vous aidez l'équipe du Space {} — {} à transformer les processus de son entreprise (étapes, activités, outils et agents IA, gains, "
+        "satisfaction, projets pilotes, risques). {}".format(project["key"], project["name"], MODES[mode]),
+        "Ce que l'entreprise construit : {} — pour : {}.".format(row["builds"] or "à préciser", row["client"] or "à préciser") if row else "",
+        "Objectif de la séance : " + goal.strip() if goal and goal.strip() else "",
+        METHOD, RULE_FR, "SECTIONS ENVOYÉES",
+    ]
+    for key in keys:
+        sec = rt.sections[key]
+        parts.append("« {} » ({} élément(s)){}. {}\n  Champs :\n{}".format(
+            key, len(doc[key]), " [LECTURE SEULE ici : ne rendez pas cette section. {}]".format(sec.writes) if sec.writes else "",
+            sec.guide, _fields(sec)))
+    parts += [
+        "RÈGLES DU DOCUMENT RENDU",
+        "1. Un seul bloc ```json contenant un objet {\"section\": [éléments]}, avec chaque section que vous rendez COMPLÈTE : "
+        "un élément existant absent d'une section rendue est archivé. Ne rendez pas une section que vous ne voulez pas toucher.",
+        "2. Gardez le « code » de chaque élément existant, tel quel. Un nouvel élément n'a pas de code, ou un code temporaire qui "
+        "commence par « + » (\"+E1\", \"+O1\") si d'autres éléments doivent le pointer. Ne recréez jamais un élément existant "
+        "sans son code : la plateforme le reconnaît (même nom…) et lui rend son code ; un doublon arrive décoché.",
+        "3. Les liens s'écrivent avec les codes (\"step\": \"E-2\", \"tools_after\": [\"O-3\", \"+O1\"]). Un lien vers un code qui "
+        "n'existe ni dans le Space ni dans votre réponse est refusé.",
+        "4. Un champ omis garde sa valeur ; une valeur vide l'efface. Les champs [lecture seule] sont ignorés.",
+        "5. Les valeurs à choix : exactement une des valeurs données. Pas de champ inventé.",
+        "6. Après le bloc, une courte liste de ce que vous avez changé et pourquoi (pour la revue de l'équipe).",
+        "L'équipe colle votre réponse dans Headframe (« ↔ IA » → « Importer la réponse ») : elle voit chaque ajout, modification et "
+        "retrait, décoche ce qu'elle refuse, puis applique — une sauvegarde du Space est prise avant.",
+        "DOCUMENT ACTUEL",
+        "```json\n" + json.dumps(doc, ensure_ascii=False, indent=1) + "\n```",
+    ]
+    if board:
+        parts += ["POST-IT DE LA SÉANCE D'IDÉATION « {} » (matière première, par groupe ; I… = un post-it, ★ = étoiles de "
+                  "l'équipe)".format(board["title"]),
+                  "Partez de ces post-it : les groupes retenus deviennent des éléments des sections envoyées ; les plus étoilés passent en "
+                  "premier. Ne recopiez pas ce bloc dans le JSON.",
+                  board["text"]]
+    if ctx:
+        parts += ["CONTEXTE (lecture seule, pour les liens ; ne pas rendre)",
+                  "```json\n" + json.dumps(ctx, ensure_ascii=False, indent=1) + "\n```"]
+    return "\n\n".join(p for p in parts if p)

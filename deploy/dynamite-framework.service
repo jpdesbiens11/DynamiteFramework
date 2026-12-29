@@ -1,0 +1,31 @@
+# systemd unit of Dynamite | Framework in production (installed by deploy/install.sh).
+# The server reads host, port and HTTPS from data/config.json (port 443, redirect from 80).
+# For a test behind an SSH tunnel instead: ExecStart=... app_dynamite_framework.py --host 127.0.0.1 --port 8090
+
+[Unit]
+Description=Dynamite | Framework - atelier de transformation des processus
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=dynamite
+Group=dynamite
+WorkingDirectory=/opt/dynamite_framework
+ExecStart=/usr/bin/python3 /opt/dynamite_framework/app_dynamite_framework.py
+Restart=on-failure
+RestartSec=5
+# HTTPS on 443 and the redirect on 80 without root.
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+# Hardening: the service writes only in its data folder.
+ProtectSystem=strict
+ReadWritePaths=/opt/dynamite_framework/data
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+# 0.60.97 (D-O-103): every file the server writes (database, backups, logs, passwords) is for its own account only.
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
