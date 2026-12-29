@@ -49,7 +49,7 @@ git clone https://github.com/jpdesbiens11/DynamiteFramework.git
 cd DynamiteFramework && python3 app_dynamite_framework.py --dev-admin
 ```
 
-Ouvrez `http://127.0.0.1:8080` (admin / admin, déjà remplis : ce mode est pour votre poste seulement). Le Space DEMO est prêt.
+Ouvrez `http://127.0.0.1:8090` (admin / admin, déjà remplis : ce mode est pour votre poste seulement). Le Space DEMO est prêt.
 Sous Windows, `Lancer_dev_local.bat` fait la même chose. Pour un serveur : [deploy/DEPLOIEMENT_VPS.md](deploy/DEPLOIEMENT_VPS.md).
 
 ## Travailler avec une IA
