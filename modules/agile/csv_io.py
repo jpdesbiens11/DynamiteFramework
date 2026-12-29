@@ -1,7 +1,7 @@
 """CSV import/export (H16-H20): round-trip tickets through Excel, and pull
 the question/answer threads meant for a client into a separate file.
 
-Design (docs/AGILE_ARCHITECTURE.md, "Import/export CSV"):
+Design (docs/ARCHITECTURE.md, "Import/export CSV"):
 - tickets.csv: one row per ticket; `key` blank creates, filled updates.
   Optimistic locking on `updated_at` -- a row edited server-side since the
   export is refused, never silently overwritten (H12).

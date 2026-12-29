@@ -1,4 +1,4 @@
-"""Technical vocabulary in English (D-B-085, docs/GLOSSARY_EN.md).
+"""Technical vocabulary in English (D-B-085, docs/ARCHITECTURE.md).
 
 Workflow, status, transition and issue-type names are stored in the database (they can be renamed by an admin);
 agile migration 14 renames the platform's former French defaults to English, and the CSV imports still accept

@@ -78,7 +78,7 @@ un VPN. On ne fait pas confiance au réseau (Zero Trust) : chaque saut est chiff
 | 802.1X | Ports filaires et Wi-Fi authentifiés |
 | Post-quantique | OpenSSL ≥ 3.5 sur le serveur : échange de clés hybride `X25519MLKEM768` par défaut, sans réglage |
 
-Hors de ce guide : les données au repos (base, pièces jointes) relèvent du miroir chiffré, réservé (FONDATIONS §4).
+Hors de ce guide : les données au repos (base, pièces jointes) relèvent du miroir chiffré, réservé (SECURITY.md).
 
 ## 5. Développement et tests
 

@@ -2,7 +2,7 @@
 
     python tools/make_sketch_assets.py
 
-Writes (all local, no text inside the images, FONDATIONS §5):
+Writes (all local, no text inside the images, docs/DESIGN.md):
 - static/img/icons.svg            sprite of functional icons (<symbol id="i-…">, stroke = currentColor);
 - static/img/marks/<key>.svg      colored module marks (left panel of each tool);
 - static/img/sketch/<name>.svg    illustrations (sign-in page, empty states);

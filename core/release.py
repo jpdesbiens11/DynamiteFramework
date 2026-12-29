@@ -1,6 +1,6 @@
 """Official versions (0.60.12, D-O-024): update a deployed portal from one published version to a newer one, data kept.
 
-Nothing leaves the server (FONDATIONS: closed network). The project publishes, on its website, one package per version
+Nothing leaves the server (CLAUDE.md: closed network). The project publishes, on its website, one package per version
 (tools/build_release.py, built by the Pages workflow): the code only, the same zip as Admin → Update (ROOT/...), plus
   docs/RELEASE.json     {format, version, date, files: {relative path: sha256}} -- every file of the package;
   docs/releases/*.json  one record per version (summary FR / EN, changes, files) -- the whole series;

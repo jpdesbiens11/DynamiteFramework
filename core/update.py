@@ -2,7 +2,7 @@
 
 1. Export: one zip with the code only (no data/), the starting prompt for Claude, the context
    of the installation (version, modules, applied migrations, row counts -- no content) and the database structure.
-2. Claude works on it (FONDATIONS instructions + the prompt) and returns a zip of the code, same structure.
+2. Claude works on it (CLAUDE.md + the prompt) and returns a zip of the code, same structure.
 3. Import, in two steps: « Vérifier » (structure, higher version, Python syntax of every file, no DROP of table or
    column, no data/) then « Appliquer »: automatic backup of the current code AND a restore point of the data
    (core/restorepoints.py), new code written over the old one (data/ is never touched), service restarted. The

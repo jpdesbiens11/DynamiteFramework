@@ -147,6 +147,13 @@ def connect():
         conn.close()
 
 
+def begin_write(conn):
+    """Take the write lock now, before a dry run or an import reads and then writes (0.1.0). Two of them at the same moment then wait
+    their turn; begun as a reader, the second one would fail at its first write (« database is locked »), without waiting."""
+    if not conn.in_transaction:
+        conn.execute("BEGIN IMMEDIATE")
+
+
 def sqlite_version():
     return sqlite3.sqlite_version
 

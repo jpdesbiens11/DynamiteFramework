@@ -24,7 +24,7 @@ def api_board(ctx):
 def api_dependencies(ctx):
     """'blocks' pairs within the project, for the backlog's order warning
     (H21, option A): a blocked ticket ranked before its blocker is flagged,
-    but nothing prevents the order -- see docs/AGILE_ARCHITECTURE.md."""
+    but nothing prevents the order -- see docs/ARCHITECTURE.md."""
     project_id, _ = c.access(ctx)
     rows = ctx.conn.execute(
         "SELECT bi.number AS blocker, ti.number AS blocked "

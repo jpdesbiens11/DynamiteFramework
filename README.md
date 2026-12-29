@@ -1,5 +1,84 @@
 # Dynamite Framework
 
-Plateforme pour transformer les processus d'une entreprise, une fonction à la fois, avec l'IA et les gens.
+**Transformer l'entreprise, un processus à la fois** : qui fait quoi aujourd'hui, qui le fera demain (une personne, une
+personne avec une IA, un agent), avec quels outils, ce que ça rapporte, ce que ça risque, et ce qu'en pensent les employés
+et les clients.
 
-En construction : la documentation arrive avec la version 0.1.0.
+**[English below](#in-english)** · Licence [MIT](LICENSE) · Python 3.10+, bibliothèque standard seulement, aucun service externe.
+
+![Vue d'ensemble : les processus sont l'échafaudage, ce qui monte au milieu est ce qu'on construit pour le client](docs/img/vue_ensemble.jpg)
+
+*Les captures montrent le Space DEMO : une équipe fictive qui programme des logiciels de simulation numérique (thermique,
+vibration, CFD). Tous les noms et tous les chiffres sont inventés.*
+
+## À quoi ça sert
+
+Une entreprise sait décrire ses produits, rarement sa propre façon de travailler. Dynamite Framework met les processus au
+centre : ils sont l'**échafaudage** monté autour de ce qu'on construit pour un client. On en change une partie à la fois,
+et l'échafaudage tient pendant qu'on travaille.
+
+| Question | Page de Headframe |
+|---|---|
+| Comment travaille-t-on, étape par étape ? | Arbre des processus (processus → étapes → activités → outils) |
+| Qu'est-ce qui change avec l'IA, et qui garde le contrôle ? | Avant / après |
+| Quels outils et quels agents, à quel coût, avec quelles données ? | Outils et agents |
+| Par quoi commencer ? | Priorités et vagues : la valeur sur l'effort, **une vague à la fois** |
+| La technologie est trop disruptive pour le processus normal ? | Projets pilotes, internes ou avec un client |
+| Qu'est-ce qui peut mal tourner, et est-ce contrôlé ? | Analyse de risques et DFMEA de processus, **prouvés par des essais** |
+| Combien de temps, combien d'argent, pour nous et face aux clients ? | Gains |
+| Les gens suivent-ils ? | Satisfaction des employés et des clients : avant, pendant, après |
+
+![Avant / après d'un processus : les heures selon qui agit, activité par activité](docs/img/avant_apres.jpg)
+
+Autour de Headframe, les outils venus de [DynamiteAgile](https://github.com/jpdesbiens11/Dynamite-Agile) servent la même
+transformation : Dynamite (wiki), Agile (backlog, sprints, change management), Goldmine (besoins et requirements), Testing
+(les essais qui prouvent qu'un risque est contrôlé), Exploration (plan et Gantt), Tools, Training et Timesheet. Un Space
+peut ne garder que les outils utiles : le **software seul** marche aussi bien que software, mécanique et hardware ensemble.
+
+## Essayer
+
+```bash
+git clone https://github.com/jpdesbiens11/DynamiteFramework.git
+```
+
+```bash
+cd DynamiteFramework && python3 app_dynamite_framework.py --dev-admin
+```
+
+Ouvrez `http://127.0.0.1:8080` (admin / admin, déjà remplis : ce mode est pour votre poste seulement). Le Space DEMO est prêt.
+Sous Windows, `Lancer_dev_local.bat` fait la même chose. Pour un serveur : [deploy/DEPLOIEMENT_VPS.md](deploy/DEPLOIEMENT_VPS.md).
+
+## Travailler avec une IA
+
+Chaque page de Headframe a son bouton **↔ IA** : un prompt part avec les données de la page, l'assistant de votre choix
+répond en JSON, et la réponse revient avec un aperçu ligne par ligne. Rien n'est écrit avant votre accord, et une sauvegarde
+du Space est prise juste avant. Le même fichier `.json` sert de **cadre** : exportez les processus d'un Space, importez-les
+dans un autre, ils arrivent comme nouveaux et sans les mesures de l'équipe d'origine.
+
+La plateforme n'appelle aucune IA elle-même. La place des agents connectés (API, MCP) est prévue dans le modèle, pas encore
+construite : voir [docs/ETAT.md](docs/ETAT.md).
+
+## Développer
+
+```bash
+python3 tools/run_tests.py
+```
+
+Règles du dépôt : [CLAUDE.md](CLAUDE.md) · architecture : [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · écrans :
+[docs/DESIGN.md](docs/DESIGN.md) · décisions : [docs/DECISIONS.md](docs/DECISIONS.md) · état et suite :
+[docs/ETAT.md](docs/ETAT.md) · l'entrevue de départ : [docs/VISION.md](docs/VISION.md) · sécurité : [SECURITY.md](SECURITY.md).
+
+---
+
+## In English
+
+**Transform a company one process at a time.** Dynamite Framework describes how a company works (process → steps →
+activities → tools), who acts today and who will act tomorrow (a person, a person with an AI, an agent), what it saves, what
+it earns with customers, what may go wrong, and how employees and customers feel along the way. Work goes by functional
+priority, one wave at a time; disruptive technologies go through internal or external pilots; a high risk counts as
+controlled only once its test has passed.
+
+It runs on your own machine or server: Python 3.10+, standard library only, no external service. The interface is in French
+and in English (**EN** button in the top bar). Commands above; the DEMO Space is fictitious.
+
+MIT © Jean-Philippe Desbiens. Built on the kernel of [DynamiteAgile](https://github.com/jpdesbiens11/Dynamite-Agile).

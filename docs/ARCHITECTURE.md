@@ -1,0 +1,102 @@
+# Architecture
+
+Un serveur HTTP Python (`http.server`), une base SQLite, des écrans en JavaScript natif. Rien à installer d'autre que Python
+3.10 ou plus récent ; Node ne sert qu'à quelques tests.
+
+```
+app_dynamite_framework.py   démarre le serveur (options : --port, --data-dir, --dev-admin…)
+core/                       le noyau : comptes, Spaces, sauvegardes, recherche, thèmes, mise à jour, Paquet IA
+modules/<clé>/              un outil : schéma, routes, crochets du noyau
+static/js/<clé>/, static/css/<clé>.css    ses écrans
+static/i18n/en_*.json       le dictionnaire français → anglais
+deploy/                     service systemd, HTTPS, agent en lecture seule
+tests/, tools/              les tests et les scripts
+data/                       la base et les sauvegardes (hors du dépôt)
+```
+
+## Le noyau et les modules
+
+`core/modules.py` → `MODULE_MANIFEST` déclare chaque outil : sa clé, son nom, son paquet Python, ses scripts et ses styles. Un
+module expose ce dont il a besoin, et le noyau appelle ce qu'il trouve :
+
+| Attribut | Sert à |
+|---|---|
+| `ROUTES` | `(méthode, motif, fonction, droit)` |
+| `SCHEMA`, `MIGRATIONS` | tables ; une migration ajoute, elle ne retire jamais |
+| `search`, `dashboard`, `change_link`, `bot_summary` | recherche du haut, tableau de bord, « Changements », Bob le mineur |
+| `on_project_created`, `ensure_space` | ce qu'un Space neuf reçoit |
+| `on_restore`, `TABLES` | sauvegarde, restauration, « Enregistrer sous… » |
+
+Toute table d'un Space porte `project_id` ou une clé étrangère qui y mène : c'est ce qui donne les droits, la sauvegarde et la
+copie. `tests/test_space_roundtrip.py` trouve une table oubliée.
+
+Une écriture qui lit puis écrit dans la même transaction (essai à blanc, import) commence par `db.begin_write(conn)` : deux
+personnes qui importent au même moment attendent leur tour au lieu de recevoir une erreur.
+
+## Headframe
+
+```
+processus (P-1) → étape (E-1) → activité (A-1) → outils (O-1), « avant » et « après »
+étape → vague (V-1) ; pilote (PP-1) → critères (K-1) ; gains (G-1) ; satisfaction (S-1)
+risque (R-1), DFMEA (D-1) → essais de Testing
+```
+
+Un code est donné une fois et jamais réutilisé ; un élément archivé garde le sien.
+
+| Fichier de `modules/headframe/` | Rôle |
+|---|---|
+| `schema.py`, `tables.py`, `labels.py`, `crud.py` | ce qui est gardé, vérifié et nommé |
+| `compute.py`, `fmea_ap.py` | les calculs, en fonctions pures |
+| `model.py` | tout le modèle d'un Space en une lecture (`GET /api/headframe/p/<id>`) |
+| `scaffold.py`, `advice.py` | l'échafaudage de la vue d'ensemble, le guide en direct |
+| `waves.py`, `proof.py`, `follow.py`, `api.py` | les vagues, les essais liés, le suivi, les écritures |
+| `rt*.py` | « ↔ IA » : prompt, lecture, aperçu, import ; `rt_foreign.py` pour un cadre venu d'ailleurs |
+| `hooks.py`, `export.py` | les crochets du noyau, les exports CSV |
+
+### Les règles de calcul
+
+- **Heures** : une exécution = somme (avant − cible) des activités dont les deux valeurs sont connues, avec leur compte
+  (« 5 activités chiffrées sur 6 »). Par an = × fréquence. Une mesure s'affiche à côté de l'estimation, sans la remplacer en silence.
+- **Argent** : les heures ne deviennent de l'argent que si le Space donne un taux horaire. Un gain compte à sa confiance (%) ;
+  un montant mesuré remplace l'estimation. La valeur créée **chez le client** est montrée à part, hors du bilan.
+- **Outils** : le coût annuel d'un outil est partagé entre les étapes qui s'en servent dans la cible ; un outil abandonné, ou
+  déjà utilisé aujourd'hui, n'ajoute rien.
+- **Priorité** = valeur ÷ effort. La valeur combine temps (30), argent (40), employés (15) et clients (15), chacun ramené à la
+  meilleure étape. Les poids sont un choix maison, visible et modifiable dans « Client et taux ». Sans effort, pas de rang.
+- **Vague** : une seule active ; la limite de 3 étapes est un avertissement. On ne termine pas avec un risque élevé sans essai
+  réussi, sauf raison écrite de 15 caractères ou plus.
+- **Risque** : score = probabilité × impact ; « Élevé » à partir de 10, « Critique » à partir de 15, et les deux demandent un essai. DFMEA : S, O, D de 1 à 10 et Action Priority. Contrôlé = tous
+  les essais liés sont réussis.
+- **Pilote** : cinq questions ; trois oui ou plus proposent « disruptif ». La personne décide.
+- **Satisfaction** : baisse d'un point ou plus = avertissement de ralentir ; moins de cinq réponses = rappel sur l'anonymat.
+
+### « ↔ IA »
+
+1. `rt_prompt.py` écrit le prompt : les règles, les données choisies en JSON, le format attendu.
+2. La personne colle la réponse. `rt.py` la compare au Space : nouveau, modifié, retiré, refusé, identique.
+3. Chaque ligne est **essayée à blanc** par la vraie route, puis annulée : une ligne refusée l'est avec la raison de la page.
+4. « Appliquer la sélection » : sauvegarde du Space, puis tout ou rien.
+
+Le fichier porte sa provenance (`_framework`). Venu d'un autre Space, il arrive comme nouveau, avec les codes d'ici, sans
+mesures, sans satisfaction, et ses doublons de nom sont annoncés.
+
+### La place des agents connectés
+
+`headframe_tools` garde déjà, pour chaque outil, son autonomie (propose / fait et une personne approuve / fait seul) et sa
+connexion (`manual`, `api`, `mcp`). Seul `manual` fonctionne. Un connecteur futur passera par les mêmes routes que l'import,
+donc par les mêmes droits, le même aperçu et la même sauvegarde.
+
+## Vocabulaire
+
+Les phrases sont en français, les termes techniques restent en anglais dans tous les textes, y compris ceux qu'une IA écrit
+(`core/terms.py`). Dans Goldmine et Agile, les codes gardés dans la base ne changent jamais ; les étiquettes sont dans
+`modules/agile/vocab.py`. L'import CSV accepte aussi les anciennes étiquettes françaises.
+
+## Vérifier
+
+```bash
+python3 tools/run_tests.py
+```
+
+`tests/test_repository.py` tient les règles du dépôt : longueur des fichiers, bibliothèque standard, aucune ressource externe,
+dictionnaires, liens de la documentation.

@@ -10,7 +10,7 @@ and tested on its own (tests/test_headframe_compute.py).
 """
 from . import labels as L
 
-HIGH_SCORE = 15  # P x I from which a risk stops the end of a wave
+HIGH_SCORE = 10  # P x I: « Élevé » or « Critique » (labels.LEVELS); such a risk needs a passed test before its wave ends
 
 
 def _sum(values):

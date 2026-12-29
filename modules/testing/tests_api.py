@@ -309,6 +309,7 @@ def api_import(ctx):
         raise ApiError(400, "Mode d'import « {} » inconnu (preview ou apply).".format(str(mode)[:20]))
     rows = csv_io._read_csv_body(ctx, ["test_id", "title"])
     report = []
+    db.begin_write(ctx.conn)
     ctx.conn.execute("SAVEPOINT testing_import")
     try:
         for index, row in enumerate(rows):

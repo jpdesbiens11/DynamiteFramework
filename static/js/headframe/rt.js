@@ -130,15 +130,18 @@
     const file = el("input", { type: "file", accept: ".json,.txt,application/json,text/plain", "aria-label": "Fichier .json" });
     const result = el("div");
     const apply = el("button", { type: "button", class: "btn btn-primary", disabled: true }, "Appliquer la sélection");
-    let boxes = [], run = 0;
+    let boxes = [], run = 0, reading = null;
     const skip = () => boxes.filter(([, b]) => !b.checked).map(([e]) => e.id);
     async function check() {
+      if (reading === text.value) return;  // leaving the text to click « Vérifier » asks twice for the same reading
       const mine = ++run;
+      reading = null;
       DA.clear(result);
       boxes = [];
       apply.disabled = true;
       if (!text.value.trim()) return;
       result.append(el("p", { class: "muted" }, "Vérification contre le Space…"));
+      reading = text.value;
       try {
         const res = await api.post(D.base(ctx) + "/rt/import", { file: text.value, mode: "preview" });
         if (mine !== run) return;
@@ -146,6 +149,7 @@
         result.append(preview(res, boxes));
         apply.disabled = !boxes.length;
       } catch (err) { if (mine === run) { DA.clear(result); result.append(el("p", { class: "form-error", role: "alert" }, err.message)); } }
+      if (mine === run) reading = null;
     }
     file.addEventListener("change", async () => { if (file.files[0]) { text.value = await file.files[0].text(); check(); } });
     text.addEventListener("change", check);

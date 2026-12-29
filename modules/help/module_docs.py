@@ -6,7 +6,7 @@ most to the least relevant (module_docs_refs.py). One source for two readers:
 
     MODULES = [{key, name, depth, refs: [ids], parts: [{name, fr, en, refs}], fr: {...}, en: {...}}]
     lang dict = {role, why, need, steps: [(title, text)], mvps: [MVP 0, MVP 1, MVP 2, MVP 3]}
-The module names and the technical terms stay in English in both languages (docs/GLOSSARY_EN.md).
+The module names and the technical terms stay in English in both languages (docs/ARCHITECTURE.md).
 """
 from . import module_docs_framework
 from .module_docs_more import MORE, _part

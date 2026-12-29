@@ -10,7 +10,7 @@
     optional: ["Optionnel", "warn", "Le certificat client est vérifié s'il est présenté (phase pilote). Passer à « tls_client_required »: true ensuite."],
     required: ["Obligatoire", "ok", "Sans certificat client valide de votre autorité, la connexion est refusée avant même la page de connexion."],
   };
-  const LAYERS = [  // network layers, owned by IT (FONDATIONS §6)
+  const LAYERS = [  // network layers, owned by IT (deploy/TLS.md)
     ["VPN", "WireGuard ou IPsec IKEv2, avec MFA ; chiffre jusqu'à la passerelle seulement"],
     ["Segmentation", "VLAN dédié au serveur ; le LAN n'est pas une zone de confiance (Zero Trust)"],
     ["Firewall", "Allow-list : port HTTPS seulement, depuis les adresses de l'équipe"],

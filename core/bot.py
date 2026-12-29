@@ -2,7 +2,7 @@
 platform (on the same server or elsewhere, talking in Telegram), so it can answer « where is it? » with a pointer link that
 opens the page and shows the point of interest (static/js/tools/pointer.js, D-O-043).
 
-  - The platform never calls the agent: the agent calls in (FONDATIONS: no outbound call). Nothing of a project leaves
+  - The platform never calls the agent: the agent calls in (CLAUDE.md: no outbound call). Nothing of a project leaves
     the server unless the agent sends it to its own model -- the administrator chooses which Spaces it may read.
   - A key per agent (⚙ Admin → Bob), made by an administrator for chosen Spaces, shown once, stored as a SHA-256 hash,
     revoked in one click; every call is journalled (« bot_read », the key's name, the route) and counted.

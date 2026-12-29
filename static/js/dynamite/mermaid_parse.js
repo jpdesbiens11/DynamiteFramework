@@ -1,5 +1,5 @@
 /* Dynamite - Mermaid diagrams, part 1: the parser (0.60.60, D-O-069).
-   AI assistants explain code with ```mermaid blocks. The platform loads no third-party library (FONDATIONS), so the
+   AI assistants explain code with ```mermaid blocks. The platform loads no third-party library (CLAUDE.md), so the
    diagrams are drawn by its own engine: this file reads the text, mermaid_layout.js places the boxes, mermaid_svg.js
    draws them with createElementNS / textContent (no HTML string is ever parsed).
 

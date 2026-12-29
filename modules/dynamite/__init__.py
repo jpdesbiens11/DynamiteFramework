@@ -1,4 +1,4 @@
-"""Dynamite: Confluence-like wiki, one space per project (docs/DYNAMITE_ARCHITECTURE.md).
+"""Dynamite: Confluence-like wiki, one space per project (docs/ARCHITECTURE.md).
 
 Increment 1: page tree, versions with restore, edit lock, JSON page bodies
 (D-A-035) and the live "Ticket Agile" block (D-A-036). Every route is

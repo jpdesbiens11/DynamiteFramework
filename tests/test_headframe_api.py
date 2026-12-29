@@ -1,5 +1,6 @@
 """Headframe through its routes, on a real server: rights, waves, proof by tests, archives, « ↔ IA », frameworks from elsewhere."""
 import json
+from concurrent.futures import ThreadPoolExecutor
 
 from tests.server import PASSWORD, Client, ServerCase
 
@@ -139,6 +140,12 @@ class ProofTest(HeadframeCase):
         status, answer = self.admin("POST", "/api/testing/plans/{}/bundles".format(plan), {"proto": "Vague 1", "results": {test_id: {"result": verdict}}})
         self.assertEqual(status, 200, answer)
 
+    def test_the_word_on_the_screen_is_the_rule(self):
+        """D-F-014: a risk shown « Élevé » or « Critique » needs a passed test; « Moyen » does not."""
+        for probability, impact in ((3, 3), (2, 5), (4, 5)):
+            self.add("risks", title="Risque {}x{}".format(probability, impact), probability=probability, impact=impact)
+        self.assertEqual([(r["score"], r["high"]) for r in self.model()["risks"]], [(9, False), (10, True), (20, True)])
+
     def test_a_done_action_is_not_a_proof(self):
         p, s, _a = self.tree()
         r = self.high_risk(s, p)
@@ -234,6 +241,15 @@ class RoundTripTest(HeadframeCase):
             prompt = self.call("GET", "/rt/prompt?sections=processes,steps&mode=" + mode)["prompt"]
             self.assertIn("Vérifier un solveur", prompt)
             self.assertIn("```json", prompt)
+
+    def test_previews_at_the_same_moment_wait_their_turn(self):
+        """Seen in the browser: two readings of the same answer at once, and the second one was refused line by line."""
+        self.add("processes", name="Livrer")
+        doc = {"processes": [{"code": "+P{}".format(i), "name": "Processus {}".format(i)} for i in range(25)]}
+        with ThreadPoolExecutor(6) as pool:
+            answers = list(pool.map(lambda _i: self.call("POST", "/rt/import", {"file": json.dumps(doc), "mode": "preview"}), range(12)))
+        self.assertEqual([a["counts"]["refused"] for a in answers], [0] * 12)
+        self.assertEqual([a["counts"]["new"] for a in answers], [25] * 12)
 
     def test_a_framework_from_another_space_arrives_as_new(self):
         p, s, a = self.tree()

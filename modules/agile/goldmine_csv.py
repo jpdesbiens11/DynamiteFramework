@@ -417,6 +417,7 @@ def api_import(ctx):
                             "reconnus : {}. Correctif : renommez ces colonnes, ou partez d'un export "
                             "Goldmine.".format(", ".join(unknown) or "(aucun)"))
     report, kept = [], 0
+    db.begin_write(ctx.conn)
     ctx.conn.execute("SAVEPOINT goldmine_import")
     try:
         for index, row in enumerate(rows):

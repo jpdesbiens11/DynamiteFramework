@@ -55,7 +55,7 @@ class LotV034Test(unittest.TestCase):
         after = {p: p.read_bytes() for p in (STATIC / "img").rglob("*.svg")}
         self.assertEqual(before, after)
         for body in after.values():
-            self.assertNotIn(b"<text", body)  # no text in images (FONDATIONS §5)
+            self.assertNotIn(b"<text", body)  # no text in images (docs/DESIGN.md)
 
     def test_03_shell_and_showcase(self):
         index = (STATIC / "index.html").read_text(encoding="utf-8")

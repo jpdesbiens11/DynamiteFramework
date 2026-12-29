@@ -150,3 +150,6 @@ html[data-term] .hf-wave-active { border-color: var(--acc); }
   .hf-bar-row { grid-template-columns: minmax(0, 1fr) auto; }
   .hf-bar-label { grid-column: 1 / -1; }
 }
+
+/* « ↔ IA »: room for the preview table (code, result, element, changes) */
+.modal:has(.hf-rt) { width: min(860px, 96vw); max-width: min(860px, 96vw); }

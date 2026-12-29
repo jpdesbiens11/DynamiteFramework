@@ -35,7 +35,7 @@ def body():
         _h(2, "Ce qu'il faut avant de commencer"),
         gtd._ul("Être administrateur du site (onglet « ⚙ Admin », tout à droite en haut).",
                 "Un accès à " + MIN_CLAUDE + ".",
-                "Le fichier des instructions du projet (FONDATIONS) — il est dans le projet Claude, ou dans docs/FONDATIONS.md.",
+                "Le fichier des instructions du projet (CLAUDE.md) — il est à la racine du code.",
                 "Une heure calme : le site redémarre une dizaine de secondes à la fin."),
         _h(2, "Étape 1 — Mettre le site dans une boîte"),
         _ol("Cliquez sur « ⚙ Admin » (tout à droite en haut), puis sur « Update et sauvegardes » (groupe Plateforme), "
@@ -46,7 +46,7 @@ def body():
             "description de la base."),
         _h(2, "Étape 2 — Donner la boîte à Claude"),
         _ol("Ouvrez une nouvelle conversation avec " + MIN_CLAUDE + ".",
-            "Joignez trois choses : le zip de l'étape 1, le fichier des instructions (FONDATIONS) et, s'il existe, le dernier "
+            "Joignez trois choses : le zip de l'étape 1, le fichier des instructions (CLAUDE.md) et, s'il existe, le dernier "
             "UPDATE_LOG.md.",
             "Copiez le texte du prompt de départ (plus bas sur cette page, ou dans UPDATE_PROMPT.md du zip) comme premier message.",
             "Sous « Demande de mise à jour », écrivez ce qu'il faut changer, avec des mots simples : « Ajouter un champ Date de "

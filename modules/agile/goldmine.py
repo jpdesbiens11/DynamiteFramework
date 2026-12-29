@@ -16,7 +16,7 @@ from . import common as c
 from . import goldmine_need
 from . import issues as issues_mod
 
-# D-B-085: technical vocabulary in English (docs/GLOSSARY_EN.md); codes unchanged.
+# D-B-085: technical vocabulary in English (docs/ARCHITECTURE.md); codes unchanged.
 SOURCES = {"client": "Customer", "standard": "Standard", "internal": "Internal", "derived": "Derived"}
 # D-B-056: « regulatory » is shown « Standard / Regulatory »; people's safety is its own category.
 CATEGORIES = {"functional": "Functional", "performance": "Performance", "interface": "Interface",
@@ -53,7 +53,7 @@ FIELD_LABELS = {"external_id": "External ID", "source": "Source", "source_doc": 
                 "revision": "Revision", "received_at": "Received Date", **goldmine_need.FIELD_LABELS}
 from .vocab import LEGACY_LABELS  # noqa: E402,F401  (former French labels, still accepted by the CSV import)
 
-# Reception -> verification (docs/AGILE_ARCHITECTURE.md §8). "Accepted" is
+# Reception -> verification (docs/ARCHITECTURE.md). "Accepted" is
 # the requirement *validation* (right requirement, agreed with the
 # client); "Verified" is the *verification* (the product meets it).
 WORKFLOW_NAME = "Requirement Workflow"
