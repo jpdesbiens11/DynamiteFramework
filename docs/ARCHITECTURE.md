@@ -77,8 +77,9 @@ Un code est donné une fois et jamais réutilisé ; un élément archivé garde 
 - **Pilote** : cinq questions ; trois oui ou plus proposent « disruptif ». La personne décide. Disruptif, il a sept règles : une règle est
   tenue quand ses champs sont remplis (`compute.dilemma`). Avec une équipe à part, il n'attend pas les vagues tant qu'il n'est pas terminé.
 - **Ce qui peut sortir** : un outil IA envoie les données dehors quand son option retenue le fait ; sans option retenue, quand toutes ses
-  options comparées le font. « Où vont les données » le dit ; laissé vide, c'est l'endroit où tourne le modèle. « Rien » avec un tel outil,
-  ou avec une activité faite par l'IA seule, bloque la porte « Outil ».
+  options comparées le font. « Où vont les données » le dit ; laissé vide, c'est l'endroit où tourne le modèle. « Rien » a deux raisons :
+  les experts le gardent, ou cela appartient au client. Avec un tel outil, les deux bloquent la porte « Outil » ; avec une activité faite
+  par l'IA seule, seulement la première.
 - **Satisfaction** : baisse d'un point ou plus = avertissement de ralentir ; moins de cinq réponses = rappel sur l'anonymat.
 - **Terrain** : cinq réponses de 0 à 2 (répétition, numérique, données, vérifiable, rattrapable), ramenées sur 100 ; rien avant la
   cinquième. Un 0 aux trois dernières donne « À préparer ». 70 et plus : bon terrain ; 40 et plus : avec prudence. **Avantage** =

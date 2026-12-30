@@ -24,8 +24,8 @@ ne sert ni le client, ni les gens qui font le travail, n'a pas sa place ici.
 - **Un risque élevé est contrôlé quand son essai a réussi**, jamais parce que son action est cochée.
 - **Une seule vague à la fois** ; terminer malgré un risque non prouvé demande une raison écrite. Un pilote disruptif confié à une équipe à
   part n'attend pas les vagues, mais il a ses clôtures (D-F-027).
-- **Ce qui fait l'expertise ne sort pas** : une étape où « rien ne sort » n'a ni outil qui envoie les données dehors, ni IA qui agit
-  seule (D-F-028).
+- **Ce qui fait l'expertise ne sort pas, ni ce qui appartient au client** : une étape où « rien ne sort » n'a pas d'outil qui envoie les
+  données dehors, et l'IA n'agit jamais seule là où les experts gardent la main (D-F-028).
 - **Une IA qui agit garde un contrôle humain écrit** dans l'activité.
 - Dépôt public : aucun nom de client, d'employé ou d'entreprise réelle, aucun mot de passe, aucune clé. Le Space DEMO est fictif.
 

@@ -40,6 +40,23 @@ class TracksTest(AiCase):
         self.assertEqual(said["Protégée par"], ("à écrire", "bad"))
         self.assertEqual(said["Aussi à part"][0], "PP-2 Un autre produit")
 
+    def test_the_summary_names_the_near_proof_and_the_team_apart(self):
+        """Two tracks, two lines: the pilot that proves the next wave is not the one that builds what comes next."""
+        self.add("pilots", **APART)
+        said = lambda: [(i["label"], i["code"]) for i in self.slide("essential")["blocks"][-1]["items"]]
+        self.assertEqual(said(), [("Une équipe à part bâtit", "PP-1")])
+        self.add("pilots", name="Mieux vérifier", mode="sustaining")
+        self.assertEqual(said(), [("On le prouve par", "PP-2"), ("Une équipe à part bâtit", "PP-1")])
+
+    def test_every_pilot_shows_a_criterion_when_one_has_a_long_list(self):
+        for name, criteria in (("Un pilote mesuré de près", 6), ("Un autre", 2), ("Un troisième", 1)):
+            pilot = self.add("pilots", name=name)
+            for n in range(criteria):
+                self.add("criteria", pilot_id=pilot, name="Critère {}".format(n + 1))
+        blocks = self.slide("proof")["blocks"]
+        self.assertEqual([(row[0]["sub"], row[0]["code"]) for row in blocks[1]["rows"]], [("PP-1", "K-1"), ("PP-1", "K-2"), ("PP-2", "K-7"), ("PP-2", "K-8"), ("PP-3", "K-9")])
+        self.assertEqual(blocks[2], {"type": "more", "count": 4})
+
     def test_the_stair_counts_what_it_has_no_room_for(self):
         for n in range(8):
             self.add("waves", name="Vague {}".format(n))
@@ -102,8 +119,19 @@ class KeepsTest(AiCase):
         self.call("PATCH", "/steps/{}".format(s), {"leaves": "pieces"})
         slide = next(x for x in self.call("GET", "/strategy")["slides"] if x["key"] == "keeps")
         self.assertEqual([c["count"] for c in slide["blocks"][0]["columns"]], [2, 1, 1])
+        self.assertEqual(slide["blocks"][0]["columns"][0]["lead"], "Les experts le gardent.")
         self.assertEqual(slide["note"], "Étapes encore à décider\u00a0: 1.")
         self.assertEqual(slide["blocks"][1]["type"], "list")  # the three rules of a piece, only when pieces leave
+
+    def test_nothing_leaves_for_two_reasons_and_the_slide_says_which(self):
+        """The management may change its mind on what the experts keep; on what belongs to the client, only the client may."""
+        p, s, _a = self.tree()
+        lead = lambda: next(x for x in self.call("GET", "/strategy")["slides"] if x["key"] == "keeps")["blocks"][0]["columns"][0]  # noqa: E731
+        self.call("PATCH", "/steps/{}".format(s), {"leaves": "client"})
+        self.assertEqual((lead()["count"], lead()["lead"], lead()["items"][0]["sub"]), (1, "Cela appartient au client.", "au client"))
+        self.add("steps", process_id=p, name="Choisir la méthode", leaves="nothing")
+        self.assertEqual((lead()["count"], lead()["lead"]), (2, "Gardées par les experts\u00a0: 1. Au client\u00a0: 1."))
+        self.assertEqual([i["sub"] for i in lead()["items"]], ["", "au client"])  # what the experts keep comes first
 
     def test_everything_new_comes_back_from_an_assistant(self):
         _p, s, _a = self.tree()

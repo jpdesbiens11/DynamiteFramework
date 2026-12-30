@@ -75,7 +75,7 @@ DATA_PLACES = {"": "À préciser", "vendor": "Chez le fournisseur", "rented": "S
 OPTION_STATUSES = {"idea": "À comparer", "chosen": "Retenue", "dropped": "Écartée"}
 YESNO = {"": "À vérifier", "yes": "Oui", "no": "Non"}
 # ---- 0.3.0 (D-F-028): what may be given outside at a step, to an AI or to a supplier (keeps.py)
-LEAVES = {"": "À décider", "nothing": "Rien : les experts le gardent", "pieces": "Des morceaux seulement", "rule": "Ce que permet la règle de l'outil"}
+LEAVES = {"": "À décider", "nothing": "Rien : les experts le gardent", "client": "Rien : cela appartient au client", "pieces": "Des morceaux seulement", "rule": "Ce que permet la règle de l'outil"}
 PIECE_RULES = ("Il ne sert à rien seul : ni équation, ni plan d'ensemble, ni client.",
                "Tous les morceaux confiés au même fournisseur se jugent ensemble.",
                "Une fois remis en place, un essai fait dans l'entreprise prouve qu'il est bon.")

@@ -247,10 +247,10 @@ class Sheet:
 
     def _lines(self, items, x, room):
         for i in items:
-            text, label = self.t(i["text"]), self.t(i["label"])
-            h = lines("  ".join((label, i["code"], text)), room, 13) * 13 * 1.28 * 12700 + 0.07 * IN
+            text, label, after = self.t(i["text"]), self.t(i["label"]), self.t(i["sub"])
+            h = lines("  ".join((label, i["code"], text, after)), room, 13) * 13 * 1.28 * 12700 + 0.07 * IN
             self.text(x, self.y, room, h, [_para(([self.run(label + "  ", 13, "muted")] if label else []) + ([self.run(i["code"] + "  ", 11, "muted", True)] if i["code"] else [])
-                                                 + [self.run(text, 13, "bad" if i["tone"] == "bad" else "ink", bool(i["tone"]))])])
+                                                 + [self.run(text, 13, "bad" if i["tone"] == "bad" else "ink", bool(i["tone"]))] + ([self.run("  " + after, 11, "muted")] if after else []))])
             self.y += int(h)
 
     def _stairs(self, items, x, room):

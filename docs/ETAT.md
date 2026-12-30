@@ -12,9 +12,13 @@ deux voies en même temps et ce qui ne sort pas de l'entreprise. Essayée sur un
   - **Deux voies** : un pilote disruptif confié à une équipe à part n'attend pas les vagues. Il dit son rythme, ce qu'il emprunte, ce
     qu'il ne suit pas et ses clôtures ; sept règles de *The Innovator's Dilemma* se cochent toutes seules ; « Priorités et vagues » le
     montre à côté des vagues ;
-  - **Ce qui peut sortir** : rien, des morceaux, ou ce que permet la règle de l'outil, étape par étape dans « Où l'IA aide ». Le guide et
-    « Déploiement » disent ce qui contredit ce choix, et l'essai `TST-PRO-14` vérifie que les morceaux ne livrent pas la méthode ;
-  - deux diapositives : « Deux voies en même temps » et « Ce qui reste dans l'entreprise » ;
+  - **Ce qui peut sortir** : rien (les experts le gardent, ou cela appartient au client), des morceaux, ou ce que permet la règle de
+    l'outil, étape par étape dans « Où l'IA aide ». Le guide et « Déploiement » disent ce qui contredit ce choix, et l'essai `TST-PRO-14`
+    vérifie que les morceaux ne livrent pas la méthode ;
+  - deux diapositives : « Deux voies en même temps » et « Ce qui reste dans l'entreprise ». « L'essentiel » nomme aussi l'équipe à part,
+    et « Prouver avant de déployer » montre un critère de chaque pilote avant d'en montrer un deuxième du même ;
+  - corrigé : sur un écran d'ordinateur portable (1280 à 1400 px), les lignes de « Où l'IA aide » dépassaient la page ; un long message
+    pour la direction cachait des noms sur la couverture ;
   - dans Training, cinq questions de plus sur ces deux sujets.
 - **Venu avec 0.2.1**, pour une entreprise décrite en entier :
   - une fonction est classée sur ses meilleures étapes, la taille d'une vague : la décrire plus finement ne la fait plus monter ;
@@ -35,7 +39,7 @@ deux voies en même temps et ce qui ne sort pas de l'entreprise. Essayée sur un
   - « ↔ IA » en mode **Survol de l'entreprise**, et le client, le taux, le message et la décision dans le cadre transporté.
 - Les modules repris : Dynamite, Agile, Goldmine, Testing, Exploration, Tools, Training, Timesheet, Generator, aide et recherche.
 - Français et anglais, sept thèmes, Space DEMO fictif (une équipe qui programme des solveurs).
-- Une suite de plus de 550 tests (`python3 tools/run_tests.py`).
+- Une suite de près de 600 tests (`python3 tools/run_tests.py`).
 
 ## Ce qui a été vérifié, et sur quoi
 
@@ -44,7 +48,8 @@ deux voies en même temps et ce qui ne sort pas de l'entreprise. Essayée sur un
 - Les pages de 0.2.0 en Carnet et en Terminal à 1440 px, puis à 1100 px, en français et en anglais, avec un Space vide aussi.
 - Les pages de 0.2.1 avec une entreprise entière (une dizaine de fonctions), en Carnet et en Terminal, à 1440 et à 1100 px, en français
   et en anglais ; l'impression donne une page par diapositive.
-- Les pages et les formulaires de 0.3.0 en Carnet et en Terminal, à 1440 et à 1100 px, en français et en anglais. Des données créées par
+- Les pages et les formulaires de 0.3.0 en Carnet et en Terminal, à 1440 et à 1100 px, en français et en anglais ; les quinze pages de
+  Headframe à cinq largeurs, de 1024 à 1920 px : aucune ne dépasse la fenêtre. Des données créées par
   0.2.1, dont une entreprise entière, ouvertes par 0.3.0 : aucune valeur changée, sauf dans DEMO, qui reçoit son nouvel exemple.
 - Un parcours entier : nouveau Space, cadre de DEMO importé par « ↔ IA », pages relues.
 - Un premier processus réel, importé puis relu page par page. Ses données restent hors du dépôt. Il a corrigé l'essentiel de ce que

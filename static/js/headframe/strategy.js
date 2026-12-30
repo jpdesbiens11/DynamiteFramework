@@ -43,11 +43,17 @@
 
   H.bars = DRAW.bars;  // « Gains » draws the same three bars
 
-  /* 0.2.1 (D-F-025): a slide too full for its page gets smaller letters, as in the PowerPoint file; on a narrow screen a slide has no page */
+  /* 0.2.1 (D-F-025): a slide too full for its page gets smaller letters, as in the PowerPoint file; on a narrow screen a slide has no page.
+     0.3.0: on the cover, a long message gets smaller letters, and the scaffold keeps the room its names need. */
   function fitPage(node) {
     const inside = node.firstElementChild, page = Math.ceil(node.clientWidth * 9 / 16) + 1;
     if (!page || getComputedStyle(inside).minHeight === "0px") return;
     let k = 1;
+    if (node.classList.contains("hf-slide-cover")) {
+      const body = inside.querySelector(".hf-s-body"), low = (x) => x.getBoundingClientRect().bottom;
+      while (k > .55 && low(body.lastElementChild) > low(body) + 1) { k -= .05; inside.style.setProperty("--title", k.toFixed(2)); }
+      return;
+    }
     for (let turn = 0; turn < 5 && inside.offsetHeight > page; turn += 1) { k *= page / inside.offsetHeight - .01; inside.style.setProperty("--fit", k.toFixed(3)); }
   }
 

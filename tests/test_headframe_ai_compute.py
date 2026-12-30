@@ -31,7 +31,7 @@ class GroundTest(unittest.TestCase):
     def test_what_the_experts_keep_is_never_done_alone(self):
         """0.3.0 (D-F-028): the ground may be ready for an agent; the expertise stays with the people."""
         ready = answers(2, 2, 2, 2, 1)
-        self.assertEqual([fit.ground(dict(ready, leaves=k))["help"] for k in ("", "pieces", "rule", "nothing")], ["agent", "agent", "agent", "assistant"])
+        self.assertEqual([fit.ground(dict(ready, leaves=k))["help"] for k in ("", "pieces", "rule", "client", "nothing")], ["agent"] * 4 + ["assistant"])
 
     def test_the_advantage_is_value_times_ground(self):
         steps = [dict(answers(2, 2, 2, 2, 0), id=1, value=40), dict(answers(1, 2, 2, 2, 1), id=2, value=20), dict(answers(None, 2, 2, 2, 2), id=3, value=30)]
@@ -86,9 +86,10 @@ class KeepsTest(unittest.TestCase):
 
     def test_what_contradicts_the_choice(self):
         out = [("idea", "vendor")]
-        self.assertEqual([self.leak(k, out)[1] for k in ("nothing", "pieces", "rule")], ["outside", "", ""])
+        self.assertEqual([self.leak(k, out)[1] for k in ("nothing", "client", "pieces", "rule")], ["outside", "outside", "", ""])
         self.assertEqual(self.leak("nothing", [("idea", "inside")]), ([], ""))
         self.assertEqual(self.leak("nothing", [("idea", "inside")], actor="ai"), ([], "alone"))
+        self.assertEqual(self.leak("client", [("idea", "inside")], actor="ai"), ([], ""))  # inside, with what belongs to the client: the experts keep nothing there
         self.assertEqual(self.leak("pieces", out, actor="ai"), (["O-1"], ""))
 
 

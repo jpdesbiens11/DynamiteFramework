@@ -1,8 +1,8 @@
 """What stays in the company (0.3.0, D-F-028, JP: « scinder leur travail au point que chaque morceau, même donné à une IA, ne permettrait pas
 de rien faire et protégerait leur expertise »): plain dictionaries in, figures out.
 
-  leaves   a person says, step by step, what may be given outside: nothing (the experts keep it), pieces only, or what the rule of the
-           tool allows; « » = nobody has decided yet;
+  leaves   a person says, step by step, what may be given outside: nothing (the experts keep it: the management may change its mind),
+           nothing (it belongs to the client: only the client may), pieces only, or what the rule of the tool allows; « » = undecided;
   outside  an AI tool sends its data out when the option kept runs at a supplier or on a rented server; while none is kept, when every
            option compared does. « Où vont les données » says it; left empty, the place where the model runs does;
   leak     what contradicts the choice (labels.LEAKS): said on the step, in the guide and at the gate of the rollout.
@@ -12,6 +12,7 @@ from . import labels as L
 
 HOME = ("gpu_local", "pc")  # the machines of the company
 PROOF = "TST-PRO-14"  # the pieces put back together must not give back the method
+STAYS = ("nothing", "client")  # an AI of the company may do alone what belongs to the client, never what the experts keep
 
 
 def _leaves(o):
@@ -39,4 +40,4 @@ def attach(data):
         if e["leaves"] == "nothing" and any(a["actor_after"] == "ai" for a in mine):
             e["leak"] = "alone"
         else:
-            e["leak"] = {"nothing": "outside", "": "undecided"}.get(e["leaves"], "") if used else ""
+            e["leak"] = "" if not used else "outside" if e["leaves"] in STAYS else "" if e["leaves"] else "undecided"
