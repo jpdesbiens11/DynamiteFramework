@@ -39,6 +39,8 @@ personnes qui importent au même moment attendent leur tour au lieu de recevoir 
 processus (P-1) → étape (E-1) → activité (A-1) → outils (O-1), « avant » et « après »
 étape → vague (V-1) ; pilote (PP-1) → critères (K-1) ; gains (G-1) ; satisfaction (S-1)
 risque (R-1), DFMEA (D-1) → essais de Testing
+outil → options (M-1) ; formation (F-1) → étape, outil, topic de Training
+mesure de Testing (ME-1) → processus, étape, activité, critère, gain ou option
 ```
 
 Un code est donné une fois et jamais réutilisé ; un élément archivé garde le sien.
@@ -48,7 +50,10 @@ Un code est donné une fois et jamais réutilisé ; un élément archivé garde 
 | `schema.py`, `tables.py`, `labels.py`, `crud.py` | ce qui est gardé, vérifié et nommé |
 | `compute.py`, `fmea_ap.py` | les calculs, en fonctions pures |
 | `model.py` | tout le modèle d'un Space en une lecture (`GET /api/headframe/p/<id>`) |
-| `scaffold.py`, `advice.py` | l'échafaudage de la vue d'ensemble, le guide en direct |
+| `scaffold.py`, `advice.py`, `advice_ai.py` | l'échafaudage de la vue d'ensemble, le guide en direct |
+| `fit.py`, `costs.py`, `reality.py`, `rollout.py` | où l'IA aide, le coût d'une option, estimé / mesuré / prouvé, les sept portes |
+| `options.py`, `learn.py` | retenir une option, écrire une leçon et l'ajouter à son plan |
+| `deck.py`, `strategy.py`, `pptx.py` | les diapositives en blocs, leur route, le fichier PowerPoint |
 | `waves.py`, `proof.py`, `follow.py`, `api.py` | les vagues, les essais liés, le suivi, les écritures |
 | `rt*.py` | « ↔ IA » : prompt, lecture, aperçu, import ; `rt_foreign.py` pour un cadre venu d'ailleurs |
 | `hooks.py`, `export.py` | les crochets du noyau, les exports CSV |
@@ -62,13 +67,36 @@ Un code est donné une fois et jamais réutilisé ; un élément archivé garde 
 - **Outils** : le coût annuel d'un outil est partagé entre les étapes qui s'en servent dans la cible ; un outil abandonné, ou
   déjà utilisé aujourd'hui, n'ajoute rien.
 - **Priorité** = valeur ÷ effort. La valeur combine temps (30), argent (40), employés (15) et clients (15), chacun ramené à la
-  meilleure étape. Les poids sont un choix maison, visible et modifiable dans « Client et taux ». Sans effort, pas de rang.
+  meilleure étape. Les poids sont un choix maison, visible et modifiable dans « Réglages ». Sans effort, pas de rang.
 - **Vague** : une seule active ; la limite de 3 étapes est un avertissement. On ne termine pas avec un risque élevé sans essai
   réussi, sauf raison écrite de 15 caractères ou plus.
 - **Risque** : score = probabilité × impact ; « Élevé » à partir de 10, « Critique » à partir de 15, et les deux demandent un essai. DFMEA : S, O, D de 1 à 10 et Action Priority. Contrôlé = tous
   les essais liés sont réussis.
 - **Pilote** : cinq questions ; trois oui ou plus proposent « disruptif ». La personne décide.
 - **Satisfaction** : baisse d'un point ou plus = avertissement de ralentir ; moins de cinq réponses = rappel sur l'anonymat.
+- **Terrain** : cinq réponses de 0 à 2 (répétition, numérique, données, vérifiable, rattrapable), ramenées sur 100 ; rien avant la
+  cinquième. Un 0 aux trois dernières donne « À préparer ». 70 et plus : bon terrain ; 40 et plus : avec prudence. **Avantage** =
+  valeur relative à la meilleure étape × terrain ; une fonction additionne ses étapes.
+- **Option** : 36 mois de coûts. Abonnement = personnes × prix ; API = demandes × jetons × prix du million ; serveur au mois ou à
+  l'heure ; machine achetée, rachetée à la fin de sa vie ; électricité ; heures de mise en place et d'entretien au taux horaire.
+  « × 2, × 5, × 10 » ne multiplie que ce qui se paie à l'usage. Un champ manquant donne « — » et son nom. Une option interdite par
+  la règle sur les données, ou plus grosse que la mémoire du GPU, ne peut pas être la moins chère.
+- **Estimé, mesuré, prouvé** : « prouvé » est lu dans Testing au moment d'afficher, jamais copié. Rouvrir la mesure le retire.
+- **Porte** : terrain → outil et coût → preuve de concept → risques → formation → vague → gain prouvé. Chaque état vient d'une autre
+  page ; « Sans objet » quand l'étape n'en a pas besoin.
+
+### Testing → Mesures
+
+`modules/testing/measures.py` garde une mesure et ses valeurs, une par une. Avant / après compare le **changement** à celui que
+Headframe promet ; un seul côté compare la valeur à un objectif. La personne conclut quand le nombre demandé est là (cinq de chaque
+côté pour des heures) ; conclure « sous la promesse » demande une phrase d'explication. Un risque lié à l'essai d'une mesure suit
+son résultat.
+
+### La présentation
+
+`deck.py` rend des blocs (`tiles`, `bars`, `shares`, `table`, `list`, `scaffold`…) déjà écrits dans la langue demandée.
+`static/js/headframe/strategy.js` et `pptx.py` dessinent les mêmes. En anglais, l'écran renvoie les mots qu'il affiche avec la
+demande du fichier : le dictionnaire reste à un seul endroit.
 
 ### « ↔ IA »
 
@@ -78,7 +106,8 @@ Un code est donné une fois et jamais réutilisé ; un élément archivé garde 
 4. « Appliquer la sélection » : sauvegarde du Space, puis tout ou rien.
 
 Le fichier porte sa provenance (`_framework`). Venu d'un autre Space, il arrive comme nouveau, avec les codes d'ici, sans
-mesures, sans satisfaction, et ses doublons de nom sont annoncés.
+mesures, sans satisfaction, et ses doublons de nom sont annoncés. Le client, le taux, le message et la décision (`settings`)
+voyagent aussi ; une option arrive « à comparer », jamais retenue (D-F-021).
 
 ### La place des agents connectés
 
@@ -100,3 +129,6 @@ python3 tools/run_tests.py
 
 `tests/test_repository.py` tient les règles du dépôt : longueur des fichiers, bibliothèque standard, aucune ressource externe,
 dictionnaires, liens de la documentation.
+
+**Un texte d'écran se traduit nœud par nœud** (`static/js/tools/i18n_dom.js`) : une phrase connue par nœud, un `#` pour chaque
+nombre, et « E-1 · Terrain · Fait » plutôt qu'une phrase collée quand un libellé réunit plusieurs morceaux.

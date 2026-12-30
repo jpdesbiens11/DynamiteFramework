@@ -32,7 +32,7 @@
     const m = ui.m, who = a["actor_" + side], hours = a["hours_" + side];
     return el("td", { class: "hf-side-" + side }, H.actor(m, who), who === "none" ? null : el("div", { class: "hf-with" }, H.toolChips(m, a["tools_" + side], ui)),
       side === "after" && ["both", "ai", "auto"].includes(who) ? el("div", { class: "hf-check" }, a.checkpoint ? [el("span", { class: "hf-check-mark", "aria-hidden": "true" }, "✓ "), a.checkpoint]
-        : el("span", { class: "hf-missing" }, "Contrôle humain à écrire")) : null, el("div", { class: "hf-h" }, who === "none" ? "" : hours === null ? el("span", { class: "hf-missing" }, "heures ?") : H.num(hours) + " h"));
+        : el("span", { class: "hf-missing" }, "Contrôle humain à écrire")) : null, el("div", { class: "hf-h" }, who === "none" ? "" : hours === null ? el("span", { class: "muted" }, "heures ?") : H.num(hours) + " h"));
   }
 
   function table(ui, steps) {
@@ -44,12 +44,14 @@
         const before = a.actor_before === "none" ? 0 : a.hours_before, after = a.actor_after === "none" ? 0 : a.hours_after;
         rows.push(H.rowOpen(el("tr", { class: ui.sel && ui.sel.table === "activities" && ui.sel.id === a.id ? "hf-sel" : "" }, el("td", null, H.code(a), " ", a.name),
           cell(ui, a, "before"), cell(ui, a, "after"), el("td", { class: "hf-diff" }, before === null || after === null ? "—" : H.signed(after - before) + " h"),
-          el("td", null, a.hours_measured === null ? el("span", { class: "muted" }, "—") : [H.num(a.hours_measured) + " h", before === null ? null : el("div", { class: "muted" }, H.signed(a.hours_measured - before) + " h")])), () => ui.open("activities", a.id)));
+          el("td", null, H.real(ui, a, (v) => H.num(v) + " h"), a.real === null || before === null ? null : el("div", { class: "muted" }, H.signed(a.real - before) + " h"))), () => ui.open("activities", a.id)));
       });
       if (ui.editable) rows.push(el("tr", { class: "hf-add-row" }, el("td", { colspan: "5" }, H.add(ui, "activities", { step_id: e.id }, "Activité dans " + e.code))));
     });
     return H.table(["Activité", "Aujourd'hui", "Dans la cible", "Écart", "Mesuré"], rows);
   }
+
+  H.EXTRA.activities = (ui, a) => el("div", { class: "hf-extra" }, el("h3", null, "Le gain réel"), el("p", { class: "muted" }, "Chronométrez-la dans Testing, avant et après : une mesure conclue remplace l'estimation."), H.measure(ui, "activity", a));
 
   H.page("compare", {
     title: "Avant / après",

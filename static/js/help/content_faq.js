@@ -183,7 +183,28 @@
       blocks: [["p", "Pas encore. « Outils et agents » garde la place : un outil peut être noté « Connexion prévue : API » ou « MCP ». La première version passe par copier et coller, pour que chaque changement soit relu par une personne. La connexion directe viendra avec la même relecture."]] },
 
     { q: "Pourquoi mes gains en argent sont-ils vides ?",
-      blocks: [["p", "Headframe n'invente pas de taux horaire. Sans lui, vous voyez des heures ; donnez-le dans « Client et taux », ou par processus. Les gains face aux clients se notent à part, avec votre confiance : une idée à 50 % compte pour la moitié. Et une heure libérée ne vaut de l'argent que si elle sert à autre chose."]] },
+      blocks: [["p", "Headframe n'invente pas de taux horaire. Sans lui, vous voyez des heures ; donnez-le dans « Réglages », ou par processus. Les gains face aux clients se notent à part, avec votre confiance : une idée à 50 % compte pour la moitié. Et une heure libérée ne vaut de l'argent que si elle sert à autre chose."]] },
+
+    { q: "Comment Headframe trouve-t-il où l'IA est la plus avantageuse ?",
+      blocks: [
+        ["p", "Deux questions par étape : **combien vaut-elle** (temps, argent, employés, clients), et **le terrain s'y prête-t-il** ? Le terrain se note avec cinq réponses : le travail se répète, il est numérique, les données existent et sont permises, le résultat se vérifie, l'erreur se rattrape."],
+        ["p", "Avantage = valeur × terrain. Un « non » aux données, à la vérification ou au rattrapage arrête tout : l'étape est « à préparer d'abord », quel que soit son score. C'est une méthode maison, inspirée des critères de Brynjolfsson et Mitchell (Science, 2017) ; elle aide à choisir, elle ne remplace pas une preuve de concept."]] },
+
+    { q: "Pourquoi la plateforme ne propose-t-elle aucun prix de modèle ou de GPU ?",
+      blocks: [
+        ["p", "Parce qu'ils changent tous les mois. Un prix écrit dans le code serait faux avant la fin de l'année. Vous l'écrivez dans « Modèles et coûts », avec la page du fournisseur et la date ; après 90 jours, la page demande de le revérifier."],
+        ["p", "Votre assistant peut les chercher : « Survol avec une IA » lui demande un prix, sa source et sa date pour chaque option. Vérifiez la page avant d'appliquer."]] },
+
+    { q: "Estimé, mesuré, prouvé : quelle différence ?",
+      blocks: [["list", [
+        "**Estimé** : un espoir, écrit avant de changer.",
+        "**Mesuré** : une valeur que quelqu'un a notée dans Headframe.",
+        "**Prouvé** : la même étape mesurée avant et après dans Testing, cinq fois de chaque côté, puis conclue par une personne. Seul ce mot devrait servir à demander de l'argent."]],
+        ["tip", "Commencez par mesurer « avant ». C'est la seule mesure qu'on ne peut pas reprendre plus tard."]] },
+
+    { q: "Comment présenter la stratégie aux dirigeants ?",
+      blocks: [["p", "Headframe → Stratégie. Les diapositives se dessinent avec les données du Space : l'essentiel, où l'IA aide, ce qui change, les modèles et leurs coûts, la formation, les preuves, les risques, les vagues, les gains et la décision demandée. Une diapositive sans donnée ne s'affiche pas ; la page dit ce qui lui manque."],
+        ["p", "« Présenter » passe en plein écran (flèches, Échap). « PowerPoint (.pptx) » donne un fichier modifiable, avec de vrais tableaux. « Imprimer » fait une page par diapositive."]] },
 
     { q: "Comment réutiliser un processus réussi comme cadre (framework) ?",
       blocks: [["list", [

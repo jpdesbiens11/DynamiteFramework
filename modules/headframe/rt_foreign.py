@@ -4,7 +4,8 @@ links follow, and the round trip creates everything with the numbers of this Spa
 framework is a way of working, not somebody else's results."""
 from .rt_dup import norm
 
-MEASURED = ("hours_measured", "lead_measured", "measured")
+MEASURED = ("hours_measured", "lead_measured", "measured", "quality", "trained")
+THEIRS = {"trainings": ("status", "date")}  # how far another team is: here everybody starts at « Prévue »
 LEFT_OUT = {"pulses": "Satisfaction : les mesures d'une autre équipe ne sont pas reprises. Prenez votre mesure de départ."}
 
 
@@ -27,10 +28,12 @@ def adopt(rt, doc):
     out, warnings = {}, []
     renamed = {}
     for key, items in doc.items():
-        if key in rt.sections and isinstance(items, list):
+        if key in rt.sections and isinstance(items, list) and not rt.sections[key].single:
             codes = [str(i.get("code") or "").strip() for i in items if isinstance(i, dict)]
             renamed[key] = {c: "+" + c for c in codes if c and not c.startswith("+")}
     tests = None
+    if "settings" in rt.sections and isinstance(doc.get("settings"), list):
+        out["settings"] = _settings(rt, doc["settings"], warnings)
     for key, items in doc.items():
         if key not in renamed:
             continue
@@ -47,7 +50,7 @@ def adopt(rt, doc):
                 f = fields.get(name)
                 if name == "code":
                     value = renamed[key].get(str(value or "").strip(), value)
-                elif name in MEASURED:
+                elif name in MEASURED or name in THEIRS.get(key, ()):
                     continue
                 elif name == "tests" and isinstance(value, list):
                     tests = known_tests(rt) if tests is None else tests
@@ -61,6 +64,19 @@ def adopt(rt, doc):
                 new[name] = value
             out[key].append(new)
     return out, warnings
+
+
+def _settings(rt, items, warnings):
+    """The client and the message of the framework fill only what is still empty here; an hourly rate is never taken from another team."""
+    mine = rt.records("settings")[0]
+    theirs = next((i for i in items if isinstance(i, dict)), {})
+    new = {k: v for k, v in theirs.items() if k not in ("code", "hourly_rate", "currency") and mine.get(k) in (None, "") and v not in (None, "")}
+    if theirs.get("currency") and theirs["currency"] != mine["currency"]:
+        if any(rt.records(k) for k in ("processes", "tools", "gains", "options")):
+            warnings.append("Le cadre compte en {}, ce Space en {} : convertissez ses montants.".format(theirs["currency"], mine["currency"]))
+        else:
+            new["currency"] = theirs["currency"]
+    return [dict(new, code=mine["code"])] if new else []
 
 
 def same_names(rt, doc):

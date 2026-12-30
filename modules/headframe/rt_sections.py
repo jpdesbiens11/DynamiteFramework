@@ -6,7 +6,8 @@ from .rt import Field, Section
 
 def _data(rt):
     if "_headframe" not in rt.temp:
-        rt.temp["_headframe"] = model.build(rt.ctx.conn, rt.pid)
+        from . import learn
+        rt.temp["_headframe"] = learn.without_answers(rt.ctx, rt.pid, model.build(rt.ctx.conn, rt.pid))
     return rt.temp["_headframe"]
 
 
@@ -49,9 +50,40 @@ def _tests(key):
                  note="codes des essais de la Test Base (TST-PRO-01…) qui prouvent que le risque est contrôlé")
 
 
+def _proof(rt, rec):
+    """What Testing says of this figure (0.2.0, D-F-019), for the assistant to read: it never writes a proof."""
+    p = rec.get("proof")
+    if not p:
+        return ""
+    if p["state"] != "closed":
+        return "{} : mesure en cours".format(p["code"])
+    return "{} : {}, {}{} {}".format(p["code"], "prouvé" if p["verdict"] == "passed" else "sous la promesse",
+                                     "{:g} → ".format(p["before"]) if p["compare"] else "", "{:g}".format(p["after"]), p["unit"]).strip()
+
+
+PROOF = Field("proof", ro=True, out=_proof, note="gain réel, mesuré et conclu dans Testing ; vide = rien de prouvé")
+
+
+def _lesson(name, note):
+    """A part of the lesson of a training (0.2.0, D-F-018): written in Training by the route of the lesson."""
+    return Field(name, out=lambda rt, rec: (rec["topic"] or {}).get(name, ""), note=note,
+                 setter=lambda rt, item_id, text: rt.call("POST", "/trainings/{}/topic".format(item_id), {name: text}) if str(text or "").strip() else None)
+
+
+def _settings(rt):
+    return [dict(_data(rt)["settings"], id=rt.pid, code="CLIENT")]
+
+
 CONTROL = Field("control", ro=True, note="none = sans essai ; todo = essai à faire ; failed = non contrôlé ; passed = contrôlé (lu dans Testing)")
 
 SECTIONS = [
+    Section("settings", "Client et message", ["overview", "strategy"], [
+        Field("client", note="pour qui l'entreprise construit"), Field("builds", note="ce qu'elle construit pour lui"),
+        Field("hourly_rate", kind="num", note="coût moyen d'une heure de travail ; vide si personne ne le donne"),
+        Field("currency", kind="enum", values=["CAD", "USD", "EUR", "CHF", "GBP"]), Field("audience", note="à qui la stratégie est présentée"),
+        Field("message", note="ce que la direction doit retenir, en une phrase"), Field("decision", note="ce qu'on lui demande : un accord, un budget, une date")],
+            _settings, lambda r: r["code"], "headframe_settings", update=lambda rt, _id, values: rt.call("PUT", "/settings", values), single=True, order=9,
+            guide="Une seule fiche, code CLIENT : pour qui on travaille, et le message de la présentation à la direction."),
     _section("processes", "Processus", ["tree", "compare"], 10, "Un processus de l'entreprise, rattaché à une fonction (area). runs_per_year × heures "
              "gagnées = gain par an : laissez vide ce que personne ne sait, n'inventez pas de chiffre.", [
                  Field("name", note="ce que l'entreprise fait"), Field("area", note="fonction de l'entreprise, ex. " + " ; ".join(L.AREAS[:6])),
@@ -59,7 +91,7 @@ SECTIONS = [
                  Field("runs_per_year", kind="num", note="fois par an"), Field("hourly_rate", kind="num", note="taux propre au processus, sinon vide"),
                  Field("lead_before", kind="num", note="délai actuel, en jours"), Field("lead_target", kind="num", note="délai cible"),
                  Field("lead_measured", kind="num", note="délai mesuré après le changement"), Field("notes")]),
-    _section("tools", "Outils et agents", ["tools"], 11, "Un software, un assistant IA, un agent IA, une automatisation ou un équipement. Pour une IA, "
+    _section("tools", "Outils et agents", ["tools", "options"], 11, "Un software, un assistant IA, un agent IA, une automatisation ou un équipement. Pour une IA, "
              "la règle sur les données (data_rule) est obligatoire avant l'usage.", [
                  Field("name"), _enum("kind", L.TOOL_KINDS), Field("vendor"), Field("use", note="à quoi il sert"),
                  Field("annual_cost", kind="num"), Field("setup_cost", kind="num"), _enum("autonomy", L.AUTONOMY), _enum("connection", L.CONNECTIONS),
@@ -68,13 +100,16 @@ SECTIONS = [
              "fois ; une personne la démarre et la termine à l'écran.", [
                  Field("name"), Field("goal"), Field("start_date", note="AAAA-MM-JJ"), Field("end_date", note="AAAA-MM-JJ"),
                  Field("status", ro=True, note="planned, active ou done : se change à l'écran")]),
-    _section("steps", "Étapes", ["tree", "priorities"], 13, "Une étape d'un processus (3 à 8 par processus). Les effets et l'effort servent au classement.", [
+    _section("steps", "Étapes", ["tree", "priorities", "fit", "rollout"], 13, "Une étape d'un processus (3 à 8 par processus). Les effets et l'effort servent au classement ; "
+             "les cinq réponses fit_… disent si une IA peut aider (2 = oui, 1 = en partie, 0 = non, vide = on ne sait pas).", [
         Field("process", src="process_id", kind="ref", ref="processes"), Field("name", note="un verbe et son complément"), Field("description"),
         Field("employee_effect", kind="int", note="effet attendu sur la satisfaction des employés, de -2 à 2, vide si inconnu"),
         Field("customer_effect", kind="int", note="effet attendu sur les clients, de -2 à 2, vide si inconnu"),
         Field("effort", kind="int", note="effort du changement, 1 (très faible) à 5 (très élevé)"),
+        *[Field(key, kind="int", note=question) for key, _label, question in L.FIT],
+        Field("ground", ro=True, out=lambda rt, rec: "" if rec["ground"]["score"] is None else rec["ground"]["score"], note="calculé : qualité du terrain, sur 100"),
         Field("wave", src="wave_id", kind="ref", ref="waves", setter=_set_wave, note="vague où l'étape change, ou vide"),
-        Field("priority", kind="num", ro=True, note="calculé : valeur ÷ effort"), Field("notes")]),
+        Field("priority", kind="num", ro=True, note="calculé : valeur ÷ effort"), PROOF, Field("notes")]),
     _section("activities", "Activités (avant / après)", ["compare", "tree"], 14, "Ce qui se fait dans une étape : qui et avec quoi aujourd'hui, qui et avec "
              "quoi dans la cible. Heures de travail des personnes pour une exécution du processus. Dès qu'une IA participe, checkpoint dit ce qu'une "
              "personne vérifie.", [
@@ -90,15 +125,16 @@ SECTIONS = [
                  Field("q1", kind="int"), Field("q2", kind="int"), Field("q3", kind="int"), Field("q4", kind="int"), Field("q5", kind="int"),
                  Field("partner"), Field("hypothesis"), Field("team"), Field("sponsor"), Field("separate_team", kind="bool"),
                  Field("budget", kind="num"), Field("start_date"), Field("end_date"), _enum("stage", L.STAGES), _enum("decision", L.DECISIONS),
-                 Field("learned", note="ce que la démonstration a appris"), Field("step", src="step_id", kind="ref", ref="steps")]),
+                 Field("learned", note="ce que la démonstration a appris"), Field("step", src="step_id", kind="ref", ref="steps", note="l'étape démontrée"),
+                 Field("process", src="process_id", kind="ref", ref="processes", note="ou tout un processus, si la démonstration les couvre toutes")]),
     _section("criteria", "Critères des pilotes", ["pilots"], 16, "Comment on saura si le pilote a réussi.", [
         Field("pilot", src="pilot_id", kind="ref", ref="pilots"), Field("name"), Field("unit"), _enum("direction", L.DIRECTIONS),
-        Field("baseline", kind="num"), Field("target", kind="num"), Field("measured", kind="num")]),
+        Field("baseline", kind="num"), Field("target", kind="num"), Field("measured", kind="num"), PROOF]),
     _section("gains", "Gains", ["gains"], 17, "Argent par an. confidence : 0 à 100. client_value : ce que le client gagne, jamais additionné aux gains de "
              "l'entreprise. Ne donnez un montant que s'il s'appuie sur quelque chose (evidence).", [
                  Field("title"), _enum("kind", L.GAIN_KINDS), Field("customer"), Field("amount", kind="num"), Field("confidence", kind="int"),
                  Field("measured", kind="num"), Field("evidence"), Field("step", src="step_id", kind="ref", ref="steps"),
-                 Field("pilot", src="pilot_id", kind="ref", ref="pilots"), Field("notes")]),
+                 Field("pilot", src="pilot_id", kind="ref", ref="pilots"), PROOF, Field("notes")]),
     _section("pulses", "Satisfaction", ["pulse"], 18, "Une mesure de satisfaction, 0 à 10, d'un groupe : jamais le nom d'une personne.", [
         _enum("audience", L.AUDIENCES), Field("date"), _enum("phase", L.PHASES), Field("score", kind="num"), Field("responses", kind="int"),
         Field("comment", note="ce que les gens disent, sans nom"), Field("process", src="process_id", kind="ref", ref="processes"),
@@ -115,4 +151,27 @@ SECTIONS = [
                  Field("cause"), Field("occurrence", kind="int"), Field("prevention"), Field("current_control", note="contrôle actuel"),
                  Field("detection", kind="int"), Field("ap", ro=True), Field("action"), Field("due_date"), Field("after_o", kind="int"),
                  Field("after_d", kind="int"), _tests("fmea"), CONTROL, Field("notes")]),
+    _section("options", "Modèles et coûts", ["options"], 21, "Une option = un modèle, l'endroit où il tourne et son prix, pour un outil. Donnez-en deux ou trois par "
+             "outil. Un prix se lit sur la page officielle du fournisseur : son adresse va dans source, le jour de la lecture dans price_date ; jamais un prix de mémoire. "
+             "Les prix restent dans la devise du fournisseur, fx dit ce qu'elle vaut dans la vôtre.", [
+                 Field("name", note="ex. « API, modèle moyen »"), Field("tool", src="tool_id", kind="ref", ref="tools"), _enum("place", L.PLACES), Field("model"), Field("provider"),
+                 Field("requests_month", kind="num", note="demandes par mois"), Field("tokens_in", kind="num", note="jetons lus par demande"),
+                 Field("tokens_out", kind="num", note="jetons écrits par demande"), Field("price_in", kind="num", note="prix du million de jetons lus"),
+                 Field("price_out", kind="num", note="prix du million de jetons écrits"), Field("seats", kind="num", note="personnes"),
+                 Field("seat_month", kind="num", note="prix par personne et par mois"), Field("fixed_month", kind="num", note="prix fixe par mois"),
+                 Field("hour_price", kind="num", note="prix par heure de GPU loué"), Field("hours_month", kind="num", note="heures de marche par mois"),
+                 Field("purchase", kind="num", note="prix d'achat"), Field("life_years", kind="num", note="durée de vie, en années"), Field("power_w", kind="num", note="watts en marche"),
+                 Field("power_price", kind="num", note="prix du kWh, dans la devise de l'entreprise"), Field("setup_hours", kind="num", note="heures de mise en place"),
+                 Field("admin_hours", kind="num", note="heures d'entretien par mois"), Field("memory_gb", kind="num", note="mémoire du GPU, en Go"),
+                 Field("memory_need", kind="num", note="mémoire que demande le modèle, en Go"), _enum("data_place", L.DATA_PLACES), _enum("data_ok", L.YESNO),
+                 Field("quality", kind="num", note="% de bonnes réponses sur VOS cas ; jamais un classement public"), Field("fx", kind="num", note="taux de change des prix"),
+                 Field("source", note="adresse de la page du prix"), Field("price_date", note="AAAA-MM-JJ"),
+                 Field("status", ro=True, note="idea, chosen ou dropped : une personne décide à l'écran"), PROOF, Field("notes")]),
+    _section("trainings", "Formation", ["training"], 22, "Ce que les gens doivent apprendre pour qu'une étape change : un geste qu'on peut voir. La leçon tient en une page ; le "
+             "test s'écrit en Markdown (# Quiz : titre, pass: 80, ## question, - [x] bonne réponse, - [ ] mauvaise, > explication).", [
+                 Field("title"), Field("audience", note="pour qui"), Field("skill", note="ce que la personne saura faire"), _enum("format", L.FORMATS), _enum("status", L.TRAINING_STATUSES),
+                 Field("people", kind="int", note="personnes à former"), Field("trained", kind="int", note="personnes qui font l'étape seules"),
+                 Field("hours", kind="num", note="heures par personne"), Field("date", note="AAAA-MM-JJ"), Field("process", src="process_id", kind="ref", ref="processes"),
+                 Field("step", src="step_id", kind="ref", ref="steps"), Field("tool", src="tool_id", kind="ref", ref="tools"), _lesson("content", "la leçon, une page"),
+                 _lesson("reference", "un lien pour aller plus loin"), _lesson("quiz_md", "le test, en Markdown"), Field("notes")]),
 ]

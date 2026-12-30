@@ -47,7 +47,23 @@ autour, un étage par processus. Le trait dit l'état, avec son mot dans la lég
 | À venir | pointillés |
 
 **Le guide en direct** : chaque page commence par ce qui manque ou cloche (À régler, À faire, À regarder), et « Y aller »
-mène à l'endroit. Une valeur calculée dit si elle est estimée ou mesurée.
+mène à l'endroit. Une valeur calculée dit si elle est estimée, mesurée ou prouvée.
+
+**Les options comparées** (« Modèles et coûts ») ont leurs quatre couleurs, dans un ordre fixe, vérifiées comme les précédentes ; le
+nom est écrit au bout de la ligne. Au-delà de quatre, une option est grise :
+
+| | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|
+| Page claire | `#257de0` | `#f47230` | `#00b894` | `#a02f9e` |
+| Terminal | `#338ced` | `#e76624` | `#00a888` | `#b83aa8` |
+
+**Les portes** (« Déploiement ») se lisent sans la couleur : ✓ fait, … en cours, ○ à faire, ✕ bloqué, – sans objet. La prochaine à
+passer est encadrée.
+
+**Les diapositives** (« Stratégie ») sont en 16:9, sur fond blanc dans tous les thèmes, parce qu'elles s'impriment et se
+projettent. Une question par diapositive, six lignes par tableau au plus, un chiffre et son sens côte à côte.
+
+![Où l'IA aide : les fonctions classées, la carte valeur × terrain](img/ou_ia_aide.jpg)
 
 ## Icônes et marques
 

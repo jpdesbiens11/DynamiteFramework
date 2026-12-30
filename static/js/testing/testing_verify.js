@@ -12,10 +12,10 @@
   T.executions = function (data) {
     return el("section", { "data-new": "0.60.91-test-executions" }, el("h2", null, "Exécutions (" + data.executions.length + ")"),
       el("p", null, "Verdict : ", badge(data.verdict, data.verdict_label)),
-      data.executions.length ? DA.table(["Plan", "Proto", "Résultat", "Justification", "Date"], data.executions.map((r) => el("tr", null,
-        el("td", null, el("a", { class: "ag-key", href: T.href("plans/" + r.plan) }, r.plan)), el("td", null, r.proto + (r.serial ? " · " + r.serial : "")),
+      data.executions.length ? DA.table(["Plan ou mesure", "Proto", "Résultat", "Justification", "Date"], data.executions.map((r) => el("tr", null,
+        el("td", null, el("a", { class: "ag-key", href: T.href((/^ME-/.test(r.plan) ? "measures/" : "plans/") + r.plan) }, r.plan)), el("td", null, r.proto + (r.serial ? " · " + r.serial : "")),
         el("td", null, badge(r.result, r.result_label)), el("td", null, r.note || "—"), el("td", null, DA.formatDate(r.at)))))
-        : el("p", { class: "muted" }, "Pas encore exécuté : les résultats se saisissent dans les bundles d'un plan de test envoyé."));
+        : el("p", { class: "muted" }, "Pas encore exécuté : un résultat vient des bundles d'un plan de test envoyé, ou d'une mesure conclue."));
   };
 
   T.verifyView = async function (main) {

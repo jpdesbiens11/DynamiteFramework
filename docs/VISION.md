@@ -36,6 +36,10 @@ personnes qui programment les algorithmes soient plus efficaces. Elle a du softw
 4. L'**analyse de risques et le DFMEA** au niveau du processus d'entreprise, avec des **essais** pour vérifier que les risques
    sont contrôlés.
 5. Montrer l'**échafaudage** : les processus de l'entreprise montés autour de ce qu'on construit pour un client.
+6. Le but s'élargit (0.2.0) : trouver **dans quelle section de l'entreprise l'IA est la plus avantageuse**, puis tout ce qui en
+   découle. Former les gens ; choisir les outils et les modèles **selon leur coût** ; choisir l'infrastructure (web, API,
+   serveur, GPU acheté ou loué) ; **présenter la stratégie aux dirigeants** ; gérer les preuves de concept et le déploiement ;
+   **mesurer les gains réels avec Testing**.
 
 ## Ce qui vient de DynamiteAgile, et ce qui n'est pas venu
 

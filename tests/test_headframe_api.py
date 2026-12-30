@@ -93,6 +93,35 @@ class ModelTest(HeadframeCase):
             self.assertGreaterEqual(len(text.strip().splitlines()), 2, what)
 
 
+class NextThingToDoTest(HeadframeCase):
+    def advice(self, page):
+        return [a["text"] for a in self.model()["advice"] if a["page"] == page]
+
+    def test_where_to_start_until_a_wave_says_it(self):
+        p, s, _a = self.tree()
+        self.call("PATCH", "/steps/{}".format(s), {"customer_effect": 2})
+        self.assertIn("E-1 : commencez par cette étape. C'est elle qui rapporte le plus pour l'effort demandé.", self.advice("priorities"))
+        q = self.add("processes", name="Livrer une version", area="Développement de software")
+        self.add("steps", process_id=q, name="Compiler", effort=5)
+        self.assertIn("Commencez par la fonction qui rapporte le plus pour l'effort demandé · Validation et essais", self.advice("priorities"))
+        self.call("PUT", "/steps/{}/wave".format(s), {"wave_id": self.add("waves", name="Vague 1")})
+        self.assertFalse([t for t in self.advice("priorities") if "ommencez par" in t])
+
+    def test_a_high_risk_says_what_it_misses(self):
+        p, s, _a = self.tree()
+        r = self.high_risk(s, p)
+        self.assertLessEqual({"R-1 : il manque l'action.", "R-1 : il manque la personne responsable."}, set(self.advice("risks")))
+        self.call("PATCH", "/risks/{}".format(r), {"action": "Relire un cas sur dix"})
+        self.assertEqual([t for t in self.advice("risks") if "il manque" in t], ["R-1 : il manque la personne responsable."])
+
+    def test_the_steps_to_time_are_named_once(self):
+        p, s, _a = self.tree()
+        s2 = self.add("steps", process_id=p, name="Signer")
+        for step in (s, s2):
+            self.call("PUT", "/steps/{}/wave".format(step), {"wave_id": self.add("waves", name="Vague")})
+        self.assertEqual([t for t in self.advice("rollout") if "chronométrez" in t], ["E-1, E-2 : chronométrez avant de changer. Après, il sera trop tard."])
+
+
 class WaveTest(HeadframeCase):
     def test_one_wave_at_a_time(self):
         p, s, _a = self.tree()
@@ -199,7 +228,7 @@ class RoundTripTest(HeadframeCase):
         p, s, _a = self.tree()
         self.high_risk(s, p)
         counts = self.send(self.export())["counts"]
-        self.assertEqual({k: v for k, v in counts.items() if v}, {"same": 4})
+        self.assertEqual({k: v for k, v in counts.items() if v}, {"same": 5})  # the four artefacts, and the settings
 
     def test_new_changed_removed_refused(self):
         p, s, _a = self.tree()
@@ -232,7 +261,7 @@ class RoundTripTest(HeadframeCase):
     def test_an_answer_around_the_json_is_read(self):
         self.tree()
         text = "Voici ma réponse :\n\n```json\n{}\n```\n\nJ'ai tout gardé.".format(json.dumps(self.export()))
-        self.assertEqual(self.call("POST", "/rt/import", {"file": text})["counts"]["same"], 3)
+        self.assertEqual(self.call("POST", "/rt/import", {"file": text})["counts"]["same"], 4)
         self.assertIn("Correctif", self.call("POST", "/rt/import", {"file": "désolé, je ne peux pas"}, expect=400)["error"])
 
     def test_the_prompt_carries_the_rules_and_the_data(self):

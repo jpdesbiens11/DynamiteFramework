@@ -6,6 +6,7 @@
 (function () {
   "use strict";
 
+  const SIDE = "main .ag-sidebar";
   const BOXES = "main [class*='scroll'], main .dm-panel, main .dm-pt-checks, main aside, main .ag-sidebar, main .dy-sidebar";
 
   function snapshot() {
@@ -17,6 +18,7 @@
 
   function restore(s) {
     if (!s) return;
+    if (s.side !== undefined) { const side = document.querySelector(SIDE); if (side) side.scrollTop = s.side; return; }
     const all = [...document.querySelectorAll(BOXES)];
     s.boxes.forEach(([i, l, t]) => { if (all[i]) { all[i].scrollLeft = l; all[i].scrollTop = t; } });
     window.scrollTo(s.x, s.y);
@@ -32,13 +34,17 @@
   };
   DA.holdScroll = snapshot;
   /* the router: a new address in the same tab and the same Space (a selection, a redraw) keeps the page where it was;
-     another tab or another Space opens at the top as before */
-  let lastPlace = "";
+     another tab or another Space opens at the top as before. 0.2.0: the pages of Headframe are long and answer different
+     questions, so another page of its left panel opens at the top too; the panel itself stays where it was. */
+  const DEPTH = { headframe: 3 };
+  let last = { space: "", place: "" };
   DA.placeHold = function (hash) {
-    const place = String(hash || "").replace(/^#\/?/, "").split("/").slice(0, 2).join("/");
-    const same = place && place === lastPlace;
-    lastPlace = place;
-    return same ? snapshot() : null;
+    const parts = String(hash || "").replace(/^#\/?/, "").split("/"), was = last;
+    last = { space: parts.slice(0, 2).join("/"), place: parts.slice(0, DEPTH[parts[0]] || 2).join("/") };
+    if (!last.space || last.space !== was.space) return null;
+    if (last.place === was.place) return snapshot();
+    const side = document.querySelector(SIDE);
+    return { side: side ? side.scrollTop : 0 };
   };
   DA.releaseScroll = restore;
 })();

@@ -21,6 +21,15 @@
 .tr-group { margin-bottom: 1.2rem; }
 .tr-group h2 { font-size: 1.05rem; margin: .8rem 0 .2rem; }
 .tr-topics { margin: .3rem 0 0 1rem; padding: 0; }
+.tr-content { white-space: pre-line; }
+.tr-text { display: grid; gap: .6rem; }
+.tr-read > summary { cursor: pointer; color: var(--agile); font-size: .9rem; }
+.tr-read[open] > summary { margin-bottom: .4rem; }
+.tr-lessons { display: grid; gap: .4rem; max-width: 60rem; }
+.tr-lesson { border: 1px solid var(--line); border-radius: 6px; padding: .4rem .7rem; }
+.tr-lesson > summary { cursor: pointer; }
+.tr-lesson[open] > summary { margin-bottom: .5rem; }
+.tr-lesson .btn { margin-top: .6rem; }
 .tr-topics li { margin: .25rem 0; }
 .tr-quiz-badge { margin-left: .4rem; }
 .tr-md { font-family: var(--mono, ui-monospace, monospace); font-size: .85rem; }

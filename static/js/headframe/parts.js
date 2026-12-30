@@ -9,16 +9,17 @@
 
   /* [legend or null, [[fields of a row], …], closed?] */
   const LAYOUT = {
-    settings: [[null, [["client"], ["builds"], ["hourly_rate", "currency"]]]],
+    settings: [[null, [["client"], ["builds"], ["hourly_rate", "currency"]]], ["Pour présenter la stratégie", [["audience"], ["message"], ["decision"]]]],
     processes: [[null, [["name"], ["area", "domain"], ["purpose"], ["customer"], ["runs_per_year", "hourly_rate"]]],
       ["Délai, de la demande à la livraison", [["lead_before", "lead_target", "lead_measured"]]], ["Suivi", [["owner_id"], ["notes"]], true]],
-    steps: [[null, [["name"], ["process_id"], ["description"]]], ["Pour classer l'étape", [["effort"], ["employee_effect", "customer_effect"]]], ["Notes", [["notes"]], true]],
+    steps: [[null, [["name"], ["process_id"], ["description"]]], ["Pour classer l'étape", [["effort"], ["employee_effect", "customer_effect"]]],
+      ["Une IA peut-elle aider ici ?", [["fit_repeat"], ["fit_digital"], ["fit_data"], ["fit_check"], ["fit_error"]]], ["Notes", [["notes"]], true]],
     activities: [[null, [["name"], ["step_id"]]], ["Aujourd'hui", [["actor_before", "hours_before"], ["tools_before"]]],
       ["Dans la cible", [["actor_after", "hours_after"], ["tools_after"], ["checkpoint"]]], ["Après le changement", [["hours_measured"], ["notes"]]]],
     tools: [[null, [["name"], ["kind", "status"], ["vendor"], ["use"]]], ["Règles d'usage", [["autonomy"], ["data_rule"], ["connection"]]],
       ["Coût", [["annual_cost", "setup_cost"]]], ["Suivi", [["owner_id"], ["notes"]], true]],
     waves: [[null, [["name"], ["goal"], ["start_date", "end_date"]]]],
-    pilots: [[null, [["name"], ["kind", "stage"], ["partner"], ["step_id"], ["hypothesis"]]],
+    pilots: [[null, [["name"], ["kind", "stage"], ["partner"], ["process_id"], ["step_id"], ["hypothesis"]]],
       ["Est-ce un changement disruptif ?", [["q1"], ["q2"], ["q3"], ["q4"], ["q5"], ["mode"]]],
       ["L'équipe et ses moyens", [["team"], ["separate_team"], ["sponsor"], ["budget"], ["start_date", "end_date"], ["owner_id"]]],
       ["La suite", [["learned"], ["decision"]]]],
@@ -29,9 +30,20 @@
       ["Où", [["process_id"], ["step_id"], ["notes"]], true]],
     fmea: [[null, [["activity_id"], ["failure_mode"], ["effect"], ["severity"], ["cause"], ["occurrence"], ["prevention"], ["current_control"], ["detection"]]],
       ["Ce qu'on fait", [["action"], ["action_status", "due_date"], ["owner_id"], ["after_o", "after_d"], ["notes"]]]],
+    options: [[null, [["name"], ["tool_id"], ["place"], ["model"], ["provider"]]],
+      ["Prix à l'usage (jetons)", [["requests_month"], ["tokens_in", "tokens_out"], ["price_in", "price_out"]]], ["Prix par personne", [["seats", "seat_month"]]],
+      ["Prix du serveur ou de la machine", [["fixed_month"], ["hour_price", "hours_month"], ["purchase", "life_years"], ["power_w", "power_price"]]],
+      ["Travail des gens", [["setup_hours", "admin_hours"]]], ["Convient-elle ?", [["data_place", "data_ok"], ["memory_gb", "memory_need"], ["quality"]]],
+      ["D'où viennent les prix", [["source"], ["price_date", "fx"], ["notes"]]]],
+    trainings: [[null, [["title"], ["audience"], ["skill"], ["format", "status"], ["people", "hours"], ["trained", "date"]]],
+      ["Pour quel changement", [["process_id"], ["step_id"], ["tool_id"]]], ["Suivi", [["owner_id"], ["notes"]], true]],
   };
+  /* 0.2.0: only the prices of the place chosen are open; the others stay one click away (a server can also have a price by the token) */
+  const PRICES = { web: 2, api: 1, vps: 3, gpu_rent: 3, gpu_local: 3 };
+  H.open = { options: (i, start) => (i >= 1 && i <= 3 ? PRICES[start.place || "web"] === i : true) };
   const NEW = { processes: "Nouveau processus", steps: "Nouvelle étape", activities: "Nouvelle activité", tools: "Nouvel outil", waves: "Nouvelle vague",
-    pilots: "Nouveau projet pilote", criteria: "Nouveau critère", gains: "Nouveau gain", pulses: "Nouvelle mesure", risks: "Nouveau risque", fmea: "Nouvelle ligne du DFMEA" };
+    pilots: "Nouveau projet pilote", criteria: "Nouveau critère", gains: "Nouveau gain", pulses: "Nouvelle mesure", risks: "Nouveau risque", fmea: "Nouvelle ligne du DFMEA",
+    options: "Nouvelle option", trainings: "Nouvelle formation" };
   H.NEW = NEW;
   const HINTS = {
     runs_per_year: "Il traduit les heures d'une fois en heures par an.", hourly_rate: "Vide : l'outil n'en invente pas, il montre les heures seulement.",
@@ -41,8 +53,17 @@
     amount: "Ce que rapporte ou coûte une année.", confidence: "Une estimation à 50 % ne compte que pour la moitié.",
     evidence: "Une demande refusée, un devis, un chiffre de l'an dernier…", score: "La moyenne des réponses.", responses: "Sous 5 réponses, une personne peut se reconnaître.",
     comment: "Sans nom de personne.", mode: "Vide : la réponse aux cinq questions décide.", sponsor: "Quelqu'un que le quotidien ne peut pas convaincre d'arrêter.",
-    title: "" };
+    audience: "", message: "Ce que la direction doit retenir, en une phrase.", decision: "Ce que vous demandez : un accord, un budget, une date.",
+    seat_month: "Le prix affiché par le fournisseur, dans sa devise.", requests_month: "Combien de fois par mois l'outil interroge le modèle.",
+    tokens_in: "Environ 750 mots pour 1 000 jetons en anglais ; un peu moins en français.", price_in: "Le prix du fournisseur, dans sa devise.", fixed_month: "Serveur ou GPU loué au mois.",
+    hours_month: "Un mois compte 730 heures.", purchase: "Carte ou machine complète.", life_years: "Après, il faut la remplacer.", power_w: "Consommation mesurée en marche.",
+    power_price: "Dans votre devise.", setup_hours: "Installation, essais, réglages.", admin_hours: "Mises à jour, pannes, surveillance.",
+    data_ok: "À lire sur la fiche de l'outil, « Règle sur les données ».", memory_need: "Celle que demande le modèle, avec sa taille de contexte.",
+    quality: "Sur vos cas à vous, jamais sur un classement public.", source: "L'adresse de la page où vous avez lu le prix.", price_date: "Un prix de plus de 90 jours est à revérifier.",
+    fx: "Combien vaut une unité de la devise du fournisseur, dans la vôtre. Vide : même devise.", skill: "Un geste qu'on peut voir, pas un sujet.",
+    trained: "Celles qui font l'étape seules, sans aide.", title: "" };
   const SCALE = { employee_effect: "effects", customer_effect: "effects", effort: "efforts" };
+  const FIT = /^fit_/;
   const WORDS = { probability: ["Rare", "Peu probable", "Possible", "Probable", "Presque certain"], impact: ["Négligeable", "Faible", "Modéré", "Grave", "Critique"] };
   WORDS.residual_p = WORDS.probability;
   WORDS.residual_i = WORDS.impact;
@@ -63,14 +84,15 @@
         else H.settle[a.page](ui);
       } }, "Y aller"))));
   };
-  H.settle = { overview: (ui) => ui.open("settings"), gains: (ui) => ui.open("settings"), pulse: (ui) => ui.open("pulses"), pilots: (ui) => ui.open("pilots"),
+  H.settle = { strategy: (ui) => ui.open("settings"), options: (ui) => ui.open("options"), training: (ui) => ui.open("trainings"), overview: (ui) => ui.open("settings"), gains: (ui) => ui.open("settings"), pulse: (ui) => ui.open("pulses"), pilots: (ui) => ui.open("pilots"),
     risks: (ui) => ui.open("risks"), tree: (ui) => ui.open("processes") };
 
   /* ---------- small marks ---------- */
+  H.isAi = (tool) => ["assistant", "agent"].includes(tool.kind);
   H.code = (r) => el("span", { class: "hf-code", "data-focus": r.code }, r.code);
   H.actor = (m, key) => el("span", { class: "hf-actor hf-a-" + key }, el("span", { class: "hf-dot", "aria-hidden": "true" }), m.labels.actors[key]);
   H.toolChips = (m, ids, ui) => ids.map((id) => m.tools.find((t) => t.id === id)).filter(Boolean).map((t) => el("button", { type: "button",
-    class: "hf-chip" + (["assistant", "agent"].includes(t.kind) ? " hf-chip-ai" : ""), "data-tip": m.labels.tool_kinds[t.kind], onclick: (ev) => { ev.stopPropagation(); ui.go(t.code); } }, t.name));
+    class: "hf-chip" + (H.isAi(t) ? " hf-chip-ai" : ""), "data-tip": m.labels.tool_kinds[t.kind], onclick: (ev) => { ev.stopPropagation(); ui.go(t.code); } }, t.name));
   const CONTROL = { none: "neutral", todo: "warn", failed: "danger", passed: "ok" };
   H.control = (m, r) => (r.control === "none" && !r.high ? el("span", { class: "muted" }, "—") : DA.badge(m.labels.control[r.control], r.control === "none" ? "danger" : CONTROL[r.control]));
   H.score = (r) => (r.score ? el("span", { class: "hf-score hf-lv-" + r.level.key }, String(r.score), " · ", el("span", null, r.level.label)) : el("span", { class: "muted" }, "—"));
@@ -120,10 +142,10 @@
     return { node: box, get: () => ids };
   }
 
-  function yesNo(value) {
+  function yesNo(value, answers) {
     let v = value;
     const box = el("div", { class: "hf-yesno", role: "group" });
-    [[1, "Oui"], [0, "Non"], [null, "?"]].forEach(([k, label]) => box.append(el("button", { type: "button", class: "btn btn-small", "aria-pressed": String(v === k), onclick: (ev) => {
+    (answers || [[1, "Oui"], [0, "Non"], [null, "?"]]).forEach(([k, label]) => box.append(el("button", { type: "button", class: "btn btn-small", "aria-pressed": String(v === k), onclick: (ev) => {
       v = k;
       box.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === ev.currentTarget)));
       box.dispatchEvent(new Event("input", { bubbles: true }));
@@ -135,6 +157,7 @@
     const m = ui.m, f = m.fields[table][key] || { kind: "tools" };
     if (f.kind === "tools") return toolPicker(ui, value);
     if (/^q[1-5]$/.test(key)) return yesNo(value === undefined ? null : value);
+    if (FIT.test(key)) return yesNo(value === undefined ? null : value, H.fitAnswers(m));
     if (f.kind === "enum") return choose(f.options.filter(([k]) => k !== ""), value, f.options.some(([k]) => k === "") ? (f.options.find(([k]) => k === "")[1]) : null);
     if (SCALE[key]) return choose(Object.entries(m.labels[SCALE[key]]).sort((a, b) => a[0] - b[0]), value, "Pas encore estimé");
     if (WORDS[key]) return choose(WORDS[key].map((w, i) => [i + 1, (i + 1) + " · " + w]), value, "—");
@@ -177,18 +200,21 @@
     const row = (keys) => el("div", { class: "hf-fields" }, keys.map((key) => {
       const c = control(ui, table, key, key in draft ? draft[key] : start[key]);
       gets[key] = c.get;
+      if (c.node.matches("select")) c.node.dataset.key = key;
       c.node.addEventListener(c.node.matches("select, input[type=checkbox]") ? "change" : "input", () => { draft[key] = c.get(); });
       const q = /^q([1-5])$/.exec(key);
-      const text = q ? ui.m.labels.questions[Number(q[1]) - 1] : label(key);
+      const text = q ? ui.m.labels.questions[Number(q[1]) - 1] : FIT.test(key) ? ui.m.labels.fit.find((f) => f[0] === key)[2] : label(key);
       if (c.inline) return el("label", { class: "check" }, c.node, " ", el("span", null, text));
       if (c.node.tagName === "DIV") return el("div", { class: "field", role: "group", "aria-label": text }, el("span", { class: "field-label" }, text), c.node);
       return DA.field(text, c.node, HINTS[key] || null);
     }));
-    const groups = LAYOUT[table].map(([legend, rows, closed]) => {
+    const groups = LAYOUT[table].map(([legend, rows, closed], i) => {
       const inside = rows.map(row);
       if (!legend) return el("div", { class: "hf-group" }, inside);
-      return el("details", { class: "hf-group", open: !closed }, el("summary", null, legend), inside);
+      return el("details", { class: "hf-group", open: !closed && (!H.open[table] || H.open[table](i, Object.assign({}, start, draft))) }, el("summary", null, legend), inside);
     });
+    const place = table === "options" ? groups[0].querySelector("select[data-key=place]") : null;  // the place chosen opens its own prices
+    if (place) place.addEventListener("change", () => groups.forEach((g, i) => { if (i >= 1 && i <= 3) g.open = H.open.options(i, { place: place.value }); }));
     const form = el("form", { class: "form hf-form", novalidate: "" }, groups,
       ui.editable ? el("div", { class: "form-actions" }, el("button", { type: "submit", class: "btn btn-primary btn-small" }, id || table === "settings" ? "Enregistrer" : "Ajouter")) : null);
     if (!ui.editable) form.querySelectorAll("input, select, textarea, button").forEach((n) => { n.disabled = true; });
@@ -214,7 +240,7 @@
     const item = table === "settings" ? ui.m.settings : H.item(ui);
     if (id && !item) { ui.sel = null; return null; }
     if (!id && table !== "settings" && !ui.editable) return null;
-    const title = table === "settings" ? "Le client et le taux" : item ? null : NEW[table];
+    const title = table === "settings" ? "Réglages" : item ? null : NEW[table];
     const tools = [];
     if (id && ui.editable) {
       const act = (path, said, body) => ui.run("post", "/" + table + "/" + id + path, body, said);
@@ -240,6 +266,24 @@
     panel.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { ev.stopPropagation(); ui.draft = null; ui.close(); } });
     return panel;
   };
+
+  /* 0.2.0 (D-F-019): a figure is « prouvé » in Testing only -- its measure there, or the button that opens one ready to fill */
+  H.measure = function (ui, kind, item, label) {
+    const p = kind === "lead" ? item.lead_proof : item.proof;
+    const to = (code) => "#/testing/" + ui.ctx.key + "/measures/" + code;
+    if (p) {
+      const closed = p.state === "closed", unit = p.unit ? " " + p.unit : "";
+      return el("p", { class: "hf-proof" }, el("a", { class: "hf-code", href: to(p.code) }, p.code), " ", DA.badge(closed ? (p.verdict === "passed" ? "Prouvé" : "Sous la promesse") : "Mesure en cours", closed ? (p.verdict === "passed" ? "ok" : "danger") : "warn"), " ",
+        closed ? el("span", null, p.compare ? H.num(p.before) + " → " : "", H.num(p.after) + unit) : el("span", { class: "muted" }, p.compare ? el("span", null, String(p.runs[0]), " fois avant, ", String(p.runs[1]), " après") : el("span", null, String(p.runs[1]), " fois")));
+    }
+    return H.guarded(ui, el("button", { type: "button", class: "btn btn-small", "data-new": "F0.2.0-measure", onclick: async () => {
+      try { location.hash = to((await DA.api.post("/api/testing/measures?space=" + ui.ctx.key, { kind, target: item.id })).code); } catch (err) { DA.toast(err.message, "error"); }
+    } }, label || "Mesurer dans Testing"));
+  };
+  /* the value in force of a figure that Testing can prove: the proven one when a person has concluded, else the one noted here */
+  H.real = (ui, r, show) => (r.real === null || r.real === undefined ? el("span", { class: "muted" }, "—") : el("span", null, show(r.real), r.proof && r.proof.state === "closed"
+    ? el("a", { class: "hf-real", href: "#/testing/" + ui.ctx.key + "/measures/" + r.proof.code, onclick: (ev) => ev.stopPropagation() }, r.proof.code) : null));
+  H.fitAnswers = (m) => Object.entries(m.labels.fit_answers).map(([k, label]) => [Number(k), label]).sort((a, b) => b[0] - a[0]).concat([[null, "?"]]);
 
   /* the follow-up of an artefact in Agile: a real ticket, its status read back here */
   H.ticket = function (ui, table, item) {

@@ -23,7 +23,8 @@ STEPS = [
      "Sur l'Accueil, repérez votre rôle dans DEMO (Editor) et dans vos Spaces. Qui est l'Assignee de ce ticket ?"),
     ("headframe", "Headframe : les processus de l'entreprise",
      "Headframe → DEMO : lisez la Vue d'ensemble et ses conseils, ouvrez Avant / après, puis dupliquez un processus, changez-y une "
-     "activité (qui, avec quel outil, combien d'heures) et archivez votre copie."),
+     "activité (qui, avec quel outil, combien d'heures) et archivez votre copie. Finissez par « Où l'IA aide », « Modèles et coûts » "
+     "(essayez « × 5 ») et « Stratégie » → Présenter."),
     ("goldmine", "Goldmine : un requirement",
      "Goldmine → DEMO : créez un requirement (Statement vérifiable, "
      "Verification Method, Acceptance Criteria, Test Procedure) et faites-le passer « In Analysis »."),

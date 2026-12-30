@@ -57,10 +57,11 @@ class Section:
     /api/headframe/p/<pid> (« {id} » replaced) or a function(rt, ...); table: where a created item's id is found."""
 
     def __init__(self, key, label, pages, fields, items, code, table, create=None, update=None, remove=None, removes="supprime",
-                 prefix="", guide="", new_id=None, create_body=None, order=0, removable=None, listed=True, writes="", named=""):
+                 prefix="", guide="", new_id=None, create_body=None, order=0, removable=None, listed=True, writes="", named="", single=False):
         self.key, self.label, self.pages, self.fields, self.items, self.code = key, label, pages, fields, items, code
         self.named = named  # 0.60.144 (D-O-157): the codes are chosen by the team (a test TST-ELE-12): an unknown code creates the
         # item under that code, given to the create route as body[named]
+        self.single = single  # 0.2.0: one item, always there (the settings): whatever code the answer gives it, it is that one
         self.table, self.create, self.update, self.remove, self.removes = table, create, update, remove, removes
         self.prefix, self.guide, self.new_id, self.create_body, self.order = prefix, guide, new_id, create_body, order
         self.removable = removable  # removable(rec) -> False: an item that leaving the answer does not remove (an unpriced part)
@@ -251,7 +252,7 @@ def plan(rt, doc, removals=True, updates=True, foreign=False):
         for n, item in enumerate(items, start=1):
             if not isinstance(item, dict):
                 continue
-            code = str(item.get("code") or "").strip()
+            code = str(item.get("code") or "").strip() if not sec.single else next(iter(current))
             base = dict(section=key, n=n, id="{}:{}".format(key, n), code=code)
             if code and not code.startswith("+") and code not in current and not sec.named:
                 entries.append(_entry(base, "refused", _label(sec, item), reason="Code inconnu dans ce Space. Correctif : retirez le code "

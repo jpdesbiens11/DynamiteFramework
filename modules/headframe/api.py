@@ -35,7 +35,8 @@ FIELDS["settings"] = {name: _field(col) for name, col in SETTINGS.items()}
 
 
 def payload(ctx, pid):
-    data = model.build(ctx.conn, pid)
+    from . import learn  # call time: learn reads this module
+    data = learn.without_answers(ctx, pid, model.build(ctx.conn, pid))
     data["labels"] = L.public()
     data["fields"] = FIELDS  # the forms are built from the same definition that checks what they send
     data["legend"] = fmea_ap.legend()

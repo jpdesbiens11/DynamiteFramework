@@ -14,7 +14,10 @@
 
   H.EXTRA.tools = (ui, t) => {
     const where = ui.m.activities.filter((a) => a.tools_before.includes(t.id) || a.tools_after.includes(t.id));
-    return el("div", { class: "hf-extra" }, el("h3", null, "Où il sert"), where.length ? el("ul", { class: "hf-plain" }, where.map((a) => el("li", null, el("a", { href: H.href(ui.ctx, "compare", a.code) }, a.code), " ", a.name, " ",
+    const options = ui.m.options.filter((o) => o.tool_id === t.id), months = (o) => (o.cost.month === null ? "coût à compléter" : H.money(ui.m, o.cost.month + o.cost.people_month, 0) + " par mois");
+    return el("div", { class: "hf-extra" }, el("h3", null, "Ses options"), options.length ? el("ul", { class: "hf-plain" }, options.map((o) => el("li", null, el("a", { href: H.href(ui.ctx, "options", o.code) }, o.code), " ", el("span", null, o.name), " · ",
+      el("span", { class: "muted" }, months(o)), o.status === "chosen" ? [" ", DA.badge(ui.m.labels.option_statuses.chosen, "ok")] : null))) : el("p", { class: "muted" }, "Un modèle, un endroit où il tourne, un prix : comparez-en au moins deux."),
+    el("p", null, el("a", { class: "btn btn-small", href: H.href(ui.ctx, "options") }, "Comparer les coûts")), el("h3", null, "Où il sert"), where.length ? el("ul", { class: "hf-plain" }, where.map((a) => el("li", null, el("a", { href: H.href(ui.ctx, "compare", a.code) }, a.code), " ", a.name, " ",
       el("span", { class: "muted" }, a.tools_before.includes(t.id) ? (a.tools_after.includes(t.id) ? "avant et après" : "avant") : "après")))) : el("p", { class: "muted" }, "Dans aucune activité encore : choisissez-le dans « Avant / après »."));
   };
 

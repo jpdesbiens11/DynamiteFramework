@@ -36,7 +36,9 @@
     year.addEventListener("change", () => { YEAR = Number(year.value); reload(); });
     const inPlan = new Set(data.items.map((i) => i.topic_id));
     const pick = el("select", { "aria-label": "Topic à ajouter" }, el("option", { value: "" }, "Ajouter un topic au plan…"),
-      topics.topics.filter((t) => !inPlan.has(t.id)).map((t) => el("option", { value: t.id }, (t.parent_id ? "   " : "") + t.code + " · " + t.title)));
+      topics.topics.filter((t) => !inPlan.has(t.id)).map((t) => el("option", { value: t.id }, (t.parent_id ? "   " : "") + t.code + " · " + t.title)),
+      (topics.lessons || []).map((s) => { const own = s.topics.filter((t) => !inPlan.has(t.id));
+        return own.length ? el("optgroup", { label: s.space + " · " + s.name }, own.map((t) => el("option", { value: t.id }, t.code + " · " + t.title))) : null; }));
     pick.addEventListener("change", async () => {
       if (!pick.value) return;
       try { await api.post("/api/training/plan/" + uid + "/items?year=" + YEAR, { topic_id: Number(pick.value) }); reload(); }
@@ -79,8 +81,8 @@
     const actions = it.actions.filter((a) => !(a.to === "completed" && it.has_quiz && !it.quiz_passed));
     return el("article", { class: "tr-item tr-" + it.status },
       el("div", { class: "tr-item-head" }, el("strong", null, it.code + " · " + it.title), badge(it.status, data.statuses[it.status])),
-      it.content ? el("p", { class: "tr-content" }, it.content) : null,
-      el("p", { class: "tr-meta" }, refLink(it), el("span", { class: it.quiz_passed ? "tr-quiz-ok" : "muted" }, " · " + quizInfo)),
+      TR.lesson(it),
+      el("p", { class: "tr-meta" }, refLink(it), el("span", { class: it.quiz_passed ? "tr-quiz-ok" : "muted" }, (it.reference ? " · " : "") + quizInfo)),
       !self && it.manager_eval === "" && it.status === "completed" ? el("p", { class: "tr-hint" }, "À évaluer.") : null,
       self && it.manager_eval ? el("p", { class: "tr-eval" }, "Évaluation du gestionnaire : " + it.manager_eval) : null,
       evalBox ? el("div", { class: "tr-eval-edit" }, evalBox, saveEval) : null,
@@ -114,6 +116,21 @@
       el("ul", { class: "tr-topics" }, children.map((t) => el("li", null, el("strong", null, t.code + " "), t.title, " — ", refLink(t),
         t.has_quiz ? el("span", { class: "badge badge-info tr-quiz-badge" }, "Test · " + t.quiz_questions + " q.") : null,
         mark(t) ? el("span", { class: "tr-quiz-badge", "data-new": "0.50.10-training-mine" }, mark(t)) : null))))));
+    (data.lessons || []).forEach((s) => main.append(lessonsOf(s, myStatus, mark)));
+  }
+
+  /* 0.2.0 (D-F-018): the lessons of a Space, written in Headframe → Formation; anybody who sees the Space reads them and adds them to a plan. */
+  function lessonsOf(space, myStatus, mark) {
+    const add = async (t, button) => {
+      try { await api.post("/api/training/plan/" + DA.session.user.id + "/items?year=" + YEAR, { topic_id: t.id }); toast("« " + t.title + " » : dans votre plan.", "success"); button.replaceWith(badge("todo", "Dans votre plan")); }
+      catch (err) { toast(err.message, "error"); }
+    };
+    return el("section", { class: "tr-group" }, el("h2", { "data-new": "F0.2.0-training-lessons" }, space.space + " · " + space.name),
+      el("p", { class: "muted" }, "Les leçons de ce Space, une par geste nouveau. ", el("a", { href: "#/headframe/" + space.space + "/training" }, "Les modifier dans Headframe")),
+      el("div", { class: "tr-lessons" }, space.topics.map((t) => el("details", { class: "tr-lesson" },
+        el("summary", null, el("strong", null, t.code + " "), el("span", null, t.title), t.has_quiz ? el("span", { class: "badge badge-info tr-quiz-badge" }, "Test · " + t.quiz_questions + " q.") : null, mark(t) ? el("span", { class: "tr-quiz-badge" }, mark(t)) : null),
+        t.content ? TR.text(t.content) : el("p", { class: "muted" }, "Pas de texte : la leçon est un lien ou un test."), t.reference ? el("p", null, refLink(t)) : null,
+        myStatus.has(t.id) ? el("a", { class: "btn btn-small", href: "#/training" }, "Ouvrir mon plan") : el("button", { type: "button", class: "btn btn-small btn-primary", onclick: (e) => add(t, e.currentTarget) }, "Ajouter à mon plan")))));
   }
 
   /* ---------- administrators: topics and tests ---------- */

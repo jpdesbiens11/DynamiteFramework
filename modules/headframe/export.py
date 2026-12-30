@@ -6,7 +6,8 @@ import io
 from core.errors import ApiError
 from core.files import RawFile
 
-from . import crud, labels as L, model
+from . import costs, crud, labels as L, model
+from .tables import T
 
 
 def _names(rows, ids, field="name"):
@@ -42,7 +43,7 @@ def priorities(d):
 
 def gains(d):
     head = ["Code", "Gain", "Nature", "Client", "Montant par an", "Confiance (%)", "Compté", "Mesuré", "Étape", "Pilote", "S'appuie sur"]
-    return head, [[g["code"], g["title"], L.GAIN_KINDS[g["kind"]], g["customer"], g["amount"], g["confidence"], round(g["value"], 2), g["measured"],
+    return head, [[g["code"], g["title"], L.GAIN_KINDS[g["kind"]], g["customer"], g["amount"], g["confidence"], None if g["value"] is None else round(g["value"], 2), g["measured"],
                    _one(d["steps"], g["step_id"]), _one(d["pilots"], g["pilot_id"]), g["evidence"]] for g in d["gains"]]
 
 
@@ -62,7 +63,41 @@ def fmea(d):
                    L.ACTION_STATUSES[x["action_status"]], x["owner_name"], x["due_date"], _tests(x), L.CONTROL[x["control"]]] for x in d["fmea"]]
 
 
-SHEETS = {"compare": compare, "priorities": priorities, "gains": gains, "risks": risks, "fmea": fmea}
+def fit(d):  # 0.2.0
+    head = ["Étape", "Nom", "Fonction"] + [short for _key, short, _question in L.FIT] + ["Terrain (%)", "Verdict", "Valeur (%)", "Avantage", "Forme d'aide"]
+    return head, [[e["code"], e["name"], e["area"]] + [L.FIT_ANSWERS.get(e[key], "") for key, _short, _question in L.FIT]
+                  + [e["ground"]["score"], L.FIT_VERDICTS[e["ground"]["verdict"]], e["relative"], e["advantage"], L.FIT_HELP[e["ground"]["help"]]] for e in d["steps"]]
+
+
+def options(d):
+    head = ["Code", "Option", "Outil ou agent", "Où ça tourne", "Modèle d'IA", "Fournisseur", "Statut", "Payé par mois", "Payé au départ", "Travail des gens par mois", "Travail des gens au départ",
+            "Première année", "Trois ans", "Par demande", "Données", "Permis", "Bonnes réponses (%)", "Source", "Prix vérifié le", "Il manque"]
+    cols = T["options"].cols
+    return head, [[o["code"], o["name"], _one(d["tools"], o["tool_id"], "name"), L.PLACES[o["place"]], o["model"], o["provider"], L.OPTION_STATUSES[o["status"]]]
+                  + [o["cost"][k] for k in ("month", "first", "people_month", "people_first", "year1", "year3", "per_request")]
+                  + [L.DATA_PLACES[o["data_place"]], L.YESNO[o["data_ok"]], o["real"], o["source"], o["price_date"], ", ".join(cols[f].label for f in o["cost"]["missing"])] for o in d["options"]]
+
+
+def curves(d):
+    """The money spent month after month by each option, for the use typed: ready for a chart in a spreadsheet."""
+    ready = [o for o in d["options"] if o["cost"]["month"] is not None]
+    return ["Mois"] + [o["code"] + " " + o["name"] for o in ready], [
+        [month] + [round(costs.spent(o["cost"], o["life_years"], month), 2) for o in ready] for month in range(costs.MONTHS + 1)] if ready else []
+
+
+def training(d):
+    head = ["Code", "Formation", "Pour qui", "Savoir-faire", "Forme", "Avancement", "Personnes", "Formées", "Heures par personne", "Heures en tout", "Date", "Étape", "Outil", "Questions du test"]
+    return head, [[f["code"], f["title"], f["audience"], f["skill"], L.FORMATS[f["format"]], L.TRAINING_STATUSES[f["status"]], f["people"], f["trained"], f["hours"], f["hours_total"], f["date"],
+                   _one(d["steps"], f["step_id"]), _one(d["tools"], f["tool_id"], "name"), f["topic"]["questions"] if f["topic"] else None] for f in d["trainings"]]
+
+
+def rollout(d):
+    head = ["Étape", "Nom", "Fonction"] + [label for _key, label, _page in L.GATES]
+    return head, [[r["code"], r["name"], r["area"]] + ["{} · {}".format(L.GATE_STATES[r["gates"][key]["state"]], r["gates"][key]["text"]) for key, _label, _page in L.GATES] for r in d["rollout"]["steps"]]
+
+
+SHEETS = {"compare": compare, "priorities": priorities, "gains": gains, "risks": risks, "fmea": fmea, "fit": fit, "options": options, "curves": curves, "training": training,
+          "rollout": rollout}
 
 
 def _cell(value):

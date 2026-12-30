@@ -2,7 +2,7 @@
 screens (they receive them with the model) and the « ↔ IA » prompts."""
 
 CODES = {"processes": "P", "steps": "E", "activities": "A", "tools": "O", "waves": "V", "pilots": "PP", "criteria": "K",
-         "gains": "G", "pulses": "S", "risks": "R", "fmea": "D"}
+         "gains": "G", "pulses": "S", "risks": "R", "fmea": "D", "options": "M", "trainings": "F"}
 
 AREAS = ("Stratégie et portefeuille", "Ventes et marketing", "Recherche et ingénierie", "Développement de software",
          "Validation et essais", "Qualité et conformité", "Achats et fabrication", "Livraison et support client",
@@ -47,6 +47,33 @@ QUESTIONS = ("Nos meilleurs clients actuels ne le demandent pas encore.",
              "Nos marges, nos habitudes ou nos indicateurs poussent à le mettre de côté.")
 DISRUPTIVE_FROM = 3
 
+# ---- 0.2.0 (D-F-016): where an AI helps. Five answers per step, 0 to 2; after Brynjolfsson and Mitchell (Science, 2017), shortened.
+FIT = (("fit_repeat", "Répétition", "Ce travail revient souvent et se ressemble d'une fois à l'autre."),
+       ("fit_digital", "Numérique", "Il se fait sur un ordinateur : texte, code, tableaux, images."),
+       ("fit_data", "Données", "Les exemples existent, et on a le droit de les donner à l'outil."),
+       ("fit_check", "Vérifiable", "Une personne ou un essai peut dire vite si le résultat est bon."),
+       ("fit_error", "Rattrapable", "Une erreur se voit et se corrige avant d'atteindre le client."))
+FIT_ANSWERS = {0: "Non", 1: "En partie", 2: "Oui"}
+FIT_FIRST = {"fit_data": "Préparez les données, ou obtenez le droit de les donner.", "fit_check": "Trouvez d'abord comment vérifier le résultat.",
+             "fit_error": "Ajoutez un contrôle avant le client."}  # a « no » here stops everything: what to do first
+FIT_CAREFUL, FIT_GOOD = 40, 70  # out of 100: a home choice, written on the page
+FIT_VERDICTS = {"": "À évaluer", "good": "Bon terrain", "careful": "Avec prudence", "blocked": "À préparer", "low": "Peu d'avantage"}
+FIT_HELP = {"": "", "agent": "Un script ou un agent ; une personne approuve", "assistant": "Un assistant propose ; une personne décide",
+            "human": "Une personne, pour l'instant"}
+# ---- 0.2.0 (D-F-017): an option = a model, the place where it runs, and what it costs
+PLACES = {"web": "Web, par abonnement", "api": "API, à l'usage", "vps": "VPS (serveur loué)", "gpu_rent": "GPU loué",
+          "gpu_local": "GPU local (acheté)", "pc": "Poste déjà là"}
+DATA_PLACES = {"": "À préciser", "vendor": "Chez le fournisseur", "rented": "Sur un serveur loué", "inside": "Dans l'entreprise"}
+OPTION_STATUSES = {"idea": "À comparer", "chosen": "Retenue", "dropped": "Écartée"}
+YESNO = {"": "À vérifier", "yes": "Oui", "no": "Non"}
+# ---- 0.2.0 (D-F-018): the training a changed step asks for
+FORMATS = {"demo": "Démonstration", "workshop": "Atelier sur un vrai cas", "pair": "En binôme", "self": "À son rythme", "course": "Cours externe"}
+TRAINING_STATUSES = {"planned": "Prévue", "running": "En cours", "done": "Terminée"}
+# ---- 0.2.0 (D-F-019): the gates a step passes, from the idea to the proven gain (rollout.py)
+GATES = (("fit", "Terrain", "fit"), ("tool", "Outil et coût", "options"), ("pilot", "Preuve de concept", "pilots"), ("risk", "Risques", "risks"),
+         ("people", "Formation", "training"), ("wave", "Déploiement", "priorities"), ("gain", "Gain prouvé", "gains"))
+GATE_STATES = {"ok": "Fait", "doing": "En cours", "todo": "À faire", "stop": "Bloqué", "skip": "Sans objet"}
+
 
 def public():
     return {"areas": list(AREAS), "domains": DOMAINS, "actors": ACTORS, "tool_kinds": TOOL_KINDS, "autonomy": AUTONOMY,
@@ -54,4 +81,7 @@ def public():
             "pilot_modes": PILOT_MODES, "stages": STAGES, "decisions": DECISIONS, "directions": DIRECTIONS, "gain_kinds": GAIN_KINDS,
             "audiences": AUDIENCES, "phases": PHASES, "risk_categories": RISK_CATEGORIES, "responses": RESPONSES,
             "action_statuses": ACTION_STATUSES, "control": CONTROL, "effects": {str(k): v for k, v in EFFECTS.items()},
-            "efforts": {str(k): v for k, v in EFFORTS.items()}, "questions": list(QUESTIONS)}
+            "efforts": {str(k): v for k, v in EFFORTS.items()}, "questions": list(QUESTIONS),
+            "fit": [list(f) for f in FIT], "fit_answers": {str(k): v for k, v in FIT_ANSWERS.items()}, "fit_verdicts": FIT_VERDICTS, "fit_help": FIT_HELP, "fit_first": FIT_FIRST, "fit_limits": [FIT_CAREFUL, FIT_GOOD],
+            "places": PLACES, "data_places": DATA_PLACES, "option_statuses": OPTION_STATUSES, "formats": FORMATS,
+            "training_statuses": TRAINING_STATUSES, "gates": [list(g) for g in GATES], "gate_states": GATE_STATES}

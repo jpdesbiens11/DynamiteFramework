@@ -68,7 +68,7 @@ def api_quiz(ctx, item_of):
     out = quiz.public(parsed, state["q"] if state else None)
     out["circle_back"] = ({"round": state["round"], "first": state["first"], "remaining": len(state["q"])} if state else None)
     out["passed"] = bool(row["quiz_passed"])
-    out["item"] = {k: row[k] for k in ("id", "code", "title", "reference", "ref_label", "status")}
+    out["item"] = {k: row[k] for k in ("id", "code", "title", "content", "reference", "ref_label", "status")}
     return out
 
 

@@ -8,13 +8,13 @@
   const TONE = { idea: "neutral", ready: "info", running: "warn", done: "ok" };
 
   function criterion(ui, c) {
-    const unit = c.unit ? " " + c.unit : "";
+    const show = (v) => H.num(v) + (c.unit && v !== null ? " " + c.unit : "");  // « — », never « — % »
     const state = c.met === null ? DA.badge("À mesurer", "neutral") : c.met ? DA.badge("Atteint", "ok") : DA.badge("Pas encore", "warn");
-    return H.rowOpen(el("tr", null, el("td", null, H.code(c), " ", c.name), el("td", { class: "hf-n" }, H.num(c.baseline) + unit), el("td", { class: "hf-n" }, H.num(c.target) + unit), el("td", { class: "hf-n" }, c.measured === null ? "—" : H.num(c.measured) + unit),
+    return H.rowOpen(el("tr", null, el("td", null, H.code(c), " ", c.name), el("td", { class: "hf-n" }, show(c.baseline)), el("td", { class: "hf-n" }, show(c.target)), el("td", { class: "hf-n" }, H.real(ui, c, show)),
       el("td", null, state)), () => ui.open("criteria", c.id));
   }
 
-  const mode = (m, p) => (p.mode_now ? DA.badge(m.labels.pilot_modes[p.mode_now], p.mode_now === "disruptive" ? "danger" : "info") : el("span", { class: "muted" }, String(p.answered), " réponses sur 5"));
+  const mode = (m, p) => (p.mode_now ? DA.badge(m.labels.pilot_modes[p.mode_now], p.mode_now === "disruptive" ? "danger" : "info") : el("span", { class: "muted" }, el("span", null, "Disruptif ?"), " ", String(p.answered), " réponses sur 5"));
 
   function card(ui, p) {
     const m = ui.m, step = m.steps.find((e) => e.id === p.step_id);
@@ -32,6 +32,8 @@
     p.proposed ? el("span", null, "Les réponses proposent : ", ui.m.labels.pilot_modes[p.proposed], ".") : "Trois réponses au moins décident d'une proposition.", " Vous gardez le dernier mot."),
   p.mode_now === "disruptive" ? el("ul", { class: "hf-plain hf-rules" }, ["Une petite équipe à part, avec du temps à elle.", "Un premier client petit, qui a vraiment besoin de la nouveauté.", "Des critères à lui : pas les marges ni les volumes du reste de l'entreprise.",
     "Peu d'argent, et le droit de se tromper une fois ou deux.", "Une personne de la direction le protège du quotidien."].map((t) => el("li", null, t))) : null);
+
+  H.EXTRA.criteria = (ui, c) => el("div", { class: "hf-extra" }, el("h3", null, "Le résultat réel"), el("p", { class: "muted" }, "Mesuré dans Testing, il garde ses valeurs une par une, et une personne le conclut."), H.measure(ui, "criterion", c));
 
   H.page("pilots", {
     title: "Projets pilotes",

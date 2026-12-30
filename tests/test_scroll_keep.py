@@ -14,6 +14,7 @@ class ScrollKeepTest(unittest.TestCase):
         self.assertIn('<script src="/js/tools/scrollkeep.js" defer></script>', (BASE_DIR / "static" / "index.html").read_text("utf-8"))
         self.assertIn("DA.keepScroll(() => draw(holder, ui))", js("headframe/headframe.js"))
         self.assertIn("DA.placeHold(location.hash)", js("app.js"))
+        self.assertIn("DEPTH = { headframe: 3 }", js("tools/scrollkeep.js"))  # 0.2.0: another page of Headframe opens at the top
 
 
 if __name__ == "__main__":

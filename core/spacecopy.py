@@ -10,9 +10,11 @@ Parts and their tables:
   agile        Agile settings (workflows, statuses, types, labels, versions), Sprints, tickets that are not
                requirements, with their comments, history, labels, links, Change Management
   goldmine     requirements and needs (requirement tickets), agile_requirements, Q&A, Pugh matrices
-  testing      the Test Base (testing_tests + history) of a Space, or the reference catalogue (copied lazily, D-B-097)
+  testing      the Test Base (testing_tests + history) of a Space, or the reference catalogue (copied lazily, D-B-097); the measures too,
+               when Headframe comes from the same Space: a measure of nothing says nothing
   exploration  the plan (Gantt)
-  headframe    the processes, steps, activities, tools and agents, gains, waves, pilots, satisfaction, risks, process DFMEA
+  headframe    the processes, steps, activities, tools and agents, gains, waves, pilots, satisfaction, risks, process DFMEA,
+               the options (models and costs) and the trainings with their lessons
   tools        ideation sessions and Kepner-Tregoe (not Generator: its numbers are unique on the whole platform)
   members      the members of a Space and their rights
 When Agile and Goldmine come from two Spaces, Agile's settings are kept and the requirements are matched to them by
@@ -26,13 +28,14 @@ from .errors import ApiError
 
 PARTS = ("dynamite", "agile", "goldmine", "headframe", "testing", "exploration", "tools", "members")
 LABELS = {"dynamite": "Dynamite (wiki)", "agile": "Agile (tickets, Sprints, réglages)", "goldmine": "Goldmine (Requirements, needs, Q&A, Pugh)",
-          "headframe": "Headframe (processus, outils, pilotes, risques, gains)", "testing": "Testing (Test Base)", "exploration": "Exploration (Gantt)", "tools": "Tools (idéation, Kepner-Tregoe)",
+          "headframe": "Headframe (processus, outils, pilotes, risques, gains)", "testing": "Testing (Test Base, mesures)", "exploration": "Exploration (Gantt)", "tools": "Tools (idéation, Kepner-Tregoe)",
           "members": "Membres et droits"}
 INFRA = ("agile_settings", "agile_workflows", "agile_statuses", "agile_transitions", "agile_issue_types", "agile_labels",
          "agile_versions")
 ISSUE_CHILDREN = ("agile_comments", "agile_history", "agile_issue_labels", "agile_links", "agile_changes", "agile_change_items")
 GOLDMINE = ("agile_requirements", "goldmine_qa", "goldmine_qa_events", "goldmine_pugh", "goldmine_pugh_concepts",
             "goldmine_pugh_criteria", "goldmine_pugh_scores")
+MEASURES = ("testing_measures", "testing_samples")  # 0.2.0 (D-F-019): the real gains, run by run
 ATTACHMENT_MODULES = {"dynamite": ("dynamite",), "agile": ("agile",), "goldmine": ("goldmine", "agile_requirement")}
 CATALOGUE = "TESTING"  # before 0.60.41; the reference Test Base now lives in DEMO (D-O-050), see _cat()
 
@@ -56,10 +59,10 @@ def _tables_of(part, infra):
     if part == "goldmine":
         return (INFRA if infra else ()) + ("agile_issues",) + ISSUE_CHILDREN + GOLDMINE
     if part == "testing":
-        return ("testing_tests", "testing_history")
+        return ("testing_tests", "testing_history") + MEASURES
     if part == "headframe":
         from modules.headframe import TABLES
-        return TABLES
+        return ("training_topics",) + TABLES  # 0.2.0: the lessons of its trainings (_plan keeps only those)
     if part == "exploration":
         return ("exploration_plans", "exploration_people", "exploration_tasks", "exploration_counters",  # 0.60.138: people
                 "exploration_costs")  # 0.60.140: non-HR costs
@@ -96,17 +99,24 @@ def _plan(conn, parts):
     collected, plan = {}, {}
     infra_src = (parts.get("agile") or parts.get("goldmine") or {}).get("key")
     for part, src in parts.items():
-        if part == "testing" and src["key"] == _cat(conn):
-            continue  # the catalogue: copied lazily (D-B-097)
+        left_out = ()
+        if part == "testing":
+            if src["key"] == _cat(conn):
+                left_out = ("testing_tests", "testing_history")  # the catalogue: copied lazily (D-B-097)
+            if (parts.get("headframe") or {}).get("key") != src["key"]:
+                left_out += MEASURES
         if src["key"] not in collected:
             collected[src["key"]] = backup.collect(conn, src["id"])[1]
         rows = collected[src["key"]]
         req = _req_types(conn, src["id"]) if part in ("agile", "goldmine") else set()
         target = plan.setdefault(src["key"], {})
-        for table in _tables_of(part, src["key"] == infra_src):
+        for table in (t for t in _tables_of(part, src["key"] == infra_src) if t not in left_out):
             items = rows.get(table, [])
             if table == "agile_issues":
                 items = [r for r in items if (r["type_id"] in req) == (part == "goldmine")]
+            if table == "training_topics":
+                lessons = {r["topic_id"] for r in rows.get("headframe_trainings", [])}
+                items = [r for r in items if r["id"] in lessons]
             have = {r.get("__rowid") for r in target.get(table, [])}
             target.setdefault(table, []).extend(r for r in items if r.get("__rowid") not in have)
         if part in ATTACHMENT_MODULES:
@@ -136,6 +146,15 @@ def _name_maps(conn, src_pid, new_pid):
         if old not in maps["agile_issue_types"] and req:
             maps["agile_issue_types"][old] = req["id"]
     return maps
+
+
+def _same_tests(ctx, src_pid, new_pid):
+    """0.2.0: the tests of the new Space, by their code, when they come from the catalogue: a risk keeps the test that proves it."""
+    from modules.testing import catalog
+    if catalog.base(ctx.conn, new_pid, ctx.user["id"]) is None:
+        return {}
+    new = {r["test_id"]: r["id"] for r in ctx.conn.execute("SELECT id, test_id FROM testing_tests WHERE project_id = ?", (new_pid,))}
+    return {r["id"]: new[r["test_id"]] for r in ctx.conn.execute("SELECT id, test_id FROM testing_tests WHERE project_id = ?", (src_pid,)) if r["test_id"] in new}
 
 
 def _insert(ctx, src_key, src_pid, tables, info, maps, new_pid, shift=0):
@@ -236,6 +255,8 @@ def compose(ctx, key, name, description, parts):
         if gold and agile and gold["key"] != agile["key"] and src["key"] == gold["key"]:
             maps.update(_name_maps(ctx.conn, src["id"], pid))  # Agile settings come from the Agile source
             shift = ctx.conn.execute("SELECT COALESCE(MAX(number), 0) FROM agile_issues WHERE project_id = ?", (pid,)).fetchone()[0]
+        if (parts.get("headframe") or {}).get("key") == src["key"] and not plan[src["key"]].get("testing_tests"):
+            maps["testing_tests"] = _same_tests(ctx, src["id"], pid)
         counts, n_lost = _insert(ctx, src["key"], src["id"], plan[src["key"]], info, maps, pid, shift)
         for _k, hook in modules.restore_hooks():
             hook(ctx.conn, maps, src["key"], key)

@@ -116,14 +116,18 @@ def _topics():
             ("RH-02", "RH", "Évaluation de stage, profil professionnel et Mon équipe",
              "Accueil, Mi-stage, Évaluation finale ; ce que le gestionnaire et l'employé écrivent au profil ; « Mon équipe ».",
              "#/team", "Menu à votre nom → Mon équipe")]
-    out += [("HF", None, "Headframe — transformer un processus", "Avant / après, priorités, pilotes, risques et satisfaction.", "#/headframe",
+    out += [("HF", None, "Headframe — transformer un processus", "Avant / après, où l'IA aide, modèles et coûts, pilotes, risques, preuves et stratégie.", "#/headframe",
              "Headframe"),
             ("HF-01", "HF", "Avant / après, priorités et vagues", "Qui agit et avec quoi, les heures, la valeur ÷ effort, une seule vague à la fois.",
              "#/headframe", "Headframe → Avant / après, Priorités et vagues"),
             ("HF-02", "HF", "Projets pilotes et changement disruptif", "Les cinq questions, l'équipe à part, les critères écrits d'avance.",
              "#/headframe", "Headframe → Projets pilotes"),
             ("HF-03", "HF", "Risques, essais et satisfaction", "Risques et DFMEA de processus, l'essai qui prouve, la satisfaction avant, pendant, après.",
-             "#/headframe", "Headframe → Risques, DFMEA, Satisfaction")]
+             "#/headframe", "Headframe → Risques, DFMEA, Satisfaction"),
+            ("HF-04", "HF", "Où l'IA aide, modèles et infrastructures", "Le terrain d'une étape, l'avantage par fonction, web, API, serveur ou GPU, le coût sur trois ans.",
+             "#/headframe", "Headframe → Où l'IA aide, Modèles et coûts"),
+            ("HF-05", "HF", "Prouver un gain, présenter la stratégie", "Mesurer avant et après, les sept portes du déploiement, les diapositives pour la direction.",
+             "#/headframe", "Headframe → Déploiement, Stratégie ; Testing → Mesures")]
     return out
 
 

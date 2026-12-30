@@ -15,11 +15,20 @@ def search(conn, projects, q):
                   r["updated_at"], closed=r["status"] == "Obsolete", extra=r["status"])
         if h:
             hits.append(h)
+    for r in conn.execute("SELECT * FROM testing_measures WHERE project_id IN ({})".format(marks), list(projects)):  # 0.2.0 (D-F-019)
+        key, code = projects[r["project_id"]], "ME-{}".format(r["number"])
+        h = q.hit("test", q.score(code, r["title"], (r["conclusion"], r["notes"])), key, "{} · {}".format(code, r["title"]),
+                  "#/testing/{}/measures/{}".format(key, code), r["conclusion"], r["updated_at"], extra="Mesure")
+        if h:
+            hits.append(h)
     return hits
 
 
 def change_link(conn, entry, row, key):
     """« Changements » (core lot v0.39, 0.60.120): a test of the Test Base opens on its card."""
+    if entry["object_type"] == "testing_measure" and key:
+        code = entry["_details"].get("code", "")
+        return {"tab": "testing", "code": code, "title": row["title"] if row else "", "href": "#/testing/{}/measures/{}".format(key, code)}
     if entry["object_type"] != "testing_test" or not row or not key:
         return None
     return {"tab": "testing", "code": row["test_id"], "title": row["title"], "href": "#/testing/{}/test/{}".format(key, row["test_id"])}

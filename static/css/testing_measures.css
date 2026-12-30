@@ -1,0 +1,47 @@
+/* « Testing » · « Mesures » (0.2.0, D-F-019): one point per run, a mark for the mean, a dashed line for what is enough. Tokens only; the two
+   sides are told apart by their row and their name first, by their colour second. */
+.tm-page { display: flex; flex-direction: column; gap: 1rem; max-width: 74rem; }
+.tm-page > * { margin: 0; }
+.tm-page h2 { margin: 0 0 .5rem; font-size: 1.1rem; }
+table.data :is(td, th).tm-n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tm-facts { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; }
+.tm-guide { padding: .55rem .8rem; border-left: 3px solid var(--line); background: var(--surface); }
+.tm-guide-do { border-left-color: var(--warn); }
+.tm-guide-ok { border-left-color: var(--ok); }
+
+.tm-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .7rem; }
+.tm-tile { display: flex; flex-direction: column; padding: .6rem .8rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); }
+.tm-tile strong { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.tm-tile .muted { font-size: .86rem; }
+
+.tm-plot { margin: 0; padding: .9rem 1.6rem .7rem .9rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); }
+html[data-sketch] :is(.tm-plot, .tm-tile) { border-color: var(--graphite); border-radius: var(--r-card); }
+.tm-row { display: grid; grid-template-columns: 4.2rem minmax(0, 1fr); gap: .8rem; align-items: center; }
+.tm-side { font-weight: 600; text-align: right; }
+.tm-side.muted { font-weight: 400; font-size: .84rem; }
+.tm-track { position: relative; height: 4.6rem; border-bottom: 1px solid var(--line); }
+.tm-before { --s: var(--muted); }
+.tm-after { --s: var(--testing); }
+.tm-dot { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: color-mix(in srgb, var(--s) 72%, var(--surface)); box-shadow: 0 0 0 2px var(--surface); }
+.tm-dot::after { content: ""; position: absolute; inset: -7px; }
+.tm-dot:hover, .tm-dot:focus-visible { background: var(--s); outline: 2px solid var(--ink); outline-offset: 2px; }
+.tm-mean { position: absolute; top: .1rem; bottom: .1rem; padding-left: .4rem; border-left: 2px solid var(--ink); font-weight: 650; font-size: .92rem; white-space: nowrap; font-variant-numeric: tabular-nums; pointer-events: none; }
+.tm-enough { position: absolute; top: 0; bottom: 0; border-left: 2px dashed var(--ink); opacity: .55; }
+.tm-enough-key { display: inline-block; height: .9rem; margin-right: .45rem; border-left: 2px dashed var(--ink); vertical-align: -.15rem; opacity: .55; }
+.tm-axis { position: relative; height: 1.4rem; font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tm-axis span { position: absolute; top: .2rem; transform: translateX(-50%); white-space: nowrap; }
+.tm-plot figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2rem 1.4rem; margin-top: .5rem; font-size: .86rem; }
+.tm-plot figcaption strong { color: var(--ink); }
+
+.tm-add { display: flex; flex-wrap: wrap; gap: .6rem .9rem; align-items: flex-end; }
+.tm-add .field { margin: 0; }
+.tm-add .field:has([maxlength]) { flex: 1 1 16rem; }
+.tm-value { width: 8rem; }
+.tm-sides { display: inline-flex; }
+.tm-sides [aria-pressed="true"] { background: color-mix(in srgb, var(--testing) 20%, var(--surface)); box-shadow: inset 0 0 0 1px var(--testing); font-weight: 700; }
+.tm-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0 .9rem; align-items: start; }
+.tm-more > summary { cursor: pointer; font-weight: 600; }
+.tm-more > form { margin-top: .7rem; }
+.tm-closed { padding: .8rem 1rem; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--testing); border-radius: var(--radius-lg); }
+.tm-closed p { margin: .35rem 0; }
+html.da-phone .tm-n, html.da-phone table.data th.tm-n { text-align: left; }  /* a card, not a column */

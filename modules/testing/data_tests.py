@@ -72,6 +72,9 @@ TESTS = [
      "Run the whole regression suite before and after the change, on the same machine.", "No new failure; no result moves beyond its tolerance."),
     ("TST-PRO-12", "proc", "custom", PROC, "Customer acceptance", ON, "D", "A pilot customer accepts the result",
      "Deliver the result of the new process to one agreed customer, with the usual acceptance form.", "Accepted without a reservation about quality."),
+    ("TST-PRO-13", "proc", "custom", PROC, "Licences", ON, "I", "The licences of the tools allow what is done with them",
+     "List every free or bought component used to build, to test and in the delivered product, with its version and its licence, and compare each licence with the use "
+     "made of the component: inside the company, linked into the product, sold.", "Every component listed; none is used in a way that its licence forbids or that nobody accepted in writing."),
     # ---------------------------------------------------------------- func
     ("TST-FUN-01", "func", "custom", TEAM, "Primary function", "Product", "T",
      "Primary function on the reference use case", "Run the reference use case of the product (storyline) end to end and "

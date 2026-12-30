@@ -3,7 +3,7 @@
   stop   must be settled before going on;   do   the next thing to do;   tip   worth a look;   ok   it holds.
 The order is the order of a transformation: say for whom, map, estimate, choose one wave, prove the risks, listen to people.
 """
-from . import labels as L
+from . import advice_ai, labels as L
 
 FEW_ANSWERS = 5  # below, a person may be recognised in the mean (home choice)
 
@@ -63,12 +63,15 @@ def build(d, today):
     if unranked:
         say("do", "priorities", "{} : effort à estimer (1 à 5) pour {} dans l'ordre.".format(
             _codes(unranked), _many(unranked, "classer l'étape", "classer ces étapes")), unranked[0]["code"])
-    if not active and d["areas"]:
-        best = d["areas"][0]
-        say("do", "priorities", "Commencez par la fonction « {} » : c'est elle qui rapporte le plus pour l'effort demandé.".format(best["area"]))
+    if d["areas"] and not any(w["status"] != "done" and w["steps"] for w in d["waves"]):  # a wave holds steps already: the choice is made
+        if len(d["areas"]) > 1:
+            say("do", "priorities", "Commencez par la fonction qui rapporte le plus pour l'effort demandé · {}".format(d["areas"][0]["area"]))
+        else:
+            best = max((e for e in d["steps"] if e["open"] and e["priority"] is not None), key=lambda e: (e["priority"], -e["number"]))
+            say("do", "priorities", "{} : commencez par cette étape. C'est elle qui rapporte le plus pour l'effort demandé.".format(best["code"]), best["code"])
     for w in active:
         if w["open_risks"]:
-            say("stop", "risks", "{} ({}) ne peut pas se terminer : {} sans essai réussi.".format(w["code"], w["name"], ", ".join(w["open_risks"][:6])), w["open_risks"][0])
+            say("stop", "risks", "{} : sans essai réussi, la vague {} ne peut pas se terminer.".format(", ".join(w["open_risks"][:6]), w["code"]), w["open_risks"][0])
         if w["late"]:
             say("tip", "priorities", "{} : date de fin dépassée. Terminez-la ou repoussez-la.".format(w["code"]), w["code"])
         if not w["steps"]:
@@ -107,10 +110,10 @@ def build(d, today):
     if failed:
         page = "risks" if failed[0]["code"].startswith("R-") else "fmea"
         say("stop", page, "{} : l'essai a échoué, le risque n'est pas contrôlé.".format(_codes(failed)), failed[0]["code"])
-    idle = [r for r in d["risks"] + d["fmea"] if r["high"] and (not r["action"] or not r["owner_id"])]
-    if idle:
-        page = "risks" if idle[0]["code"].startswith("R-") else "fmea"
-        say("do", page, "{} : il manque l'action ou la personne responsable.".format(_codes(idle)), idle[0]["code"])
+    for field, what in (("action", "il manque l'action."), ("owner_id", "il manque la personne responsable.")):
+        idle = [r for r in d["risks"] + d["fmea"] if r["high"] and not r[field]]
+        if idle:
+            say("do", "risks" if idle[0]["code"].startswith("R-") else "fmea", "{} : {}".format(_codes(idle), what), idle[0]["code"])
     late = [r for r in d["risks"] + d["fmea"] if r["late"]]
     if late:
         page = "risks" if late[0]["code"].startswith("R-") else "fmea"
@@ -129,9 +132,13 @@ def build(d, today):
     small = [p for p in d["pulses"] if p["responses"] is not None and p["responses"] < FEW_ANSWERS]
     if small:
         say("tip", "pulse", "{} : moins de {} réponses, une personne peut se reconnaître. Regroupez les équipes.".format(_codes(small), FEW_ANSWERS), small[0]["code"])
+    blank = [g for g in d["gains"] if g["amount"] is None and g["real"] is None]
+    if blank:
+        say("tip", "gains", "{} : montant à chiffrer, même en ordre de grandeur. Sans lui, le gain ne compte pas.".format(_codes(blank)), blank[0]["code"])
     unproved = [g for g in d["gains"] if g["amount"] and not g["evidence"] and g["measured"] is None]
     if unproved:
         say("tip", "gains", "{} : sur quoi s'appuie ce montant ? Écrivez-le, même en une phrase.".format(_codes(unproved)), unproved[0]["code"])
+    advice_ai.build(d, say)  # 0.2.0: the AI itself -- where it helps, its cost, the lessons, the proof, the strategy
     if not any(a["level"] in ("stop", "do") for a in out):
         say("ok", "overview", "Rien ne bloque. Relisez les conseils après la prochaine mesure.")
     order = {"stop": 0, "do": 1, "tip": 2, "ok": 3}
