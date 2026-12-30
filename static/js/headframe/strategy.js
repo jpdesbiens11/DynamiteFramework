@@ -94,14 +94,14 @@
   }
 
   /* the words of the file, as the screen shows them: {French: English} */
-  function words(slides) {
+  function words(deck) {
     if (lang() !== "en" || !DA.translateText) return {};
     const out = {}, seen = (v) => {
       if (typeof v === "string") { const t = v.trim() ? DA.translateText(v) : v; if (t !== v) out[v] = t; }
       else if (Array.isArray(v)) v.forEach(seen);
       else if (v && typeof v === "object") Object.values(v).forEach(seen);
     };
-    seen([slides, "Ce qu'on construit", "Pour le client", "Présenté à"]);  // the file writes these three on its cover
+    seen([deck.slides, deck.own]);
     return out;
   }
 
@@ -123,7 +123,7 @@
       const deck = ui.memo.deck;
       return [H.guarded(ui, el("button", { type: "button", class: "btn btn-small", onclick: () => ui.open("settings") }, "Message et décision")),
         deck ? el("button", { type: "button", class: "btn btn-small", onclick: () => window.print() }, "Imprimer") : null,
-        deck ? el("button", { type: "button", class: "btn btn-small", onclick: () => DA.api.download(H.base(ui.ctx) + "/strategy.pptx", { lang: lang(), words: words(deck.slides) }).catch((err) => DA.toast(err.message, "error")) }, "PowerPoint (.pptx)") : null,
+        deck ? el("button", { type: "button", class: "btn btn-small", onclick: () => DA.api.download(H.base(ui.ctx) + "/strategy.pptx", { lang: lang(), words: words(deck) }).catch((err) => DA.toast(err.message, "error")) }, "PowerPoint (.pptx)") : null,
         deck ? el("button", { type: "button", class: "btn btn-primary btn-small", onclick: () => present(deck.slides) }, "Présenter") : null];
     },
     draw(ui) {

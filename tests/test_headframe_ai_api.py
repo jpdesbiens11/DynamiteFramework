@@ -5,6 +5,7 @@ import json
 import re
 import unittest
 import zipfile
+from pathlib import Path
 from xml.dom import minidom
 
 from tests.server import PASSWORD, Client
@@ -324,6 +325,21 @@ class StrategyTest(AiCase):
         self.assertRegex(name, r"_Strategy\S*\.pptx")
         self.assertIn("The essentials on one page", deck.read("ppt/slides/slide2.xml").decode("utf-8"))
         self.assertIn("Correctif", self.call("POST", "/strategy.pptx", {"lang": "en", "words": ["non"]}, expect=400)["error"])
+
+    def test_the_words_the_file_adds_have_their_english(self):
+        """0.2.1: « + 4 de plus dans l'outil » stayed in French on an English slide; the screen did not know the file wrote it."""
+        self.full()
+        own = self.call("GET", "/strategy")["own"]
+        english = json.loads((Path(__file__).resolve().parents[1] / "static" / "i18n" / "en_7.json").read_text(encoding="utf-8"))
+        self.assertEqual([w for w in own if w not in english], [])
+        for i in range(8):
+            self.add("risks", title="Risque {}".format(i), probability=4, impact=4)
+
+        def text(words):
+            made = self.file("en", words)[1]
+            return "".join(made.read(n).decode("utf-8") for n in made.namelist() if n.startswith("ppt/slides/slide"))
+        self.assertIn("de plus dans l'outil", text({}))
+        self.assertNotIn("de plus dans l'outil", text({w: english[w] for w in own}))
 
 
 class ExportAndRoundTripTest(AiCase):

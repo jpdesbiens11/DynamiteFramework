@@ -20,6 +20,7 @@ C = {"ink": "1B2733", "muted": "566473", "line": "CBD3DC", "soft": "EEF2F6", "pa
      "good": "1E7F4F", "bad": "B3261E", "warn": "8A5A00", "mark": "FFF3C4"}
 ACTOR = {"human": "257DE0", "both": "F47230", "ai": "00B894", "auto": "F2A600"}  # the validated set of the screen (D-F-010)
 FONT = "Segoe UI"
+OWN = {"builds": "Ce qu'on construit", "client": "Pour le client", "audience": "Présenté à", "more": "de plus dans l'outil"}  # the words the file adds
 NS = ('xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" '
       'xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"')
 HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
@@ -206,7 +207,7 @@ class Sheet:
 
     def more(self, b):
         self.y -= int(0.12 * IN)
-        self.text(LEFT, self.y, WIDE, 0.25 * IN, [_para([self.run("+ {} ".format(b["count"]), 11, "muted"), self.run(self.t("de plus dans l'outil"), 11, "muted")])])
+        self.text(LEFT, self.y, WIDE, 0.25 * IN, [_para([self.run("+ {} ".format(b["count"]), 11, "muted"), self.run(self.t(OWN["more"]), 11, "muted")])])
         self.y += int(0.36 * IN)
 
     def list(self, b):
@@ -255,7 +256,7 @@ def _slide(slide, words, number):
         title = s.t(slide["title"])
         pt = 34 if len(title) < 70 else 27 if len(title) < 140 else 21
         s.text(LEFT, 1.45 * IN, 6.1 * IN, 2.6 * IN, [_para([_run(title, pt, "FFFFFF", True)])], name="Titre", ph="title")
-        facts = [(label, value) for label, value in (("Ce qu'on construit", slide["lead"]), ("Pour le client", slide["client"]), ("Présenté à", slide["audience"])) if value]
+        facts = [(label, value) for label, value in ((OWN["builds"], slide["lead"]), (OWN["client"], slide["client"]), (OWN["audience"], slide["audience"])) if value]
         s.text(LEFT, 4.35 * IN, 6.0 * IN, 2.0 * IN, [_para([_run(s.t(label) + "  ", 12, "B9C4CF"), _run(s.t(value), 15, "FFFFFF")], after=5) for label, value in facts]
                + [_para([_run(slide["date"], 12, "B9C4CF")])])
         return _sheet_xml(s, "1B2733")

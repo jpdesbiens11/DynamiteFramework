@@ -20,9 +20,9 @@ def _lang(value):
 
 
 def api_deck(ctx):
-    """GET /strategy?lang=fr|en -> {slides, missing}"""
+    """GET /strategy?lang=fr|en -> {slides, missing, own: the words the file adds, for the screen to translate them with the others}"""
     pid = crud.access(ctx)
-    return deck.build(model.build(ctx.conn, pid), _lang(ctx.query.get("lang")))
+    return dict(deck.build(model.build(ctx.conn, pid), _lang(ctx.query.get("lang"))), own=list(pptx.OWN.values()))
 
 
 def _words(value):
