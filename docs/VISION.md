@@ -40,6 +40,9 @@ personnes qui programment les algorithmes soient plus efficaces. Elle a du softw
    découle. Former les gens ; choisir les outils et les modèles **selon leur coût** ; choisir l'infrastructure (web, API,
    serveur, GPU acheté ou loué) ; **présenter la stratégie aux dirigeants** ; gérer les preuves de concept et le déploiement ;
    **mesurer les gains réels avec Testing**.
+7. **Garder l'expertise** (0.3.0) : scinder le travail pour que chaque morceau, même confié à une IA, ne permette rien à lui seul.
+8. **Deux voies** (0.3.0), avec *The Innovator's Dilemma* appliqué : les seniors améliorent les produits stables marche par marche,
+   pendant qu'une petite équipe bâtit un produit neuf à toute vitesse.
 
 ## Ce qui vient de DynamiteAgile, et ce qui n'est pas venu
 

@@ -61,9 +61,16 @@ html[data-term] .hf-wave-active { border-color: var(--acc); }
 .hf-pilots { display: flex; flex-direction: column; gap: .9rem; }
 .hf-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .15rem .8rem; margin: .5rem 0; font-size: .92rem; }
 .hf-facts dt { color: var(--muted); }
-.hf-facts dd { margin: 0; }
-.hf-rules li { font-size: .88rem; padding-left: .9rem; text-indent: -.9rem; }
-.hf-rules li::before { content: "→ "; color: var(--muted); }
+.hf-facts dd { margin: 0; white-space: pre-line; }
+.hf-rules li { display: grid; grid-template-columns: 1.1rem minmax(0, 1fr) auto; gap: 0 .3rem; font-size: .88rem; }
+.hf-rule-mark { color: var(--muted); }
+.hf-kept .hf-rule-mark { color: var(--ok); font-weight: 700; }
+.hf-dilemma { margin: .6rem 0; }
+.hf-dilemma summary { cursor: pointer; font-size: .92rem; }
+.hf-dilemma .hf-rules { margin: .35rem 0 0 .2rem; max-width: 44rem; }
+.hf-fence { margin-top: .6rem; padding: .7rem .85rem; background: var(--surface); border: 2px dashed var(--warn); border-radius: var(--radius-lg); }
+.hf-fence header { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .55rem; }
+.hf-apart > p { margin: 0; }
 
 /* risks: the map */
 .hf-risks { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 1rem; align-items: start; }

@@ -95,7 +95,7 @@ pass: 80
 - [ ] Une étape au hasard
 """
 
-HF_02 = """# Quiz : Projets pilotes et changement disruptif
+HF_02_V1 = """# Quiz : Projets pilotes et changement disruptif
 pass: 80
 ## À partir de combien de « oui » sur cinq le changement est-il proposé comme disruptif ?
 - [ ] Un
@@ -139,6 +139,23 @@ pass: 80
 - [ ] Le calcul des cinq réponses
 - [x] La personne : l'outil propose, elle décide
 - [ ] L'IA
+"""
+
+HF_02 = HF_02_V1 + """## Pendant que l'équipe à part avance, que font les vagues ?
+- [x] Elles continuent, une à la fois, avec toutes les vérifications
+- [ ] Elles s'arrêtent jusqu'à la décision
+- [ ] Elles passent à l'équipe à part
+> Deux voies en même temps : ce qui existe s'améliore, une petite équipe bâtit la suite.
+## Qu'emprunte l'équipe à part à l'entreprise ?
+- [ ] Ses marges et ses habitudes
+- [x] Des gens, des essais passés et des références
+- [ ] Rien du tout
+> Les ressources aident ; les habitudes ramènent l'équipe au produit d'hier.
+## À quoi servent les clôtures d'une équipe à part ?
+- [ ] À la ralentir
+- [x] À dire ce que même elle ne fait pas
+- [ ] À fixer sa date de fin
+> Par exemple : aucune donnée d'un client ne sort, aucun résultat ne sert avant d'être prouvé.
 """
 
 HF_03 = """# Quiz : Risques, essais et satisfaction

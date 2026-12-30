@@ -223,7 +223,15 @@ class CircleBackTest(unittest.TestCase):
         self.assertEqual(rh, head)
         with db.connect() as conn:                               # once: a test emptied later stays empty
             conn.execute("UPDATE training_topics SET quiz_md = '' WHERE code = 'KB-01'")
+            # Framework 0.3.0: an installation of 0.2.1, one default test left as it was, another one edited
+            conn.execute("UPDATE app_settings SET value = '0.60.01' WHERE key = ?", (catalog.QUIZ_SETTING,))
+            conn.execute("UPDATE training_topics SET quiz_md = ? WHERE code = 'HF-02'", (quizzes.hf.HF_02_V1,))
+            conn.execute("UPDATE training_topics SET quiz_md = ? WHERE code = 'HF-04'", (quizzes.hf_b.HF_04_V1 + "## Q\n- [x] a\n- [ ] b\n",))
         startup.run(self.data_dir, self.cfg)
+        with db.connect() as conn:
+            q = {r["code"]: r["quiz_md"] for r in conn.execute("SELECT code, quiz_md FROM training_topics WHERE code LIKE 'HF-%'")}
+        self.assertEqual(q["HF-02"], quizzes.default("HF-02"))
+        self.assertIn("## Q\n", q["HF-04"])
         with db.connect() as conn:
             self.assertEqual(conn.execute("SELECT quiz_md FROM training_topics WHERE code = 'KB-01'").fetchone()[0], "")
 

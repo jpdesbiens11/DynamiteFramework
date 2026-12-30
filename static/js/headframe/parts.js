@@ -13,7 +13,7 @@
     processes: [[null, [["name"], ["area", "domain"], ["purpose"], ["customer"], ["runs_per_year", "hourly_rate"]]],
       ["Délai, de la demande à la livraison", [["lead_before", "lead_target", "lead_measured"]]], ["Suivi", [["owner_id"], ["notes"]], true]],
     steps: [[null, [["name"], ["process_id"], ["description"]]], ["Pour classer l'étape", [["effort"], ["employee_effect", "customer_effect"]]],
-      ["Une IA peut-elle aider ici ?", [["fit_repeat"], ["fit_digital"], ["fit_data"], ["fit_check"], ["fit_error"]]], ["Notes", [["notes"]], true]],
+      ["Une IA peut-elle aider ici ?", [["fit_repeat"], ["fit_digital"], ["fit_data"], ["fit_check"], ["fit_error"]]], ["Garder l'expertise", [["leaves"]]], ["Notes", [["notes"]], true]],
     activities: [[null, [["name"], ["step_id"]]], ["Aujourd'hui", [["actor_before", "hours_before"], ["tools_before"]]],
       ["Dans la cible", [["actor_after", "hours_after"], ["tools_after"], ["checkpoint"]]], ["Après le changement", [["hours_measured"], ["notes"]]]],
     tools: [[null, [["name"], ["kind", "status"], ["vendor"], ["use"]]], ["Règles d'usage", [["autonomy"], ["data_rule"], ["connection"]]],
@@ -22,6 +22,7 @@
     pilots: [[null, [["name"], ["kind", "stage"], ["partner"], ["process_id"], ["step_id"], ["hypothesis"]]],
       ["Est-ce un changement disruptif ?", [["q1"], ["q2"], ["q3"], ["q4"], ["q5"], ["mode"]]],
       ["L'équipe et ses moyens", [["team"], ["separate_team"], ["sponsor"], ["budget"], ["start_date", "end_date"], ["owner_id"]]],
+      ["L'équipe à part n'attend pas les vagues", [["pace"], ["borrows"], ["skips"], ["fences"]]],
       ["La suite", [["learned"], ["decision"]]]],
     criteria: [[null, [["name"], ["pilot_id"], ["unit", "direction"], ["baseline", "target", "measured"]]]],
     gains: [[null, [["title"], ["kind"], ["customer"], ["amount", "confidence"], ["evidence"], ["measured"]]], ["D'où il vient", [["step_id"], ["pilot_id"], ["notes"]]]],
@@ -40,7 +41,8 @@
   };
   /* 0.2.0: only the prices of the place chosen are open; the others stay one click away (a server can also have a price by the token) */
   const PRICES = { web: 2, api: 1, vps: 3, gpu_rent: 3, gpu_local: 3 };
-  H.open = { options: (i, start) => (i >= 1 && i <= 3 ? PRICES[start.place || "web"] === i : true) };
+  H.open = { options: (i, start) => (i >= 1 && i <= 3 ? PRICES[start.place || "web"] === i : true),
+    pilots: (i, start) => i !== 3 || !!start.separate_team };  // 0.3.0: its pace and its fences are asked of a team apart
   const NEW = { processes: "Nouveau processus", steps: "Nouvelle étape", activities: "Nouvelle activité", tools: "Nouvel outil", waves: "Nouvelle vague",
     pilots: "Nouveau projet pilote", criteria: "Nouveau critère", gains: "Nouveau gain", pulses: "Nouvelle mesure", risks: "Nouveau risque", fmea: "Nouvelle ligne du DFMEA",
     options: "Nouvelle option", trainings: "Nouvelle formation" };
@@ -61,7 +63,10 @@
     data_ok: "À lire sur la fiche de l'outil, « Règle sur les données ».", memory_need: "Celle que demande le modèle, avec sa taille de contexte.",
     quality: "Sur vos cas à vous, jamais sur un classement public.", source: "L'adresse de la page où vous avez lu le prix.", price_date: "Un prix de plus de 90 jours est à revérifier.",
     fx: "Combien vaut une unité de la devise du fournisseur, dans la vôtre. Vide : même devise.", skill: "Un geste qu'on peut voir, pas un sujet.",
-    trained: "Celles qui font l'étape seules, sans aide.", title: "" };
+    trained: "Celles qui font l'étape seules, sans aide.", title: "",
+    leaves: "Un morceau ne sort que s'il ne sert à rien seul : ni équation, ni plan d'ensemble, ni client.", pace: "Une version montrée au client chaque semaine, par exemple.",
+    borrows: "Des gens, des essais passés, vos produits comme référence.", skips: "Les vagues, les marges et les habitudes du reste de l'entreprise.",
+    fences: "Ce que même cette équipe ne fait pas : donner les données d'un client, livrer un résultat non prouvé…" };
   const SCALE = { employee_effect: "effects", customer_effect: "effects", effort: "efforts" };
   const FIT = /^fit_/;
   const WORDS = { probability: ["Rare", "Peu probable", "Possible", "Probable", "Presque certain"], impact: ["Négligeable", "Faible", "Modéré", "Grave", "Critique"] };
@@ -215,6 +220,8 @@
     });
     const place = table === "options" ? groups[0].querySelector("select[data-key=place]") : null;  // the place chosen opens its own prices
     if (place) place.addEventListener("change", () => groups.forEach((g, i) => { if (i >= 1 && i <= 3) g.open = H.open.options(i, { place: place.value }); }));
+    const apart = table === "pilots" ? groups[2].querySelector("input[type=checkbox]") : null;
+    if (apart) apart.addEventListener("change", () => { groups[3].open = apart.checked; });
     const form = el("form", { class: "form hf-form", novalidate: "" }, groups,
       ui.editable ? el("div", { class: "form-actions" }, el("button", { type: "submit", class: "btn btn-primary btn-small" }, id || table === "settings" ? "Enregistrer" : "Ajouter")) : null);
     if (!ui.editable) form.querySelectorAll("input, select, textarea, button").forEach((n) => { n.disabled = true; });

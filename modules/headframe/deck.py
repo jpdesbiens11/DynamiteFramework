@@ -3,8 +3,9 @@ Space. The screen (static/js/headframe/strategy.js) and the PowerPoint file (ppt
 management is the figure of the tool.
 
   slide  {key, title, lead, blocks, note}
-  block  {type: big | tiles | bars | shares | table | more | list | scaffold, …}      numbers are already written for a person, in `lang`
-A slide without data is not shown: `missing` says which one, and on which page it is filled. Only two things are typed: the message
+  block  {type: big | tiles | bars | shares | table | more | list | columns | scaffold, …}   numbers are already written for a person, in `lang`
+A slide without data is not shown: `missing` says which one, and on which page it is filled; a builder that returns False says that this
+company does not need its slide. Only two things are typed: the message
 and the decision asked for. A slide too full for its page gets smaller letters, on the screen as in the file (0.2.1, D-F-025).
 """
 import re
@@ -13,6 +14,7 @@ from . import labels as L, scaffold
 
 ROWS = 6     # rows of a table: what a room can read
 TOOLS = 3    # tools whose options are compared
+STAIRS = 5   # waves on the stair of « Deux voies »
 STATUS = {"none": "bad", "failed": "bad", "todo": "warn", "passed": "good"}
 SYMBOL = {"CAD": "$", "USD": "$", "EUR": "€", "CHF": "CHF", "GBP": "£"}
 
@@ -122,6 +124,34 @@ def _first_wave(d):
     return next((w for w in d["waves"] if w["status"] == "active"), None) or next((w for w in d["waves"] if w["status"] == "planned"), None)
 
 
+def _column(title, lead, items, shown, shape="", count=None):
+    """One of the columns side by side (0.3.0): « stairs » stands its lines one a step above the other, « fence » draws the edge of a place apart."""
+    return {"title": title, "lead": lead, "shape": shape, "count": count, "items": items[:shown], "more": max(0, len(items) - shown)}
+
+
+def _line(text, code="", label="", sub="", tone=""):
+    return {"text": text, "code": code, "label": label, "sub": sub, "tone": tone}
+
+
+def tracks(d, n):
+    """Two tracks at the same time (0.3.0, D-F-027, after The Innovator's Dilemma): what exists gets better one wave at a time; a team apart
+    builds what comes next and does not wait for the waves."""
+    apart = sorted((p for p in d["pilots"] if p["apart"]), key=lambda p: ({"running": 0, "ready": 1}.get(p["stage"], 2), p["kind"] != "external", p["number"]))
+    if not apart:  # asked for only when a disruptive change waits for its team
+        return None if any(p["mode_now"] == "disruptive" and p["stage"] != "done" for p in d["pilots"]) else False
+    waves = sorted(d["waves"], key=lambda w: ({"done": 0, "active": 1}.get(w["status"], 2), w["position"], w["number"]))
+    stair = [_line(_cut(w["name"], 70), w["code"], sub=L.WAVE_STATUSES[w["status"]], tone={"done": "good", "active": "now"}.get(w["status"], "")) for w in waves]
+    p, others = apart[0], ", ".join("{} {}".format(x["code"], x["name"]) for x in apart[1:])
+    team = [_line(_cut(p["name"], 90), p["code"], tone="strong")] + [_line(_cut(text, 170) or "à écrire", label=label, tone="" if text else "bad") for label, text in (
+        ("Premier client", p["partner"]), ("Équipe", p["team"]), ("Protégée par", p["sponsor"]), ("Rythme", p["pace"]), ("Emprunte", p["borrows"]),
+        ("Ne suit pas", p["skips"]), ("Clôtures", p["fences"]))] + ([_line(_cut(others, 90), label="Aussi à part")] if others else [])
+    return {"key": "tracks", "title": "Deux voies en même temps", "lead": "Ce qui existe s'améliore une vague à la fois. Une petite équipe à part bâtit la suite, sans attendre les vagues.",
+            "blocks": [{"type": "columns", "columns": [
+                _column("Ce qui existe, marche par marche", "Une seule vague à la fois, avec toutes les vérifications.", stair or [_line("La première vague est à préparer.")], STAIRS, "stairs"),
+                _column("Ce qui vient, sans attendre", "", team, len(team), "fence")]}],
+            "note": "D'après The Innovator's Dilemma, de Clayton M. Christensen. Les clôtures sont un ajout maison."}
+
+
 def where(d, n):
     rated = [f for f in d["functions"] if f["rated"]]
     if not rated:
@@ -172,6 +202,20 @@ def change(d, n):
     return {"key": "change", "title": "Ce qui change dans le travail", "lead": "D'aujourd'hui à la cible, avec toujours une personne qui vérifie.", "blocks": blocks,
             "note": "Heures d'une fois du processus : une estimation, tant que Testing ne les a pas prouvées." if any(p["hours"]["known"] for p in rows) else
                     "Les heures viendront de la première mesure."}
+
+
+def keeps(d, n):
+    """What the experts keep, and what may be given outside (0.3.0, D-F-028)."""
+    told = {key: [_line(_cut(e["name"], 70), e["code"]) for e in d["steps"] if e["leaves"] == key] for key in L.LEAVES}
+    if not any(told[key] for key in L.LEAVES if key):  # asked for as soon as an AI takes part
+        return None if any(t["kind"] in L.AI_KINDS and t["status"] != "dropped" for t in d["tools"]) else False
+    blocks = [{"type": "columns", "columns": [_column(title, lead, told[key] or [_line("aucune étape")], ROWS, count=len(told[key])) for key, title, lead in (
+        ("nothing", "Rien ne sort", "Les experts le gardent."), ("pieces", "Des morceaux seulement", "Aucun ne sert à rien seul."),
+        ("rule", "Selon la règle de l'outil", "Elle est écrite sur sa fiche."))]}]
+    if told["pieces"]:
+        blocks += _list("Un morceau peut sortir à trois conditions", [{"code": "", "text": text} for text in L.PIECE_RULES], 3)
+    return {"key": "keeps", "title": "Ce qui reste dans l'entreprise", "lead": "Étape par étape, ce qu'une IA ou un fournisseur externe peut recevoir.", "blocks": blocks,
+            "note": "Étapes encore à décider : {}.".format(len(told[""])) if told[""] else ""}
 
 
 def models(d, n):
@@ -325,8 +369,10 @@ def decision(d, n):
 
 # key, builder, what is missing when it does not show, page that fills it
 SLIDES = (("cover", cover, "", ""), ("essential", essential, "", ""),
+          ("tracks", tracks, "Deux voies en même temps : une équipe à part, dans un projet pilote disruptif.", "pilots"),
           ("where", where, "Où l'IA aide le plus : répondez aux cinq questions d'une étape.", "fit"),
           ("change", change, "Ce qui change dans le travail : décrivez un premier processus.", "tree"),
+          ("keeps", keeps, "Ce qui reste dans l'entreprise : dites, étape par étape, ce qui peut sortir.", "fit"),
           ("models", models, "Modèles et infrastructures : comparez au moins deux options.", "options"),
           ("learn", learn, "Former les gens d'abord : dites qui doit apprendre quoi.", "training"),
           ("proof", proof, "Prouver avant de déployer : ajoutez une preuve de concept.", "pilots"),
@@ -353,6 +399,6 @@ def build(data, lang="fr"):
         made = make(data, n)
         if made:
             slides += made if isinstance(made, list) else [made]
-        else:
+        elif made is None:  # False: this company does not need it
             missing.append({"key": key, "text": text, "page": page})
     return {"slides": _tidy(slides), "missing": missing}

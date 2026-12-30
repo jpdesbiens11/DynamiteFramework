@@ -312,6 +312,28 @@ class RoundTripTest(HeadframeCase):
         self.assertEqual((len(m["pulses"]), m["risks"][0]["step_id"]), (0, m["steps"][1]["id"]))
 
 
+class TestBaseTest(HeadframeCase):
+    def test_a_test_new_in_the_catalogue_reaches_a_space_that_has_its_base(self):
+        """0.3.0 (D-F-028): the guide asks for TST-PRO-14, and a Space of 0.2.1 did not have it."""
+        from core import db, startup
+        from core.config import load_config
+        p, s, _a = self.tree()
+        risk = self.high_risk(s, p)
+        codes = lambda: {t["test_id"] for t in self.call("GET", "/tests")["tests"]}
+        full = codes()
+        with db.connect() as conn:  # the base of a Space made before the test existed; another test put aside by the team
+            conn.execute("DELETE FROM testing_tests WHERE project_id = ? AND test_id = 'TST-PRO-14'", (self.pid,))
+            conn.execute("UPDATE testing_tests SET status = 'Obsolete' WHERE project_id = ? AND test_id = 'TST-PRO-13'", (self.pid,))
+        self.assertIn("introuvable", self.call("PUT", "/risks/{}/tests".format(risk), {"tests": ["TST-PRO-14"]}, expect=400)["error"])
+        startup.run(self.data, load_config(self.data))
+        self.assertEqual(codes(), full - {"TST-PRO-13"})
+        self.call("PUT", "/risks/{}/tests".format(risk), {"tests": ["TST-PRO-14"]})
+        empty = self.space("VIDE")
+        startup.run(self.data, load_config(self.data))
+        with db.connect() as conn:
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM testing_tests WHERE project_id = ?", (empty,)).fetchone()[0], 0)  # no base before it is needed
+
+
 class DemoTest(ServerCase):
     def test_the_demo_is_complete_and_leaves_nothing_broken(self):
         status, m = self.admin("GET", "/api/headframe/p/1")

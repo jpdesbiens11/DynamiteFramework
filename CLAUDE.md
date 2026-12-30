@@ -22,7 +22,10 @@ ne sert ni le client, ni les gens qui font le travail, n'a pas sa place ici.
   « prix inventés » dans leur nom.
 - **Estimé, mesuré, prouvé** ne se mélangent pas ; « prouvé » vient seulement d'une mesure conclue dans Testing (D-F-019).
 - **Un risque élevé est contrôlé quand son essai a réussi**, jamais parce que son action est cochée.
-- **Une seule vague à la fois** ; terminer malgré un risque non prouvé demande une raison écrite.
+- **Une seule vague à la fois** ; terminer malgré un risque non prouvé demande une raison écrite. Un pilote disruptif confié à une équipe à
+  part n'attend pas les vagues, mais il a ses clôtures (D-F-027).
+- **Ce qui fait l'expertise ne sort pas** : une étape où « rien ne sort » n'a ni outil qui envoie les données dehors, ni IA qui agit
+  seule (D-F-028).
 - **Une IA qui agit garde un contrôle humain écrit** dans l'activité.
 - Dépôt public : aucun nom de client, d'employé ou d'entreprise réelle, aucun mot de passe, aucune clé. Le Space DEMO est fictif.
 
@@ -35,7 +38,7 @@ ne sert ni le client, ni les gens qui font le travail, n'a pas sa place ici.
 - Un champ ou un bouton nouveau porte `data-new="F<version>-<clé>"` (D-F-009).
 - Ne jamais écrire `innerHTML` avec une donnée du serveur : `DA.el(...)`.
 - Une écriture passe par une route qui vérifie le rôle (`permissions.require_project_role`) et laisse une ligne d'audit.
-- Les calculs de Headframe vivent dans `compute.py`, `fit.py`, `costs.py` et `rollout.py` (`modules/headframe/`), en fonctions pures,
+- Les calculs de Headframe vivent dans `compute.py`, `fit.py`, `keeps.py`, `costs.py` et `rollout.py` (`modules/headframe/`), en fonctions pures,
   testées seules. Une somme de rien est inconnue (`None`), pas zéro.
 - D-A, D-B, D-O et « 0.60.x » dans les commentaires renvoient au journal de DynamiteAgile, d'où vient le noyau. Les décisions
   d'ici sont les **D-F-nnn** de [docs/DECISIONS.md](docs/DECISIONS.md).

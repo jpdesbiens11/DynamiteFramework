@@ -24,6 +24,7 @@ T = {t.key: t for t in (
         "employee_effect": Col("Effet sur les employés", "int", lo=-2, hi=2), "customer_effect": Col("Effet sur les clients", "int", lo=-2, hi=2),
         "effort": Col("Effort du changement", **SCALE5),
         **{key: Col(label, "int", lo=0, hi=2) for key, label, _question in L.FIT},
+        "leaves": Col("Ce qui peut sortir de l'entreprise", "enum", options=L.LEAVES),
         "notes": Col("Notes", "long", 4000)}, limit=600, page="tree"),
     Table("activities", "Activité", "name", {
         "step_id": Col("Étape", "ref", ref="steps", required=True, hint="choisissez l'étape qui contient l'activité."),
@@ -50,6 +51,8 @@ T = {t.key: t for t in (
         "partner": Col("Client ou partenaire", limit=200), "hypothesis": Col("Hypothèse à vérifier", "long", 1000),
         "team": Col("Équipe", limit=400), "sponsor": Col("Direction qui protège le pilote", limit=200),
         "separate_team": Col("Équipe à part", "bool"), "budget": Col("Budget", **MONEY),
+        "pace": Col("Son rythme", limit=300), "borrows": Col("Ce qu'elle emprunte à l'entreprise", "long", 400),
+        "skips": Col("Ce qu'elle ne suit pas", "long", 400), "fences": Col("Ses clôtures", "long", 600),
         "start_date": Col("Début", "date"), "end_date": Col("Fin", "date"), "stage": Col("Avancement", "enum", options=L.STAGES),
         "decision": Col("Décision", "enum", options=L.DECISIONS), "learned": Col("Ce qu'on a appris", "long", 4000),
         "process_id": Col("Processus démontré", "ref", ref="processes"), "step_id": Col("Étape démontrée", "ref", ref="steps"),

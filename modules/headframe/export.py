@@ -64,9 +64,9 @@ def fmea(d):
 
 
 def fit(d):  # 0.2.0
-    head = ["Étape", "Nom", "Fonction"] + [short for _key, short, _question in L.FIT] + ["Terrain (%)", "Verdict", "Valeur (%)", "Avantage", "Forme d'aide"]
+    head = ["Étape", "Nom", "Fonction"] + [short for _key, short, _question in L.FIT] + ["Terrain (%)", "Verdict", "Valeur (%)", "Avantage", "Forme d'aide", "Peut sortir"]
     return head, [[e["code"], e["name"], e["area"]] + [L.FIT_ANSWERS.get(e[key], "") for key, _short, _question in L.FIT]
-                  + [e["ground"]["score"], L.FIT_VERDICTS[e["ground"]["verdict"]], e["relative"], e["advantage"], L.FIT_HELP[e["ground"]["help"]]] for e in d["steps"]]
+                  + [e["ground"]["score"], L.FIT_VERDICTS[e["ground"]["verdict"]], e["relative"], e["advantage"], L.FIT_HELP[e["ground"]["help"]], L.LEAVES[e["leaves"]]] for e in d["steps"]]
 
 
 def options(d):

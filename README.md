@@ -25,7 +25,8 @@ et l'échafaudage tient pendant qu'on travaille.
 | Quels outils et quels agents, avec quelles données ? | Outils et agents |
 | Quel modèle, et où : web, API, serveur, GPU acheté ou loué ? Combien ? | Modèles et coûts, sur trois ans, travail des gens compris |
 | Par quoi commencer ? | Priorités et vagues : la valeur sur l'effort, **une vague à la fois** |
-| La technologie est trop disruptive pour le processus normal ? | Projets pilotes, internes ou avec un client |
+| La technologie est trop disruptive pour le processus normal ? | Projets pilotes : une équipe à part, à toute vitesse, derrière ses clôtures |
+| Comment garder notre expertise si une IA externe nous aide ? | Où l'IA aide : ce qui peut sortir, étape par étape, et l'essai qui le vérifie |
 | Qui doit apprendre quoi ? | Formation : une leçon d'une page et son test, par geste nouveau |
 | Où en est chaque étape, de l'idée au gain ? | Déploiement : sept portes, que personne ne coche à la main |
 | Qu'est-ce qui peut mal tourner, et est-ce contrôlé ? | Analyse de risques et DFMEA de processus, **prouvés par des essais** |
@@ -38,6 +39,8 @@ et l'échafaudage tient pendant qu'on travaille.
 ![Modèles et coûts : le même outil par le web, par API, sur un GPU acheté ou loué, mois après mois](docs/img/modeles_couts.jpg)
 
 ![Stratégie : la présentation à la direction, calculée avec les données du Space](docs/img/strategie.jpg)
+
+![Deux voies en même temps : les vagues, marche par marche, et l'équipe à part derrière sa clôture](docs/img/deux_voies.jpg)
 
 ![Avant / après d'un processus : les heures selon qui agit, activité par activité](docs/img/avant_apres.jpg)
 
@@ -93,8 +96,8 @@ Règles du dépôt : [CLAUDE.md](CLAUDE.md) · architecture : [docs/ARCHITECTURE
 **Transform a company one process at a time.** Dynamite Framework describes how a company works (process → steps →
 activities → tools), who acts today and who will act tomorrow (a person, a person with an AI, an agent), what it saves, what
 it earns with customers, what may go wrong, and how employees and customers feel along the way. Work goes by functional
-priority, one wave at a time; disruptive technologies go through internal or external pilots; a high risk counts as
-controlled only once its test has passed.
+priority, one wave at a time; a disruptive technology goes to a small team apart that does not wait for the waves, behind
+fences of its own; each step says what may leave the company; a high risk counts as controlled only once its test has passed.
 
 It also says **where in the company AI helps most** (the value of a step × how well the work suits an AI), compares the models and
 where to run them (web, API, server, bought or rented GPU) over three years, prepares the training of the people, follows each step

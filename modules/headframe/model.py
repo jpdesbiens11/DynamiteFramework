@@ -3,7 +3,7 @@ spreadsheet export all read the same model, so a figure is the same everywhere."
 import datetime as dt
 import json
 
-from . import advice, compute as C, costs, fit, fmea_ap, labels as L, learn, options, reality, rollout, scaffold
+from . import advice, compute as C, costs, fit, fmea_ap, keeps, labels as L, learn, options, reality, rollout, scaffold
 from .crud import members
 
 SETTINGS = {"client": "", "builds": "", "hourly_rate": None, "currency": "CAD", "w_time": 30, "w_money": 40, "w_employees": 15,
@@ -160,9 +160,12 @@ def build(conn, pid, today=None):
     for p in data["pilots"]:
         p.update(C.pilot_mode(p))
         p["criteria"] = [dict(c, met=C.criterion_met(dict(c, measured=c["real"]))) for c in data["criteria"] if c["pilot_id"] == p["id"]]
+        p["rules"] = C.dilemma(p) if p["mode_now"] == "disruptive" else []
+        p["apart"] = bool(p["separate_team"]) and p["mode_now"] == "disruptive" and p["stage"] != "done"  # it does not wait for the waves (0.3.0, D-F-027)
     for o in data["options"]:  # what a model costs where it runs (0.2.0, D-F-017)
         o["cost"] = costs.cost(o, s["hourly_rate"], today)
     data["compared"] = options.compared(data)
+    keeps.attach(data)  # what may leave the company, and what contradicts it (0.3.0, D-F-028)
     learn.attach(conn, pid, data)  # who learned what, with Training (0.2.0, D-F-018)
     data["satisfaction"] = C.satisfaction(data["pulses"])
     data["areas"] = C.rank_areas([e for e in data["steps"] if not e["wave_id"]], s["wave_limit"])  # what a wave holds is already chosen

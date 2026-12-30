@@ -46,6 +46,14 @@ QUESTIONS = ("Nos meilleurs clients actuels ne le demandent pas encore.",
              "Le marché ou l'usage de départ est petit, ou impossible à chiffrer.",
              "Nos marges, nos habitudes ou nos indicateurs poussent à le mettre de côté.")
 DISRUPTIVE_FROM = 3
+# 0.3.0 (D-F-027): what the same book asks for once the change is disruptive; a rule is kept when its fields are filled (compute.dilemma). The last one is ours
+DILEMMA = ((("separate_team",), "Une petite équipe à part, avec du temps à elle."),
+           (("partner",), "Un premier client petit, qui a vraiment besoin de la nouveauté."),
+           (("criteria",), "Des critères à lui : pas les marges ni les volumes du reste de l'entreprise."),
+           (("budget",), "Peu d'argent, et le droit de se tromper une fois ou deux."),
+           (("sponsor",), "Une personne de la direction le protège du quotidien."),
+           (("borrows", "skips"), "Les gens et les essais de l'entreprise, mais pas ses habitudes."),
+           (("fences",), "Des clôtures : ce que même cette équipe ne fait pas."))
 
 # ---- 0.2.0 (D-F-016): where an AI helps. Five answers per step, 0 to 2; after Brynjolfsson and Mitchell (Science, 2017), shortened.
 FIT = (("fit_repeat", "Répétition", "Ce travail revient souvent et se ressemble d'une fois à l'autre."),
@@ -66,6 +74,13 @@ PLACES = {"web": "Web, par abonnement", "api": "API, à l'usage", "vps": "VPS (s
 DATA_PLACES = {"": "À préciser", "vendor": "Chez le fournisseur", "rented": "Sur un serveur loué", "inside": "Dans l'entreprise"}
 OPTION_STATUSES = {"idea": "À comparer", "chosen": "Retenue", "dropped": "Écartée"}
 YESNO = {"": "À vérifier", "yes": "Oui", "no": "Non"}
+# ---- 0.3.0 (D-F-028): what may be given outside at a step, to an AI or to a supplier (keeps.py)
+LEAVES = {"": "À décider", "nothing": "Rien : les experts le gardent", "pieces": "Des morceaux seulement", "rule": "Ce que permet la règle de l'outil"}
+PIECE_RULES = ("Il ne sert à rien seul : ni équation, ni plan d'ensemble, ni client.",
+               "Tous les morceaux confiés au même fournisseur se jugent ensemble.",
+               "Une fois remis en place, un essai fait dans l'entreprise prouve qu'il est bon.")
+LEAKS = {"alone": "Les experts gardent cette étape, mais une IA la ferait seule.", "outside": "Rien ne doit sortir, mais un outil de l'étape envoie les données dehors.",
+         "undecided": "Un outil de l'étape envoie les données dehors : dites ce qui peut sortir."}
 # ---- 0.2.0 (D-F-018): the training a changed step asks for
 FORMATS = {"demo": "Démonstration", "workshop": "Atelier sur un vrai cas", "pair": "En binôme", "self": "À son rythme", "course": "Cours externe"}
 TRAINING_STATUSES = {"planned": "Prévue", "running": "En cours", "done": "Terminée"}
@@ -83,5 +98,5 @@ def public():
             "action_statuses": ACTION_STATUSES, "control": CONTROL, "effects": {str(k): v for k, v in EFFECTS.items()},
             "efforts": {str(k): v for k, v in EFFORTS.items()}, "questions": list(QUESTIONS),
             "fit": [list(f) for f in FIT], "fit_answers": {str(k): v for k, v in FIT_ANSWERS.items()}, "fit_verdicts": FIT_VERDICTS, "fit_help": FIT_HELP, "fit_first": FIT_FIRST, "fit_limits": [FIT_CAREFUL, FIT_GOOD],
-            "places": PLACES, "data_places": DATA_PLACES, "option_statuses": OPTION_STATUSES, "formats": FORMATS,
+            "places": PLACES, "data_places": DATA_PLACES, "option_statuses": OPTION_STATUSES, "formats": FORMATS, "leaves": LEAVES, "leaks": LEAKS, "piece_rules": list(PIECE_RULES),
             "training_statuses": TRAINING_STATUSES, "gates": [list(g) for g in GATES], "gate_states": GATE_STATES}

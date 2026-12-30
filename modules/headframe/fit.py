@@ -25,7 +25,8 @@ def ground(step):
     if verdict in ("blocked", "low"):
         form = "human"
     else:  # work that repeats, is checked at once and forgives an error can run by itself between two approvals
-        form = "agent" if answers["fit_repeat"] == 2 and answers["fit_check"] == 2 and answers["fit_error"] >= 1 else "assistant"
+        alone = answers["fit_repeat"] == 2 and answers["fit_check"] == 2 and answers["fit_error"] >= 1
+        form = "agent" if alone and step.get("leaves") != "nothing" else "assistant"  # what the experts keep never runs by itself (0.3.0, D-F-028)
     return {"score": score, "answered": len(given), "blocked": blocked, "verdict": verdict, "help": form}
 
 

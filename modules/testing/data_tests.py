@@ -75,6 +75,9 @@ TESTS = [
     ("TST-PRO-13", "proc", "custom", PROC, "Licences", ON, "I", "The licences of the tools allow what is done with them",
      "List every free or bought component used to build, to test and in the delivered product, with its version and its licence, and compare each licence with the use "
      "made of the component: inside the company, linked into the product, sold.", "Every component listed; none is used in a way that its licence forbids or that nobody accepted in writing."),
+    ("TST-PRO-14", "proc", "custom", PROC, "Know-how", ON, "T", "The pieces given outside do not give back the method",
+     "Put together everything one supplier received, and give it to an expert who does not know the module and to an AI: ask them what the product does, its equations, its constants and the order "
+     "of the calculation.", "Neither finds an equation, a constant or the plan of the whole. If one of them does, cut the work again [TBD]."),
     # ---------------------------------------------------------------- func
     ("TST-FUN-01", "func", "custom", TEAM, "Primary function", "Product", "T",
      "Primary function on the reference use case", "Run the reference use case of the product (storyline) end to end and "

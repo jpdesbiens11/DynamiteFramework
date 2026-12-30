@@ -78,14 +78,19 @@
   }
 
   /* ---------- the five questions, step by step ---------- */
-  function cell(ui, e, [key, short, long]) {
-    const m = ui.m;
-    return el("div", { class: "hf-fit-cell", role: "group", "aria-label": e.code + " · " + short }, el("span", { class: "hf-fit-label", "data-tip": long }, short), el("div", { class: "hf-fit-keys" },
-      Object.entries(m.labels.fit_answers).map(([k, label]) => el("button", { type: "button", class: "hf-fit-key hf-fit-" + k, disabled: !ui.editable, "aria-pressed": String(e[key] === Number(k)), "data-fit": e.id + key + k, onclick: () => {
-        ui.memo.fit = e.id + key + k;  // the keyboard stays on this answer after the redraw
-        ui.run("patch", "/steps/" + e.id, { [key]: e[key] === Number(k) ? null : Number(k) });
-      } }, label))));
-  }
+  /* a click answers; a second click on the same answer takes it back */
+  const keys = (ui, e, key, answers, none) => el("div", { class: "hf-fit-keys" }, answers.map(([value, label]) => el("button", { type: "button", class: "hf-fit-key hf-fit-" + value, disabled: !ui.editable,
+    "aria-pressed": String(e[key] === value), "data-fit": e.id + key + value, onclick: () => {
+      ui.memo.fit = e.id + key + value;  // the keyboard stays on this answer after the redraw
+      ui.run("patch", "/steps/" + e.id, { [key]: e[key] === value ? none : value });
+    } }, label)));
+
+  const cell = (ui, e, [key, short, long]) => el("div", { class: "hf-fit-cell", role: "group", "aria-label": e.code + " · " + short }, el("span", { class: "hf-fit-label", "data-tip": long }, short),
+    keys(ui, e, key, Object.entries(ui.m.labels.fit_answers).map(([k, label]) => [Number(k), label]), null));
+
+  /* 0.3.0 (D-F-028, JP: « protéger leur expertise »): what may be given outside at this step, and what contradicts it */
+  const leaves = (ui, e) => el("div", { class: "hf-fit-leaves", role: "group", "aria-label": e.code + " · Peut sortir" }, el("span", { class: "hf-fit-label" }, "Peut sortir"),
+    keys(ui, e, "leaves", Object.entries(ui.m.labels.leaves).filter(([k]) => k), ""), e.leak ? el("span", { class: e.leak === "undecided" ? "hf-warn" : "hf-missing" }, ui.m.labels.leaks[e.leak]) : null);
 
   function verdict(ui, e) {
     const m = ui.m, g = e.ground;
@@ -96,13 +101,14 @@
 
   function questions(ui) {
     const m = ui.m, line = (e) => el("div", { class: "hf-fit-row" + (ui.sel && ui.sel.id === e.id ? " hf-sel" : "") },
-      el("button", { type: "button", class: "hf-line hf-fit-name", onclick: () => ui.open("steps", e.id) }, H.code(e), el("span", { class: "hf-line-name" }, e.name)), m.labels.fit.map((q) => cell(ui, e, q)), verdict(ui, e));
+      el("button", { type: "button", class: "hf-line hf-fit-name", onclick: () => ui.open("steps", e.id) }, H.code(e), el("span", { class: "hf-line-name" }, e.name)), m.labels.fit.map((q) => cell(ui, e, q)), leaves(ui, e), verdict(ui, e));
     const again = ui.memo.fit;
     if (again) {
       ui.memo.fit = null;
       setTimeout(() => { const node = document.querySelector("[data-fit=\"" + again + "\"]"); if (node) node.focus({ preventScroll: true }); }, 0);
     }
-    return el("section", null, el("h2", null, "Cinq questions par étape"), el("ul", { class: "hf-plain hf-fit-help" }, m.labels.fit.map(([, short, long]) => el("li", null, el("strong", null, short), " ", el("span", null, long)))),
+    return el("section", null, el("h2", null, "Cinq questions par étape, puis ce qui peut sortir"), el("ul", { class: "hf-plain hf-fit-help" }, m.labels.fit.map(([, short, long]) => el("li", null, el("strong", null, short), " ", el("span", null, long))),
+      el("li", null, el("strong", { "data-new": "F0.3.0-leaves" }, "Peut sortir"), " ", el("span", null, "Ce que l'entreprise accepte de confier à une IA ou à un fournisseur externe."))),
       el("div", { class: "hf-fit-grid" }, m.processes.flatMap((p) => {
         const mine = m.steps.filter((e) => e.process_id === p.id);
         return mine.length ? [el("h3", null, H.code(p), " ", el("span", null, p.name)), ...mine.map(line)] : [];
@@ -114,6 +120,7 @@
     return el("details", { class: "hf-group" }, el("summary", null, "Comment c'est calculé"),
       el("p", null, "Terrain : les cinq réponses, sur 100. Un « non » aux données, à la vérification ou au rattrapage arrête tout, quel que soit le total."),
       el("p", null, "Avantage : la valeur de l'étape, celle de « Priorités et vagues », multipliée par le terrain. Une fonction compte pour ses meilleures étapes, la taille d'une vague : la décrire plus finement ne la fait pas monter."),
+      el("p", null, el("strong", null, "Un morceau peut sortir à trois conditions"), " ", ui.m.labels.piece_rules.flatMap((r) => [el("span", null, r), " "])),
       el("p", null, "Cette page dit où l'IA aide. « Priorités et vagues » dit par quoi commencer, effort compris."),
       el("p", { class: "muted" }, "Les questions résument les critères de Brynjolfsson et Mitchell (Science, 2017). Les notes et les limites, " + careful + " et " + good + ", sont un choix maison."));
   }

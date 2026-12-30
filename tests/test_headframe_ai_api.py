@@ -252,16 +252,22 @@ class StrategyTest(AiCase):
         self.add("trainings", title="Juger un résultat", step_id=s, people=4, hours=2)
         self.high_risk(s, p)
         self.add("waves", name="Vague 1")
+        self.call("PATCH", "/steps/{}".format(s), {"leaves": "pieces"})
+        self.add("pilots", name="Un produit simple", mode="disruptive", separate_team=True, partner="Une petite écurie", fences="Aucune donnée d'un client.")
 
     def test_a_slide_without_data_is_not_shown_and_the_page_says_what_is_missing(self):
         deck = self.call("GET", "/strategy")
         self.assertEqual([s["key"] for s in deck["slides"]], ["cover", "essential"])
         self.assertEqual([m["page"] for m in deck["missing"]], ["fit", "tree", "options", "training", "pilots", "risks", "priorities", "gains", "strategy"])
+        self.add("pilots", name="Un produit simple", mode="disruptive")
+        self.add("tools", name="Assistant", kind="assistant")
+        asked = [m["key"] for m in self.call("GET", "/strategy")["missing"]]
+        self.assertEqual([k for k in asked if k in ("tracks", "keeps")], ["tracks", "keeps"])  # 0.3.0: asked for only once the company needs them
 
     def test_every_slide_once_the_data_is_there(self):
         self.full()
         deck = self.call("GET", "/strategy?lang=fr")
-        self.assertEqual([s["key"] for s in deck["slides"]], ["cover", "essential", "where", "change", "models", "learn", "proof", "risks", "deploy", "gains", "decision"])
+        self.assertEqual([s["key"] for s in deck["slides"]], ["cover", "essential", "tracks", "where", "change", "keeps", "models", "learn", "proof", "risks", "deploy", "gains", "decision"])
         self.assertEqual(deck["missing"], [])
         self.assertEqual(deck["slides"][0]["title"], "Commencer par les essais\u00a0: tout s'y vérifie.")
         self.assertIn("150\u00a0h", json.dumps(deck, ensure_ascii=False))
@@ -311,7 +317,7 @@ class StrategyTest(AiCase):
         self.assertRegex(name, r"_Strategie\S*\.pptx")
         self.assertIsNone(deck.testzip())
         slides = sorted(n for n in deck.namelist() if re.fullmatch(r"ppt/slides/slide\d+\.xml", n))
-        self.assertEqual(len(slides), 11)
+        self.assertEqual(len(slides), 13)
         for part in deck.namelist():
             if part.endswith((".xml", ".rels")):
                 minidom.parseString(deck.read(part))  # every part is well-formed, « < » and « & » included
@@ -386,7 +392,9 @@ class DemoSecondPartTest(HeadframeCase):
         self.assertTrue(m["totals"]["proven_year"] > 0)
         self.assertEqual({r["control"] for r in m["risks"]} >= {"passed"}, True)
         deck = self.admin("GET", "/api/headframe/p/1/strategy")[1]
-        self.assertEqual((len(deck["slides"]), deck["missing"]), (11, []))
+        self.assertEqual((len(deck["slides"]), deck["missing"]), (13, []))
+        self.assertEqual([len([r for r in p["rules"] if not r["kept"]]) for p in m["pilots"] if p["apart"]], [0, 0])  # 0.3.0: both teams apart keep the seven rules
+        self.assertEqual([e["code"] for e in m["steps"] if e["leak"]], [])
 
 
 if __name__ == "__main__":

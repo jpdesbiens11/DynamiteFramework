@@ -31,6 +31,13 @@
     },
     more: (b) => el("p", { class: "muted" }, "et " + b.count + " autre(s)"),
     list: (b) => el("div", null, b.title ? el("h4", null, b.title) : null, el("ul", { class: "hf-s-list" }, b.items.map((i) => el("li", null, i.label ? el("span", { class: "muted" }, i.label) : null, el("span", null, i.code ? [el("span", { class: "hf-code" }, i.code), " "] : null, el("span", null, i.text)))))),
+    /* 0.3.0 (D-F-027): columns side by side. « stairs »: the first line on the ground, each next one a step higher; « fence »: a place apart */
+    columns: (b) => el("div", { class: "hf-s-columns" }, b.columns.map((c) => el("section", { class: c.shape ? "hf-s-" + c.shape : "" }, el("h4", null, el("span", null, c.title), c.count === null ? null : el("span", { class: "hf-s-count" }, String(c.count))),
+      c.lead ? el("p", { class: "muted" }, c.lead) : null, el("ul", { class: "hf-s-lines" }, c.items.map((i, k) => {
+        const line = el("li", { class: i.tone ? "hf-tone-" + i.tone : "" }, i.label ? el("span", { class: "muted" }, i.label) : null, el("span", null, i.code ? [el("span", { class: "hf-code" }, i.code), " "] : null, el("span", null, i.text)), i.sub ? el("span", { class: "muted" }, i.sub) : null);
+        if (c.shape === "stairs") line.style.marginLeft = k * Math.min(9, 45 / c.items.length) + "%";
+        return line;
+      })), c.more ? el("p", { class: "muted" }, "et " + c.more + " autre(s)") : null))),
     scaffold: (b) => DA.scaffold(b.scaffold, { small: true }),
   };
 

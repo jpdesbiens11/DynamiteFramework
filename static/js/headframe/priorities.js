@@ -83,6 +83,14 @@
     }));
   }
 
+  /* 0.3.0 (D-F-027): the teams apart do not wait for the waves; they are said here, so that nobody looks for them in the columns */
+  function apart(ui) {
+    const list = ui.m.pilots.filter((p) => p.apart);
+    return list.length ? el("section", { class: "hf-apart" }, el("h2", { "data-new": "F0.3.0-apart" }, "À côté des vagues"), el("p", { class: "muted" }, "Une équipe à part bâtit la suite sans attendre son tour. Elle a son rythme et ses clôtures."),
+      list.map((p) => el("article", { class: "hf-fence" }, el("header", null, el("a", { class: "hf-code", href: H.href(ui.ctx, "pilots", p.code) }, p.code), el("strong", null, p.name), DA.badge(ui.m.labels.stages[p.stage], "neutral")),
+        el("dl", { class: "hf-facts" }, [["Équipe", p.team], ["Rythme", p.pace], ["Clôtures", p.fences]].filter(([, v]) => v).flatMap(([k, v]) => [el("dt", null, k), el("dd", null, v)]))))) : null;
+  }
+
   function weights(ui) {
     const s = ui.m.settings;
     const input = (k) => el("input", { type: "text", inputmode: "numeric", value: String(s[k]), maxlength: 3 });
@@ -106,7 +114,7 @@
     draw(ui) {
       if (!ui.m.steps.length) return DA.spaces.startHere("Rien à classer encore", "Le classement compare des étapes : ajoutez d'abord un processus.", [["Aller à l'arbre", H.href(ui.ctx, "tree"), true]]);
       const chosen = ui.m.steps.every((e) => e.wave_id);  // nothing left to choose
-      return [el("section", null, el("h2", null, "Les vagues"), board(ui)), chosen ? null : el("section", null, el("h2", null, "Par quelle fonction continuer"), areas(ui)),
+      return [el("section", null, el("h2", null, "Les vagues"), board(ui)), apart(ui), chosen ? null : el("section", null, el("h2", null, "Par quelle fonction continuer"), areas(ui)),
         el("section", null, el("h2", null, "Toutes les étapes, dans l'ordre"), steps(ui)), weights(ui)];
     },
   });

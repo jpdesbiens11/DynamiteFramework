@@ -221,6 +221,51 @@ class Sheet:
             self.y += int(h)
         self.y += int(0.18 * IN)
 
+    def columns(self, b):
+        """Columns side by side (0.3.0, D-F-027). « stairs »: the first line on the ground, each next one a step higher; « fence »: a dashed
+        edge around a place apart."""
+        gap, top, foot = 0.4 * IN, self.y, 0
+        w = (WIDE - (len(b["columns"]) - 1) * gap) / len(b["columns"])
+        for n, c in enumerate(b["columns"]):
+            fence = 0.2 * IN if c["shape"] == "fence" else 0
+            x, room, self.y = LEFT + n * (w + gap) + fence, w - 2 * fence, top + 0.8 * fence
+            for text, more, pt, color, bold in ((self.t(c["title"]), "" if c["count"] is None else "  {}".format(c["count"]), 15, "ink", True), (self.t(c["lead"]), "", 12, "muted", False)):
+                if text:
+                    h = lines(text + more, room, pt, bold) * pt * 1.3 * 12700
+                    self.text(x, self.y, room, h, [_para([self.run(text, pt, color, bold)] + ([self.run(more, pt, "muted", True)] if more else []))])
+                    self.y += int(h + 0.04 * IN)
+            self.y += int(0.08 * IN)
+            (self._stairs if c["shape"] == "stairs" else self._lines)(c["items"], x, room)
+            if c["more"]:
+                self.text(x, self.y, room, 0.25 * IN, [_para([self.run("+ {} ".format(c["more"]), 11, "muted"), self.run(self.t(OWN["more"]), 11, "muted")])])
+                self.y += int(0.27 * IN)
+            if fence:
+                self.y += int(0.6 * fence)
+                self.box(x - fence, top, w, self.y - top, None, "orange", 1.5, dash=True, name="Clôture")
+            foot = max(foot, self.y)
+        self.y = int(foot + 0.22 * IN)
+
+    def _lines(self, items, x, room):
+        for i in items:
+            text, label = self.t(i["text"]), self.t(i["label"])
+            h = lines("  ".join((label, i["code"], text)), room, 13) * 13 * 1.28 * 12700 + 0.07 * IN
+            self.text(x, self.y, room, h, [_para(([self.run(label + "  ", 13, "muted")] if label else []) + ([self.run(i["code"] + "  ", 11, "muted", True)] if i["code"] else [])
+                                                 + [self.run(text, 13, "bad" if i["tone"] == "bad" else "ink", bool(i["tone"]))])])
+            self.y += int(h)
+
+    def _stairs(self, items, x, room):
+        rise, gap, pad = min(0.55 * IN, 0.45 * room / max(1, len(items))), 0.07 * IN, 0.14 * IN
+        heights = [lines("  ".join((i["code"], self.t(i["text"]))), room - k * rise - 2 * pad, 13) * 13 * 1.28 * 12700 + (0.2 * IN if i["sub"] else 0) + 0.24 * IN for k, i in enumerate(items)]
+        self.y += int(sum(heights) + gap * len(items))
+        y = self.y
+        for k, (i, h) in enumerate(zip(items, heights)):
+            y -= h + gap
+            self.box(x + k * rise, y, room - k * rise, h, "soft", name="Marche")
+            self.box(x + k * rise, y, room - k * rise, 0.06 * IN, {"good": "good", "now": "blue"}.get(i["tone"], "muted"), name="Dessus")
+            self.text(x + k * rise + pad, y + 0.06 * IN, room - k * rise - 2 * pad, h - 0.06 * IN, [
+                _para(([self.run(i["code"] + "  ", 11, "muted", True)] if i["code"] else []) + [self.run(self.t(i["text"]), 13, bold=i["tone"] == "now")])]
+                + ([_para([self.run(self.t(i["sub"]), 11, "muted")])] if i["sub"] else []), "ctr")
+
     def scaffold(self, b):
         """The processes as a scaffold (D-F-006): one floor per function of the company, the first one on the ground; in a company with many
         functions, one line per function (scaffold.for_slide). A state is a colour and its word."""
@@ -245,7 +290,7 @@ class Sheet:
                     _para([_run(self.t(z["name"])[:60], 13, "FFFFFF", True)] + ([] if head else [_run("   " + self.t(z["word"]), 10.5, "B9C4CF")])) for z in level["bays"]], "b")
 
 
-CONTENT = ("big", "tiles", "bars", "shares", "table", "more", "list")
+CONTENT = ("big", "tiles", "bars", "shares", "table", "more", "list", "columns")
 
 
 def _slide(slide, words, number):

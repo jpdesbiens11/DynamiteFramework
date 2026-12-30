@@ -120,11 +120,11 @@ def _topics():
              "Headframe"),
             ("HF-01", "HF", "Avant / après, priorités et vagues", "Qui agit et avec quoi, les heures, la valeur ÷ effort, une seule vague à la fois.",
              "#/headframe", "Headframe → Avant / après, Priorités et vagues"),
-            ("HF-02", "HF", "Projets pilotes et changement disruptif", "Les cinq questions, l'équipe à part, les critères écrits d'avance.",
+            ("HF-02", "HF", "Projets pilotes et changement disruptif", "Les cinq questions, l'équipe à part et ses clôtures, les critères écrits d'avance.",
              "#/headframe", "Headframe → Projets pilotes"),
             ("HF-03", "HF", "Risques, essais et satisfaction", "Risques et DFMEA de processus, l'essai qui prouve, la satisfaction avant, pendant, après.",
              "#/headframe", "Headframe → Risques, DFMEA, Satisfaction"),
-            ("HF-04", "HF", "Où l'IA aide, modèles et infrastructures", "Le terrain d'une étape, l'avantage par fonction, web, API, serveur ou GPU, le coût sur trois ans.",
+            ("HF-04", "HF", "Où l'IA aide, modèles et infrastructures", "Le terrain d'une étape, ce qui peut sortir, l'avantage par fonction, web, API, serveur ou GPU, le coût sur trois ans.",
              "#/headframe", "Headframe → Où l'IA aide, Modèles et coûts"),
             ("HF-05", "HF", "Prouver un gain, présenter la stratégie", "Mesurer avant et après, les sept portes du déploiement, les diapositives pour la direction.",
              "#/headframe", "Headframe → Déploiement, Stratégie ; Testing → Mesures")]
@@ -155,16 +155,16 @@ def ensure(ctx):
 
 
 RETIRED_TOPICS = ("TL-04", "TL-05", "KB-04")  # retired topics stay inactive
-UPGRADES = {"HL-09": (EXAMPLE_QUIZ,)}  # topic code -> previous default tests a new default may replace (0.37.0 example)
+UPGRADES = {"HL-09": (EXAMPLE_QUIZ,), "HF-02": (quizzes.hf.HF_02_V1,), "HF-04": (quizzes.hf_b.HF_04_V1,)}  # topic code -> previous default tests a new default may replace
 
 
 QUIZ_SETTING = "training_default_quizzes"  # version of the default tests already handed out
-QUIZ_VERSION = "0.60.01"  # 0.50.10: first tests; 0.60.01: generic tests
+QUIZ_VERSION = "F0.3.0"  # 0.50.10: first tests; 0.60.01: generic tests; Framework 0.3.0: two tracks, what may leave the company
 
 
 def _fill_quizzes(conn, pid, now):
     """0.50.10, once: give its default test to a topic whose test is empty or still a previous default (never one
-    edited by an administrator; a test emptied later on purpose stays empty)."""
+    edited by an administrator; a test emptied later on purpose stays empty, at a new version too)."""
     done = conn.execute("SELECT value FROM app_settings WHERE key = ?", (QUIZ_SETTING,)).fetchone()
     if done and done["value"] == QUIZ_VERSION:
         return
@@ -173,7 +173,7 @@ def _fill_quizzes(conn, pid, now):
     for row in conn.execute("SELECT id, code, quiz_md FROM training_topics WHERE project_id = ?", (pid,)).fetchall():
         text = quizzes.default(row["code"])
         current = (row["quiz_md"] or "").strip()
-        if not text or current == text.strip():
+        if not text or current == text.strip() or (done and not current):
             continue
         if current and current not in (q.strip() for q in UPGRADES.get(row["code"], ())):
             continue

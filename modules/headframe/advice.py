@@ -94,6 +94,8 @@ def build(d, today):
                 say("do", "pilots", "{} est disruptif : donnez-lui une petite équipe à part, sinon l'urgence du quotidien le mangera.".format(p["code"]), p["code"])
             if not p["sponsor"]:
                 say("do", "pilots", "{} est disruptif : nommez la personne de la direction qui le protège.".format(p["code"]), p["code"])
+        if p["apart"] and not p["fences"]:
+            say("do", "pilots", "{} n'attend pas les vagues : écrivez ses clôtures, ce que même cette équipe ne fait pas.".format(p["code"]), p["code"])
         if p["stage"] in ("ready", "running") and not p["criteria"]:
             say("stop", "pilots", "{} n'a aucun critère de succès : on ne saura pas s'il a réussi.".format(p["code"]), p["code"])
         if p["kind"] == "external" and not p["partner"]:
