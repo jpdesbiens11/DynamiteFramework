@@ -31,7 +31,8 @@ utilisée par une équipe réelle.
   (D-F-023), un travail rare annonce combien de mois sa mesure prendra, une seule fonction décrite invite à décrire les autres,
   et la licence d'un outil gratuit a son essai (TST-PRO-13).
 - Sauvegarde, suppression puis restauration du Space DEMO : identique, table par table, mesures et leçons comprises.
-- Le PowerPoint, en français et en anglais : ouvert par python-pptx et dessiné par LibreOffice.
+- Le PowerPoint, en français et en anglais : ouvert par python-pptx, dessiné par LibreOffice, et sans erreur au validateur Open XML
+  de Microsoft (`DocumentFormat.OpenXml`), d'Office 2010 à Microsoft 365.
 
 **Pas vérifié** : Microsoft PowerPoint, Keynote et Google Slides ; Firefox et Safari, lecteur d'écran ; installation sur un vrai
 serveur avec cette version ; charge de plusieurs dizaines de personnes ; liens web de références de l'aide (la plupart n'ont été
