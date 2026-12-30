@@ -130,4 +130,4 @@ SETTINGS = {
     "w_time": Col("Poids du temps", "int", lo=0, hi=100, default=0), "w_money": Col("Poids de l'argent", "int", lo=0, hi=100, default=0),
     "w_employees": Col("Poids des employés", "int", lo=0, hi=100, default=0), "w_customers": Col("Poids des clients", "int", lo=0, hi=100, default=0),
     "wave_limit": Col("Étapes par vague", "int", lo=1, hi=20, default=3),
-    "audience": Col("Présenté à", limit=200), "message": Col("Le message en une phrase", limit=300), "decision": Col("La décision demandée", limit=600)}
+    "audience": Col("Présenté à", limit=200), "message": Col("Le message en une phrase", limit=300), "decision": Col("La décision demandée", "long", 600)}

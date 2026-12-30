@@ -8,7 +8,7 @@ A wave carries a few steps, of one function by preference. Rules held here, what
 from core import audit, db
 from core.errors import ApiError
 
-from . import crud, labels as L, model
+from . import compute, crud, labels as L, model
 from .api import answer, item_of
 from .tables import T
 
@@ -71,9 +71,8 @@ def api_suggest(ctx):
     pid = crud.access(ctx, "editor")
     data = model.build(ctx.conn, pid)
     free = [e for e in data["steps"] if e["open"] and not e["wave_id"] and e["priority"] is not None]
-    areas = [a["area"] for a in data["areas"] if any(e["area"] == a["area"] for e in free)]
-    area = str(ctx.body.get("area") or "") or (areas[0] if areas else "")
-    steps = sorted((e for e in free if e["area"] == area), key=lambda e: (-e["priority"], e["number"]))[:data["settings"]["wave_limit"]]
+    area = str(ctx.body.get("area") or "") or (data["areas"][0]["area"] if data["areas"] else "")
+    steps = compute.next_wave([e for e in free if e["area"] == area], data["settings"]["wave_limit"])
     if not steps:
         raise ApiError(409, "Aucune étape à proposer{}. Correctif : donnez l'effort (1 à 5) des étapes qui ne sont pas encore dans une vague.".format(
             " pour « {} »".format(area) if area else ""))

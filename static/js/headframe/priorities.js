@@ -8,16 +8,15 @@
   const PARTS = [["time", "Temps", "w_time"], ["money", "Argent", "w_money"], ["employees", "Employés", "w_employees"], ["customers", "Clients", "w_customers"]];
 
   function areas(ui) {
-    const m = ui.m, top = Math.max(...m.areas.map((a) => a.priority), 0) || 1;
+    const m = ui.m, top = Math.max(...m.areas.map((a) => a.priority), 0) || 1, first = m.waves.some((w) => w.steps.length) ? "la suivante" : "à faire en premier";
     if (!m.areas.length) return el("p", { class: "muted" }, "Donnez un effort (1 à 5) aux étapes : l'ordre des fonctions apparaîtra ici.");
     return el("ol", { class: "hf-rank" }, m.areas.map((a, i) => {
       const bar = el("span", { class: "hf-rank-bar" });
       bar.style.width = (100 * a.priority / top).toFixed(1) + "%";
-      const free = m.steps.some((e) => a.steps.includes(e.id) && !e.wave_id);
-      return el("li", { class: i === 0 ? "hf-first" : "" }, el("div", { class: "hf-rank-name" }, el("strong", null, a.area), i === 0 ? el("span", { class: "hf-fact" }, "à faire en premier") : null),
+      return el("li", { class: i === 0 ? "hf-first" : "" }, el("div", { class: "hf-rank-name" }, el("strong", null, a.area), i === 0 ? el("span", { class: "hf-fact" }, first) : null),
         el("div", { class: "hf-rank-track" }, bar, el("span", { class: "hf-rank-n" }, H.num(a.priority))),
-        el("div", { class: "hf-rank-sub muted" }, el("span", null, String(a.steps.length), " étape(s)"), a.hours_year ? el("span", null, H.num(a.hours_year, 0), " h par an") : null, a.money_year ? el("span", { "data-tip": "Gains notés, moins le coût des outils. Le temps libéré n'y est pas compté." }, H.money(m, a.money_year), " par an, outils payés") : null),
-        ui.editable && free ? el("button", { type: "button", class: "btn btn-small" + (i === 0 ? " btn-primary" : ""), onclick: () => ui.run("post", "/waves/suggest", { area: a.area }, (r) => "Vague proposée : " + r.placed.join(", ") + ".") }, "Proposer une vague") : null);
+        el("div", { class: "hf-rank-sub muted" }, el("span", null, a.steps.length + " étape(s) hors vague"), a.hours_year ? el("span", null, H.num(a.hours_year, 0), " h par an") : null, a.money_year ? el("span", { "data-tip": "Gains notés, moins le coût des outils. Le temps libéré n'y est pas compté." }, H.money(m, a.money_year), " par an, outils payés") : null),
+        ui.editable ? el("button", { type: "button", class: "btn btn-small" + (i === 0 ? " btn-primary" : ""), onclick: () => ui.run("post", "/waves/suggest", { area: a.area }, (r) => "Vague proposée : " + r.placed.join(", ") + ".") }, "Proposer une vague") : null);
     }));
   }
 
@@ -68,7 +67,7 @@
       w.goal ? el("p", { class: "muted" }, w.goal) : null,
       inside.length ? el("ul", { class: "hf-plain" }, inside.map((e) => el("li", null, H.code(e), " ", e.name))) : el("p", { class: "muted" }, "Aucune étape : choisissez-la dans le tableau."),
       el("p", { class: "hf-wave-facts muted" }, w.start_date || w.end_date ? el("span", null, H.date(w.start_date), " → ", H.date(w.end_date)) : null, hours ? el("span", null, H.num(hours, 0), " h par an") : null,
-        w.open_risks.length ? el("span", { class: "hf-missing" }, String(w.open_risks.length), " risque(s) sans preuve") : null),
+        w.open_risks.length ? el("span", { class: "hf-missing" }, w.open_risks.length + " risque(s) élevé(s) sans preuve") : null),
       w.closing_note ? el("p", { class: "hf-note" }, el("strong", null, "Terminée malgré un risque : "), w.closing_note) : null,
       ui.editable ? el("div", { class: "hf-wave-actions" }, w.status === "planned" ? el("button", { type: "button", class: "btn btn-small btn-primary", onclick: () => set("active", w.code + " démarrée.") }, "Démarrer") : null,
         w.status === "active" ? [el("button", { type: "button", class: "btn btn-small btn-primary", onclick: () => finish(ui, w) }, "Terminer"), el("button", { type: "button", class: "btn btn-small", onclick: () => set("planned", w.code + " remise à plus tard.") }, "Remettre à plus tard")] : null,
@@ -93,7 +92,8 @@
     form.addEventListener("submit", (ev) => { ev.preventDefault(); ui.run("put", "/settings", Object.fromEntries(fields.map(([k, , node]) => [k, node.value])), "Classement refait."); });
     const box = el("details", { class: "hf-group", open: !!ui.memo.weights }, el("summary", null, "Comment ce classement se calcule"),
       el("p", null, "Valeur = temps, argent, effet sur les employés et effet sur les clients, chacun rapporté à la meilleure étape, selon ces poids. Priorité = valeur ÷ effort. "
-        + "C'est le principe du WSJF ; les poids sont un choix maison : changez-les pour votre entreprise."), form);
+        + "C'est le principe du WSJF ; les poids sont un choix maison : changez-les pour votre entreprise."),
+      el("p", null, "Une fonction est classée sur sa prochaine vague : ses meilleures étapes hors vague, leur valeur ÷ leur effort."), form);
     box.addEventListener("toggle", () => { ui.memo.weights = box.open; });
     return box;
   }
@@ -105,7 +105,7 @@
     actions: (ui) => [ui.m.steps.length ? el("a", { class: "btn btn-small", href: H.base(ui.ctx) + "/export/priorities.csv", download: "" }, "Exporter (.csv)") : null, H.guarded(ui, el("button", { type: "button", class: "btn btn-small", onclick: () => ui.open("waves") }, H.NEW.waves))],
     draw(ui) {
       if (!ui.m.steps.length) return DA.spaces.startHere("Rien à classer encore", "Le classement compare des étapes : ajoutez d'abord un processus.", [["Aller à l'arbre", H.href(ui.ctx, "tree"), true]]);
-      const chosen = ui.m.areas.length === 1 && ui.m.steps.every((e) => e.wave_id);  // one function, all its steps in a wave: nothing to compare
+      const chosen = ui.m.steps.every((e) => e.wave_id);  // nothing left to choose
       return [el("section", null, el("h2", null, "Les vagues"), board(ui)), chosen ? null : el("section", null, el("h2", null, "Par quelle fonction continuer"), areas(ui)),
         el("section", null, el("h2", null, "Toutes les étapes, dans l'ordre"), steps(ui)), weights(ui)];
     },

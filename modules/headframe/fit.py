@@ -4,7 +4,8 @@ la plus avantageuse »): plain dictionaries in, figures out.
   ground     five answers per step, 0 (no) to 2 (yes) -> 0-100; nothing is said before the five are given;
   a « no »   to the data, the check or the error stops everything: the step is « À préparer », whatever the total;
   advantage  value of the step (compute.rank, against the best step) x ground: a rich step on bad ground, or the reverse, waits;
-  a function of the company adds the advantage of its steps, for one unit of effort when the effort is known.
+  a function of the company is worth its best steps, as many as a wave takes, on 100 (0.2.1, D-F-024): cut in eight steps instead of
+  three, it stays where it was.
 The questions shorten the criteria of Brynjolfsson and Mitchell (Science, 2017); the scale and the limits below are a home choice.
 """
 from . import labels as L
@@ -37,11 +38,12 @@ def advantages(steps):
         s["advantage"] = round(s["relative"] * s["ground"]["score"] / 100) if s["ground"]["score"] is not None and s["ground"]["verdict"] != "blocked" else None
 
 
-def functions(steps, runs):
-    """The functions of the company, the most advantageous first. runs: {step id: times a year} for the hours spent today."""
+def functions(steps, runs, limit):
+    """The functions of the company, the most advantageous first. runs: {step id: times a year} for the hours spent today; limit: the steps
+    of a wave -- a function with fewer has less to give, the missing ones count for nothing."""
     groups = {}
     for s in steps:
-        g = groups.setdefault(s["area"], {"area": s["area"], "steps": [], "rated": 0, "good": 0, "blocked": 0, "hours": None, "advantage": 0, "effort": 0, "_ground": []})
+        g = groups.setdefault(s["area"], {"area": s["area"], "steps": [], "rated": 0, "good": 0, "blocked": 0, "hours": None, "_best": [], "_ground": []})
         g["steps"].append(s["id"])
         spent = s["hours"]["before"] * runs[s["id"]] if s["hours"]["before"] and runs.get(s["id"]) else None
         if spent is not None:
@@ -52,10 +54,9 @@ def functions(steps, runs):
         g["good"] += s["ground"]["verdict"] == "good"
         g["blocked"] += s["ground"]["verdict"] == "blocked"
         g["_ground"].append(s["ground"]["score"])
-        g["advantage"] += s["advantage"] or 0
-        g["effort"] += s["effort"] or 0
+        g["_best"].append(s["advantage"] or 0)
     out = []
     for g in groups.values():
-        marks = g.pop("_ground")
-        out.append(dict(g, ground=round(sum(marks) / len(marks)) if marks else None))
+        marks, best = g.pop("_ground"), sorted(g.pop("_best"), reverse=True)[:limit]
+        out.append(dict(g, ground=round(sum(marks) / len(marks)) if marks else None, advantage=round(sum(best) / limit)))
     return sorted(out, key=lambda g: (g["rated"] == 0, -g["advantage"], g["area"]))

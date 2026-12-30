@@ -53,7 +53,7 @@
     amount: "Ce que rapporte ou coûte une année.", confidence: "Une estimation à 50 % ne compte que pour la moitié.",
     evidence: "Une demande refusée, un devis, un chiffre de l'an dernier…", score: "La moyenne des réponses.", responses: "Sous 5 réponses, une personne peut se reconnaître.",
     comment: "Sans nom de personne.", mode: "Vide : la réponse aux cinq questions décide.", sponsor: "Quelqu'un que le quotidien ne peut pas convaincre d'arrêter.",
-    audience: "", message: "Ce que la direction doit retenir, en une phrase.", decision: "Ce que vous demandez : un accord, un budget, une date.",
+    audience: "", message: "Ce que la direction doit retenir, en une phrase.", "settings.decision": "Ce que vous demandez : un accord, un budget, une date. Une demande par ligne.",
     seat_month: "Le prix affiché par le fournisseur, dans sa devise.", requests_month: "Combien de fois par mois l'outil interroge le modèle.",
     tokens_in: "Environ 750 mots pour 1 000 jetons en anglais ; un peu moins en français.", price_in: "Le prix du fournisseur, dans sa devise.", fixed_month: "Serveur ou GPU loué au mois.",
     hours_month: "Un mois compte 730 heures.", purchase: "Carte ou machine complète.", life_years: "Après, il faut la remplacer.", power_w: "Consommation mesurée en marche.",
@@ -206,7 +206,7 @@
       const text = q ? ui.m.labels.questions[Number(q[1]) - 1] : FIT.test(key) ? ui.m.labels.fit.find((f) => f[0] === key)[2] : label(key);
       if (c.inline) return el("label", { class: "check" }, c.node, " ", el("span", null, text));
       if (c.node.tagName === "DIV") return el("div", { class: "field", role: "group", "aria-label": text }, el("span", { class: "field-label" }, text), c.node);
-      return DA.field(text, c.node, HINTS[key] || null);
+      return DA.field(text, c.node, HINTS[table + "." + key] || HINTS[key] || null);
     }));
     const groups = LAYOUT[table].map(([legend, rows, closed], i) => {
       const inside = rows.map(row);

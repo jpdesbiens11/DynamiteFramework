@@ -125,7 +125,7 @@ def build(conn, pid, today=None):
     for e in data["steps"]:
         e.update(ranks[e["id"]])
     fit.advantages(data["steps"])  # where an AI helps most (0.2.0, D-F-016)
-    data["functions"] = fit.functions(data["steps"], {e["id"]: procs[e["process_id"]]["runs_per_year"] for e in data["steps"]})
+    data["functions"] = fit.functions(data["steps"], {e["id"]: procs[e["process_id"]]["runs_per_year"] for e in data["steps"]}, s["wave_limit"])
     for p in data["processes"]:
         mine = [e for e in data["steps"] if e["process_id"] == p["id"]]
         p["hours"] = {k: round(sum(e["hours"][k] for e in mine), 4) for k in ("before", "target", "saved", "known", "total", "measured", "saved_measured")}
@@ -165,7 +165,7 @@ def build(conn, pid, today=None):
     data["compared"] = options.compared(data)
     learn.attach(conn, pid, data)  # who learned what, with Training (0.2.0, D-F-018)
     data["satisfaction"] = C.satisfaction(data["pulses"])
-    data["areas"] = C.rank_areas(data["steps"])
+    data["areas"] = C.rank_areas([e for e in data["steps"] if not e["wave_id"]], s["wave_limit"])  # what a wave holds is already chosen
     data["totals"] = dict(totals(data), **reality.proven(data))
     data["rollout"] = rollout.build(data)
     data["scaffold"] = scaffold.build(data)

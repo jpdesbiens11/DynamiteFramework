@@ -29,6 +29,9 @@ de [DynamiteAgile](https://github.com/jpdesbiens11/Dynamite-Agile), dont le noya
 | D-F-021 | Un import ne décide jamais : retenir une option, démarrer ou terminer une vague et conclure une mesure se font à l'écran, par une personne | Une IA propose les options et leurs prix ; l'argent et la preuve restent à quelqu'un |
 | D-F-022 | Un chiffre que personne n'a donné reste **inconnu** : « — », « à mesurer », « à chiffrer », jamais 0. Une somme ne compte que ce qui est connu et dit ce qui manque ; des options au même coût sont nommées ensemble | Vu sur le premier processus réel : un gain sans montant comptait pour 0 $, et des outils gratuits donnaient un bilan de 0 $. À une direction, 0 et « on ne sait pas » ne disent pas la même chose |
 | D-F-023 | **Stratégie** compare les étapes quand il n'y a qu'une fonction, et donne une diapositive par outil dès qu'il y a plus de six options | Une seule barre ne compare rien, et dix options pour plusieurs outils sur un tableau ne se lisent pas |
+| D-F-024 | Une **fonction** est jugée sur ses meilleures étapes, autant qu'une vague en prend. « Où l'IA aide » donne son avantage sur 100 ; « Priorités et vagues » divise la valeur de sa prochaine vague par son effort, sans les étapes qu'une vague tient déjà | Vu en décrivant une entreprise entière : une somme mettait en tête la fonction décrite avec le plus d'étapes. Décrire plus finement ne doit rien faire gagner, et une étape déjà placée ne doit pas choisir la fonction suivante |
+| D-F-025 | Une diapositive **tient sur sa page**, à l'écran, à l'impression et dans le fichier : trop pleine, ses lettres rapetissent. Passé quatre étages, l'échafaudage de la couverture montre une travée par fonction. Sur la carte, les étapes notées pareil partagent un repère, qui les nomme au clic | Avec toutes les fonctions, des diapositives débordaient, l'impression coupait en deux, la couverture du PowerPoint taisait des fonctions et les repères se cachaient |
+| D-F-026 | Une étape **sans activité décrite** n'est jamais « Sans objet » : ses portes Outil, Preuve de concept et Formation disent « Activités à décrire » | Suite de D-F-022. Ne pas savoir ce qui change n'est pas savoir que rien ne change ; la direction lisait ces portes comme réglées |
 
 ## Choix de calcul à confirmer avec l'usage
 
@@ -36,7 +39,8 @@ de [DynamiteAgile](https://github.com/jpdesbiens11/Dynamite-Agile), dont le noya
   déclenche l'avertissement sont des choix maison. Ils sont écrits à l'écran à côté du résultat.
 - Où l'IA aide : les cinq questions résument les critères de Brynjolfsson et Mitchell (*Science*, 2017), connus ici par des
   extraits et non par l'article lui-même. Les limites 40 et 70, et la règle « script ou agent, une personne approuve » quand le
-  travail se répète, se vérifie et se rattrape, sont des choix maison.
+  travail se répète, se vérifie et se rattrape, sont des choix maison. Juger une fonction sur la taille d'une vague aussi : changer
+  cette limite change son avantage.
 - Mesures : cinq valeurs de chaque côté, et 70 % du changement promis pour dire « prouvé ». Ce sont des moyennes simples, pas un
   test statistique ; l'écran le dit quand les deux séries se chevauchent.
 - Options : trois ans de coûts et 90 jours avant de revoir un prix. L'argent n'est ni actualisé, ni amorti, ni taxé.

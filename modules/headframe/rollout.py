@@ -15,6 +15,11 @@ def _gate(state, text, focus=""):
     return {"state": state, "text": text, "focus": focus}
 
 
+def _known(e, acts, gate):
+    """« Not needed » is read on the target: a step whose activities are not written yet has none, and an unknown is never settled (0.2.1, D-F-026)."""
+    return gate if acts or gate["state"] != "skip" else dict(_gate("todo", "Activités à décrire", e["code"]), page="tree")
+
+
 def _fit(e):
     g = e["ground"]
     if g["verdict"] == "blocked":
@@ -111,9 +116,9 @@ def build(data):
         new = [tools[t] for t in dict.fromkeys(t for a in acts for t in a["tools_after"]) if t not in used]
         uses_ai = any(a["actor_after"] in ("both", "ai") for a in acts)
         changed = any(a["actor_after"] != a["actor_before"] or set(a["tools_after"]) - set(a["tools_before"]) for a in acts)
-        gates = {"fit": _fit(e), "tool": _tool(new, data["options"]),
-                 "pilot": _pilot(_of(e, data["pilots"]), uses_ai),
-                 "risk": _risk(_of(e, data["risks"] + data["fmea"])), "people": _people(_of(e, data["trainings"]), changed),
+        gates = {"fit": _fit(e), "tool": _known(e, acts, _tool(new, data["options"])),
+                 "pilot": _known(e, acts, _pilot(_of(e, data["pilots"]), uses_ai)),
+                 "risk": _risk(_of(e, data["risks"] + data["fmea"])), "people": _known(e, acts, _people(_of(e, data["trainings"]), changed)),
                  "wave": _wave(e, waves), "gain": _gain(e, procs[e["process_id"]], acts)}
         for key, gate in gates.items():
             counts[key][gate["state"]] += 1

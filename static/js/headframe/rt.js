@@ -158,7 +158,7 @@
     apply.addEventListener("click", async () => {
       const n = boxes.filter(([, b]) => b.checked).length;
       const out = boxes.filter(([e, b]) => b.checked && e.kind === "remove").length;
-      if (out && !window.confirm(n + " changement(s) dont " + out + " retrait(s) seront appliqués. Une sauvegarde du Space est prise avant. Continuer ?")) return;
+      if (out && !window.confirm(DA.translateText(n + " changement(s) dont " + out + " retrait(s) seront appliqués. Une sauvegarde du Space est prise avant. Continuer ?"))) return;
       apply.disabled = true;
       try {
         // ticked by hand: a removal of a truncated section, a probable duplicate (0.60.135, D-O-148)

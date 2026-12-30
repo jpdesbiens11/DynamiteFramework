@@ -46,6 +46,8 @@ autour, un étage par processus. Le trait dit l'état, avec son mot dans la lég
 | Prévu | traits pleins fins |
 | À venir | pointillés |
 
+Sur une diapositive, quatre étages au plus : au-delà, une travée par fonction de l'entreprise.
+
 **Le guide en direct** : chaque page commence par ce qui manque ou cloche (À régler, À faire, À regarder), et « Y aller »
 mène à l'endroit. Une valeur calculée dit si elle est estimée, mesurée ou prouvée.
 
@@ -61,7 +63,10 @@ nom est écrit au bout de la ligne. Au-delà de quatre, une option est grise :
 passer est encadrée.
 
 **Les diapositives** (« Stratégie ») sont en 16:9, sur fond blanc dans tous les thèmes, parce qu'elles s'impriment et se
-projettent. Une question par diapositive, six lignes par tableau au plus, un chiffre et son sens côte à côte.
+projettent. Une question par diapositive, six lignes par tableau au plus, un chiffre et son sens côte à côte. Trop pleine, elle
+rapetisse ses lettres ; elle ne déborde pas.
+
+**La carte** (« Où l'IA aide ») montre un repère par endroit. `E-2 +3` dit que quatre étapes sont notées pareil ; un clic les nomme.
 
 ![Où l'IA aide : les fonctions classées, la carte valeur × terrain](img/ou_ia_aide.jpg)
 

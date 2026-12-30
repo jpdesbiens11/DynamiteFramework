@@ -1,8 +1,8 @@
 /* The scaffolding (0.1.0, D-F-006, JP's idea): the processes of the company are the scaffold that rises around what is being built,
    for the customer it is built for. A headframe on top (the sheave wheel) lifts the work: the mine and the building site are one image.
 
-     DA.scaffold({client, builds, levels: [{area, state, bays: [{code, name, state, steps, done, open_risks, note}]}], steps, done}, opts)
-       note: a sentence in place of the state
+     DA.scaffold({client, builds, levels: [{area, state, bays: [{code, name, state, steps, done, open_risks, area, note}]}], steps, done}, opts)
+       area: of a bay, in place of the one of its level; note: a sentence in place of the state
        opts.onBay(bay)   a bay is then a button
        opts.small        no legend, two floors at least (« Débuter »)
 
@@ -38,7 +38,7 @@
   function bay(b, area, flip, opts) {
     const words = STATES[b.state];
     const inside = [steel(b.state, flip), el("span", { class: "sc-text" },
-      el("span", { class: "sc-area" }, area), el("strong", { class: "sc-name" }, b.name),
+      el("span", { class: "sc-area" }, b.area || area), el("strong", { class: "sc-name" }, b.name),
       b.note ? el("span", { class: "sc-state sc-note" }, b.note) : el("span", { class: "sc-state" }, el("span", { class: "sc-lamp", "aria-hidden": "true" }), el("span", null, words),
         b.steps ? el("span", { class: "sc-steps" }, " · " + b.done + "/" + b.steps) : null,
         b.open_risks ? el("span", { class: "sc-risk", "data-tip": "Risques élevés sans essai réussi" }, "⚠ " + b.open_risks) : null))];

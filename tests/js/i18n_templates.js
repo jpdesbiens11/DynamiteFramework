@@ -18,5 +18,11 @@ const cases = [
   ["Faire de V2X mon Space par défaut", "Make V2X my default Space"], ["Faire de vv mon Space par défaut", null],
   ["Rien de connu ici", null], ["Ligne(s) 4 : autre chose.", null]];
 const bad = cases.filter(([fr, en]) => template(fr) !== en).map(([fr, en]) => fr + " → " + template(fr) + " (expected " + en + ")");
+/* a label and its value; 0.2.1: a sentence that only begins like a label is not translated by halves */
+const labels = new Map([["Répondre à", "Reply to"], ["Semaine du", "Week of"], ["Note :", "Note:"]]);
+const headed = new Function("dict", "heads", "norm", src.match(/const SENTENCE = [\s\S]*?\n  }\n/)[0] + "\nreturn headed;")(labels, Array.from(labels.keys()), norm);
+[["Semaine du 2 novembre", "Week of 2 novembre"], ["Répondre à Alex", "Reply to Alex"], ["Note : la suite demain", "Note: la suite demain"],
+  ["Répondre à une demande de soutien", null], ["Répondre à l'équipe", null], ["Répondre à", null]]
+  .forEach(([fr, en]) => { if (headed(fr) !== en) bad.push(fr + " → " + headed(fr) + " (expected " + en + ")"); });
 if (bad.length) { console.log("i18n_templates FAILED\n" + bad.join("\n")); process.exit(1); }
 console.log("i18n_templates OK");

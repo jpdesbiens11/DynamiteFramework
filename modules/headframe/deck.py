@@ -5,11 +5,11 @@ management is the figure of the tool.
   slide  {key, title, lead, blocks, note}
   block  {type: big | tiles | bars | shares | table | more | list | scaffold, …}      numbers are already written for a person, in `lang`
 A slide without data is not shown: `missing` says which one, and on which page it is filled. Only two things are typed: the message
-and the decision asked for.
+and the decision asked for. A slide too full for its page gets smaller letters, on the screen as in the file (0.2.1, D-F-025).
 """
 import re
 
-from . import labels as L
+from . import labels as L, scaffold
 
 ROWS = 6     # rows of a table: what a room can read
 TOOLS = 3    # tools whose options are compared
@@ -64,7 +64,12 @@ def _cell(text, tone="", code="", num=False, sub=""):
 
 
 def _more(rows, shown):
+    """What a slide has no room for is counted, never left out in silence."""
     return [{"type": "more", "count": len(rows) - shown}] if len(rows) > shown else []
+
+
+def _list(title, items, shown):
+    return [{"type": "list", "title": title, "items": items[:shown]}] + _more(items, shown) if items else []
 
 
 def _people(d, n):
@@ -82,7 +87,7 @@ def cover(d, n):
     s = d["settings"]
     return {"key": "cover", "title": s["message"] or "Où l'IA aide nos processus, et ce que ça change",
             "lead": s["builds"], "client": s["client"], "audience": s["audience"], "date": d["today"],
-            "blocks": [{"type": "scaffold", "scaffold": d["scaffold"]}]}
+            "blocks": [{"type": "scaffold", "scaffold": scaffold.for_slide(d["scaffold"])}]}
 
 
 def _invest(t, n):
@@ -122,19 +127,19 @@ def where(d, n):
     if not rated:
         return None
     best = sorted((e for e in d["steps"] if e["advantage"]), key=lambda e: (-e["advantage"], e["number"]))
-    blocked = [e for e in d["steps"] if e["ground"]["verdict"] == "blocked"][:3]
+    blocked = [{"code": e["code"], "text": L.FIT_FIRST[e["ground"]["blocked"][0]]} for e in d["steps"] if e["ground"]["verdict"] == "blocked"]
     several = len(rated) > 1 or len(best) < 2  # with one function, its only bar would compare nothing: the steps do
-    title, shown = ("Avantage de l'IA par fonction", [(f["area"], f["advantage"]) for f in rated]) if several else ("Avantage de l'IA par étape", [(e["name"], e["advantage"]) for e in best])
+    title, shown = ("Avantage de l'IA par fonction, sur 100", [(f["area"], f["advantage"]) for f in rated]) if several else ("Avantage de l'IA par étape, sur 100", [(e["name"], e["advantage"]) for e in best])
     top = max(v for _, v in shown) or 1
-    blocks = [{"type": "bars", "title": title, "items": [{"label": _cut(label, 40), "value": round(100 * v / top), "text": n.num(v, 0)} for label, v in shown[:ROWS]]}]
+    blocks = [{"type": "bars", "title": title, "items": [{"label": _cut(label, 40), "value": round(100 * v / top), "text": n.num(v, 0)} for label, v in shown[:ROWS]]}] + _more(shown, ROWS)
     if best:
         blocks.append({"type": "table", "head": ["Par où commencer"] + ["Fonction"] * several + ["Terrain", "Forme d'aide"], "wide": [4] + [3] * several + [1.4, 4],
                        "rows": [[_cell(_cut(e["name"], 70), code=e["code"])] + [_cell(e["area"])] * several + [
                            _cell(n.percent(e["ground"]["score"]), num=True), _cell(L.FIT_HELP[e["ground"]["help"]])] for e in best[:4]]})
-    if blocked:
-        blocks.append({"type": "list", "title": "À préparer d'abord", "items": [{"code": e["code"], "text": L.FIT_FIRST[e["ground"]["blocked"][0]]} for e in blocked]})
+    blocks += _list("À préparer d'abord", blocked, 3)
     return {"key": "where", "title": "Où l'IA aide le plus", "lead": "La valeur de chaque étape, croisée avec la qualité du terrain : répétition, données, vérification, erreur rattrapable.",
-            "blocks": blocks, "note": "Avantage = valeur de l'étape × terrain. Méthode maison, d'après Brynjolfsson et Mitchell (Science, 2017)."}
+            "blocks": blocks, "note": "Avantage = valeur de l'étape × terrain{}. Méthode maison, d'après Brynjolfsson et Mitchell (Science, 2017).".format(
+                " ; une fonction, ses meilleures étapes (une vague)" if several else "")}
 
 
 def _who(d, n):
@@ -162,9 +167,8 @@ def change(d, n):
          _cell("{} → {}".format(n.num(p["hours"]["before"]), n.num(p["hours"]["target"])) if p["hours"]["known"] else "à mesurer", num=True),
          _cell("{} → {}".format(n.num(p["lead_before"]), "à fixer" if p["lead_target"] is None else n.num(p["lead_target"])) if p["lead_before"] is not None else "à mesurer", num=True)]
         for p in rows[:ROWS]]}] + _more(rows, ROWS) + _who(d, n)
-    kept = [a for a in d["activities"] if a["actor_after"] in ("both", "ai") and a["checkpoint"]][:max(0, 6 - len(rows))]
-    if kept:
-        blocks.append({"type": "list", "title": "Ce qu'une personne vérifie", "items": [{"code": a["code"], "text": _cut(a["checkpoint"])} for a in kept]})
+    kept = [{"code": a["code"], "text": _cut(a["checkpoint"])} for a in d["activities"] if a["actor_after"] in ("both", "ai") and a["checkpoint"]]
+    blocks += _list("Ce qu'une personne vérifie", kept, max(2, ROWS - len(rows)))
     return {"key": "change", "title": "Ce qui change dans le travail", "lead": "D'aujourd'hui à la cible, avec toujours une personne qui vérifie.", "blocks": blocks,
             "note": "Heures d'une fois du processus : une estimation, tant que Testing ne les a pas prouvées." if any(p["hours"]["known"] for p in rows) else
                     "Les heures viendront de la première mesure."}
@@ -253,8 +257,8 @@ def risks(d, n):
     if not rows:
         return None
     return {"key": "risks", "title": "Les risques, et ce qui prouve qu'on les contrôle", "lead": "Un risque élevé n'est contrôlé que lorsqu'un essai le prouve.",
-            "blocks": [{"type": "table", "head": ["Ce qui peut mal tourner", "Ce qu'on fait", "Essai", "Contrôle"], "wide": [4.3, 4.3, 2.6, 1.8], "rows": [
-                [_cell(_cut(r.get("title") or r.get("failure_mode"), 90), code=r["code"]), _cell(_cut(r["action"], 90) or "à décider", tone="" if r["action"] else "bad"),
+            "blocks": [{"type": "table", "head": ["Ce qui peut mal tourner", "Ce qu'on fait", "Essai", "Contrôle"], "wide": [4.2, 4.2, 2.9, 1.7], "rows": [
+                [_cell(_cut(r.get("title") or r.get("failure_mode"), 90), code=r["code"]), _cell(_cut(r["action"], 130) or "à décider", tone="" if r["action"] else "bad"),
                  _cell(", ".join(t["test_id"] for t in r["tests"][:2]) or "aucun", tone="" if r["tests"] else "bad"),
                  _cell(L.CONTROL[r["control"]], tone=STATUS[r["control"]])] for r in rows[:ROWS]]}] + _more(rows, ROWS)}
 
@@ -288,11 +292,12 @@ def gains(d, n):
         if top:
             blocks.append({"type": "bars", "title": title, "items": [{"label": label, "value": round(100 * max(0, v or 0) / top), "text": show(v)}
                                                                     for label, v in zip(("Estimé", "Mesuré", "Prouvé dans Testing"), values)]})
-    best = sorted((g for g in d["gains"] if g["sign"] > 0), key=lambda g: (g["value"] is None, -(g["value"] or 0)))[:3]
+    best = sorted((g for g in d["gains"] if g["sign"] > 0), key=lambda g: (g["value"] is None, -(g["value"] or 0)))
+    room = 3 if blocks else ROWS  # under the charts, three rows
     if best:
-        blocks.append({"type": "table", "head": ["Face aux clients et aux coûts", "Nature", "Compte pour", "S'appuie sur"], "wide": [4, 2.6, 1.8, 4],
+        blocks += [{"type": "table", "head": ["Face aux clients et aux coûts", "Nature", "Compte pour", "S'appuie sur"], "wide": [3.8, 2.4, 2.4, 3.8],
                        "rows": [[_cell(_cut(g["title"], 70), code=g["code"]), _cell(L.GAIN_KINDS[g["kind"]]), _cell("à chiffrer" if g["value"] is None else n.money(g["value"]), num=True),
-                                 _cell(_cut(g["evidence"], 80) or "à écrire", tone="" if g["evidence"] else "bad")] for g in best]})
+                                 _cell(_cut(g["evidence"], 130) or "à écrire", tone="" if g["evidence"] else "bad")] for g in best[:room]]}] + _more(best, room)
     if not blocks:
         return None
     return {"key": "gains", "title": "Les gains : estimés, mesurés, prouvés", "lead": "Une estimation est un espoir. Seul un gain mesuré avant et après, puis conclu par une personne, est prouvé.",

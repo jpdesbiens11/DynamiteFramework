@@ -67,7 +67,8 @@ Un code est donné une fois et jamais réutilisé ; un élément archivé garde 
 - **Outils** : le coût annuel d'un outil est partagé entre les étapes qui s'en servent dans la cible ; un outil abandonné, ou
   déjà utilisé aujourd'hui, n'ajoute rien.
 - **Priorité** = valeur ÷ effort. La valeur combine temps (30), argent (40), employés (15) et clients (15), chacun ramené à la
-  meilleure étape. Les poids sont un choix maison, visible et modifiable dans « Réglages ». Sans effort, pas de rang.
+  meilleure étape. Les poids sont un choix maison, visible et modifiable dans « Réglages ». Sans effort, pas de rang. Une **fonction**
+  est classée sur sa prochaine vague (`compute.next_wave`) : ses meilleures étapes, parmi celles qu'aucune vague ne tient déjà.
 - **Vague** : une seule active ; la limite de 3 étapes est un avertissement. On ne termine pas avec un risque élevé sans essai
   réussi, sauf raison écrite de 15 caractères ou plus.
 - **Risque** : score = probabilité × impact ; « Élevé » à partir de 10, « Critique » à partir de 15, et les deux demandent un essai. DFMEA : S, O, D de 1 à 10 et Action Priority. Contrôlé = tous
@@ -76,14 +77,15 @@ Un code est donné une fois et jamais réutilisé ; un élément archivé garde 
 - **Satisfaction** : baisse d'un point ou plus = avertissement de ralentir ; moins de cinq réponses = rappel sur l'anonymat.
 - **Terrain** : cinq réponses de 0 à 2 (répétition, numérique, données, vérifiable, rattrapable), ramenées sur 100 ; rien avant la
   cinquième. Un 0 aux trois dernières donne « À préparer ». 70 et plus : bon terrain ; 40 et plus : avec prudence. **Avantage** =
-  valeur relative à la meilleure étape × terrain ; une fonction additionne ses étapes.
+  valeur relative à la meilleure étape × terrain. Une fonction compte pour ses meilleures étapes, autant qu'une vague en prend, sur
+  100 : une étape qui manque compte pour rien, une étape de plus ne la fait monter que si elle est meilleure.
 - **Option** : 36 mois de coûts. Abonnement = personnes × prix ; API = demandes × jetons × prix du million ; serveur au mois ou à
   l'heure ; machine achetée, rachetée à la fin de sa vie ; électricité ; heures de mise en place et d'entretien au taux horaire.
   « × 2, × 5, × 10 » ne multiplie que ce qui se paie à l'usage. Un champ manquant donne « — » et son nom. Une option interdite par
   la règle sur les données, ou plus grosse que la mémoire du GPU, ne peut pas être la moins chère.
 - **Estimé, mesuré, prouvé** : « prouvé » est lu dans Testing au moment d'afficher, jamais copié. Rouvrir la mesure le retire.
 - **Porte** : terrain → outil et coût → preuve de concept → risques → formation → vague → gain prouvé. Chaque état vient d'une autre
-  page ; « Sans objet » quand l'étape n'en a pas besoin.
+  page ; « Sans objet » quand l'étape n'en a pas besoin, jamais quand ses activités restent à décrire.
 
 ### Testing → Mesures
 
@@ -97,6 +99,9 @@ son résultat.
 `deck.py` rend des blocs (`tiles`, `bars`, `shares`, `table`, `list`, `scaffold`…) déjà écrits dans la langue demandée.
 `static/js/headframe/strategy.js` et `pptx.py` dessinent les mêmes. En anglais, l'écran renvoie les mots qu'il affiche avec la
 demande du fichier : le dictionnaire reste à un seul endroit.
+
+Une diapositive trop pleine est dessinée une seconde fois, avec des lettres plus petites (`fitPage` à l'écran, `Sheet.k` dans le
+fichier). `scaffold.for_slide` prépare la couverture : passé quatre étages, une travée par fonction au lieu d'une par processus.
 
 ### « ↔ IA »
 

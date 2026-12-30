@@ -188,6 +188,16 @@ class RolloutTest(AiCase):
         self.high_risk(s, p)
         self.assertEqual(self.gates()["risk"], "todo")  # high, and no test
 
+    def test_a_step_that_nobody_described_is_not_said_to_need_nothing(self):
+        """0.2.1 (D-F-026): without an activity, it read « no new tool, no AI, nothing to learn », and the slide counted it as settled."""
+        p = self.add("processes", name="Répondre")
+        s = self.add("steps", process_id=p, name="Trier")
+        gates = lambda: self.model()["rollout"]["steps"][0]["gates"]
+        self.assertEqual([(gates()[k]["state"], gates()[k]["text"], gates()[k]["page"]) for k in ("tool", "pilot", "people")], [("todo", "Activités à décrire", "tree")] * 3)
+        self.assertEqual([self.model()["rollout"]["counts"][k]["skip"] for k in ("tool", "pilot", "people")], [0, 0, 0])
+        self.add("activities", step_id=s, name="Lire la demande", actor_before="human", actor_after="human")
+        self.assertEqual([gates()[k]["state"] for k in ("tool", "pilot", "people")], ["skip"] * 3)  # described: nothing changes, and it is known
+
     def test_the_tool_gate_names_what_is_left_to_choose(self):
         _p, _s, a = self.tree()
         priced, free, unknown = self.add("tools", name="Assistant", kind="assistant"), self.add("tools", name="Libre", annual_cost=0), self.add("tools", name="Sans prix")
@@ -273,11 +283,16 @@ class StrategyTest(AiCase):
             self.call("PATCH", "/steps/{}".format(self.add("steps", process_id=p, name=name, customer_effect=1)), answers)
         where = lambda: next(x for x in self.call("GET", "/strategy")["slides"] if x["key"] == "where")["blocks"]
         bars, table = where()
-        self.assertEqual((bars["title"], [i["label"] for i in bars["items"]], len(table["head"])), ("Avantage de l'IA par étape", ["Préparer", "Comparer"], 3))
+        self.assertEqual((bars["title"], [i["label"] for i in bars["items"]], len(table["head"])), ("Avantage de l'IA par étape, sur 100", ["Préparer", "Comparer"], 3))
         q = self.add("processes", name="Répondre", area="Livraison et support client")
         self.call("PATCH", "/steps/{}".format(self.add("steps", process_id=q, name="Trier", customer_effect=1)), GOOD)
         bars, table = where()
-        self.assertEqual((bars["title"], len(bars["items"]), len(table["head"])), ("Avantage de l'IA par fonction", 2, 4))
+        self.assertEqual((bars["title"], len(bars["items"]), len(table["head"])), ("Avantage de l'IA par fonction, sur 100", 2, 4))
+
+    def test_the_requests_to_the_management_keep_their_lines(self):
+        self.call("PUT", "/settings", {"decision": "1. Garder les équations.\n2. Mesurer avant de changer."})
+        blocks = next(x for x in self.call("GET", "/strategy")["slides"] if x["key"] == "decision")["blocks"]
+        self.assertEqual(blocks[0]["text"], "1. Garder les équations.\n2. Mesurer avant de changer.")
 
     def test_more_options_than_a_room_can_read_make_one_slide_per_tool(self):
         a, b = self.add("tools", name="Assistant", kind="assistant"), self.add("tools", name="Dépôt")

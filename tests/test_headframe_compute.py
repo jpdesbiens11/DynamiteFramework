@@ -55,6 +55,9 @@ class RankTest(unittest.TestCase):
     def step(self, sid, hours, money, emp=0, cust=0, effort=1):
         return {"id": sid, "hours_year": hours, "money_year": money, "employee_effect": emp, "customer_effect": cust, "effort": effort}
 
+    def ranked(self, sid, area, value, effort):
+        return {"id": sid, "number": sid, "area": area, "open": True, "value": value, "effort": effort, "priority": value / effort, "hours_year": 1, "money_year": 10}
+
     def test_value_over_effort(self):
         r = C.rank([self.step(1, 100, 1000, 2, 2, 4), self.step(2, 50, 500, 0, 0, 1)], self.WEIGHTS)
         self.assertEqual((r[1]["value"], r[1]["priority"]), (100, 25))
@@ -74,10 +77,24 @@ class RankTest(unittest.TestCase):
         self.assertEqual(C.rank(steps, self.WEIGHTS), C.rank(steps, double))
 
     def test_functions_are_ranked_on_their_open_steps(self):
-        steps = [{"id": 1, "area": "A", "open": True, "effort": 2, "value": 40, "hours_year": 1, "money_year": 1},
-                 {"id": 2, "area": "B", "open": True, "effort": 1, "value": 30, "hours_year": 1, "money_year": 1},
-                 {"id": 3, "area": "A", "open": False, "effort": 1, "value": 99, "hours_year": 1, "money_year": 1}]
-        self.assertEqual([g["area"] for g in C.rank_areas(steps)], ["B", "A"])
+        steps = [self.ranked(1, "A", 40, 2), self.ranked(2, "B", 30, 1), dict(self.ranked(3, "A", 99, 1), open=False)]
+        self.assertEqual([g["area"] for g in C.rank_areas(steps, 3)], ["B", "A"])
+
+    def test_a_function_is_ranked_on_the_wave_it_would_start_with(self):
+        """0.2.1 (D-F-024): the value and the effort are those of its best steps, the hours and the money those of the whole function."""
+        steps = [self.ranked(1, "A", 60, 2), self.ranked(2, "A", 40, 2), self.ranked(3, "A", 10, 5)]
+        self.assertEqual([(g["steps"], g["value"], g["effort"], g["priority"], g["hours_year"], g["money_year"]) for g in C.rank_areas(steps, 2)], [([1, 2, 3], 100, 4, 25, 3, 30)])
+
+    def test_one_more_small_step_never_changes_the_rank_of_a_function(self):
+        steps = [self.ranked(1, "A", 60, 2), self.ranked(2, "B", 50, 2)]
+        before = [(g["area"], g["priority"]) for g in C.rank_areas(steps, 1)]
+        for n in range(3, 9):
+            steps.append(self.ranked(n, "B", 5, 1))
+        self.assertEqual([(g["area"], g["priority"]) for g in C.rank_areas(steps, 1)], before)
+
+    def test_a_wave_takes_the_best_priorities_then_the_order_of_the_steps(self):
+        steps = [self.ranked(3, "A", 20, 1), self.ranked(1, "A", 20, 1), self.ranked(2, "A", 30, 1)]
+        self.assertEqual([s["id"] for s in C.next_wave(steps, 2)], [2, 1])
 
 
 class ProofTest(unittest.TestCase):
