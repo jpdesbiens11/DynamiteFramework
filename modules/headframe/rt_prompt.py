@@ -1,8 +1,9 @@
 """Headframe · « ↔ IA »: the prompt that carries the page (or all of Headframe) to an AI assistant.
 
-Three modes, the same answer format (one ```json block, the sections complete):
+Four modes, the same answer format (one ```json block, the sections complete):
   review     the assistant reads the artefacts and returns them corrected and completed, in one go;
   interview  one question at a time, in the order of the method; the document when the person writes « GÉNÈRE »;
+  survey     the whole company, function by function: where an AI helps most, with what and at what price (0.2.0);
   workshop   the blackboard: the team dictates post-its; the assistant keeps the board, and gives the document at « GÉNÈRE ».
 """
 import json
@@ -21,6 +22,12 @@ MODES = {
                  "(humain, humain + IA, automatisé) et le contrôle humain, (7) ce qui peut mal tourner et l'essai qui le prouverait, "
                  "(8) l'effet sur les employés et sur les clients. Partez de ce qui est déjà là. Ne rendez le document que lorsque la "
                  "personne écrit « GÉNÈRE ».",
+    "survey": "Survol de l'entreprise, pour trouver où l'IA rapporte le plus. Posez UNE question à la fois : (1) les fonctions de l'entreprise, puis un à "
+              "trois processus par fonction et leurs étapes, sans détailler les activités ; (2) pour chaque étape, combien de fois par an, combien "
+              "d'heures si quelqu'un le sait, et les cinq questions fit_… ; (3) classez les étapes et dites pourquoi, en deux lignes chacune ; (4) pour les trois "
+              "premières seulement : qui ferait quoi dans la cible, le contrôle humain, l'outil, deux ou trois options (web, API, VPS, GPU loué, "
+              "GPU local, poste déjà là) avec la page et la date de leur prix, ce que les gens doivent apprendre, le pilote qui le prouverait et son "
+              "critère ; (5) le message et la décision pour la direction. Ne rendez le document que lorsque la personne écrit « GÉNÈRE ».",
     "workshop": "Atelier (tableau blanc) : l'équipe pense, vous tenez le tableau. (1) Chaque message apporte un ou plusieurs post-it : "
                 "numérotez-les P1, P2… sans juger, et répondez seulement par le tableau à jour ; ne proposez vos idées, marquées « (IA) », "
                 "que si l'on écrit « TES IDÉES ». (2) « REGROUPE » : proposez 3 à 8 groupes nommés G1, G2…, chaque post-it dans un seul "
@@ -30,8 +37,8 @@ MODES = {
 }
 METHOD = ("Règles du métier : une seule fonction et une seule vague à la fois, la plus rentable d'abord ; un changement disruptif commence par un "
           "projet pilote petit et protégé ; dès qu'une IA participe, une personne garde un contrôle écrit ; un risque n'est contrôlé que "
-          "lorsqu'un essai l'a prouvé ; la satisfaction des employés et des clients se mesure avant, pendant et après. N'inventez jamais un "
-          "chiffre : laissez le champ vide et posez la question.")
+          "lorsqu'un essai l'a prouvé ; un gain est une estimation tant que Testing ne l'a pas prouvé, avant et après ; la satisfaction des employés et "
+          "des clients se mesure avant, pendant et après. N'inventez jamais un chiffre, ni un prix : laissez le champ vide et posez la question.")
 
 
 def _fields(sec):

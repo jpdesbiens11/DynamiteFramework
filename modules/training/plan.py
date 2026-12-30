@@ -13,6 +13,8 @@ from core.objectives import relation
 
 from . import catalog, circle, quiz
 
+# 0.2.0 (D-F-018): a topic that a training of Headframe points to is a lesson of its Space, never a topic of the catalogue (DEMO holds both)
+LESSONS = "SELECT topic_id FROM headframe_trainings WHERE topic_id IS NOT NULL"
 TOPIC_FIELDS = {"title": 200, "content": 6000, "reference": 400, "ref_label": 200, "code": 20}
 
 
@@ -50,10 +52,32 @@ def _topic_public(row, full=False):
 
 def api_topics(ctx):
     manage = _can_manage_topics(ctx.conn, ctx.user)
-    rows = ctx.conn.execute("SELECT * FROM training_topics WHERE project_id = ? {} ORDER BY position, id".format(
-        "" if manage else "AND active = 1"), (catalog.project_id(ctx.conn),)).fetchall()
+    rows = ctx.conn.execute("SELECT * FROM training_topics WHERE project_id = ? AND id NOT IN ({}) {} ORDER BY position, id".format(
+        LESSONS, "" if manage else "AND active = 1"), (catalog.project_id(ctx.conn),)).fetchall()
     return {"topics": [_topic_public(r, manage) for r in rows], "can_manage": manage,
-            "example_quiz": catalog.EXAMPLE_QUIZ if manage else None}
+            "example_quiz": catalog.EXAMPLE_QUIZ if manage else None, "lessons": _lessons(ctx.conn, ctx.user)}
+
+
+def _lessons(conn, user):
+    """0.2.0 (D-F-018): the lessons of the trainings of Headframe, Space by Space -- those of the Spaces this person sees. They are
+    written in Headframe → Formation; here they are read, added to a plan, and tested."""
+    spaces = {p["id"]: p for p in permissions.visible_projects(conn, user)}
+    if not spaces:
+        return []
+    out = {}
+    for r in conn.execute("SELECT * FROM training_topics WHERE active = 1 AND id IN ({} AND archived = 0) AND project_id IN ({}) ORDER BY project_id, position, id".format(
+            LESSONS, ",".join("?" * len(spaces))), list(spaces)):
+        space = spaces[r["project_id"]]
+        out.setdefault(space["key"], {"space": space["key"], "name": space["name"], "topics": []})["topics"].append(_topic_public(r))
+    return list(out.values())
+
+
+def _reachable(conn, user, topic_id):
+    """An active topic of the catalogue, or a lesson of a Space this person sees; None otherwise (its existence is not told)."""
+    row = conn.execute("SELECT id, title, project_id FROM training_topics WHERE id = ? AND active = 1", (topic_id,)).fetchone()
+    if row and row["project_id"] != catalog.project_id(conn) and permissions.project_role(conn, user, row["project_id"]) is None:
+        return None
+    return row
 
 
 def _topic_values(conn, body, current=None):
@@ -202,8 +226,7 @@ def api_add(ctx):
     target = validate.int_param(ctx.params, "uid")
     relation(ctx.conn, ctx.user, target)
     year = _year(ctx)
-    topic = ctx.conn.execute("SELECT id, title FROM training_topics WHERE id = ? AND active = 1",
-                             (ctx.body.get("topic_id"),)).fetchone()
+    topic = _reachable(ctx.conn, ctx.user, ctx.body.get("topic_id"))
     if topic is None:
         raise ApiError(400, "Topic introuvable ou inactif. Correctif : choisissez un topic de la liste.")
     due = str(ctx.body.get("due_date") or "").strip()[:10]

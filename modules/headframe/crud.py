@@ -73,7 +73,9 @@ def _number(col, value):
         if isinstance(value, bool) or not math.isfinite(number):
             raise ValueError
     except (TypeError, ValueError):
-        raise ApiError(400, "{} « {} » : un nombre est attendu. Correctif : ex. {}.".format(col.label, str(value)[:40], fmt(col.lo or 0)))
+        like = 3 if col.kind == "int" else 12.5  # an example that the field accepts
+        like = like if (col.lo is None or like >= col.lo) and (col.hi is None or like <= col.hi) else col.lo
+        raise ApiError(400, "{} « {} » : un nombre est attendu. Correctif : ex. {}.".format(col.label, str(value)[:40], fmt(like)))
     if col.kind == "int":
         if not number.is_integer():
             raise ApiError(400, "{} « {} » : un nombre entier est attendu.".format(col.label, fmt(number)))

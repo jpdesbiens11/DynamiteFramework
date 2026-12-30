@@ -199,7 +199,7 @@ class RoundTripTest(HeadframeCase):
         p, s, _a = self.tree()
         self.high_risk(s, p)
         counts = self.send(self.export())["counts"]
-        self.assertEqual({k: v for k, v in counts.items() if v}, {"same": 4})
+        self.assertEqual({k: v for k, v in counts.items() if v}, {"same": 5})  # the four artefacts, and the settings
 
     def test_new_changed_removed_refused(self):
         p, s, _a = self.tree()
@@ -232,7 +232,7 @@ class RoundTripTest(HeadframeCase):
     def test_an_answer_around_the_json_is_read(self):
         self.tree()
         text = "Voici ma réponse :\n\n```json\n{}\n```\n\nJ'ai tout gardé.".format(json.dumps(self.export()))
-        self.assertEqual(self.call("POST", "/rt/import", {"file": text})["counts"]["same"], 3)
+        self.assertEqual(self.call("POST", "/rt/import", {"file": text})["counts"]["same"], 4)
         self.assertIn("Correctif", self.call("POST", "/rt/import", {"file": "désolé, je ne peux pas"}, expect=400)["error"])
 
     def test_the_prompt_carries_the_rules_and_the_data(self):

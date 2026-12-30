@@ -3,7 +3,7 @@
   stop   must be settled before going on;   do   the next thing to do;   tip   worth a look;   ok   it holds.
 The order is the order of a transformation: say for whom, map, estimate, choose one wave, prove the risks, listen to people.
 """
-from . import labels as L
+from . import advice_ai, labels as L
 
 FEW_ANSWERS = 5  # below, a person may be recognised in the mean (home choice)
 
@@ -68,7 +68,7 @@ def build(d, today):
         say("do", "priorities", "Commencez par la fonction « {} » : c'est elle qui rapporte le plus pour l'effort demandé.".format(best["area"]))
     for w in active:
         if w["open_risks"]:
-            say("stop", "risks", "{} ({}) ne peut pas se terminer : {} sans essai réussi.".format(w["code"], w["name"], ", ".join(w["open_risks"][:6])), w["open_risks"][0])
+            say("stop", "risks", "{} : sans essai réussi, la vague {} ne peut pas se terminer.".format(", ".join(w["open_risks"][:6]), w["code"]), w["open_risks"][0])
         if w["late"]:
             say("tip", "priorities", "{} : date de fin dépassée. Terminez-la ou repoussez-la.".format(w["code"]), w["code"])
         if not w["steps"]:
@@ -132,6 +132,7 @@ def build(d, today):
     unproved = [g for g in d["gains"] if g["amount"] and not g["evidence"] and g["measured"] is None]
     if unproved:
         say("tip", "gains", "{} : sur quoi s'appuie ce montant ? Écrivez-le, même en une phrase.".format(_codes(unproved)), unproved[0]["code"])
+    advice_ai.build(d, say)  # 0.2.0: the AI itself -- where it helps, its cost, the lessons, the proof, the strategy
     if not any(a["level"] in ("stop", "do") for a in out):
         say("ok", "overview", "Rien ne bloque. Relisez les conseils après la prochaine mesure.")
     order = {"stop": 0, "do": 1, "tip": 2, "ok": 3}

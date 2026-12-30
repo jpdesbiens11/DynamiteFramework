@@ -4,9 +4,10 @@ A test's **verdict** comes from the latest result on each prototype (a later pla
 prototype): Failed if any prototype failed, else Passed with derogation if any needed one, else Passed if at least one
 passed, else Not run (abandoned results do not verify anything). A requirement's verdict combines the verdicts of the
 tests it cites in « Test Procedure »: Failed, Verified, Verified with derogation, Partially verified or Not run.
-Plans that were cancelled are ignored.
+Plans that were cancelled are ignored. Since 0.2.0 (D-F-019) a concluded measure (measures.py: before / after, run by run) is a result
+of its test too: the « prototype » is then what was measured.
 """
-from . import bundles, catalog, tests_api
+from . import bundles, catalog, measures, tests_api
 
 TEST_LABELS = {"passed": "Passed", "derogation": "Passed with derogation", "failed": "Failed", "not_run": "Not run"}
 REQ_LABELS = {"verified": "Verified", "derogation": "Verified with derogation", "failed": "Failed",
@@ -23,7 +24,9 @@ def executions(conn, pid, test_id=None):
     if test_id:
         sql += " AND r.test_id = ?"
         args.append(test_id)
-    return [dict(r, result_label=bundles.RESULTS[r["result"]]) for r in conn.execute(sql + " ORDER BY r.updated_at, r.id", args)]
+    plans = [dict(r, result_label=bundles.RESULTS[r["result"]]) for r in conn.execute(sql + " ORDER BY r.updated_at, r.id", args)]
+    timed = measures.executions(conn, pid, bundles.RESULTS, test_id)
+    return sorted(plans + timed, key=lambda r: r["at"]) if timed else plans
 
 
 def verdicts(rows):

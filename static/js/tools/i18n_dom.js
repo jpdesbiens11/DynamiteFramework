@@ -53,6 +53,21 @@
     return null;
   }
 
+  const known = (s) => dict.get(norm(s)) || template(norm(s));  // 0.2.0: « 5 avant, 2 après »
+
+  /* « F10 Mesurer les distances », « 🧪 TST-FUN-07 · Contournement… », « DEMO · la démo… », « → CB-4.4 … », « R-1, R-2 : … »:
+     a code, then a known text */
+  const CODED = /^((?:[^\sA-Za-zÀ-ÿ0-9]+\s+)?(?:[A-Z]{1,5}-\d+,\s+)*\S*?(?:[A-Z]{1,5}-?\d+(?:\.\d+)?[A-Z]?|DEMO)(?:\s*[·:—-])?\s+)(.+)$/;
+  function coded(key) {
+    const m = key.match(CODED), said = m && known(m[2]);
+    return said ? m[1] + norm(said) : null;
+  }
+  /* a known beginning, then a value: « Semaine du 2 novembre », « Comparez les options de O-7 » */
+  function headed(key) {
+    const head = heads.find((h) => key.startsWith(h + " ") || (key.startsWith(h) && key.length > h.length && /\s/.test(key[h.length])));
+    return head ? norm(dict.get(head)) + key.slice(head.length) : null;
+  }
+
   function translate(text) {
     const key = norm(text);
     if (!key || !/[A-Za-zÀ-ÿ]/.test(key)) return null;
@@ -67,24 +82,21 @@
     }
     const filled = template(key);
     if (filled) return lead + filled + trail;
-    /* « F10 Mesurer les distances », « 🧪 TST-FUN-07 · Contournement… », « DEMO · la démo… »: a code, then a known text;
-       or pieces joined by « · » / « — » of which at least one is known */
-    const coded = key.match(/^((?:[^\sA-Za-zÀ-ÿ0-9]+\s+)?(?:[A-Z]{1,5}-\d+,\s+)*\S*?(?:[A-Z]{1,5}-?\d+(?:\.\d+)?[A-Z]?|DEMO)(?:\s*[·:—-])?\s+)(.+)$/);  // « → CB-4.4 … »; 0.1.0: « R-1, R-2 : … »
-    if (coded && dict.get(norm(coded[2]))) return lead + coded[1] + norm(dict.get(norm(coded[2]))) + trail;
+    const code = coded(key);
+    if (code) return lead + code + trail;
+    const many = key.match(/^((?:[A-Z]{1,5}-\d+,\s+)*[A-Z]{1,5}-\d+) et (\d+) autres : (.+)$/);  // 0.2.0: « E-1, E-2 et 3 autres : … »
+    if (many && dict.get(norm(many[3]))) return lead + many[1] + " and " + many[2] + " more: " + norm(dict.get(norm(many[3]))) + trail;
     if (/ [·—] /.test(key)) {
       let any = false;
       const joined = key.split(/( [·—] )/).map((piece) => {
-        const known = dict.get(norm(piece)) || template(norm(piece));  // 0.60.145: « Pièces × fonctions · 23 pièces »
-        if (known) { any = true; return norm(known); }
-        return piece;
+        const said = known(piece) || coded(piece) || headed(piece);  // 0.60.145: « Pièces × fonctions · 23 pièces »; 0.2.0: « ME-1 : prouvé »
+        if (said) any = true;
+        return said ? norm(said) : piece;
       }).join("");
       if (any) return lead + joined + trail;
     }
-    for (const head of heads) {
-      if (key.startsWith(head + " ") || (key.startsWith(head) && key.length > head.length && /\s/.test(key[head.length]))) {
-        return lead + norm(dict.get(head)) + key.slice(head.length) + trail;
-      }
-    }
+    const begun = headed(key);
+    if (begun) return lead + begun + trail;
     return null;
   }
 

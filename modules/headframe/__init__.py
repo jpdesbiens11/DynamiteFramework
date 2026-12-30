@@ -7,12 +7,15 @@ person, a person with an AI, an AI), the gains in time and money, the satisfacti
 
   schema.py tables.py labels.py crud.py     what is kept, checked and named
   compute.py fmea_ap.py model.py            the figures (compute.py: pure functions)
-  scaffold.py advice.py                     the scaffolding of the overview, the live advice
+  fit.py costs.py options.py                0.2.0: where an AI helps, what a model costs where it runs, the option kept
+  learn.py rollout.py reality.py            the lessons (kept in Training), the gates of a step, estimated / measured / proven
+  deck.py pptx.py strategy.py               the strategy shown to the management, and its PowerPoint file
+  scaffold.py advice.py advice_ai.py        the scaffolding of the overview, the live advice
   api.py waves.py proof.py follow.py        the writes; export.py: the CSV
   rt*.py                                    « ↔ IA », the round trip with an AI assistant
   hooks.py                                  search, « Changements », Dashboard, Bob le mineur
 """
-from . import api, export, follow, proof, rt_api, waves
+from . import api, export, follow, learn, options, proof, rt_api, strategy, waves
 from .hooks import bot_summary, change_link, dashboard, search  # noqa: F401  (hooks of the core)
 from .schema import MIGRATIONS, TABLES  # noqa: F401  (TABLES: « Copier un Space »)
 from .tables import T
@@ -41,6 +44,12 @@ ROUTES = [
     ("POST", RISK + r"/tests", proof.api_new, "user"),
     ("POST", P + r"/(?P<table>steps|risks|fmea)/(?P<id>\d+)/track", follow.api_track, "user"),
     ("POST", P + r"/(?P<table>processes)/(?P<id>\d+)/duplicate", api.api_duplicate, "user"),
+    ("POST", P + r"/(?P<table>trainings)/(?P<id>\d+)/topic", learn.api_topic, "user"),  # 0.2.0 (D-F-018)
+    ("POST", P + r"/(?P<table>trainings)/(?P<id>\d+)/plan", learn.api_plan, "user"),
+    ("POST", P + r"/(?P<table>options)/(?P<id>\d+)/choose", options.api_choose, "user"),  # 0.2.0 (D-F-017)
+    ("POST", P + r"/(?P<table>options)/(?P<id>\d+)/status", options.api_status, "user"),
+    ("GET", P + r"/strategy", strategy.api_deck, "user"),  # 0.2.0 (D-F-020)
+    ("POST", P + r"/strategy\.pptx", strategy.api_pptx, "user"),
     ("POST", TABLE, api.api_create, "user"),
     ("PATCH", ITEM, api.api_update, "user"),
     ("POST", ITEM + r"/archive", api.api_archive, "user"),

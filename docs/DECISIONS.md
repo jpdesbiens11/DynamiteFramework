@@ -21,10 +21,22 @@ de [DynamiteAgile](https://github.com/jpdesbiens11/Dynamite-Agile), dont le noya
 | D-F-013 | La barre du haut se resserre par paliers ; vue téléphone sous 1080 px | Un onglet de plus que DynamiteAgile : à 1100 px, des onglets étaient cachés |
 | D-F-014 | Un risque « Élevé » (score 10 et plus) demande un essai réussi, comme un « Critique » (15 et plus) et une Action Priority « Haute » | Le mot à l'écran et la règle disent la même chose |
 | D-F-015 | Un essai à blanc ou un import prend le verrou d'écriture dès le début (`db.begin_write`) | Vu dans le navigateur : deux aperçus au même moment, et le second refusait toutes ses lignes |
+| D-F-016 | **Où l'IA aide** : avantage = valeur de l'étape × terrain. Le terrain se note en cinq réponses ; un « non » aux données, à la vérification ou au rattrapage arrête tout. Rien ne s'affiche avant les cinq réponses | Demandé : trouver dans quelle section de l'entreprise l'IA est la plus avantageuse. Une étape riche sur un mauvais terrain attend, et un score sans réponse serait inventé |
+| D-F-017 | Une **option** = un modèle, l'endroit où il tourne et son prix. Coût sur trois ans, travail des gens compris. Un prix se tape avec sa page et sa date, à revoir après 90 jours ; la plateforme n'en fournit aucun | Demandé : choisir outils, modèles et infrastructure selon l'argent. Un prix écrit dans le code serait faux en quelques mois. Un coût à qui il manque un champ est inconnu, jamais zéro |
+| D-F-018 | Une **formation** vise un geste, pour une étape. Sa leçon et son test sont un topic de Training qui appartient au Space. Headframe montre combien de personnes ont réussi, jamais qui, et cache le nombre sous trois | Demandé : aider les gens à se former. Un plan de formation reste entre une personne et son gestionnaire |
+| D-F-019 | **Estimé, mesuré, prouvé** : trois mots qui ne se mélangent pas. « Prouvé » vient seulement de Testing → Mesures, avant et après, quand une personne a conclu ; rouvrir la mesure retire la preuve. **Déploiement** calcule sept portes par étape et ne coche rien | Demandé : gérer les preuves de concept et le déploiement, et mesurer les gains réels dans Testing |
+| D-F-020 | **Stratégie** : les diapositives sont calculées avec les données du Space ; l'écran et le fichier `.pptx` dessinent les mêmes blocs. Deux textes se tapent, le message et la décision demandée. Une diapositive sans donnée ne s'affiche pas | Demandé : présenter la stratégie aux dirigeants. Le chiffre montré à la direction est celui de l'outil. Le fichier est écrit avec la bibliothèque standard ; ses tableaux se modifient |
+| D-F-021 | Un import ne décide jamais : retenir une option, démarrer ou terminer une vague et conclure une mesure se font à l'écran, par une personne | Une IA propose les options et leurs prix ; l'argent et la preuve restent à quelqu'un |
 
 ## Choix de calcul à confirmer avec l'usage
 
 - Les poids de la priorité, le seuil de trois « oui » pour proposer « disruptif » et la baisse d'un point de satisfaction qui
   déclenche l'avertissement sont des choix maison. Ils sont écrits à l'écran à côté du résultat.
+- Où l'IA aide : les cinq questions résument les critères de Brynjolfsson et Mitchell (*Science*, 2017), connus ici par des
+  extraits et non par l'article lui-même. Les limites 40 et 70, et la règle « script ou agent, une personne approuve » quand le
+  travail se répète, se vérifie et se rattrape, sont des choix maison.
+- Mesures : cinq valeurs de chaque côté, et 70 % du changement promis pour dire « prouvé ». Ce sont des moyennes simples, pas un
+  test statistique ; l'écran le dit quand les deux séries se chevauchent.
+- Options : trois ans de coûts et 90 jours avant de revoir un prix. L'argent n'est ni actualisé, ni amorti, ni taxé.
 - La table Action Priority suit celle de DynamiteAgile, écrite d'après le *AIAG & VDA FMEA Handbook* (2019) ; à comparer à
   votre exemplaire avant une revue officielle.

@@ -8,7 +8,8 @@ SEARCHED = {"processes": ("name", ("purpose", "area", "customer", "notes")), "st
             "activities": ("name", ("checkpoint", "notes")), "tools": ("name", ("use", "vendor", "data_rule", "notes")),
             "pilots": ("name", ("hypothesis", "partner", "team", "learned")), "gains": ("title", ("customer", "evidence", "notes")),
             "risks": ("title", ("cause", "consequence", "action", "notes")), "fmea": ("failure_mode", ("effect", "cause", "action", "notes")),
-            "waves": ("name", ("goal",))}
+            "waves": ("name", ("goal",)), "options": ("name", ("model", "provider", "notes", "source")),
+            "trainings": ("title", ("skill", "audience", "notes"))}
 
 
 def search(conn, projects, q):
@@ -76,11 +77,21 @@ def bot_summary(conn, pid, key, link):
     active = next((w for w in d["waves"] if w["status"] == "active"), None)
     steps = {e["id"]: e for e in d["steps"]}
     ranked = sorted((e for e in d["steps"] if e["open"] and e["priority"] is not None), key=lambda e: -e["priority"])
+    best = sorted((e for e in d["steps"] if e["advantage"]), key=lambda e: -e["advantage"])
+    gate = {key: (label, page) for key, label, page in L.GATES}
     return {"client": d["settings"]["client"], "builds": d["settings"]["builds"], "figures": d["totals"], "satisfaction": d["satisfaction"],
             "review": [dict(a, url=to(a["page"], a["focus"])) for a in d["advice"][:12]],
             "active_wave": {"code": active["code"], "name": active["name"], "steps": [steps[i]["name"] for i in active["steps"]],
                             "open_risks": active["open_risks"], "url": to("priorities", active["code"])} if active else None,
             "next_steps": [{"code": e["code"], "name": e["name"], "area": e["area"], "priority": e["priority"], "url": to("priorities", e["code"])} for e in ranked[:5]],
+            "where_ai_helps": [{"code": e["code"], "name": e["name"], "area": e["area"], "advantage": e["advantage"], "ground": e["ground"]["score"],
+                                "how": L.FIT_HELP[e["ground"]["help"]], "url": to("fit", e["code"])} for e in best[:5]],
+            "models_kept": [{"code": o["code"], "name": o["name"], "where": L.PLACES[o["place"]], "month": o["cost"]["month"], "three_years": o["cost"]["year3"],
+                             "right_answers": o["real"], "url": to("options", o["code"])} for o in d["options"] if o["status"] == "chosen"],
+            "rollout": [{"code": r["code"], "name": r["name"], "next": gate[r["next"]][0], "why": r["gates"][r["next"]]["text"], "url": to("rollout", r["code"])}
+                        for r in d["rollout"]["steps"] if r["next"]][:12],
+            "trainings": [{"code": f["code"], "title": f["title"], "status": L.TRAINING_STATUSES[f["status"]], "left": f["left"], "url": to("training", f["code"])}
+                          for f in d["trainings"] if f["status"] != "done"][:10],
             "risks_to_act_on": [{"code": r["code"], "title": r.get("title") or r.get("failure_mode"), "control": L.CONTROL[r["control"]], "action": r["action"],
                                  "owner": r["owner_name"], "due": r["due_date"], "late": r["late"], "url": to(page, r["code"])}
                                 for page in ("risks", "fmea") for r in d[page] if r["high"] and r["control"] != "passed"][:12],

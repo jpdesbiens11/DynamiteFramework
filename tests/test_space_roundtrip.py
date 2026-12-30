@@ -45,11 +45,26 @@ class SpaceRoundTripTest(ServerCase):
         answer = self.raw.post("/api/admin/projects/1/copy", {"key": "COPIE", "name": "Copie", "parts": ["headframe"]})
         pid = answer["project"]["id"]
         a, b = (self.raw.get("/api/headframe/p/{}".format(i)) for i in (1, pid))
-        for key in ("processes", "steps", "activities", "tools", "risks", "fmea"):
+        for key in ("processes", "steps", "activities", "tools", "risks", "fmea", "options", "trainings"):
             self.assertEqual([x["code"] for x in a[key]], [x["code"] for x in b[key]], key)
         step_name = {x["id"]: x["name"] for x in b["steps"]}
         self.assertEqual([step_name[x["step_id"]] for x in b["activities"]],
                          [next(s["name"] for s in a["steps"] if s["id"] == x["step_id"]) for x in a["activities"]])
+        lessons = [[(t["title"], (t["topic"] or {}).get("content"), (t["topic"] or {}).get("questions")) for t in m["trainings"]] for m in (a, b)]
+        self.assertTrue(any(content for _title, content, _n in lessons[0]))
+        self.assertEqual(*lessons)  # each lesson goes with its training, as a copy of its own
+        ids = [{t["topic"]["id"] for t in m["trainings"] if t["topic"]} for m in (a, b)]
+        self.assertFalse(ids[0] & ids[1])
+        proofs = [[(r["code"], [t["test_id"] for t in r["tests"]]) for r in m["risks"]] for m in (a, b)]
+        self.assertTrue(any(tests for _code, tests in proofs[0]))
+        self.assertEqual(*proofs)  # a risk keeps the test that proves it
+
+    def test_02b_the_measures_follow_what_they_measure(self):
+        answer = self.raw.post("/api/admin/projects/1/copy", {"key": "MESURE", "name": "Copie avec les mesures", "parts": ["headframe", "testing"]})
+        a, b = (self.raw.get("/api/headframe/p/{}".format(i)) for i in (1, answer["project"]["id"]))
+        self.assertGreater(a["totals"]["proven_year"], 0)
+        self.assertEqual(b["totals"]["proven_year"], a["totals"]["proven_year"])
+        self.assertEqual([(x["code"], (x["proof"] or {}).get("runs")) for x in b["steps"]], [(x["code"], (x["proof"] or {}).get("runs")) for x in a["steps"]])
 
     def test_03_backup_delete_restore_is_identical(self):
         before = fingerprint("DEMO")

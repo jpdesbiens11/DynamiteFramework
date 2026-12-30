@@ -22,6 +22,21 @@
     }), k.client_value.count ? el("p", { class: "muted" }, "Chez le client, à part : ", el("strong", null, H.money(m, t.client_value)), " par an.") : null);
   }
 
+  /* 0.2.0 (D-F-019): three words that are never mixed */
+  function truth(ui) {
+    const m = ui.m, t = m.totals, add = (a, b) => (a === null && b === null ? null : (a || 0) + (b || 0));
+    const group = (title, show, values) => {
+      const top = Math.max(...values.map((v) => Math.abs(v || 0)));
+      return top ? H.bars({ title, items: ["Estimé", "Mesuré", "Prouvé dans Testing"].map((label, i) => ({ label, value: 100 * Math.max(0, values[i] || 0) / top, text: show(values[i]) })) }) : null;
+    };
+    const parts = [group("Heures par an", (v) => (v === null ? "—" : H.num(v, 0) + " h"), [t.hours_year, t.measured_year, t.proven_year]),
+      group("Argent par an", (v) => H.money(m, v), [t.balance_year, t.measured_money, add(t.proven_money, t.proven_gains)])].filter(Boolean);
+    return parts.length ? el("section", null, el("h2", { "data-new": "F0.2.0-truth" }, "De l'estimation à la preuve"), el("div", { class: "hf-balance hf-truth" }, parts),
+      el("p", { class: "muted" }, "Estimé : un espoir. Mesuré : une valeur notée ici. Prouvé : mesuré avant et après dans Testing, puis conclu par une personne.")) : null;
+  }
+
+  H.EXTRA.gains = (ui, g) => el("div", { class: "hf-extra" }, el("h3", null, "Le gain réel"), el("p", { class: "muted" }, "Facturé, évité, gardé : notez dans Testing ce qui s'est vraiment produit, ramené à un an."), H.measure(ui, "gain", g));
+
   H.page("gains", {
     title: "Gains",
     lead: "Ce que la transformation rapporte par an, en temps et en argent. Une estimation compte selon votre confiance ; une mesure la remplace.",
@@ -32,12 +47,12 @@
       const m = ui.m, t = m.totals, compact = !!ui.sel;
       const heads = ["Code", "Gain", "Nature", "Par an", compact ? null : "Confiance", "Compte pour", "Mesuré", compact ? null : "D'où"].filter(Boolean);
       const from = (g) => { const e = m.steps.find((x) => x.id === g.step_id), p = m.pilots.find((x) => x.id === g.pilot_id); return [e && e.code, p && p.code].filter(Boolean).join(", ") || "—"; };
-      return [el("div", { class: "hf-tiles" }, H.tile("Solde par an", H.money(m, t.balance_year), el("span", null, "temps libéré compris ; ", el("span", null, H.money(m, t.money_year)), " sans lui")), H.tile("Temps libéré", t.hours_year === null ? "—" : H.num(t.hours_year, 0) + " h", t.time_money_year === null ? "taux horaire à donner" : H.money(m, t.time_money_year)),
-        H.tile("Gains face aux clients", H.money(m, t.client_year), "pondérés par la confiance"), H.tile("À investir, une fois", H.money(m, t.investment), t.payback_months === null ? "" : el("span", null, "remboursé en ", H.num(t.payback_months), " mois, si tout se réalise"))),
-      balance(ui), el("p", { class: "hf-note" }, "Une heure libérée ne devient de l'argent que si elle sert à autre chose : décidez à quoi, avec l'équipe."),
+      return [el("div", { class: "hf-tiles" }, H.tile("Solde par an", H.money(m, t.balance_year), t.balance_year === null ? "aucun chiffre noté" : el("span", null, "temps libéré compris ; ", el("span", null, H.money(m, t.money_year)), " sans lui")), H.tile("Temps libéré", t.hours_year === null ? "—" : H.num(t.hours_year, 0) + " h", t.time_money_year === null ? "taux horaire à donner" : H.money(m, t.time_money_year)),
+        H.tile("Gains face aux clients", H.money(m, t.client_year), t.client_year === null ? "aucun gain noté" : "pondérés par la confiance"), H.tile("À investir, une fois", H.money(m, t.investment), t.payback_months === null ? "" : el("span", null, "remboursé en ", H.num(t.payback_months), " mois, si tout se réalise"))),
+      truth(ui), balance(ui), el("p", { class: "hf-note" }, "Une heure libérée ne devient de l'argent que si elle sert à autre chose : décidez à quoi, avec l'équipe."),
       m.gains.length ? el("section", null, el("h2", null, "Les gains notés"), H.table(heads, m.gains.map((g) => H.rowOpen(el("tr", { class: ui.sel && ui.sel.id === g.id ? "hf-sel" : "" }, el("td", null, H.code(g)), el("td", null, el("strong", null, g.title), g.evidence ? el("div", { class: "muted" }, g.evidence) : null),
         el("td", null, m.labels.gain_kinds[g.kind]), el("td", { class: "hf-n" }, H.money(m, g.amount)), compact ? null : el("td", { class: "hf-n" }, g.confidence + " %"), el("td", { class: "hf-n" }, g.sign ? H.money(m, g.value) : el("span", { class: "muted" }, "à part")),
-        el("td", { class: "hf-n" }, g.measured === null ? "—" : H.money(m, g.measured)), compact ? null : el("td", null, from(g))), () => ui.open("gains", g.id)))))
+        el("td", { class: "hf-n" }, H.real(ui, g, (v) => H.money(m, v))), compact ? null : el("td", null, from(g))), () => ui.open("gains", g.id)))))
         : DA.spaces.startHere("Et face aux clients ?", "Le temps se calcule avec « Avant / après ». Ajoutez ici le reste : une étude de plus vendue, un contrat gardé, un coût évité, ce que le client y gagne.", ui.editable ? [["Ajouter un gain", () => ui.open("gains"), true]] : [])];
     },
   });

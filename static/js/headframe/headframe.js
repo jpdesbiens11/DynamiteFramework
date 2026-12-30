@@ -17,16 +17,18 @@
   H.SHELL = {
     module: "headframe", title: "Headframe", home: "overview", issueNav: "overview", noCreate: true, mark,
     headTools: (ctx) => [H.rtButton ? H.rtButton(ctx) : null],
-    nav: [
-      { group: "process", label: "Processus", items: [["overview", "Vue d'ensemble"], ["tree", "Arbre des processus"], ["compare", "Avant / après"], ["tools", "Outils et agents"]] },
-      { group: "change", label: "Transformation", items: [["priorities", "Priorités et vagues"], ["pilots", "Projets pilotes"]] },
+    nav: [  // 0.2.0: from the process to the strategy, in the order of a transformation
+      { group: "process", label: "Processus", items: [["overview", "Vue d'ensemble"], ["tree", "Arbre des processus"], ["compare", "Avant / après"]] },
+      { group: "ai", label: "IA et outils", items: [["fit", "Où l'IA aide"], ["tools", "Outils et agents"], ["options", "Modèles et coûts"]] },
+      { group: "change", label: "Transformation", items: [["priorities", "Priorités et vagues"], ["pilots", "Projets pilotes"], ["training", "Formation"], ["rollout", "Déploiement"]] },
       { group: "risk", label: "Risques", items: [["risks", "Analyse de risques"], ["fmea", "DFMEA de processus"]] },
-      { group: "results", label: "Résultats", items: [["gains", "Gains"], ["pulse", "Satisfaction"]] },
+      { group: "results", label: "Résultats", items: [["gains", "Gains"], ["pulse", "Satisfaction"], ["strategy", "Stratégie"]] },
     ],
   };
-  const PREFIX = { P: "processes", E: "steps", A: "activities", O: "tools", V: "waves", PP: "pilots", K: "criteria", G: "gains", S: "pulses", R: "risks", D: "fmea" };
+  const PREFIX = { P: "processes", E: "steps", A: "activities", O: "tools", V: "waves", PP: "pilots", K: "criteria", G: "gains", S: "pulses", R: "risks", D: "fmea",
+    M: "options", F: "trainings" };
   H.PAGE = { processes: "tree", steps: "tree", activities: "compare", tools: "tools", waves: "priorities", pilots: "pilots", criteria: "pilots", gains: "gains",
-    pulses: "pulse", risks: "risks", fmea: "fmea" };
+    pulses: "pulse", risks: "risks", fmea: "fmea", options: "options", trainings: "training" };
 
   H.base = (ctx) => "/api/headframe/p/" + ctx.pid;
   H.href = (ctx, view, code) => "#/headframe/" + ctx.key + "/" + view + (code ? "/" + code : "");
@@ -34,8 +36,8 @@
   /* ---------- numbers, as a person reads them ---------- */
   const locale = () => (DA.lang && DA.lang() === "en" ? "en-CA" : "fr-CA");
   H.num = (v, digits) => (v === null || v === undefined ? "—" : Number(v).toLocaleString(locale(), { maximumFractionDigits: digits === undefined ? 1 : digits }));
-  H.money = (m, v) => (v === null || v === undefined ? "—" : Number(v).toLocaleString(locale(), { style: "currency", currency: m.settings.currency,
-    currencyDisplay: "narrowSymbol", maximumFractionDigits: 0 }));
+  H.money = (m, v, digits) => (v === null || v === undefined ? "—" : Number(v).toLocaleString(locale(), { style: "currency", currency: m.settings.currency,
+    currencyDisplay: "narrowSymbol", minimumFractionDigits: 0, maximumFractionDigits: digits || 0 }));
   H.signed = (v, digits) => (v > 0 ? "+" : "") + H.num(v, digits);
   H.date = (iso) => iso || "—";
 

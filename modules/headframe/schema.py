@@ -8,6 +8,9 @@ the Space; every number (P-1, E-4…) is given once and never reused, an archive
   pilot, criteria                    a demonstration, internal or external, with its own measures
   pulse                              satisfaction of the employees and of the customers, before / during / after
   risk, fmea, risk_tests             what may go wrong, and the tests of Testing that prove it is under control
+  option                             0.2.0: a model, the place where it runs (web, API, VPS, GPU rented or bought) and what it costs
+  training                           0.2.0: what the people of a changed step learn; its content and its test live in Training
+The measures that prove a gain live in Testing (testing_measures, 0.2.0): Headframe reads them, never copies them.
 """
 
 AUDIT = ("created_by INTEGER REFERENCES users(id) ON DELETE SET NULL, created_at TEXT NOT NULL, "
@@ -145,9 +148,53 @@ CREATE TABLE headframe_risk_tests (
 );
 """.replace("{head}", HEAD).replace("{audit}", AUDIT)
 
-MIGRATIONS = [(1, V1)]
+V2 = """
+-- 0.2.0 (D-F-016): five answers per step say where an AI helps (0 no, 1 partly, 2 yes, NULL: not answered)
+ALTER TABLE headframe_steps ADD COLUMN fit_repeat INTEGER;
+ALTER TABLE headframe_steps ADD COLUMN fit_digital INTEGER;
+ALTER TABLE headframe_steps ADD COLUMN fit_data INTEGER;
+ALTER TABLE headframe_steps ADD COLUMN fit_check INTEGER;
+ALTER TABLE headframe_steps ADD COLUMN fit_error INTEGER;
+-- 0.2.0: a pilot may show a whole process, not only one step
+ALTER TABLE headframe_pilots ADD COLUMN process_id INTEGER REFERENCES headframe_processes(id) ON DELETE SET NULL;
+-- 0.2.0 (D-F-020): the words of the strategy shown to the management; its figures are worked out, never typed
+ALTER TABLE headframe_settings ADD COLUMN audience TEXT NOT NULL DEFAULT '';
+ALTER TABLE headframe_settings ADD COLUMN message TEXT NOT NULL DEFAULT '';
+ALTER TABLE headframe_settings ADD COLUMN decision TEXT NOT NULL DEFAULT '';
+CREATE TABLE headframe_options (
+    {head},
+    name TEXT NOT NULL, place TEXT NOT NULL DEFAULT 'web', model TEXT NOT NULL DEFAULT '', provider TEXT NOT NULL DEFAULT '',
+    tool_id INTEGER REFERENCES headframe_tools(id) ON DELETE SET NULL,
+    seats REAL, seat_month REAL,                              -- subscription: people x price of a seat a month
+    requests_month REAL, tokens_in REAL, tokens_out REAL,     -- use: requests a month, tokens read and written by one request
+    price_in REAL, price_out REAL,                            -- price of a million tokens read, written
+    fixed_month REAL, hour_price REAL, hours_month REAL,      -- a server: price a month, or an hour x the hours a month
+    purchase REAL, life_years REAL, power_w REAL, power_price REAL,   -- a machine bought: price, life, watts, price of a kWh
+    admin_hours REAL, setup_hours REAL,                       -- the work of people: a month of upkeep, the set-up
+    fx REAL,                                                  -- the prices are in another currency: x this rate
+    memory_gb REAL, memory_need REAL,                         -- memory of the GPU, memory the model asks for
+    data_place TEXT NOT NULL DEFAULT '', data_ok TEXT NOT NULL DEFAULT '',
+    quality REAL,                                             -- right answers on the reference cases, in %
+    source TEXT NOT NULL DEFAULT '', price_date TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'idea', notes TEXT NOT NULL DEFAULT '', {audit}, UNIQUE (project_id, number)
+);
+CREATE TABLE headframe_trainings (
+    {head},
+    title TEXT NOT NULL, audience TEXT NOT NULL DEFAULT '', skill TEXT NOT NULL DEFAULT '', format TEXT NOT NULL DEFAULT 'workshop',
+    people INTEGER, trained INTEGER, hours REAL,              -- people to train, people trained (typed), hours for one person
+    date TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'planned',
+    process_id INTEGER REFERENCES headframe_processes(id) ON DELETE SET NULL,   -- the whole process…
+    step_id INTEGER REFERENCES headframe_steps(id) ON DELETE SET NULL,          -- …or one step of it
+    tool_id INTEGER REFERENCES headframe_tools(id) ON DELETE SET NULL,
+    topic_id INTEGER REFERENCES training_topics(id) ON DELETE SET NULL,   -- its content and its test, in Training
+    owner_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    notes TEXT NOT NULL DEFAULT '', {audit}, UNIQUE (project_id, number)
+);
+""".replace("{head}", HEAD).replace("{audit}", AUDIT)
+
+MIGRATIONS = [(1, V1), (2, V2)]
 
 # parents before children: the order in which « Copier un Space » copies them
 TABLES = ("headframe_settings", "headframe_processes", "headframe_waves", "headframe_steps", "headframe_activities",
           "headframe_tools", "headframe_activity_tools", "headframe_pilots", "headframe_criteria", "headframe_gains",
-          "headframe_pulses", "headframe_risks", "headframe_fmea", "headframe_risk_tests")
+          "headframe_pulses", "headframe_risks", "headframe_fmea", "headframe_risk_tests", "headframe_options", "headframe_trainings")

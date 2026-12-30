@@ -5,7 +5,7 @@ topic, in the Markdown format of modules/training/quiz.py, 80 % to pass, circle-
 catalog.ensure() puts a default quiz in a topic whose quiz is empty or still a previous default (UPGRADES); a quiz
 edited by an administrator is never replaced.
 """
-from . import hf, hl_a, hl_b, hl_c, kb, rh, tl
+from . import hf, hf_b, hl_a, hl_b, hl_c, kb, rh, tl
 
 QUIZZES = {
     "HL-01": hl_a.HL_01, "HL-02": hl_a.HL_02, "HL-03": hl_a.HL_03, "HL-04": hl_a.HL_04, "HL-05": hl_a.HL_05,
@@ -15,6 +15,7 @@ QUIZZES = {
     "TL-01": tl.TL_01, "TL-02": tl.TL_02, "TL-03": tl.TL_03, "TL-06": tl.TL_06,
     "RH-01": rh.RH_01, "RH-02": rh.RH_02,
     "HL-15": hf.HL_15, "HF-01": hf.HF_01, "HF-02": hf.HF_02, "HF-03": hf.HF_03,  # Headframe
+    "HF-04": hf_b.HF_04, "HF-05": hf_b.HF_05,
 }
 
 

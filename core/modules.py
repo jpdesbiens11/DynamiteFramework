@@ -44,8 +44,10 @@ MODULE_MANIFEST = [
      "scripts": ["/js/headframe/headframe.js", "/js/headframe/parts.js", "/js/headframe/overview.js", "/js/headframe/tree.js",
                  "/js/headframe/compare.js", "/js/headframe/tools.js", "/js/headframe/priorities.js", "/js/headframe/pilots.js",
                  "/js/headframe/risks.js", "/js/headframe/fmea.js", "/js/headframe/gains.js", "/js/headframe/pulse.js",
-                 "/js/headframe/rt.js"],
-     "styles": ["/css/headframe.css", "/css/headframe_more.css"]},
+                 # 0.2.0: where an AI helps, what it costs, who learns what, how far each step is, the slides for the management
+                 "/js/headframe/fit.js", "/js/headframe/options.js", "/js/headframe/training.js", "/js/headframe/rollout.js",
+                 "/js/headframe/strategy.js", "/js/headframe/rt.js"],
+     "styles": ["/css/headframe.css", "/css/headframe_more.css", "/css/headframe_ai.css"]},
     {"key": "dynamite", "label": "Dynamite", "phase": "3.2", "module": dynamite,
      "scripts": ["/js/dynamite/render.js", "/js/dynamite/mermaid_parse.js", "/js/dynamite/mermaid_layout.js",
                  "/js/dynamite/mermaid_svg.js", "/js/dynamite/mermaid_seq.js", "/js/dynamite/mermaid_png.js", "/js/dynamite/visual_dom.js", "/js/dynamite/visual_cmds.js",
@@ -61,7 +63,8 @@ MODULE_MANIFEST = [
      "scripts": ["/js/goldmine/shell.js"], "styles": []},
     # D-B-079: the test team's portal, right after Goldmine (test base + procedures in the space TESTING)
     {"key": "testing", "label": "Testing", "phase": "3.9", "module": testing,
-     "scripts": ["/js/testing/testing.js", "/js/testing/testing_record.js", "/js/testing/testing_lists.js", "/js/testing/testing_evidence.js", "/js/testing/testing_bundles.js", "/js/testing/testing_verify.js", "/js/testing/testing_plans.js"], "styles": ["/css/testing.css"]},
+     "scripts": ["/js/testing/testing.js", "/js/testing/testing_record.js", "/js/testing/testing_lists.js", "/js/testing/testing_evidence.js", "/js/testing/testing_bundles.js", "/js/testing/testing_verify.js", "/js/testing/testing_plans.js",
+                 "/js/testing/testing_measures.js"], "styles": ["/css/testing.css", "/css/testing_measures.css"]},
     {"key": "exploration", "label": "Exploration", "phase": "3.4", "module": exploration,
      "scripts": ["/js/exploration/gantt.js", "/js/exploration/plan_tools.js", "/js/exploration/plan_pick.js",
                  "/js/exploration/plan_pan.js", "/js/exploration/plan_grid.js", "/js/exploration/plan_summary.js",

@@ -21,12 +21,23 @@ et l'échafaudage tient pendant qu'on travaille.
 |---|---|
 | Comment travaille-t-on, étape par étape ? | Arbre des processus (processus → étapes → activités → outils) |
 | Qu'est-ce qui change avec l'IA, et qui garde le contrôle ? | Avant / après |
-| Quels outils et quels agents, à quel coût, avec quelles données ? | Outils et agents |
+| **Dans quelle section de l'entreprise l'IA est-elle la plus avantageuse ?** | Où l'IA aide : la valeur d'une étape × la qualité de son terrain |
+| Quels outils et quels agents, avec quelles données ? | Outils et agents |
+| Quel modèle, et où : web, API, serveur, GPU acheté ou loué ? Combien ? | Modèles et coûts, sur trois ans, travail des gens compris |
 | Par quoi commencer ? | Priorités et vagues : la valeur sur l'effort, **une vague à la fois** |
 | La technologie est trop disruptive pour le processus normal ? | Projets pilotes, internes ou avec un client |
+| Qui doit apprendre quoi ? | Formation : une leçon d'une page et son test, par geste nouveau |
+| Où en est chaque étape, de l'idée au gain ? | Déploiement : sept portes, que personne ne coche à la main |
 | Qu'est-ce qui peut mal tourner, et est-ce contrôlé ? | Analyse de risques et DFMEA de processus, **prouvés par des essais** |
-| Combien de temps, combien d'argent, pour nous et face aux clients ? | Gains |
+| Combien de temps, combien d'argent, pour nous et face aux clients ? | Gains : estimés, mesurés, puis **prouvés dans Testing**, avant et après |
 | Les gens suivent-ils ? | Satisfaction des employés et des clients : avant, pendant, après |
+| Que présenter à la direction, et quelle décision lui demander ? | Stratégie : des diapositives calculées, en plein écran ou en PowerPoint |
+
+![Où l'IA aide : les fonctions de l'entreprise classées, et la carte valeur × terrain des étapes](docs/img/ou_ia_aide.jpg)
+
+![Modèles et coûts : le même outil par le web, par API, sur un GPU acheté ou loué, mois après mois](docs/img/modeles_couts.jpg)
+
+![Stratégie : la présentation à la direction, calculée avec les données du Space](docs/img/strategie.jpg)
 
 ![Avant / après d'un processus : les heures selon qui agit, activité par activité](docs/img/avant_apres.jpg)
 
@@ -59,6 +70,9 @@ répond en JSON, et la réponse revient avec un aperçu ligne par ligne. Rien n'
 du Space est prise juste avant. Le même fichier `.json` sert de **cadre** : exportez les processus d'un Space, importez-les
 dans un autre, ils arrivent comme nouveaux et sans les mesures de l'équipe d'origine.
 
+Le mode **Survol de l'entreprise** fait poser les questions par votre assistant, fonction par fonction, pour trouver où l'IA rapporte
+le plus. Il lui demande un prix, sa page et sa date pour chaque option ; c'est vous qui retenez.
+
 La plateforme n'appelle aucune IA elle-même. La place des agents connectés (API, MCP) est prévue dans le modèle, pas encore
 construite : voir [docs/ETAT.md](docs/ETAT.md).
 
@@ -81,6 +95,11 @@ activities → tools), who acts today and who will act tomorrow (a person, a per
 it earns with customers, what may go wrong, and how employees and customers feel along the way. Work goes by functional
 priority, one wave at a time; disruptive technologies go through internal or external pilots; a high risk counts as
 controlled only once its test has passed.
+
+It also says **where in the company AI helps most** (the value of a step × how well the work suits an AI), compares the models and
+where to run them (web, API, server, bought or rented GPU) over three years, prepares the training of the people, follows each step
+through seven gates, proves the gains with before / after measurements, and writes the presentation for the management, as slides or
+as an editable PowerPoint file. It ships no price: you type each one with its page and its date.
 
 It runs on your own machine or server: Python 3.10+, standard library only, no external service. The interface is in French
 and in English (**EN** button in the top bar). Commands above; the DEMO Space is fictitious.

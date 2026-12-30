@@ -16,10 +16,10 @@ import unicodedata
 DUP = {
     "processes": ("name",), "tools": ("name",), "waves": ("name",), "steps": ("name", "process"), "activities": ("name", "step"),
     "pilots": ("name",), "criteria": ("name", "pilot"), "gains": ("title",), "pulses": ("date", "audience", "score"), "risks": ("title",),
-    "fmea": ("failure_mode", "activity", "cause"),
+    "fmea": ("failure_mode", "activity", "cause"), "options": ("name", "tool"), "trainings": ("title",),
 }
 WORDS = {"title": "titre", "name": "nom", "process": "processus", "step": "étape", "activity": "activité", "pilot": "pilote",
-         "audience": "public", "score": "note", "failure_mode": "mode de défaillance"}
+         "audience": "public", "score": "note", "failure_mode": "mode de défaillance", "tool": "outil"}
 
 
 def norm(value):

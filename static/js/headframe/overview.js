@@ -1,4 +1,5 @@
-/* Headframe · « Vue d'ensemble » (0.1.0): the scaffolding, five figures, and what to do next. */
+/* Headframe · « Vue d'ensemble » (0.1.0): the scaffolding, the journey from the idea to the proven gain (rollout.js), six figures, and what to do
+   next. */
 (function () {
   "use strict";
 
@@ -16,7 +17,7 @@
     const wave = m.waves.find((w) => w.status === "active");
     return el("div", { class: "hf-tiles" },
       H.tile("Temps libéré par an", t.hours_year === null ? "—" : H.num(t.hours_year, 0) + " h", el("span", null, "estimé ; ", el("span", null, t.measured_year === null ? "rien de mesuré encore" : H.num(t.measured_year, 0) + " h mesurées"))),
-      H.tile("Gains face aux clients, par an", H.money(m, t.client_year), el("span", null, "pondérés par la confiance")),
+      H.tile("Gains face aux clients, par an", H.money(m, t.client_year), el("span", null, t.client_year === null ? "aucun gain noté" : "pondérés par la confiance")),
       H.tile("Satisfaction des employés", e[0], e[1], e[2]), H.tile("Satisfaction des clients", c[0], c[1], c[2]),
       H.tile("Risques élevés à contrôler", String(t.open_high_risks), el("span", null, t.high_risks ? el("span", null, "sur ", String(t.high_risks), " risques élevés") : "aucun risque élevé noté"), t.open_high_risks ? "bad" : "good"),
       H.tile("Vague en cours", wave ? wave.code : "—", wave ? el("a", { href: H.href(ui.ctx, "priorities", wave.code) }, wave.name) : el("a", { href: H.href(ui.ctx, "priorities") }, "Choisir la première")));
@@ -33,14 +34,14 @@
     title: "Vue d'ensemble",
     lead: "Vos processus sont l'échafaudage. Ce qui monte au milieu, c'est ce que vous construisez pour votre client.",
     tables: ["settings"],
-    actions: (ui) => [H.guarded(ui, el("button", { type: "button", class: "btn btn-small", onclick: () => ui.open("settings") }, "Client et taux")),
+    actions: (ui) => [H.guarded(ui, el("button", { type: "button", class: "btn btn-small", onclick: () => ui.open("settings") }, "Réglages")),
       el("button", { type: "button", class: "btn btn-small", onclick: () => H.archives(ui) }, "Archives")],
     draw(ui) {
       const m = ui.m;
       const figure = DA.scaffold(m.scaffold, { onBay: (b) => ui.go(b.code) });
       if (!m.processes.length) return [start(ui), figure];
       const shown = ui.memo.all ? m.advice : m.advice.slice(0, 6);
-      return [figure, tiles(ui), el("section", null, el("h2", null, "Ce qui vient ensuite"), H.advice(ui, shown),
+      return [figure, H.path(ui), tiles(ui), el("section", null, el("h2", null, "Ce qui vient ensuite"), H.advice(ui, shown),
         m.advice.length > shown.length ? el("button", { type: "button", class: "btn btn-small", onclick: () => { ui.memo.all = true; ui.redraw(); } }, "Voir les ", String(m.advice.length - shown.length), " autres") : null)];
     },
   });

@@ -8,7 +8,7 @@ requirement names its tests in « Test Procedure » (modules/agile/goldmine.py
 calls catalog.check_refs), and each test record lists the requirements that
 cite it.
 """
-from . import bundles, catalog, docx_tests, evidence, lists, plans, results_docx, review, tests_api, verification
+from . import bundles, catalog, docx_tests, evidence, lists, measures, plans, results_docx, review, tests_api, verification
 from .search import search, change_link  # noqa: F401  (core search hook, D-B-076)
 from .evidence import on_restore  # noqa: F401  (core lot v0.10 hook; 0.60.94, D-O-100)
 
@@ -218,8 +218,17 @@ MIGRATIONS.append((7, """
     ALTER TABLE testing_evidence ADD COLUMN updated_at TEXT;
 """))
 
+MIGRATIONS.append((8, measures.MIGRATION))
+
 TP = r"/api/testing/plans/(?P<code>TP-\d{3,})"
+ME = r"/api/testing/measures/(?P<code>ME-\d+)"
 ROUTES = [
+    ("GET", r"/api/testing/measures", measures.api_list, "user"),  # 0.2.0 (D-F-019)
+    ("POST", r"/api/testing/measures", measures.api_create, "user"),
+    ("PATCH", ME, measures.api_update, "user"),
+    ("POST", ME + r"/samples", measures.api_sample, "user"),
+    ("DELETE", ME + r"/samples/(?P<sid>\d+)", measures.api_sample_delete, "user"),
+    ("POST", ME + r"/state", measures.api_state, "user"),
     ("GET", r"/api/testing/plans", plans.api_list, "user"),
     ("POST", r"/api/testing/plans", plans.api_create, "user"),
     ("GET", TP, plans.api_get, "user"),

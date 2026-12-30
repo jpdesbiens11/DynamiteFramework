@@ -50,7 +50,7 @@ def _headframe(ctx, pid, key, taken):
     trip = rt.RoundTrip(ctx, pid)
     out = {}
     for sec in trip.sections.values():
-        if not sec.listed or not sec.pages:
+        if not sec.listed or not sec.pages or sec.single:  # the settings are no artefact: « CLIENT » stays a word
             continue
         for rec in _safe(lambda: trip.records(sec.key)):
             code = sec.code(rec)

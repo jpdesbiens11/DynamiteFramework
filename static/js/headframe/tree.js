@@ -50,7 +50,9 @@
     return box;
   }
 
-  H.EXTRA.steps = (ui, e) => el("div", { class: "hf-extra" }, H.ticket(ui, "steps", e));
+  const REAL = "Chronométrez le même travail dans Testing, avant le changement, puis après. Sans l'avant, aucun gain ne se prouve.";
+  H.EXTRA.steps = (ui, e) => el("div", { class: "hf-extra" }, el("h3", null, "Le gain réel"), el("p", { class: "muted" }, REAL), H.measure(ui, "step", e), H.ticket(ui, "steps", e));
+  H.EXTRA.processes = (ui, p) => el("div", { class: "hf-extra" }, el("h3", null, "Le gain réel"), el("p", { class: "muted" }, REAL), el("div", { class: "hf-wave-actions" }, H.measure(ui, "process", p, "Mesurer ses heures"), H.measure(ui, "lead", p, "Mesurer son délai")));
   H.later = (table) => { H.pending = table; };
 
   H.page("tree", {

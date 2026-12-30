@@ -18,6 +18,9 @@
   }
 
   const refLink = (it) => (it.reference ? el("a", { href: it.reference, class: "tr-ref" }, it.ref_label || it.reference) : null);
+  /* 0.2.0 (D-F-018): the text of a topic, one node per paragraph (each one is translated on its own); a whole lesson is folded */
+  TR.text = (content) => el("div", { class: "tr-text" }, content.split(/\n\s*\n/).filter((s) => s.trim()).map((s) => el("p", { class: "tr-content" }, s.trim())));
+  TR.lesson = (it) => (!it.content ? null : it.content.length > 300 ? el("details", { class: "tr-read" }, el("summary", null, "Lire la leçon"), TR.text(it.content)) : TR.text(it.content));
 
   function scoreCard(r, item) {
     const done = r.passed;
@@ -33,7 +36,7 @@
       + "jusqu'à ce que chacune soit réussie. Les bonnes réponses ne sont pas montrées : relisez la référence avant de reprendre.";
     else line = r.remaining.length + " question(s) encore à reprendre. Relisez la référence, puis reprenez.";
     return el("section", { class: "tr-score " + (done ? "tr-pass" : "tr-fail"), role: "status", "aria-live": "polite" },
-      head, el("p", null, line), done ? null : el("p", { class: "tr-meta" }, "Référence : ", refLink(item) || "—"));
+      head, el("p", null, line), done ? null : TR.lesson(item), done || !item.reference ? null : el("p", { class: "tr-meta" }, "Référence : ", refLink(item)));
   }
 
   function questionBlock(question, n, shuffle) {

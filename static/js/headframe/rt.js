@@ -13,6 +13,7 @@
   const MODES = {
     review: ["Révision", "L'IA lit les artéfacts, corrige, complète et retire ce qui est en double ; elle rend le document en une fois."],
     interview: ["Entrevue guidée", "Une question à la fois dans l'ordre de la méthode ; le document quand vous écrivez « GÉNÈRE »."],
+    survey: ["Survol de l'entreprise", "Fonction par fonction : où l'IA aide le plus, avec quels outils et à quel prix. Une question à la fois."],
     workshop: ["Atelier (tableau blanc)", "L'équipe écrit ou dicte ses post-it ; l'IA dessine le tableau global en couleurs, propose des "
       + "groupes à « REGROUPE », et ne rend le document qu'à « GÉNÈRE »."]};
   let cache = null;  // {pid, sections}
@@ -40,7 +41,7 @@
       mine.length ? el("button", { type: "button", class: "btn btn-small", onclick: page }, "Cette page") : null,
       el("button", { type: "button", class: "btn btn-small", onclick: () => setAll(true) }, "Tout Headframe"),
       el("button", { type: "button", class: "btn btn-small", onclick: () => setAll(false) }, "Aucune"));
-    return { node: el("fieldset", { class: "hf-rt-scope" }, el("legend", null, "Ce qui part vers l'IA"), head,
+    return { all: () => setAll(true), node: el("fieldset", { class: "hf-rt-scope" }, el("legend", null, "Ce qui part vers l'IA"), head,
       el("div", { class: "hf-rt-secs" }, boxes.map(([, , l]) => l))),
       keys: () => boxes.filter(([, b]) => b.checked).map(([s]) => s.key) };
   }
@@ -50,9 +51,10 @@
     let mode = ctx.ideation ? "workshop" : start || "review";
     const radios = Object.keys(MODES).map((m) => {
       const r = el("input", { type: "radio", name: "hf-rt-mode", value: m, checked: m === mode });
-      r.addEventListener("change", () => { mode = m; });
+      r.addEventListener("change", () => { mode = m; if (m === "survey") scope.all(); });  // the whole company: every section
       return el("label", { class: "hf-ai-mode" }, r, el("span", null, el("strong", null, MODES[m][0]), el("span", { class: "muted" }, " — " + MODES[m][1])));
     });
+    if (mode === "survey") scope.all();
     const sid = ctx.ideation || null;
     const board = sid ? el("input", { type: "checkbox", checked: true }) : null;
     const goal = el("input", { type: "text", maxlength: 300, placeholder: "Ex. : trouver où l'IA aide vraiment avant la réunion de vendredi", "aria-label": "Objectif de la séance" });

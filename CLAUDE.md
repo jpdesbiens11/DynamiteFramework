@@ -18,6 +18,9 @@ ne sert ni le client, ni les gens qui font le travail, n'a pas sa place ici.
   sauvegarde du Space précède chaque import appliqué.
 - **Aucun chiffre inventé** : pas de taux horaire par défaut, pas de priorité sans effort estimé, une estimation n'est jamais
   présentée comme une mesure. Une valeur inconnue s'affiche « — » et le guide de la page dit quoi donner.
+- **Aucun prix dans le code** : le prix d'un modèle ou d'une machine se tape avec sa page et sa date (D-F-017). Ceux de DEMO portent
+  « prix inventés » dans leur nom.
+- **Estimé, mesuré, prouvé** ne se mélangent pas ; « prouvé » vient seulement d'une mesure conclue dans Testing (D-F-019).
 - **Un risque élevé est contrôlé quand son essai a réussi**, jamais parce que son action est cochée.
 - **Une seule vague à la fois** ; terminer malgré un risque non prouvé demande une raison écrite.
 - **Une IA qui agit garde un contrôle humain écrit** dans l'activité.
@@ -27,17 +30,19 @@ ne sert ni le client, ni les gens qui font le travail, n'a pas sa place ici.
 
 - Fichiers de moins de 500 lignes. Code et commentaires en anglais ; écrans en français, termes techniques en anglais.
 - Un message d'erreur nomme la valeur fautive **et** dit « Correctif : … ».
-- Tout nouveau texte d'écran a sa traduction dans `static/i18n/en_7.json` (`python3 tools/i18n_missing.py` liste ce qui manque).
+- Tout nouveau texte d'écran a sa traduction dans `static/i18n/en_7.json` (`python3 tools/i18n_missing.py` liste ce qui manque) :
+  une phrase connue par nœud de texte, un `#` pour chaque nombre.
 - Un champ ou un bouton nouveau porte `data-new="F<version>-<clé>"` (D-F-009).
 - Ne jamais écrire `innerHTML` avec une donnée du serveur : `DA.el(...)`.
 - Une écriture passe par une route qui vérifie le rôle (`permissions.require_project_role`) et laisse une ligne d'audit.
-- Les calculs de Headframe vivent dans `modules/headframe/compute.py`, en fonctions pures, testées seules.
+- Les calculs de Headframe vivent dans `compute.py`, `fit.py`, `costs.py` et `rollout.py` (`modules/headframe/`), en fonctions pures,
+  testées seules. Une somme de rien est inconnue (`None`), pas zéro.
 - D-A, D-B, D-O et « 0.60.x » dans les commentaires renvoient au journal de DynamiteAgile, d'où vient le noyau. Les décisions
   d'ici sont les **D-F-nnn** de [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Avant de livrer
 
-1. `python3 tools/run_tests.py` : tout passe (une minute environ).
+1. `python3 tools/run_tests.py` : tout passe (quelques minutes).
 2. L'écran essayé dans un vrai navigateur en **Carnet** et en **Terminal**, à 1440 px et en étroit : console vide, aucun
    « null » ni « undefined ».
 3. `APP_VERSION` (`core/__init__.py`), [docs/ETAT.md](docs/ETAT.md) et, si un choix a été fait, [docs/DECISIONS.md](docs/DECISIONS.md).

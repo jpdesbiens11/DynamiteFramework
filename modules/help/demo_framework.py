@@ -1,27 +1,34 @@
-"""Fills Headframe of the DEMO Space with the fictitious simulation team of demo_framework_data.py, once, through the routes of the
-screens (LocalApi): every rule is checked and every write journalled, as for a person."""
+"""Fills Headframe of the DEMO Space with the fictitious simulation team of demo_framework_data.py (then demo_framework_ai.py), once,
+through the routes of the screens (LocalApi): every rule is checked and every write journalled, as for a person."""
 import copy
 import datetime as dt
 
 from core import db
 
-from . import demo_framework_data as D
+from . import demo_framework_ai, demo_framework_data as D
 from .local_api import LocalApi
 
 SETTING = "demo_framework"
+SETTING_AI = "demo_framework_ai"  # 0.2.0: the second part, added to a DEMO of 0.1.0 as well
 
 
 def ensure(ctx):
     from .headlamp import project_id
     pid = project_id(ctx.conn)
-    if pid is None or ctx.conn.execute("SELECT 1 FROM app_settings WHERE key = ?", (SETTING,)).fetchone():
+    if pid is None:
         return False
-    if ctx.conn.execute("SELECT 1 FROM headframe_processes WHERE project_id = ?", (pid,)).fetchone():
+    done = {r["key"] for r in ctx.conn.execute("SELECT key FROM app_settings WHERE key IN (?, ?)", (SETTING, SETTING_AI))}
+    if len(done) == 2:
+        return False
+    if SETTING not in done and ctx.conn.execute("SELECT 1 FROM headframe_processes WHERE project_id = ?", (pid,)).fetchone():
         return False  # a team already works there
     child = copy.copy(ctx)
     child.internal = True  # nobody reads the model after each write
-    fill(LocalApi(child), pid)
-    ctx.conn.execute("INSERT INTO app_settings (key, value, updated_at) VALUES (?, '1', ?)", (SETTING, db.utc_now()))
+    api = LocalApi(child)
+    for key, part in ((SETTING, fill), (SETTING_AI, demo_framework_ai.fill)):
+        if key not in done:
+            part(api, pid)
+            ctx.conn.execute("INSERT INTO app_settings (key, value, updated_at) VALUES (?, '1', ?)", (key, db.utc_now()))
     return True
 
 

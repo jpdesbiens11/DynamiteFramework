@@ -22,7 +22,9 @@ T = {t.key: t for t in (
         "name": Col("Nom de l'étape", required=True, hint="un verbe et son complément, ex. « Vérifier le solveur »."),
         "description": Col("Description", "long", 2000),
         "employee_effect": Col("Effet sur les employés", "int", lo=-2, hi=2), "customer_effect": Col("Effet sur les clients", "int", lo=-2, hi=2),
-        "effort": Col("Effort du changement", **SCALE5), "notes": Col("Notes", "long", 4000)}, limit=600, page="tree"),
+        "effort": Col("Effort du changement", **SCALE5),
+        **{key: Col(label, "int", lo=0, hi=2) for key, label, _question in L.FIT},
+        "notes": Col("Notes", "long", 4000)}, limit=600, page="tree"),
     Table("activities", "Activité", "name", {
         "step_id": Col("Étape", "ref", ref="steps", required=True, hint="choisissez l'étape qui contient l'activité."),
         "name": Col("Nom de l'activité", required=True, hint="un verbe et son complément, ex. « Écrire les cas d'essai »."),
@@ -50,7 +52,8 @@ T = {t.key: t for t in (
         "separate_team": Col("Équipe à part", "bool"), "budget": Col("Budget", **MONEY),
         "start_date": Col("Début", "date"), "end_date": Col("Fin", "date"), "stage": Col("Avancement", "enum", options=L.STAGES),
         "decision": Col("Décision", "enum", options=L.DECISIONS), "learned": Col("Ce qu'on a appris", "long", 4000),
-        "step_id": Col("Étape démontrée", "ref", ref="steps"), "owner_id": Col("Responsable", "user")}, limit=100, page="pilots"),
+        "process_id": Col("Processus démontré", "ref", ref="processes"), "step_id": Col("Étape démontrée", "ref", ref="steps"),
+        "owner_id": Col("Responsable", "user")}, limit=100, page="pilots"),
     Table("criteria", "Critère de succès", "name", {
         "pilot_id": Col("Projet pilote", "ref", ref="pilots", required=True, hint="choisissez le pilote."),
         "name": Col("Critère", required=True, hint="ce qu'on mesure, ex. « Heures par cas de vérification »."),
@@ -90,6 +93,34 @@ T = {t.key: t for t in (
         "owner_id": Col("Responsable", "user"), "due_date": Col("Échéance", "date"),
         "after_o": Col("Occurrence après l'action", **SCALE10), "after_d": Col("Détection après l'action", **SCALE10),
         "notes": Col("Notes", "long", 4000)}, limit=500, page="fmea"),
+    Table("options", "Option", "name", {
+        "name": Col("Nom de l'option", required=True, hint="ex. « API, modèle moyen », « GPU local, modèle ouvert »."),
+        "place": Col("Où ça tourne", "enum", options=L.PLACES),  # its status is a decision of its own: options.py
+        "model": Col("Modèle d'IA", limit=160), "provider": Col("Fournisseur", limit=120),
+        "tool_id": Col("Pour quel outil ou agent", "ref", ref="tools"),
+        "seats": Col("Personnes", "num", lo=0, hi=100000), "seat_month": Col("Prix par personne et par mois", **MONEY),
+        "requests_month": Col("Demandes par mois", "num", lo=0, hi=1e9), "tokens_in": Col("Jetons lus par demande", "num", lo=0, hi=1e8),
+        "tokens_out": Col("Jetons écrits par demande", "num", lo=0, hi=1e8),
+        "price_in": Col("Prix du million de jetons lus", **MONEY), "price_out": Col("Prix du million de jetons écrits", **MONEY),
+        "fixed_month": Col("Prix fixe par mois", **MONEY), "hour_price": Col("Prix par heure", **MONEY),
+        "hours_month": Col("Heures de marche par mois", "num", lo=0, hi=744),
+        "purchase": Col("Prix d'achat", **MONEY), "life_years": Col("Durée de vie (années)", "num", lo=0.5, hi=20),
+        "power_w": Col("Puissance (watts)", "num", lo=0, hi=100000), "power_price": Col("Prix du kWh", "num", lo=0, hi=10),
+        "admin_hours": Col("Heures d'entretien par mois", "num", lo=0, hi=744), "setup_hours": Col("Heures de mise en place", "num", lo=0, hi=10000),
+        "fx": Col("Taux de change des prix", "num", lo=0.0001, hi=10000),
+        "memory_gb": Col("Mémoire du GPU (Go)", "num", lo=0, hi=100000), "memory_need": Col("Mémoire demandée par le modèle (Go)", "num", lo=0, hi=100000),
+        "data_place": Col("Où vont les données", "enum", options=L.DATA_PLACES), "data_ok": Col("Permis par la règle sur les données", "enum", options=L.YESNO),
+        "quality": Col("Bonnes réponses sur vos cas (%)", "num", lo=0, hi=100),
+        "source": Col("Source du prix", limit=400), "price_date": Col("Prix vérifié le", "date"),
+        "notes": Col("Notes", "long", 4000)}, limit=100, page="options"),
+    Table("trainings", "Formation", "title", {
+        "title": Col("Ce qu'on apprend", required=True, hint="ex. « Vérifier un résultat proposé par une IA »."),
+        "audience": Col("Pour qui", limit=200), "skill": Col("Ce que la personne saura faire", "long", 1000),
+        "format": Col("Forme", "enum", options=L.FORMATS), "status": Col("Avancement", "enum", options=L.TRAINING_STATUSES),
+        "people": Col("Personnes à former", "int", lo=0, hi=100000), "trained": Col("Personnes formées", "int", lo=0, hi=100000),
+        "hours": Col("Heures par personne", **HOURS), "date": Col("Date", "date"),
+        "process_id": Col("Processus", "ref", ref="processes"), "step_id": Col("Étape", "ref", ref="steps"),
+        "tool_id": Col("Outil ou agent", "ref", ref="tools"), "owner_id": Col("Qui forme", "user"), "notes": Col("Notes", "long", 4000)}, limit=200, page="training"),
 )}
 
 SETTINGS = {
@@ -98,4 +129,5 @@ SETTINGS = {
         "CAD": "$ CA", "USD": "$ US", "EUR": "€", "CHF": "CHF", "GBP": "£"}),
     "w_time": Col("Poids du temps", "int", lo=0, hi=100, default=0), "w_money": Col("Poids de l'argent", "int", lo=0, hi=100, default=0),
     "w_employees": Col("Poids des employés", "int", lo=0, hi=100, default=0), "w_customers": Col("Poids des clients", "int", lo=0, hi=100, default=0),
-    "wave_limit": Col("Étapes par vague", "int", lo=1, hi=20, default=3)}
+    "wave_limit": Col("Étapes par vague", "int", lo=1, hi=20, default=3),
+    "audience": Col("Présenté à", limit=200), "message": Col("Le message en une phrase", limit=300), "decision": Col("La décision demandée", limit=600)}

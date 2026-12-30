@@ -23,7 +23,7 @@ button.sc-bay:focus-visible { outline: 3px solid var(--sc-acc); outline-offset: 
 .sc-done .sc-steel .sc-plank { stroke: var(--ok); stroke-width: 7; }
 .sc-text { position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: .1rem; height: 100%; padding: .9rem .8rem .55rem calc(18% + .7rem); line-height: 1.2; }
 .sc-flip .sc-text { padding: .9rem calc(18% + .7rem) .55rem calc(2% + .8rem); }
-.sc-area { font-size: .75rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-area { align-self: flex-start; max-width: 100%; box-sizing: border-box; padding-right: .3em; background: var(--surface); font-size: .75rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sc-name { font-size: .92rem; font-weight: 650; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .sc-state { display: flex; align-items: center; gap: .3rem; font-size: .78rem; color: var(--muted); white-space: nowrap; }
 .sc-note { white-space: normal; }
@@ -56,9 +56,10 @@ button.sc-bay:focus-visible { outline: 3px solid var(--sc-acc); outline-offset: 
 html[data-sketch] .sc-figure { --steel: var(--graphite); border-radius: var(--r-card); border-color: var(--graphite); box-shadow: var(--shadow-sketch); }
 html[data-sketch] .sc-tower .sc-block { fill: color-mix(in srgb, var(--sc-acc) 30%, var(--surface)); }
 html[data-sketch] .sc-active .sc-text { background: color-mix(in srgb, var(--sc-acc) 14%, transparent); }
+html[data-sketch] .sc-active .sc-area { background: color-mix(in srgb, var(--sc-acc) 14%, var(--surface)); }
 html[data-term] .sc-name, html[data-term] .sc-sign strong { font-family: var(--mono); font-size: .86rem; }
 html[data-term] .sc-active .sc-steel .sc-plank { filter: drop-shadow(0 0 4px var(--acc-glow)); }
-@media (max-width: 860px) {  /* the tower keeps to the left, every bay on its own floor beside it */
+@media screen and (max-width: 860px) {  /* the tower keeps to the left, every bay on its own floor beside it */
   .sc-site { grid-template-columns: 74px minmax(0, 1fr); grid-template-rows: auto; grid-auto-rows: auto; }
   .sc-mast { grid-column: 1; grid-row: 1 / span 60 !important; }
   .sc-tower { height: 230px; position: sticky; top: 4rem; }

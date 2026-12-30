@@ -62,7 +62,7 @@
   /* what is being built: a tower of three blocks -- mechanics, hardware, software --, filled from the ground as the steps are done */
   function tower(count, done, floorHeight) {
     const top = 96, W = 200, H = top + count * floorHeight, ground = H - 4;
-    const box = svg("svg", { class: "sc-tower", viewBox: "0 0 " + W + " " + H, "aria-hidden": "true" });
+    const box = svg("svg", { class: "sc-tower", viewBox: "0 0 " + W + " " + H, preserveAspectRatio: "xMidYMax meet", "aria-hidden": "true" });
     const crown = top + 16, height = ground - crown, block = height / 3;
     // the headframe: two legs, the wheel, the cable
     box.append(line("sc-leg", [14, ground], [88, 30]), line("sc-leg", [186, ground], [112, 30]), line("sc-leg-thin", [58, top], [142, top]),
@@ -119,9 +119,11 @@
     });
     mast.style.gridRow = "1 / span " + (list.length + 1);
     const words = data.steps ? data.done + " étape(s) sur " + data.steps + " en place" : "";
-    return el("figure", { class: "sc-figure" + (opts.small ? " sc-small" : ""), "aria-label": "Échafaudage des processus de l'entreprise autour de ce qu'elle construit pour son client" },
+    const figure = el("figure", { class: "sc-figure" + (opts.small ? " sc-small" : ""), "aria-label": "Échafaudage des processus de l'entreprise autour de ce qu'elle construit pour son client" },
       site, el("div", { class: "sc-ground", "aria-hidden": "true" }),
       opts.small ? null : el("figcaption", { class: "sc-legend" }, Object.entries(STATES).map(([k, label]) => el("span", { class: "sc-key sc-" + k }, el("span", { class: "sc-lamp", "aria-hidden": "true" }), label)),
         words ? el("span", { class: "sc-count" }, words) : null));
+    figure.style.setProperty("--floors", list.length);  // a slide has a fixed height: more floors, smaller words
+    return figure;
   };
 })();

@@ -19,6 +19,13 @@ REFS = {
              "Le principe du classement : la valeur divisée par la taille du travail."),
     "nist_rmf": ("AI Risk Management Framework (AI RMF 1.0)", "NIST", "2023", "https://www.nist.gov/itl/ai-risk-management-framework",
                  "EN", FREE, "Gouverner, cartographier, mesurer et gérer les risques d'une IA : un cadre gratuit et volontaire."),
+    # --- where an AI helps, tasks rather than jobs (0.2.0): seen in search results of 2026-12-30, the articles were not opened from here
+    "brynjolfsson": ("What can machine learning do? Workforce implications", "E. Brynjolfsson, T. Mitchell, Science 358(6370)", "2017",
+                     "https://ide.mit.edu/insights/what-can-machine-learning-do-workforce-implications/", "EN", FREE,
+                     "Quelles tâches conviennent à un apprentissage automatique : 21 critères, tâche par tâche, jamais un métier entier."),
+    "rubric": ("What Can Machines Learn, and What Does It Mean for Occupations and the Economy?",
+               "E. Brynjolfsson, T. Mitchell, D. Rock, AEA Papers and Proceedings 108", "2018", "https://dspace.mit.edu/handle/1721.1/120302", "EN", FREE,
+               "Les mêmes critères appliqués à 18 156 tâches : presque chaque métier en a quelques-unes, presque aucun n'en a que de bonnes."),
     # --- product development process, stage-gate, Lean Startup, agile hardware
     "ulrich": ("Product Design and Development (7e éd.)", "K. Ulrich, S. Eppinger, M. Yang, McGraw-Hill", "2019",
                "https://www.mheducation.com/highered/product/Product-Design-and-Development-Ulrich.html", "EN", PAID,

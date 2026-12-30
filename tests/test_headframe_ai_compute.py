@@ -1,0 +1,140 @@
+"""0.2.0, the arithmetic without a server: where an AI helps (fit), what an option costs (costs), what is proven (reality), the slides' numbers."""
+import unittest
+
+from modules.headframe import costs, deck, fit, reality
+
+
+def answers(repeat, digital, data, check, error):
+    return {"fit_repeat": repeat, "fit_digital": digital, "fit_data": data, "fit_check": check, "fit_error": error}
+
+
+class GroundTest(unittest.TestCase):
+    def test_nothing_is_said_before_the_five_answers(self):
+        g = fit.ground(answers(2, 2, 2, 2, None))
+        self.assertEqual((g["score"], g["answered"], g["verdict"]), (None, 4, ""))
+
+    def test_a_no_to_data_check_or_error_stops_whatever_the_total(self):
+        for values, first in (((2, 2, 0, 2, 2), "fit_data"), ((2, 2, 2, 0, 2), "fit_check"), ((2, 2, 2, 2, 0), "fit_error")):
+            g = fit.ground(answers(*values))
+            self.assertEqual((g["score"], g["verdict"], g["blocked"], g["help"]), (80, "blocked", [first], "human"))
+
+    def test_the_verdict_and_the_form_of_the_help(self):
+        for values, score, verdict, form in (((2, 2, 2, 2, 1), 90, "good", "agent"), ((1, 2, 2, 2, 2), 90, "good", "assistant"), ((2, 2, 1, 1, 1), 70, "good", "assistant"),
+                                             ((1, 1, 1, 1, 1), 50, "careful", "assistant"), ((0, 0, 1, 1, 1), 30, "low", "human")):
+            g = fit.ground(answers(*values))
+            self.assertEqual((g["score"], g["verdict"], g["help"]), (score, verdict, form), values)
+
+    def test_the_advantage_is_value_times_ground(self):
+        steps = [dict(answers(2, 2, 2, 2, 0), id=1, value=40), dict(answers(1, 2, 2, 2, 1), id=2, value=20), dict(answers(None, 2, 2, 2, 2), id=3, value=30)]
+        fit.advantages(steps)
+        self.assertEqual([(s["relative"], s["advantage"]) for s in steps], [(100, None), (50, 40), (75, None)])
+
+    def test_functions_the_most_advantageous_first(self):
+        steps = [dict(answers(2, 2, 2, 2, 2), id=1, value=10, area="Support", effort=1, hours={"before": 2}),
+                 dict(answers(2, 2, 2, 2, 2), id=2, value=20, area="Essais", effort=2, hours={"before": 5}),
+                 dict(answers(2, 2, 0, 2, 2), id=3, value=20, area="Essais", effort=2, hours={"before": None}),
+                 dict(answers(None, None, None, None, None), id=4, value=20, area="Ventes", effort=2, hours={"before": 9})]
+        fit.advantages(steps)
+        out = fit.functions(steps, {1: 10, 2: 10, 4: None})
+        self.assertEqual([(f["area"], f["advantage"], f["rated"], f["blocked"], f["hours"]) for f in out],
+                         [("Essais", 100, 2, 1, 50), ("Support", 50, 1, 0, 20), ("Ventes", 0, 0, 0, None)])
+
+
+FIELDS = ("seats seat_month requests_month tokens_in tokens_out price_in price_out fixed_month hour_price hours_month purchase life_years power_w power_price "
+          "setup_hours admin_hours fx memory_gb memory_need price_date").split()
+
+
+def option(place, number=1, **values):
+    o = dict({f: None for f in FIELDS}, place=place, number=number, code="M-{}".format(number), status="idea", data_ok="yes", source="")
+    o.update(values)
+    return o
+
+
+def priced(place, number=1, rate=None, **values):
+    o = option(place, number, **values)
+    o["cost"] = costs.cost(o, rate, "2026-12-30")
+    return o
+
+
+class CostTest(unittest.TestCase):
+    def test_a_seat_in_another_currency(self):
+        c = costs.cost(option("web", seats=5, seat_month=20, fx=1.4), None)
+        self.assertEqual((c["month"], c["first"], c["year1"], c["year3"], c["per_request"]), (140, 0, 1680, 5040, None))
+
+    def test_tokens(self):
+        c = costs.cost(option("api", requests_month=1000, tokens_in=10000, tokens_out=1000, price_in=2, price_out=10), None)
+        self.assertEqual((c["fixed"], c["usage"], c["per_request"], c["year3"]), (0, 30, 0.03, 1080))
+
+    def test_a_machine_is_bought_again_at_the_end_of_its_life(self):
+        c = costs.cost(option("gpu_local", purchase=3000, life_years=1.5, power_w=500, hours_month=100, power_price=0.1), None)
+        self.assertEqual((c["month"], c["first"], c["renewals"], c["year1"], c["year3"]), (5, 3000, 2, 3060, 6180))
+        self.assertEqual(c["curves"]["1"], [[0, 3000], [18, 3090], [18, 6090], [36, 6180]])
+
+    def test_a_missing_field_is_named_and_never_read_as_free(self):
+        for place, values, lacks in (("api", {"requests_month": 10, "tokens_in": 1, "tokens_out": 1, "price_in": 1}, ["price_out"]), ("web", {}, ["seats", "seat_month"]),
+                                     ("gpu_rent", {}, ["fixed_month"]), ("gpu_rent", {"hour_price": 1}, ["hours_month"]), ("vps", {}, ["fixed_month"]),
+                                     ("gpu_local", {"purchase": 10, "life_years": 3, "power_w": 300}, ["hours_month", "power_price"])):
+            c = costs.cost(option(place, **values), None)
+            self.assertEqual((c["missing"], c["month"], c["year3"], c["curves"]), (lacks, None, None, None), (place, values))
+        self.assertEqual(costs.cost(option("pc"), None)["year3"], 0)  # the machine is there already: nothing is missing
+
+    def test_the_work_of_people_becomes_money_only_with_a_rate(self):
+        o = option("pc", setup_hours=10, admin_hours=2)
+        with_rate, without = costs.cost(o, 100), costs.cost(o, None)
+        self.assertEqual((with_rate["people_first"], with_rate["people_month"], with_rate["year1"], with_rate["people_counted"]), (1000, 200, 3400, True))
+        self.assertEqual((without["year1"], without["people_counted"], without["hours"]), (0, False, {"admin": 2, "setup": 10}))
+
+    def test_an_old_price_asks_to_be_checked(self):
+        old = costs.cost(option("vps", fixed_month=20, price_date="2026-09-01", source="x"), None, "2026-12-30")
+        new = costs.cost(option("vps", fixed_month=20, price_date="2026-12-01", source="x"), None, "2026-12-30")
+        self.assertEqual(((old["stale"], old["sourced"]), (new["stale"], new["sourced"])), ((True, True), (False, True)))
+        self.assertFalse(costs.cost(option("vps", fixed_month=20, source="x"), None)["sourced"])  # a price without its date has no source
+
+    def test_the_cheapest_changes_with_the_months_and_with_the_use(self):
+        api = priced("api", 1, requests_month=1000, tokens_in=0, tokens_out=10000, price_in=0, price_out=10)  # 100 a month
+        gpu = priced("gpu_local", 2, purchase=1000, life_years=4, power_w=1000, hours_month=200, power_price=0.1)  # 1000, then 20 a month
+        self.assertEqual(costs.leaders([api, gpu]), [{"code": "M-1", "start": 0}, {"code": "M-2", "start": 13}])
+        self.assertEqual(costs.leaders([api, gpu], 5), [{"code": "M-1", "start": 0}, {"code": "M-2", "start": 3}])
+
+    def test_what_is_not_allowed_never_leads(self):
+        api = priced("api", 1, requests_month=1000, tokens_in=0, tokens_out=1000, price_in=0, price_out=1, data_ok="no")
+        small = priced("gpu_local", 2, purchase=10, life_years=4, memory_gb=24, memory_need=40)
+        web, vps = priced("web", 3, seats=1, seat_month=50), priced("vps", 4, fixed_month=60)
+        self.assertEqual(costs.leaders([api, small, web, vps]), [{"code": "M-3", "start": 0}])
+        self.assertEqual(costs.leaders([api, web]), [])  # one option left: nothing to compare
+
+
+def proof(change, state="closed", after=1):
+    return {"code": "ME", "state": state, "change": change, "after": after}
+
+
+class ProvenTest(unittest.TestCase):
+    def data(self, process=None, steps=(None, None), activities=(None, None)):
+        return {"processes": [{"id": 1, "proof": process, "runs_per_year": 10, "hourly_rate": None}],
+                "steps": [{"id": i + 1, "process_id": 1, "proof": p, "measured_year": None} for i, p in enumerate(steps)],
+                "activities": [{"id": i + 1, "step_id": i + 1, "proof": p} for i, p in enumerate(activities)], "gains": [], "settings": {"hourly_rate": 100}}
+
+    def test_an_hour_is_never_counted_twice(self):
+        for made, hours in ((self.data(proof(30), (proof(10), proof(8)), (proof(1), None)), 300), (self.data(None, (proof(10), None), (proof(9), proof(2))), 120),
+                            (self.data(None, (None, None), (proof(9), None)), 90), (self.data(proof(30, "open"), (proof(10), None)), 100)):
+            out = reality.proven(made)
+            self.assertEqual((out["proven_year"], out["proven_money"]), (hours, hours * 100))
+
+    def test_nothing_proven_is_unknown_and_a_loss_stays_a_loss(self):
+        self.assertIsNone(reality.proven(self.data())["proven_year"])
+        self.assertEqual(reality.proven(self.data(proof(-2)))["proven_year"], -20)
+
+
+class SlideNumbersTest(unittest.TestCase):
+    def test_numbers_are_written_as_the_reader_writes_them(self):
+        fr, en = deck.Numbers("fr", "CAD"), deck.Numbers("en", "CAD")
+        self.assertEqual([fr.num(1610.4, 0), fr.money(-13484), fr.hours(65.6), fr.percent(90)], ["1\u202f610", "−13\u202f484\u00a0$", "65,6\u00a0h", "90\u00a0%"])
+        self.assertEqual([en.num(1610.4, 0), en.money(-13484), en.hours(65.6), en.percent(90)], ["1,610", "−$13,484", "65.6\u00a0h", "90%"])
+        self.assertEqual([fr.num(None), fr.money(None), fr.hours(None)], ["—"] * 3)
+
+    def test_no_line_starts_with_a_colon(self):
+        self.assertEqual(deck._tidy({"a": ["Un : deux", "« trois » ?"]}), {"a": ["Un\u00a0: deux", "«\u00a0trois\u00a0»\u00a0?"]})
+
+
+if __name__ == "__main__":
+    unittest.main()

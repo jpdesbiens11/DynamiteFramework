@@ -1,0 +1,61 @@
+"""Where an AI helps most (0.2.0, D-F-016, JP: « évaluer dans quelle section du framework d'une entreprise l'utilisation de l'IA est
+la plus avantageuse »): plain dictionaries in, figures out.
+
+  ground     five answers per step, 0 (no) to 2 (yes) -> 0-100; nothing is said before the five are given;
+  a « no »   to the data, the check or the error stops everything: the step is « À préparer », whatever the total;
+  advantage  value of the step (compute.rank, against the best step) x ground: a rich step on bad ground, or the reverse, waits;
+  a function of the company adds the advantage of its steps, for one unit of effort when the effort is known.
+The questions shorten the criteria of Brynjolfsson and Mitchell (Science, 2017); the scale and the limits below are a home choice.
+"""
+from . import labels as L
+
+KEYS = tuple(f[0] for f in L.FIT)
+
+
+def ground(step):
+    """{score, answered, blocked: [keys], verdict, help}: score is None until the five answers are there."""
+    answers = {k: step.get(k) for k in KEYS}
+    given = [v for v in answers.values() if v is not None]
+    blocked = [k for k in L.FIT_FIRST if answers[k] == 0]
+    if len(given) < len(KEYS):
+        return {"score": None, "answered": len(given), "blocked": blocked, "verdict": "", "help": ""}
+    score = round(100 * sum(given) / (2 * len(KEYS)))
+    verdict = "blocked" if blocked else "good" if score >= L.FIT_GOOD else "careful" if score >= L.FIT_CAREFUL else "low"
+    if verdict in ("blocked", "low"):
+        form = "human"
+    else:  # work that repeats, is checked at once and forgives an error can run by itself between two approvals
+        form = "agent" if answers["fit_repeat"] == 2 and answers["fit_check"] == 2 and answers["fit_error"] >= 1 else "assistant"
+    return {"score": score, "answered": len(given), "blocked": blocked, "verdict": verdict, "help": form}
+
+
+def advantages(steps):
+    """Adds to each step {ground, relative, advantage}: relative = value against the best step (0-100)."""
+    best = max([s["value"] for s in steps] or [0])
+    for s in steps:
+        s["ground"] = ground(s)
+        s["relative"] = round(100 * s["value"] / best) if best else 0
+        s["advantage"] = round(s["relative"] * s["ground"]["score"] / 100) if s["ground"]["score"] is not None and s["ground"]["verdict"] != "blocked" else None
+
+
+def functions(steps, runs):
+    """The functions of the company, the most advantageous first. runs: {step id: times a year} for the hours spent today."""
+    groups = {}
+    for s in steps:
+        g = groups.setdefault(s["area"], {"area": s["area"], "steps": [], "rated": 0, "good": 0, "blocked": 0, "hours": None, "advantage": 0, "effort": 0, "_ground": []})
+        g["steps"].append(s["id"])
+        spent = s["hours"]["before"] * runs[s["id"]] if s["hours"]["before"] and runs.get(s["id"]) else None
+        if spent is not None:
+            g["hours"] = round((g["hours"] or 0) + spent, 1)
+        if s["ground"]["score"] is None:
+            continue
+        g["rated"] += 1
+        g["good"] += s["ground"]["verdict"] == "good"
+        g["blocked"] += s["ground"]["verdict"] == "blocked"
+        g["_ground"].append(s["ground"]["score"])
+        g["advantage"] += s["advantage"] or 0
+        g["effort"] += s["effort"] or 0
+    out = []
+    for g in groups.values():
+        marks = g.pop("_ground")
+        out.append(dict(g, ground=round(sum(marks) / len(marks)) if marks else None))
+    return sorted(out, key=lambda g: (g["rated"] == 0, -g["advantage"], g["area"]))
