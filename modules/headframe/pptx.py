@@ -2,7 +2,8 @@
 boxes and shapes -- the team can change every word in PowerPoint, LibreOffice Impress or Google Slides. No picture, no link.
 
   build(slides, words, meta) -> bytes      words: {French: other language} for an interface in English (the screen sends what it shows)
-Sizes are in EMU (914400 an inch); `Sheet` keeps a cursor and lays the blocks one under the other, each one measuring itself first.
+Sizes are in EMU (914400 an inch); `Sheet` keeps a cursor and lays the blocks one under the other, each one measuring itself first. When
+they go past the foot of the page, they are drawn again with smaller letters (0.2.1, D-F-025).
 """
 import io
 import math
@@ -19,6 +20,7 @@ C = {"ink": "1B2733", "muted": "566473", "line": "CBD3DC", "soft": "EEF2F6", "pa
      "good": "1E7F4F", "bad": "B3261E", "warn": "8A5A00", "mark": "FFF3C4"}
 ACTOR = {"human": "257DE0", "both": "F47230", "ai": "00B894", "auto": "F2A600"}  # the validated set of the screen (D-F-010)
 FONT = "Segoe UI"
+OWN = {"builds": "Ce qu'on construit", "client": "Pour le client", "audience": "Présenté à", "more": "de plus dans l'outil"}  # the words the file adds
 NS = ('xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" '
       'xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"')
 HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
@@ -60,6 +62,13 @@ class Sheet:
 
     def __init__(self, words):
         self.words, self.shapes, self.n, self.y = words, [], 1, 0
+        self.top, self.k = 0, 1.0  # under `top`, every height and every letter is multiplied by k; the widths stay
+
+    def at(self, y):
+        return int(self.top + (y - self.top) * self.k)
+
+    def run(self, text, pt, color="ink", bold=False):
+        return _run(text, pt * self.k, color, bold)
 
     def t(self, text):
         """The text in the language of the reader; a list « a · b » or a number inside a known sentence is the business of the screen."""
@@ -74,7 +83,7 @@ class Sheet:
         self.shapes.append(
             '<p:sp><p:nvSpPr><p:cNvPr id="{0}" name="{1} {0}"/><p:cNvSpPr{2}/><p:nvPr>{3}</p:nvPr></p:nvSpPr><p:spPr><a:xfrm><a:off x="{4}" y="{5}"/><a:ext cx="{6}" cy="{7}"/></a:xfrm>'
             '{8}</p:spPr><p:txBody><a:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0" anchor="{9}"><a:normAutofit/></a:bodyPr><a:lstStyle/>{10}</p:txBody></p:sp>'.format(
-                i, name, "" if ph else ' txBox="1"', '<p:ph type="{}"/>'.format(ph) if ph else "", int(x), int(y), int(w), int(h),
+                i, name, "" if ph else ' txBox="1"', '<p:ph type="{}"/>'.format(ph) if ph else "", int(x), self.at(y), int(w), int(h * self.k),
                 "" if ph else '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/>', anchor, "".join(paras)))
 
     def box(self, x, y, w, h, fill=None, stroke=None, width=1.0, shape="rect", dash=False, name="Forme"):
@@ -82,7 +91,7 @@ class Sheet:
         self.shapes.append(
             '<p:sp><p:nvSpPr><p:cNvPr id="{0}" name="{1} {0}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="{2}" y="{3}"/><a:ext cx="{4}" cy="{5}"/></a:xfrm>'
             '<a:prstGeom prst="{6}"><a:avLst/></a:prstGeom>{7}{8}</p:spPr><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="fr-CA"/></a:p></p:txBody></p:sp>'.format(
-                i, name, int(x), int(y), max(1, int(w)), max(1, int(h)), shape, '<a:solidFill><a:srgbClr val="{}"/></a:solidFill>'.format(C.get(fill, fill)) if fill else "<a:noFill/>",
+                i, name, int(x), self.at(y), max(1, int(w)), max(1, int(h * self.k)), shape, '<a:solidFill><a:srgbClr val="{}"/></a:solidFill>'.format(C.get(fill, fill)) if fill else "<a:noFill/>",
                 '<a:ln w="{}"><a:solidFill><a:srgbClr val="{}"/></a:solidFill>{}</a:ln>'.format(int(width * 12700), C.get(stroke, stroke), '<a:prstDash val="dash"/>' if dash else "")
                 if stroke else "<a:ln><a:noFill/></a:ln>"))
 
@@ -94,18 +103,23 @@ class Sheet:
             '<a:prstGeom prst="line"><a:avLst/></a:prstGeom><a:ln w="{6}"><a:solidFill><a:srgbClr val="{7}"/></a:solidFill>{8}</a:ln></p:spPr></p:cxnSp>'.format(
                 i, flip, int(min(x1, x2)), int(min(y1, y2)), int(abs(x2 - x1)), int(abs(y2 - y1)), int(width * 12700), C.get(color, color), '<a:prstDash val="dash"/>' if dash else ""))
 
-    # ---------------------------------------------------------------- the blocks; each returns the height it takes
+    # ---------------------------------------------------------------- the blocks; each one moves the cursor under itself
+    def blocks(self, items):
+        for b in items:
+            if b["type"] in CONTENT:
+                getattr(self, b["type"])(b)
+
     def heading(self, text):
-        self.text(LEFT, self.y, WIDE, 0.3 * IN, [_para([_run(self.t(text), 14, bold=True)])])
+        self.text(LEFT, self.y, WIDE, 0.3 * IN, [_para([self.run(self.t(text), 14, bold=True)])])
         self.y += int(0.36 * IN)
 
     def big(self, b):
-        text = self.t(b["text"])
-        pt = 24 if len(text) < 180 else 18
-        h = lines(text, WIDE - 0.5 * IN, pt, True) * pt * 1.3 * 12700 + 0.36 * IN
+        rows = [row for row in self.t(b["text"]).split("\n") if row.strip()]
+        pt = 24 if len(b["text"]) < 180 and len(rows) < 3 else 18
+        h = (sum(lines(row, WIDE - 0.5 * IN, pt, True) for row in rows) * pt * 1.3 + 5 * (len(rows) - 1)) * 12700 + 0.36 * IN
         self.box(LEFT, self.y, WIDE, h, "soft", name="Fond")
         self.box(LEFT, self.y, 0.08 * IN, h, "blue", name="Repère")
-        self.text(LEFT + 0.3 * IN, self.y, WIDE - 0.5 * IN, h, [_para([_run(text, pt, bold=True)])], "ctr")
+        self.text(LEFT + 0.3 * IN, self.y, WIDE - 0.5 * IN, h, [_para([self.run(row, pt, bold=True)], after=5 if row is not rows[-1] else 0) for row in rows], "ctr")
         self.y += int(h + 0.25 * IN)
 
     def tiles(self, b):
@@ -117,7 +131,7 @@ class Sheet:
             self.box(x, y, w, h, "paper", "line", name="Carte")
             tone = item["tone"] if item["tone"] in ("good", "bad") else "ink"
             self.text(x + 0.18 * IN, y + 0.12 * IN, w - 0.36 * IN, h - 0.2 * IN, [
-                _para([_run(self.t(item["label"]), 12, "muted")], after=2), _para([_run(self.t(item["value"]), 26, tone, True)], after=1), _para([_run(self.t(item["sub"]), 11, "muted")])])
+                _para([self.run(self.t(item["label"]), 12, "muted")], after=2), _para([self.run(self.t(item["value"]), 26, tone, True)], after=1), _para([self.run(self.t(item["sub"]), 11, "muted")])])
         self.y += int(math.ceil(len(items) / per) * (h + gap) + 0.08 * IN)
 
     def bars(self, b):
@@ -125,10 +139,10 @@ class Sheet:
             self.heading(b["title"])
         label, room, h = 3.1 * IN, WIDE - 5.0 * IN, 0.3 * IN
         for item in b["items"]:
-            self.text(LEFT, self.y, label - 0.15 * IN, h, [_para([_run(self.t(item["label"]), 12.5)])], "ctr")
+            self.text(LEFT, self.y, label - 0.15 * IN, h, [_para([self.run(self.t(item["label"]), 12.5)])], "ctr")
             if item["value"]:
                 self.box(LEFT + label, self.y + 0.05 * IN, max(0.04 * IN, room * item["value"] / 100.0), h - 0.1 * IN, "blue", name="Barre")
-            self.text(LEFT + label + room * item["value"] / 100.0 + 0.12 * IN, self.y, 1.7 * IN, h, [_para([_run(self.t(item["text"]), 12.5, bold=True)])], "ctr")
+            self.text(LEFT + label + room * item["value"] / 100.0 + 0.12 * IN, self.y, 1.7 * IN, h, [_para([self.run(self.t(item["text"]), 12.5, bold=True)])], "ctr")
             self.y += int(h + 0.04 * IN)
         self.y += int(0.2 * IN)
 
@@ -138,20 +152,20 @@ class Sheet:
         top = max(sum(p["value"] for p in r["parts"]) for r in b["rows"]) or 1
         for r in b["rows"]:
             x = LEFT + label
-            self.text(LEFT, self.y, label - 0.1 * IN, h, [_para([_run(self.t(r["label"]), 12.5)])], "ctr")
+            self.text(LEFT, self.y, label - 0.1 * IN, h, [_para([self.run(self.t(r["label"]), 12.5)])], "ctr")
             for p in r["parts"]:
                 w = room * p["value"] / top
                 self.box(x, self.y + 0.04 * IN, max(0.03 * IN, w - 0.03 * IN), h - 0.08 * IN, ACTOR[p["key"]], name="Part")
                 x += w
                 seen[p["key"]] = p["label"]
-            self.text(x + 0.1 * IN, self.y, 1.45 * IN, h, [_para([_run(self.t(r["total"]), 12.5, bold=True)])], "ctr")
+            self.text(x + 0.1 * IN, self.y, 1.45 * IN, h, [_para([self.run(self.t(r["total"]), 12.5, bold=True)])], "ctr")
             self.y += int(h + 0.06 * IN)
         x = LEFT + label
         for key in ACTOR:
             if key in seen:
                 word = self.t(seen[key])
                 self.box(x, self.y + 0.1 * IN, 0.13 * IN, 0.13 * IN, ACTOR[key], name="Légende")
-                self.text(x + 0.2 * IN, self.y, 2 * IN, 0.33 * IN, [_para([_run(word, 11, "muted")])], "ctr")
+                self.text(x + 0.2 * IN, self.y, 2 * IN, 0.33 * IN, [_para([self.run(word, 11, "muted")])], "ctr")
                 x += _width(word, 11) + 0.55 * IN
         self.y += int(0.5 * IN)
 
@@ -172,28 +186,28 @@ class Sheet:
             edge = "".join('<a:{} w="0"><a:noFill/></a:{}>'.format(s, s) for s in ("lnL", "lnR", "lnT"))
             edge += '<a:lnB w="9525"><a:solidFill><a:srgbClr val="{}"/></a:solidFill></a:lnB>'.format(C[rule])
             return ('<a:tc><a:txBody><a:bodyPr/><a:lstStyle/>{}</a:txBody><a:tcPr marL="{p}" marR="{r}" marT="{q}" marB="{q}" anchor="ctr">{}{}</a:tcPr></a:tc>'.format(
-                paras, edge, '<a:solidFill><a:srgbClr val="{}"/></a:solidFill>'.format(C[fill]) if fill else "<a:noFill/>", p=int(pad), q=int(pad * 0.6),
+                paras, edge, '<a:solidFill><a:srgbClr val="{}"/></a:solidFill>'.format(C[fill]) if fill else "<a:noFill/>", p=int(pad), q=int(pad * 0.6 * self.k),
                 r=int(pad + (0.22 * IN if after[i] else 0))))
         out, heights = [], [height(head, True)]
-        out.append('<a:tr h="{}">{}</a:tr>'.format(int(heights[0]), "".join(cell(i, _para([_run(h, 11, "muted", True)], "r" if numeric[i] else "l"), rule="muted") for i, h in enumerate(head))))
+        out.append('<a:tr h="{}">{}</a:tr>'.format(int(heights[0] * self.k), "".join(cell(i, _para([self.run(h, 11, "muted", True)], "r" if numeric[i] else "l"), rule="muted") for i, h in enumerate(head))))
         for n, r in enumerate(b["rows"]):
             texts = [(c["code"] + "  " if c["code"] else "") + self.t(c["text"]) for c in r]
             heights.append(height(texts, subs=[self.t(c["sub"]) for c in r]))
             marked = n in b.get("marked", ())
-            out.append('<a:tr h="{}">{}</a:tr>'.format(int(heights[-1]), "".join(cell(i, _para(
-                ([_run(c["code"] + "  ", 10, "muted")] if c["code"] else []) + [_run(self.t(c["text"]), pt, c["tone"] if c["tone"] in ("good", "bad", "warn") else "ink", marked or bool(c["tone"]))],
-                "r" if numeric[i] else "l") + (_para([_run(self.t(c["sub"]), 9.5, "muted")]) if c["sub"] else ""), "mark" if marked else "") for i, c in enumerate(r))))
-        i, h = self._id(), int(sum(heights))
+            out.append('<a:tr h="{}">{}</a:tr>'.format(int(heights[-1] * self.k), "".join(cell(i, _para(
+                ([self.run(c["code"] + "  ", 10, "muted")] if c["code"] else []) + [self.run(self.t(c["text"]), pt, c["tone"] if c["tone"] in ("good", "bad", "warn") else "ink", marked or bool(c["tone"]))],
+                "r" if numeric[i] else "l") + (_para([self.run(self.t(c["sub"]), 9.5, "muted")]) if c["sub"] else ""), "mark" if marked else "") for i, c in enumerate(r))))
+        i, h = self._id(), sum(heights)
         self.shapes.append(
             '<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="{0}" name="Tableau {0}"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr>'
             '<p:xfrm><a:off x="{1}" y="{2}"/><a:ext cx="{3}" cy="{4}"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table">'
             '<a:tbl><a:tblPr firstRow="1"/><a:tblGrid>{5}</a:tblGrid>{6}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>'.format(
-                i, LEFT, int(self.y), sum(cols), h, "".join('<a:gridCol w="{}"/>'.format(c) for c in cols), "".join(out)))
-        self.y += h + int(0.25 * IN)
+                i, LEFT, self.at(self.y), sum(cols), int(h * self.k), "".join('<a:gridCol w="{}"/>'.format(c) for c in cols), "".join(out)))
+        self.y += int(h + 0.25 * IN)
 
     def more(self, b):
         self.y -= int(0.12 * IN)
-        self.text(LEFT, self.y, WIDE, 0.25 * IN, [_para([_run("+ {} ".format(b["count"]), 11, "muted"), _run(self.t("de plus dans l'outil"), 11, "muted")])])
+        self.text(LEFT, self.y, WIDE, 0.25 * IN, [_para([self.run("+ {} ".format(b["count"]), 11, "muted"), self.run(self.t(OWN["more"]), 11, "muted")])])
         self.y += int(0.36 * IN)
 
     def list(self, b):
@@ -203,16 +217,17 @@ class Sheet:
             text, label = self.t(item["text"]), self.t(item.get("label") or "")
             h = lines("  ".join((label, item["code"], text)), WIDE - 0.3 * IN, 13) * 13 * 1.3 * 12700 + 0.08 * IN
             self.box(LEFT + 0.02 * IN, self.y + 0.09 * IN, 0.07 * IN, 0.07 * IN, "blue", shape="ellipse", name="Puce")
-            self.text(LEFT + 0.25 * IN, self.y, WIDE - 0.3 * IN, h, [_para(([_run(label + "  ", 13, "muted")] if label else []) + ([_run(item["code"] + "  ", 11, "muted", True)] if item["code"] else []) + [_run(text, 13)])])
+            self.text(LEFT + 0.25 * IN, self.y, WIDE - 0.3 * IN, h, [_para(([self.run(label + "  ", 13, "muted")] if label else []) + ([self.run(item["code"] + "  ", 11, "muted", True)] if item["code"] else []) + [self.run(text, 13)])])
             self.y += int(h)
         self.y += int(0.18 * IN)
 
     def scaffold(self, b):
-        """The processes as a scaffold (D-F-006): one floor per function of the company, the first one on the ground."""
-        levels = b["scaffold"]["levels"][:4]
+        """The processes as a scaffold (D-F-006): one floor per function of the company, the first one on the ground; in a company with many
+        functions, one line per function (scaffold.for_slide). A state is a colour and its word."""
+        levels = b["scaffold"]["levels"]
         x0, x1, ground = 7.1 * IN, W - 0.6 * IN, 6.35 * IN
-        floors = max(3, len(levels))
-        h = min(1.25 * IN, (ground - 1.1 * IN) / floors)
+        floors, full = max(3, len(levels)), any(len(level["bays"]) > 2 for level in levels)
+        h = min((1.6 if full else 1.25) * IN, (ground - 1.1 * IN) / floors)
         colors = {"done": "7FD1A6", "active": "FFC94D", "planned": "A9B7C6", "todo": "7C8B9B"}
         for k in range(floors):
             level = levels[k] if k < len(levels) else {"area": "", "bays": [], "state": "todo"}
@@ -225,9 +240,9 @@ class Sheet:
                 self.line(x, y - h, x + 0.55 * IN, y, "66747F", 1)
             self.box(x0 - 0.08 * IN, y - 0.05 * IN, x1 - x0 + 0.16 * IN, 0.1 * IN, color, name="Plancher")
             if level["bays"]:
-                names = [z["name"] for z in level["bays"][:2]] + (["+ {}".format(len(level["bays"]) - 2)] if len(level["bays"]) > 2 else [])
-                self.text(x0 + 0.75 * IN, y - h + 0.08 * IN, x1 - x0 - 1.5 * IN, h - 0.2 * IN, [_para([_run(self.t(level["area"]), 11, "B9C4CF")], after=1)]
-                          + [_para([_run(self.t(z)[:60], 13, "FFFFFF", True)]) for z in names], "b")
+                head = [_para([_run("{} · {}".format(self.t(level["area"]), self.t(level["word"])), 10.5, "B9C4CF")], after=1)] if level["area"] else []
+                self.text(x0 + 0.65 * IN, y - h + 0.08 * IN, x1 - x0 - 1.3 * IN, h - 0.2 * IN, head + [
+                    _para([_run(self.t(z["name"])[:60], 13, "FFFFFF", True)] + ([] if head else [_run("   " + self.t(z["word"]), 10.5, "B9C4CF")])) for z in level["bays"]], "b")
 
 
 CONTENT = ("big", "tiles", "bars", "shares", "table", "more", "list")
@@ -241,7 +256,7 @@ def _slide(slide, words, number):
         title = s.t(slide["title"])
         pt = 34 if len(title) < 70 else 27 if len(title) < 140 else 21
         s.text(LEFT, 1.45 * IN, 6.1 * IN, 2.6 * IN, [_para([_run(title, pt, "FFFFFF", True)])], name="Titre", ph="title")
-        facts = [(label, value) for label, value in (("Ce qu'on construit", slide["lead"]), ("Pour le client", slide["client"]), ("Présenté à", slide["audience"])) if value]
+        facts = [(label, value) for label, value in ((OWN["builds"], slide["lead"]), (OWN["client"], slide["client"]), (OWN["audience"], slide["audience"])) if value]
         s.text(LEFT, 4.35 * IN, 6.0 * IN, 2.0 * IN, [_para([_run(s.t(label) + "  ", 12, "B9C4CF"), _run(s.t(value), 15, "FFFFFF")], after=5) for label, value in facts]
                + [_para([_run(slide["date"], 12, "B9C4CF")])])
         return _sheet_xml(s, "1B2733")
@@ -250,8 +265,14 @@ def _slide(slide, words, number):
     if slide["lead"]:
         s.text(LEFT, s.y, WIDE, 0.36 * IN, [_para([_run(s.t(slide["lead"]), 14, "muted")])])
         s.y += int((0.3 * lines(s.t(slide["lead"]), WIDE, 14) + 0.2) * IN)
-    for block in slide["blocks"]:
-        getattr(s, block["type"])(block) if block["type"] in CONTENT else None
+    s.top, drawn = s.y, len(s.shapes)
+    s.blocks(slide["blocks"])
+    end = s.y - 0.2 * IN  # the space under the last block may touch the foot
+    if end > BOTTOM:
+        s.k, s.y = (BOTTOM - s.top) / float(end - s.top), s.top
+        del s.shapes[drawn:]
+        s.blocks(slide["blocks"])
+        s.k = 1.0
     foot = [_run(s.t(slide["note"]), 10.5, "muted")] if slide.get("note") else [_run("Dynamite Framework", 10.5, "muted")]
     s.text(LEFT, BOTTOM, WIDE - 0.8 * IN, 0.3 * IN, [_para(foot)], "ctr")
     s.text(W - LEFT - 0.6 * IN, BOTTOM, 0.6 * IN, 0.3 * IN, ['<a:p><a:pPr algn="r"/><a:fld id="{{B6F15528-21DE-4FAA-801E-634DDDAF4B2B}}" type="slidenum"><a:rPr lang="fr-CA" sz="1050"/><a:t>{}</a:t></a:fld></a:p>'.format(number)], "ctr", "Numéro")

@@ -6,7 +6,9 @@ and tested on its own (tests/test_headframe_compute.py).
   gains      amount x confidence; a measured amount replaces the estimate; what the CUSTOMER earns is shown apart;
   priority   value = the four criteria, each on a 0-1 scale against the best step, by their weights; priority = value / effort
              (the principle of WSJF, « weighted shortest job first »); the weights and the scales are a home choice, shown and
-             editable. A step without an effort is not ranked: an unknown is never read as « easy ».
+             editable. A step without an effort is not ranked: an unknown is never read as « easy »;
+  functions  a function of the company is ranked on its best steps, as many as a wave takes (0.2.1, D-F-024): describing it more
+             finely never lifts it.
 """
 from . import labels as L
 
@@ -89,19 +91,24 @@ def rank(steps, weights):
     return out
 
 
-def rank_areas(steps):
-    """The functions of the company, best first: the value of their ranked steps for one unit of effort."""
+def next_wave(steps, limit):
+    """The steps a wave takes first: the best priorities, as many as a wave holds."""
+    return sorted(steps, key=lambda s: (-s["priority"], s["number"]))[:limit]
+
+
+def rank_areas(steps, limit):
+    """The functions of the company, best first: the value of the wave each one would do next, for one unit of effort. The hours and the
+    money are those of all its steps given here."""
     groups = {}
     for s in steps:
         if s["effort"] and s["open"]:
-            g = groups.setdefault(s["area"], {"area": s["area"], "steps": [], "value": 0.0, "effort": 0, "hours_year": 0.0, "money_year": 0.0})
-            g["steps"].append(s["id"])
-            g["value"] += s["value"]
-            g["effort"] += s["effort"]
-            g["hours_year"] += s["hours_year"] or 0
-            g["money_year"] += s["money_year"] or 0
-    out = [dict(g, value=round(g["value"], 1), hours_year=round(g["hours_year"], 1), money_year=round(g["money_year"], 2),
-                priority=round(g["value"] / g["effort"], 1)) for g in groups.values()]
+            groups.setdefault(s["area"], []).append(s)
+    out = []
+    for area, mine in groups.items():
+        wave = next_wave(mine, limit)
+        value, effort = sum(s["value"] for s in wave), sum(s["effort"] for s in wave)
+        out.append({"area": area, "steps": [s["id"] for s in mine], "value": round(value, 1), "effort": effort, "priority": round(value / effort, 1),
+                    "hours_year": round(sum(s["hours_year"] or 0 for s in mine), 1), "money_year": round(sum(s["money_year"] or 0 for s in mine), 2)})
     return sorted(out, key=lambda g: (-g["priority"], g["area"]))
 
 

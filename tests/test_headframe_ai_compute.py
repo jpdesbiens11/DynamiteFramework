@@ -1,7 +1,11 @@
-"""0.2.0, the arithmetic without a server: where an AI helps (fit), what an option costs (costs), what is proven (reality), the slides' numbers."""
+"""0.2.0, the arithmetic without a server: where an AI helps (fit), what an option costs (costs), what is proven (reality), the slides' numbers;
+0.2.1: a slide holds on its page (scaffold.for_slide, pptx)."""
+import io
+import re
 import unittest
+import zipfile
 
-from modules.headframe import costs, deck, fit, reality
+from modules.headframe import costs, deck, fit, pptx, reality, scaffold
 
 
 def answers(repeat, digital, data, check, error):
@@ -35,9 +39,21 @@ class GroundTest(unittest.TestCase):
                  dict(answers(2, 2, 0, 2, 2), id=3, value=20, area="Essais", effort=2, hours={"before": None}),
                  dict(answers(None, None, None, None, None), id=4, value=20, area="Ventes", effort=2, hours={"before": 9})]
         fit.advantages(steps)
-        out = fit.functions(steps, {1: 10, 2: 10, 4: None})
+        out = fit.functions(steps, {1: 10, 2: 10, 4: None}, 3)  # three steps a wave: the two that a function does not have count for nothing
         self.assertEqual([(f["area"], f["advantage"], f["rated"], f["blocked"], f["hours"]) for f in out],
-                         [("Essais", 100, 2, 1, 50), ("Support", 50, 1, 0, 20), ("Ventes", 0, 0, 0, None)])
+                         [("Essais", 33, 2, 1, 50), ("Support", 17, 1, 0, 20), ("Ventes", 0, 0, 0, None)])
+
+    def test_a_function_described_more_finely_stays_where_it_was(self):
+        """0.2.1 (D-F-024): eight small steps never beat three good ones."""
+        step = lambda sid, area, value: dict(answers(2, 2, 2, 2, 2), id=sid, value=value, area=area, effort=1, hours={"before": None})
+        steps = [step(n, "Essais", 40) for n in (1, 2, 3)] + [step(n, "Support", 30) for n in (4, 5, 6)]
+        marks = lambda: [(f["area"], f["advantage"]) for f in fit.functions(steps, {}, 3)]
+        fit.advantages(steps)
+        before = marks()
+        self.assertEqual(before, [("Essais", 100), ("Support", 75)])
+        steps += [step(n, "Support", 25) for n in range(7, 15)]
+        fit.advantages(steps)
+        self.assertEqual(marks(), before)
 
 
 FIELDS = ("seats seat_month requests_month tokens_in tokens_out price_in price_out fixed_month hour_price hours_month purchase life_years power_w power_price "
@@ -145,6 +161,41 @@ class SlideNumbersTest(unittest.TestCase):
         self.assertEqual(deck._cut("un cas pour chaque erreur que rien ne voit", 24), "un cas pour chaque…")
         self.assertEqual(deck._cut("un cas pour chaque erreur", 19), "un cas pour chaque…")  # the limit falls right after a word
         self.assertEqual((deck._cut(" court  et\nsimple "), deck._cut("x" * 30, 10)), ("court et simple", "x" * 9 + "…"))
+
+    def test_every_function_of_a_large_company_stands_on_the_cover(self):
+        """0.2.1 (D-F-025): up to four floors, the processes; past that, one bay per function -- and nobody is left out."""
+        bay = lambda name, state: {"code": name, "name": name, "state": state, "steps": 2, "done": 1, "open_risks": 0}
+        level = lambda n, *states: {"area": "Fonction {}".format(n), "state": states[0], "open_risks": 1, "bays": [bay("P-{}{}".format(n, i), s) for i, s in enumerate(states)]}
+        few = scaffold.for_slide({"client": "", "levels": [level(1, *["done"] * 5), level(2, "todo", "done"), level(3, "active", "todo")]})["levels"]
+        self.assertEqual([(f["area"], len(f["bays"]), f["word"]) for f in few], [("Fonction 1", 4, "En place"), ("Fonction 1", 1, "En place"), ("Fonction 2", 2, "Prévu"), ("Fonction 3", 2, "En cours")])
+        many = scaffold.for_slide({"client": "", "levels": [level(n, "planned", "todo") for n in range(1, 11)]})["levels"]
+        self.assertEqual([[b["name"] for b in f["bays"]] for f in many], [["Fonction {}".format(n) for n in row] for row in ((1, 2, 3, 4), (5, 6, 7, 8), (9, 10))])
+        self.assertEqual({(b["area"], b["word"], b["steps"], b["done"], b["open_risks"]) for f in many for b in f["bays"]}, {("2 processus", "Prévu", 4, 2, 1)})
+
+    def test_a_slide_too_full_gets_smaller_letters_and_stays_above_its_foot(self):
+        table = lambda rows: {"type": "table", "head": ["Quoi", "Pourquoi"], "wide": [1, 1], "rows": [[deck._cell("Une ligne"), deck._cell("Des mots qui passent à la ligne. " * 6)]] * rows}
+        asked = {"type": "big", "text": "1. Garder les équations.\n2. Mesurer avant.\n3. Libérer cinq personnes."}
+        page = lambda key, *blocks: {"key": key, "title": "Un titre", "lead": "Une phrase.", "note": "", "blocks": list(blocks)}
+        with zipfile.ZipFile(io.BytesIO(pptx.build([page("risks", table(2)), page("risks", table(6), table(5)), page("decision", asked)]))) as z:
+            light, full, decision = [z.read("ppt/slides/slide{}.xml".format(n)).decode("utf-8") for n in (1, 2, 3)]
+        size = lambda xml: max(int(n) for n in re.findall(r'<a:rPr lang="[^"]+" sz="(\d+)"', re.search(r"<a:tbl>.*</a:tbl>", xml, re.S).group()))
+        feet = lambda xml: [int(y) + int(h) for y, h in re.findall(r'<p:xfrm><a:off x="\d+" y="(\d+)"/><a:ext cx="\d+" cy="(\d+)"/>', xml)]
+        self.assertEqual((len(feet(light)), len(feet(full))), (1, 2))
+        self.assertLessEqual(max(feet(full)), pptx.BOTTOM)
+        self.assertLess(size(full), size(light))
+        for line in ("1. Garder les équations.", "2. Mesurer avant.", "3. Libérer cinq personnes."):
+            self.assertIn("<a:t>{}</a:t>".format(line), decision)  # one paragraph per request
+
+    def test_nothing_is_left_out_in_silence(self):
+        """0.2.1: a slide showed three gains out of five and five checks out of ten, and nothing said so."""
+        self.assertEqual([deck._list("Titre", list("abc"), n) for n in (3, 2)], [[{"type": "list", "title": "Titre", "items": list("abc")}],
+                                                                                 [{"type": "list", "title": "Titre", "items": list("ab")}, {"type": "more", "count": 1}]])
+        self.assertEqual(deck._list("Titre", [], 3), [])
+        totals = dict.fromkeys(("hours_year", "measured_year", "proven_year", "balance_year", "time_money_year", "measured_money", "proven_money", "proven_gains"))
+        gain = lambda i: {"code": "G-{}".format(i), "title": "Un gain", "kind": next(iter(deck.L.GAIN_KINDS)), "value": None, "sign": 1, "evidence": ""}
+        for hours, gains, blocks in ((None, 5, [("table", 5)]), (None, 8, [("table", 6), ("more", 2)]), (40, 5, [("bars", 3), ("table", 3), ("more", 2)])):
+            made = deck.gains({"totals": dict(totals, hours_year=hours), "gains": [gain(i) for i in range(gains)]}, deck.Numbers("fr", "CAD"))
+            self.assertEqual([(b["type"], b.get("count") or len(b.get("rows") or b["items"])) for b in made["blocks"]], blocks)
 
     def test_no_line_starts_with_a_colon(self):
         self.assertEqual(deck._tidy({"a": ["Un : deux", "« trois » ?"]}), {"a": ["Un\u00a0: deux", "«\u00a0trois\u00a0»\u00a0?"]})

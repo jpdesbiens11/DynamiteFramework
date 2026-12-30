@@ -14,7 +14,7 @@
     if (/^ME-/.test(gate.focus)) return "#/testing/" + ui.ctx.key + "/measures/" + gate.focus;
     if (key === "gain") return H.href(ui.ctx, "tree", e.code);  // where « Mesurer dans Testing » is
     if (key === "tool" && !gate.focus) return H.href(ui.ctx, "compare");
-    return H.href(ui.ctx, OWN[gate.focus.replace(/-.*/, "")] || page, gate.focus);
+    return H.href(ui.ctx, gate.page || OWN[gate.focus.replace(/-.*/, "")] || page, gate.focus);
   }
 
   function gate(ui, e, [key, label, page]) {

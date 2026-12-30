@@ -158,6 +158,19 @@ class WaveTest(HeadframeCase):
         self.assertEqual(answer["placed"], ["E-1"])
         self.assertEqual(next(x for x in self.model()["steps"] if x["id"] == s)["wave_id"], answer["created"])
 
+    def test_a_step_already_in_a_wave_does_not_choose_the_next_function(self):
+        """0.2.1: a function stayed « first » for steps that a planned wave held already, and the button then took the others."""
+        p, _s, _a = self.tree(effort=1)
+        other = self.add("processes", name="Répondre à un client", area="Livraison et support client", runs_per_year=1)
+        self.add("steps", process_id=other, name="Écrire la réponse", effort=3, benefit_customers=2)
+        self.add("steps", process_id=p, name="Écrire l'annexe", effort=5, benefit_customers=1)
+        order = lambda: [(a["area"], len(a["steps"])) for a in self.model()["areas"]]
+        self.assertEqual(order(), [("Validation et essais", 2), ("Livraison et support client", 1)])
+        self.assertEqual(self.call("POST", "/waves/suggest", {"area": "Validation et essais"})["placed"], ["E-1", "E-3"])
+        self.assertEqual(order(), [("Livraison et support client", 1)])
+        self.assertEqual(self.call("POST", "/waves/suggest", {})["placed"], ["E-2"])
+        self.assertEqual(order(), [])
+
 
 class ProofTest(HeadframeCase):
     def verdict(self, test_id, verdict):

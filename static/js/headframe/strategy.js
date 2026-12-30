@@ -14,7 +14,7 @@
   const cell = (c, head) => el(head ? "th" : "td", { class: (c.num ? "hf-n " : "") + (c.tone ? "hf-tone-" + c.tone : "") }, c.code ? [el("span", { class: "hf-code" }, c.code), " "] : null, el("span", null, c.text), c.sub ? el("div", { class: "muted" }, c.sub) : null);
 
   const DRAW = {
-    big: (b) => el("p", { class: "hf-s-big" }, b.text),
+    big: (b) => el("p", { class: "hf-s-big" }, b.text.split("\n").filter((row) => row.trim()).map((row) => el("span", null, row))),
     tiles: (b) => el("div", { class: "hf-s-tiles" }, b.items.map((t) => el("div", { class: t.tone ? "hf-tone-" + t.tone : "" }, el("span", { class: "muted" }, t.label), el("strong", null, t.value), t.sub ? el("span", { class: "muted" }, t.sub) : null))),
     bars: (b) => el("div", { class: "hf-s-bars" }, el("h4", null, b.title), b.items.map((i) => el("div", { class: "hf-s-bar" }, el("span", null, i.label), el("span", { class: "hf-s-track" }, i.value ? width(el("span"), i.value) : null), el("strong", null, i.text)))),
     shares: (b) => {
@@ -36,6 +36,14 @@
 
   H.bars = DRAW.bars;  // « Gains » draws the same three bars
 
+  /* 0.2.1 (D-F-025): a slide too full for its page gets smaller letters, as in the PowerPoint file; on a narrow screen a slide has no page */
+  function fitPage(node) {
+    const inside = node.firstElementChild, page = Math.ceil(node.clientWidth * 9 / 16) + 1;
+    if (!page || getComputedStyle(inside).minHeight === "0px") return;
+    let k = 1;
+    for (let turn = 0; turn < 5 && inside.offsetHeight > page; turn += 1) { k *= page / inside.offsetHeight - .01; inside.style.setProperty("--fit", k.toFixed(3)); }
+  }
+
   function slide(s, n, count) {
     const cover = s.key === "cover";
     const facts = cover ? [s.client ? el("p", null, el("span", { class: "muted" }, "Pour "), s.client) : null, el("p", { class: "muted" }, s.audience ? [el("span", null, s.audience), " · "] : null, el("span", null, s.date))] : null;
@@ -55,6 +63,7 @@
       n = Math.max(0, Math.min(slides.length - 1, n + move));
       DA.clear(stage);
       stage.append(slide(slides[n], n + 1, slides.length));
+      fitPage(stage.firstElementChild);
       count.textContent = (n + 1) + " / " + slides.length;
     }
     function keys(ev) {
@@ -85,14 +94,14 @@
   }
 
   /* the words of the file, as the screen shows them: {French: English} */
-  function words(slides) {
+  function words(deck) {
     if (lang() !== "en" || !DA.translateText) return {};
     const out = {}, seen = (v) => {
       if (typeof v === "string") { const t = v.trim() ? DA.translateText(v) : v; if (t !== v) out[v] = t; }
       else if (Array.isArray(v)) v.forEach(seen);
       else if (v && typeof v === "object") Object.values(v).forEach(seen);
     };
-    seen([slides, "Ce qu'on construit", "Pour le client", "Présenté à"]);  // the file writes these three on its cover
+    seen([deck.slides, deck.own]);
     return out;
   }
 
@@ -114,17 +123,19 @@
       const deck = ui.memo.deck;
       return [H.guarded(ui, el("button", { type: "button", class: "btn btn-small", onclick: () => ui.open("settings") }, "Message et décision")),
         deck ? el("button", { type: "button", class: "btn btn-small", onclick: () => window.print() }, "Imprimer") : null,
-        deck ? el("button", { type: "button", class: "btn btn-small", onclick: () => DA.api.download(H.base(ui.ctx) + "/strategy.pptx", { lang: lang(), words: words(deck.slides) }).catch((err) => DA.toast(err.message, "error")) }, "PowerPoint (.pptx)") : null,
+        deck ? el("button", { type: "button", class: "btn btn-small", onclick: () => DA.api.download(H.base(ui.ctx) + "/strategy.pptx", { lang: lang(), words: words(deck) }).catch((err) => DA.toast(err.message, "error")) }, "PowerPoint (.pptx)") : null,
         deck ? el("button", { type: "button", class: "btn btn-primary btn-small", onclick: () => present(deck.slides) }, "Présenter") : null];
     },
     draw(ui) {
       if (ui.memo.deckOf !== ui.m && ui.memo.loading !== ui.m) load(ui);
       const deck = ui.memo.deck;
       if (!deck) return el("p", { class: "muted", role: "status" }, ui.memo.error || "Préparation des diapositives…");
+      const pages = deck.slides.map((s, i) => slide(s, i + 1, deck.slides.length));
+      setTimeout(() => pages.forEach(fitPage), 0);  // once they are on the page
       const label = (page) => { const hit = H.SHELL.nav.flatMap((g) => g.items).find(([k]) => k === page); return hit ? hit[1] : page; };
       return [deck.missing.length ? el("section", { class: "hf-s-missing" }, el("h2", null, "Pour compléter la présentation"), el("ul", { class: "hf-plain" }, deck.missing.map((x) => el("li", null, el("span", null, x.text), " ",
         x.page === "strategy" ? H.guarded(ui, el("button", { type: "button", class: "btn btn-small", onclick: () => ui.open("settings") }, "Écrire")) : el("a", { href: H.href(ui.ctx, x.page) }, label(x.page)))))) : null,
-      el("div", { class: "hf-slides" }, deck.slides.map((s, i) => slide(s, i + 1, deck.slides.length)))];
+      el("div", { class: "hf-slides" }, pages)];
     },
   });
 })();

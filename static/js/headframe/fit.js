@@ -12,7 +12,8 @@
   /* ---------- by function of the company ---------- */
   function functions(ui) {
     const m = ui.m, top = Math.max(...m.functions.map((f) => f.advantage), 0) || 1, best = (f, i) => i === 0 && f.advantage && m.functions.length > 1;
-    return el("section", null, el("h2", null, "Par fonction de l'entreprise"), el("ol", { class: "hf-rank hf-fit-rank" }, m.functions.map((f, i) => {
+    return el("section", null, el("h2", null, "Par fonction de l'entreprise"), el("p", { class: "muted" }, "Avantage sur 100. Une fonction compte pour ses meilleures étapes, la taille d'une vague (" + m.settings.wave_limit + ")."),
+      el("ol", { class: "hf-rank hf-fit-rank" }, m.functions.map((f, i) => {
       const bar = el("span", { class: "hf-rank-bar" });
       bar.style.width = (100 * f.advantage / top).toFixed(1) + "%";
       return el("li", { class: best(f, i) ? "hf-first" : "" }, el("div", { class: "hf-rank-name" }, el("strong", null, f.area), best(f, i) ? el("span", { class: "hf-fact" }, "le plus d'avantage") : null),
@@ -23,8 +24,32 @@
   }
 
   /* ---------- the map: ground × value ---------- */
+  /* one pin per place: the steps noted alike stand at the same point (0.2.1: a whole company has far more steps than places). A pin that would
+     cover another one moves a little, down or up, never into another zone; no room, and it joins the other one. */
+  function places(steps) {
+    const alike = new Map(), out = [], within = (v, low, high) => Math.max(low, Math.min(high, v));
+    steps.slice().sort((a, b) => b.relative - a.relative || (b.priority || 0) - (a.priority || 0) || a.number - b.number).forEach((e) => {
+      const key = [e.ground.score, e.relative, e.ground.verdict].join("/");
+      alike.set(key, (alike.get(key) || []).concat(e));
+    });
+    alike.forEach((list) => {
+      const x = within(list[0].ground.score, 4, 96), top = within(100 - list[0].relative, 5, 95), [first, last] = top > HALF ? [HALF, 95] : [5, HALF];
+      const under = (y) => out.find((p) => Math.abs(p.x - x) < 9 && Math.abs(p.y - y) < 9);
+      const y = [0, 3, 6, 9, 12, -3, -6, -9, -12].map((move) => top + move).find((at) => at >= first && at <= last && !under(at));
+      if (y === undefined) under(top).steps.push(...list); else out.push({ x, y, steps: list });
+    });
+    const late = (e) => (e.ground.verdict === "blocked" ? 0 : 1);
+    out.forEach((p) => p.steps.sort((a, b) => late(a) - late(b)));  // a step to prepare first is never hidden behind another one
+    return out;
+  }
+
+  const spot = (e) => "terrain " + e.ground.score + " % · valeur " + e.relative + " %";
+
   function map(ui) {
     const m = ui.m, good = m.labels.fit_limits[1], rated = m.steps.filter((e) => e.ground.score !== null);
+    const here = el("div", { class: "hf-fit-here", "aria-live": "polite" });
+    const list = (steps) => { ui.memo.here = steps[0].id; DA.clear(here); here.append(el("p", null, el("strong", null, steps.length + " étapes à cet endroit")), el("ul", { class: "hf-plain" }, steps.map((e) => el("li", null,
+      el("button", { type: "button", class: "hf-line", onclick: () => ui.open("steps", e.id) }, H.code(e), el("span", { class: "hf-line-name" }, e.name), el("span", { class: "muted" }, spot(e) + " · " + m.labels.fit_verdicts[e.ground.verdict])))))); };
     const plot = el("div", { class: "hf-plot hf-fit-map", role: "group", "aria-label": "Carte : qualité du terrain et valeur de l'étape" });
     const zone = (cls, left, share, low, label) => {  // its name stays outside the plot: a pin never covers it
       const box = el("span", { class: "hf-zone " + cls + (low ? " hf-zone-low" : "") }, el("span", null, label));
@@ -35,21 +60,20 @@
     zone("hf-zone-start", good, 100 - good, false, "Commencer ici");
     zone("", 0, good, true, "Laisser aux personnes");
     zone("", good, 100 - good, true, "Facile, petit gain");
-    const placed = [];
-    rated.slice().sort((a, b) => b.relative - a.relative || a.number - b.number).forEach((e) => {
-      const x = Math.max(4, Math.min(96, e.ground.score));
-      let y = Math.max(5, Math.min(95, 100 - e.relative));
-      while (placed.some(([px, py]) => Math.abs(px - x) < 9 && Math.abs(py - y) < 9) && y < 95) y += 3;
-      placed.push([x, y]);
-      const tip = e.name + " · terrain " + e.ground.score + " % · valeur " + e.relative + " %";
-      const dot = el("button", { type: "button", class: "hf-pin hf-pin-" + e.ground.verdict, "data-tip": tip, "aria-label": e.code + " · " + tip + " · " + m.labels.fit_verdicts[e.ground.verdict], onclick: () => ui.open("steps", e.id) }, e.code);
-      dot.style.left = x + "%";
-      dot.style.top = y + "%";
+    const pins = places(rated), again = pins.find((p) => p.steps.length > 1 && p.steps[0].id === ui.memo.here);
+    if (again) list(again.steps);  // a step was opened from this list: it is still there when its sheet closes
+    pins.forEach((p) => {
+      const e = p.steps[0], alone = p.steps.length === 1, codes = p.steps.map((s) => s.code).join(", ");
+      const tip = (alone ? e.name : codes) + " · " + spot(e), label = (alone ? e.code + " · " : "") + tip + " · " + m.labels.fit_verdicts[e.ground.verdict];
+      const dot = el("button", { type: "button", class: "hf-pin hf-pin-" + e.ground.verdict, "data-tip": tip, "aria-label": label, onclick: () => (alone ? ui.open("steps", e.id) : list(p.steps)) }, e.code, alone ? null : el("small", null, "+" + (p.steps.length - 1)));
+      dot.style.left = p.x + "%";
+      dot.style.top = p.y + "%";
       plot.append(dot);
     });
     const left = m.steps.filter((e) => e.ground.score === null);
     return el("section", null, el("h2", null, "Par étape"), el("figure", { class: "hf-chart" }, el("div", { class: "hf-map-frame" }, el("span", { class: "hf-map-y" }, "Valeur de l'étape"), plot, el("span", { class: "hf-map-x" }, "Qualité du terrain")),
-      el("p", { class: "muted hf-fit-legend" }, el("span", { class: "hf-pin hf-pin-good" }, "E"), " ", el("span", null, "bon terrain"), " ", el("span", { class: "hf-pin hf-pin-careful" }, "E"), " ", el("span", null, "avec prudence ou peu d'avantage"), " ", el("span", { class: "hf-pin hf-pin-blocked" }, "E"), " ", el("span", null, "à préparer d'abord")),
+      el("p", { class: "muted hf-fit-legend" }, [["good", null, "bon terrain"], ["careful", null, "avec prudence ou peu d'avantage"], ["blocked", null, "à préparer d'abord"]]
+        .concat(plot.querySelector("small") ? [["several", "+2", "plusieurs étapes au même endroit : cliquez pour les voir"]] : []).map(([kind, more, label]) => el("span", null, el("span", { class: "hf-pin hf-pin-" + kind }, "E", more ? el("small", null, more) : null), " ", el("span", null, label)))), here,
       left.length ? el("p", { class: "muted" }, el("span", null, "Pas encore évaluées : "), left.map((e) => e.code).join(", ")) : null));
   }
 
@@ -89,7 +113,7 @@
     const [careful, good] = ui.m.labels.fit_limits;
     return el("details", { class: "hf-group" }, el("summary", null, "Comment c'est calculé"),
       el("p", null, "Terrain : les cinq réponses, sur 100. Un « non » aux données, à la vérification ou au rattrapage arrête tout, quel que soit le total."),
-      el("p", null, "Avantage : la valeur de l'étape, celle de « Priorités et vagues », multipliée par le terrain. Une fonction additionne ses étapes."),
+      el("p", null, "Avantage : la valeur de l'étape, celle de « Priorités et vagues », multipliée par le terrain. Une fonction compte pour ses meilleures étapes, la taille d'une vague : la décrire plus finement ne la fait pas monter."),
       el("p", null, "Cette page dit où l'IA aide. « Priorités et vagues » dit par quoi commencer, effort compris."),
       el("p", { class: "muted" }, "Les questions résument les critères de Brynjolfsson et Mitchell (Science, 2017). Les notes et les limites, " + careful + " et " + good + ", sont un choix maison."));
   }

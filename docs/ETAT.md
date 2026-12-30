@@ -1,13 +1,21 @@
 # État du projet
 
-**Version 0.2.0** — de « où l'IA aide » jusqu'à la présentation à la direction. Essayée sur un poste de développement ; pas encore
-utilisée par une équipe réelle.
+**Version 0.2.1** — de « où l'IA aide » jusqu'à la présentation à la direction, pour un processus ou pour toute l'entreprise. Essayée
+sur un poste de développement ; pas encore utilisée par une équipe réelle.
 
 ## Ce qui marche
 
 - **Headframe** : arbre des processus, avant / après, outils et agents, priorités et vagues, projets pilotes, analyse de
   risques, DFMEA, gains, satisfaction, échafaudage, guide en direct, exports CSV, « ↔ IA », cadre transporté d'un Space à l'autre.
-- **Nouveau en 0.2.0** :
+- **Nouveau en 0.2.1**, pour une entreprise décrite en entier :
+  - une fonction est classée sur ses meilleures étapes, la taille d'une vague : la décrire plus finement ne la fait plus monter ;
+  - « Par quelle fonction continuer » ne compte plus les étapes qu'une vague tient déjà ;
+  - chaque diapositive tient sur sa page, et la couverture montre toutes les fonctions ;
+  - sur la carte de « Où l'IA aide », un repère par endroit, et la liste des étapes au clic ; une étape à préparer reste visible ;
+  - une étape sans activité décrite ne passe plus pour réglée dans « Déploiement » ;
+  - la décision demandée garde ses lignes, une par demande ;
+  - en anglais, une phrase écrite par votre équipe n'est plus traduite à moitié.
+- **Venu avec 0.2.0** :
   - **Où l'IA aide** : cinq questions par étape, la carte valeur × terrain, le classement des fonctions ;
   - **Modèles et coûts** : web, API, serveur, GPU acheté ou loué, poste déjà là ; coût sur trois ans et si l'usage grandit ;
   - **Formation** : une leçon et son test par geste nouveau, reliés à Training ;
@@ -25,6 +33,8 @@ utilisée par une équipe réelle.
 - Les pages de Headframe dans Chromium, en Carnet, Terminal, Clair, Sombre et Contraste élevé à 1440 px : aucune erreur de
   console, aucun débordement.
 - Les pages de 0.2.0 en Carnet et en Terminal à 1440 px, puis à 1100 px, en français et en anglais, avec un Space vide aussi.
+- Les pages de 0.2.1 avec une entreprise entière (une dizaine de fonctions), en Carnet et en Terminal, à 1440 et à 1100 px, en français
+  et en anglais ; l'impression donne une page par diapositive.
 - Un parcours entier : nouveau Space, cadre de DEMO importé par « ↔ IA », pages relues.
 - Un premier processus réel, importé puis relu page par page. Ses données restent hors du dépôt. Il a corrigé l'essentiel de ce que
   DEMO cachait, parce que DEMO est complet : un chiffre que personne n'a donné n'est plus un 0 (D-F-022), dix options se lisent
@@ -53,9 +63,11 @@ vus que dans un résultat de recherche).
 
 1. **Essai avec une vraie équipe** : un processus, une vague, un avant / après mesuré, une stratégie présentée. Tout le reste en
    dépend.
-2. **Agents connectés** (API, MCP) par les mêmes routes, avec le même aperçu et les mêmes droits.
-3. **Cadres prêts à l'emploi** : une petite bibliothèque de `.json` par métier (simulation numérique, software seul, produit
+2. **« À garder en main »** : marquer les étapes qu'un expert fait toujours lui-même, et le montrer à la direction. Aujourd'hui, cela
+   s'écrit dans la note de l'étape et dans la décision demandée.
+3. **Agents connectés** (API, MCP) par les mêmes routes, avec le même aperçu et les mêmes droits.
+4. **Cadres prêts à l'emploi** : une petite bibliothèque de `.json` par métier (simulation numérique, software seul, produit
    mécanique et hardware).
-4. Vue de lecture de Headframe sur téléphone, pour répondre à la satisfaction et suivre une vague.
-5. Lien vers DynamiteAgile, seulement s'il est demandé : aujourd'hui les deux sont autonomes.
-6. Site web, installateur en une commande, mise à jour en ligne.
+5. Vue de lecture de Headframe sur téléphone, pour répondre à la satisfaction et suivre une vague.
+6. Lien vers DynamiteAgile, seulement s'il est demandé : aujourd'hui les deux sont autonomes.
+7. Site web, installateur en une commande, mise à jour en ligne.

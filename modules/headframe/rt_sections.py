@@ -81,7 +81,7 @@ SECTIONS = [
         Field("client", note="pour qui l'entreprise construit"), Field("builds", note="ce qu'elle construit pour lui"),
         Field("hourly_rate", kind="num", note="coût moyen d'une heure de travail ; vide si personne ne le donne"),
         Field("currency", kind="enum", values=["CAD", "USD", "EUR", "CHF", "GBP"]), Field("audience", note="à qui la stratégie est présentée"),
-        Field("message", note="ce que la direction doit retenir, en une phrase"), Field("decision", note="ce qu'on lui demande : un accord, un budget, une date")],
+        Field("message", note="ce que la direction doit retenir, en une phrase"), Field("decision", note="ce qu'on lui demande : un accord, un budget, une date ; une demande par ligne")],
             _settings, lambda r: r["code"], "headframe_settings", update=lambda rt, _id, values: rt.call("PUT", "/settings", values), single=True, order=9,
             guide="Une seule fiche, code CLIENT : pour qui on travaille, et le message de la présentation à la direction."),
     _section("processes", "Processus", ["tree", "compare"], 10, "Un processus de l'entreprise, rattaché à une fonction (area). runs_per_year × heures "

@@ -64,10 +64,13 @@
     const m = key.match(CODED), said = m && known(m[2]);
     return said ? m[1] + norm(said) : null;
   }
-  /* a known beginning, then a value: « Semaine du 2 novembre », « Comparez les options de O-7 » */
+  /* a known beginning, then a value: « Semaine du 2 novembre », « Comparez les options de O-7 ». 0.2.1: « Répondre à une demande de
+     soutien » goes on with a sentence: somebody wrote it, and it stays whole */
+  const SENTENCE = /^\s(?:(?:une?|les?|la|des?|du|ce|cette|ces|son|sa|ses|leurs?|chaque|tous|toute?s?|plusieurs)\s|[ld]['’])/i;
   function headed(key) {
     const head = heads.find((h) => key.startsWith(h + " ") || (key.startsWith(h) && key.length > h.length && /\s/.test(key[h.length])));
-    return head ? norm(dict.get(head)) + key.slice(head.length) : null;
+    const value = head ? key.slice(head.length) : "";
+    return head && (/[:—·]$/.test(head) || !SENTENCE.test(value)) ? norm(dict.get(head)) + value : null;
   }
 
   function translate(text) {

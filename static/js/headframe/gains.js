@@ -55,7 +55,7 @@
       truth(ui), balance(ui), el("p", { class: "hf-note" }, "Une heure libérée ne devient de l'argent que si elle sert à autre chose : décidez à quoi, avec l'équipe."),
       m.gains.length ? el("section", null, el("h2", null, "Les gains notés"), H.table(heads, m.gains.map((g) => H.rowOpen(el("tr", { class: ui.sel && ui.sel.id === g.id ? "hf-sel" : "" }, el("td", null, H.code(g)), el("td", null, el("strong", null, g.title), g.evidence ? el("div", { class: "muted" }, g.evidence) : null),
         el("td", null, m.labels.gain_kinds[g.kind]), el("td", { class: "hf-n" }, H.money(m, g.amount)), compact ? null : el("td", { class: "hf-n" }, g.confidence + " %"), el("td", { class: "hf-n" }, !g.sign ? el("span", { class: "muted" }, "à part") : g.value === null ? el("span", { class: "muted" }, "à chiffrer") : H.money(m, g.value)),
-        el("td", { class: "hf-n" }, H.real(ui, g, (v) => H.money(m, v))), compact ? null : el("td", null, from(g))), () => ui.open("gains", g.id)))))
+        el("td", { class: "hf-n" }, H.real(ui, g, (v) => H.money(m, v))), compact ? null : el("td", { class: "nowrap" }, from(g))), () => ui.open("gains", g.id)))))
         : DA.spaces.startHere("Et face aux clients ?", "Le temps se calcule avec « Avant / après ». Ajoutez ici le reste : une étude de plus vendue, un contrat gardé, un coût évité, ce que le client y gagne.", ui.editable ? [["Ajouter un gain", () => ui.open("gains"), true]] : [])];
     },
   });
