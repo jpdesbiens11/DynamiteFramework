@@ -7,6 +7,11 @@ html[data-term] { --o-1: #338ced; --o-2: #e76624; --o-3: #00a888; --o-4: #b83aa8
 .hf-o-3 { --a: var(--o-3); }
 .hf-o-4 { --a: var(--o-4); }
 .hf-o-n { --a: var(--muted); }
+.hf-dash-1 { --on: 8px; --off: 4px; }
+.hf-dash-2 { --on: 2px; --off: 4px; }
+.hf-dash-3 { --on: 14px; --off: 6px; }
+.hf-serie:is(.hf-dash-1, .hf-dash-2, .hf-dash-3) { stroke-dasharray: var(--on) var(--off); }
+:is(.hf-dash-1, .hf-dash-2, .hf-dash-3) .hf-line-key { background: repeating-linear-gradient(90deg, var(--a) 0 var(--on), transparent var(--on) calc(var(--on) + var(--off))); border-radius: 0; }
 .hf-warn { color: var(--warn); font-size: .86rem; }
 .hf-off { opacity: .6; }
 .hf-proof { margin: .4rem 0; font-size: .92rem; }

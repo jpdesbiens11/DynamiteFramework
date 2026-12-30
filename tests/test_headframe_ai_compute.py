@@ -89,18 +89,27 @@ class CostTest(unittest.TestCase):
         new = costs.cost(option("vps", fixed_month=20, price_date="2026-12-01", source="x"), None, "2026-12-30")
         self.assertEqual(((old["stale"], old["sourced"]), (new["stale"], new["sourced"])), ((True, True), (False, True)))
         self.assertFalse(costs.cost(option("vps", fixed_month=20, source="x"), None)["sourced"])  # a price without its date has no source
+        self.assertFalse(costs.cost(option("web", seats=2, seat_month=0), None)["sourced"])  # « free » is a price: it is read somewhere too
+        self.assertTrue(costs.cost(option("pc"), None)["sourced"])  # no price was typed: there is nothing to source
 
     def test_the_cheapest_changes_with_the_months_and_with_the_use(self):
         api = priced("api", 1, requests_month=1000, tokens_in=0, tokens_out=10000, price_in=0, price_out=10)  # 100 a month
         gpu = priced("gpu_local", 2, purchase=1000, life_years=4, power_w=1000, hours_month=200, power_price=0.1)  # 1000, then 20 a month
-        self.assertEqual(costs.leaders([api, gpu]), [{"code": "M-1", "start": 0}, {"code": "M-2", "start": 13}])
-        self.assertEqual(costs.leaders([api, gpu], 5), [{"code": "M-1", "start": 0}, {"code": "M-2", "start": 3}])
+        self.assertEqual(costs.leaders([api, gpu]), [{"code": "M-1", "start": 0, "ties": []}, {"code": "M-2", "start": 13, "ties": []}])
+        self.assertEqual([(x["code"], x["start"]) for x in costs.leaders([api, gpu], 5)], [("M-1", 0), ("M-2", 3)])
+
+    def test_options_that_cost_the_same_are_named_together(self):
+        free, here, paid = priced("web", 1, seats=2, seat_month=0), priced("pc", 2), priced("vps", 3, fixed_month=20)
+        self.assertEqual(costs.leaders([free, here, paid]), [{"code": "M-1", "start": 0, "ties": ["M-2"]}])
+        self.assertEqual(costs.leaders([free, dict(here, status="chosen"), paid]), [{"code": "M-2", "start": 0, "ties": ["M-1"]}])
+        buy = priced("gpu_local", 4, purchase=120, life_years=4)  # as much as « paid » in the sixth month only: no tie
+        self.assertEqual(costs.leaders([paid, buy]), [{"code": "M-3", "start": 0, "ties": []}, {"code": "M-4", "start": 7, "ties": []}])
 
     def test_what_is_not_allowed_never_leads(self):
         api = priced("api", 1, requests_month=1000, tokens_in=0, tokens_out=1000, price_in=0, price_out=1, data_ok="no")
         small = priced("gpu_local", 2, purchase=10, life_years=4, memory_gb=24, memory_need=40)
         web, vps = priced("web", 3, seats=1, seat_month=50), priced("vps", 4, fixed_month=60)
-        self.assertEqual(costs.leaders([api, small, web, vps]), [{"code": "M-3", "start": 0}])
+        self.assertEqual(costs.leaders([api, small, web, vps]), [{"code": "M-3", "start": 0, "ties": []}])
         self.assertEqual(costs.leaders([api, web]), [])  # one option left: nothing to compare
 
 
@@ -131,6 +140,11 @@ class SlideNumbersTest(unittest.TestCase):
         self.assertEqual([fr.num(1610.4, 0), fr.money(-13484), fr.hours(65.6), fr.percent(90)], ["1\u202f610", "−13\u202f484\u00a0$", "65,6\u00a0h", "90\u00a0%"])
         self.assertEqual([en.num(1610.4, 0), en.money(-13484), en.hours(65.6), en.percent(90)], ["1,610", "−$13,484", "65.6\u00a0h", "90%"])
         self.assertEqual([fr.num(None), fr.money(None), fr.hours(None)], ["—"] * 3)
+
+    def test_a_long_text_is_cut_between_two_words(self):
+        self.assertEqual(deck._cut("un cas pour chaque erreur que rien ne voit", 24), "un cas pour chaque…")
+        self.assertEqual(deck._cut("un cas pour chaque erreur", 19), "un cas pour chaque…")  # the limit falls right after a word
+        self.assertEqual((deck._cut(" court  et\nsimple "), deck._cut("x" * 30, 10)), ("court et simple", "x" * 9 + "…"))
 
     def test_no_line_starts_with_a_colon(self):
         self.assertEqual(deck._tidy({"a": ["Un : deux", "« trois » ?"]}), {"a": ["Un\u00a0: deux", "«\u00a0trois\u00a0»\u00a0?"]})

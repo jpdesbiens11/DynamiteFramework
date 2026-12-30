@@ -42,8 +42,10 @@
 
   /* « Ajouter une ligne sous la ligne 13 »: a template of the dictionary with # for each number; 0.60.145 (D-O-158): a list
      of numbers (« Ligne(s) 1, 8, 14 : … ») may also stand for one # */
-  const NUM = /\d+(?:[.,]\d+)?/g, LIST = /\d+(?:[.,]\d+)?(?:, \d+(?:[.,]\d+)?)+/g;
+  const NUM = /\d+(?:[.,]\d+)?/g, LIST = /\d+(?:[.,]\d+)?(?:, \d+(?:[.,]\d+)?)+/g, SPACE = /\b[A-Z][A-Z0-9]{1,9}\b/;
   function template(key) {
+    const space = key.match(SPACE), named = space && dict.get(key.replace(SPACE, "@"));  // 0.2.0: « Faire de DEMO mon Space par défaut », @ is its key
+    if (named) return norm(named).replace("@", space[0]);
     if (!/\d/.test(key)) return null;
     for (const many of [NUM, LIST]) {
       const nums = key.match(many === NUM ? NUM : new RegExp(LIST.source + "|" + NUM.source, "g"));
@@ -57,7 +59,7 @@
 
   /* « F10 Mesurer les distances », « 🧪 TST-FUN-07 · Contournement… », « DEMO · la démo… », « → CB-4.4 … », « R-1, R-2 : … »:
      a code, then a known text */
-  const CODED = /^((?:[^\sA-Za-zÀ-ÿ0-9]+\s+)?(?:[A-Z]{1,5}-\d+,\s+)*\S*?(?:[A-Z]{1,5}-?\d+(?:\.\d+)?[A-Z]?|DEMO)(?:\s*[·:—-])?\s+)(.+)$/;
+  const CODED = /^((?:[^\sA-Za-zÀ-ÿ0-9]+\s+)?(?:[A-Z]{1,5}-\d+,\s+)*\S*?(?:[A-Z]{1,5}-?\d+(?:\.\d+)?[A-Z]?|DEMO)…?(?:\s*[·:—-])?\s+)(.+)$/;
   function coded(key) {
     const m = key.match(CODED), said = m && known(m[2]);
     return said ? m[1] + norm(said) : null;

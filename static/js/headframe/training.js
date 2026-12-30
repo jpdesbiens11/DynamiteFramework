@@ -24,7 +24,7 @@
   }
 
   function people(f) {
-    if (f.people === null) return el("span", { class: "hf-missing" }, "à compter");
+    if (f.people === null) return el("span", { class: "muted" }, "à compter");
     const bar = el("span", { class: "hf-mini-bar" });
     bar.style.width = (f.people ? Math.min(100, 100 * (f.trained || 0) / f.people) : 0) + "%";
     return [el("span", { class: "hf-mini" }, bar), el("span", null, (f.trained || 0) + " / " + f.people)];

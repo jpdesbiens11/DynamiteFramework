@@ -134,7 +134,7 @@ class Sheet:
 
     def shares(self, b):
         self.heading(b["title"])
-        label, room, h, seen = 1.7 * IN, WIDE - 3.1 * IN, 0.36 * IN, {}
+        label, room, h, seen = 1.7 * IN, WIDE - 3.3 * IN, 0.36 * IN, {}
         top = max(sum(p["value"] for p in r["parts"]) for r in b["rows"]) or 1
         for r in b["rows"]:
             x = LEFT + label
@@ -144,7 +144,7 @@ class Sheet:
                 self.box(x, self.y + 0.04 * IN, max(0.03 * IN, w - 0.03 * IN), h - 0.08 * IN, ACTOR[p["key"]], name="Part")
                 x += w
                 seen[p["key"]] = p["label"]
-            self.text(x + 0.1 * IN, self.y, 1.2 * IN, h, [_para([_run(r["total"], 12.5, bold=True)])], "ctr")
+            self.text(x + 0.1 * IN, self.y, 1.45 * IN, h, [_para([_run(self.t(r["total"]), 12.5, bold=True)])], "ctr")
             self.y += int(h + 0.06 * IN)
         x = LEFT + label
         for key in ACTOR:

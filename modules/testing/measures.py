@@ -255,11 +255,22 @@ def api_list(ctx):
     data = _headframe(ctx.conn, pid)
     names = {kind: {r["id"]: "{} · {}".format(r["code"], r.get("name") or r.get("title")) for r in data[spec[0]]} for kind, spec in KINDS.items()}
     links = {kind: {r["id"]: "#/headframe/{}/{}/{}".format(key, _page(spec[0]), r["code"]) for r in data[spec[0]]} for kind, spec in KINDS.items()}
+    often = _per_year(data)
     out = [dict({k: v for k, v in m.items() if k not in ("project_id", "created_by")}, target=names[m["kind"]].get(m["target_id"], ""),
-                href=links[m["kind"]].get(m["target_id"], "")) for m in rows(ctx.conn, pid)]
+                href=links[m["kind"]].get(m["target_id"], ""), per_year=often.get((m["kind"], m["target_id"]))) for m in rows(ctx.conn, pid)]
     return {"space": key, "measures": out, "kinds": {k: v[2] for k, v in KINDS.items()}, "sides": SIDES,
             "targets": {k: [[i, n] for i, n in v.items()] for k, v in names.items()}, "can_edit": permissions.project_role(ctx.conn, ctx.user, pid) != "reader",
             "tests": sorted(t for t, status in catalog.known_tests(ctx.conn, pid).items() if t.startswith("TST-PRO-") and status != "Obsolete")}
+
+
+def _per_year(data):
+    """{(kind, id): how many times a year this work comes back}: with rare work, five runs on each side take months, and the page says so."""
+    runs = {p["id"]: p["runs_per_year"] for p in data["processes"]}
+    steps = {e["id"]: runs.get(e["process_id"]) for e in data["steps"]}
+    out = {(kind, pid): n for kind in ("process", "lead") for pid, n in runs.items()}
+    out.update({("step", sid): n for sid, n in steps.items()})
+    out.update({("activity", a["id"]): steps.get(a["step_id"]) for a in data["activities"]})
+    return out
 
 
 def _page(table):

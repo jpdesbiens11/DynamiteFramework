@@ -32,7 +32,7 @@
     const m = ui.m, who = a["actor_" + side], hours = a["hours_" + side];
     return el("td", { class: "hf-side-" + side }, H.actor(m, who), who === "none" ? null : el("div", { class: "hf-with" }, H.toolChips(m, a["tools_" + side], ui)),
       side === "after" && ["both", "ai", "auto"].includes(who) ? el("div", { class: "hf-check" }, a.checkpoint ? [el("span", { class: "hf-check-mark", "aria-hidden": "true" }, "✓ "), a.checkpoint]
-        : el("span", { class: "hf-missing" }, "Contrôle humain à écrire")) : null, el("div", { class: "hf-h" }, who === "none" ? "" : hours === null ? el("span", { class: "hf-missing" }, "heures ?") : H.num(hours) + " h"));
+        : el("span", { class: "hf-missing" }, "Contrôle humain à écrire")) : null, el("div", { class: "hf-h" }, who === "none" ? "" : hours === null ? el("span", { class: "muted" }, "heures ?") : H.num(hours) + " h"));
   }
 
   function table(ui, steps) {

@@ -17,6 +17,7 @@ FACTORS = (1, 2, 5, 10)  # « et si l'usage grandit ? »
 # what each place cannot do without; a tuple inside: one of these groups is enough
 NEEDS = {"web": ("seats", "seat_month"), "api": ("requests_month", "tokens_in", "tokens_out", "price_in", "price_out"),
          "vps": ("fixed_month",), "gpu_rent": ((("fixed_month",), ("hour_price", "hours_month")),), "gpu_local": ("purchase", "life_years"), "pc": ()}
+PRICES = ("seat_month", "price_in", "price_out", "fixed_month", "hour_price", "purchase")  # what a provider asks: a source and a date go with it
 # half a price is no price: a field that is given asks for the ones it is multiplied by
 TOKENS = ("requests_month", "tokens_in", "tokens_out", "price_in", "price_out")
 WITH = {"seat_month": ("seats",), "price_in": TOKENS, "price_out": TOKENS, "hour_price": ("hours_month",), "purchase": ("life_years",),
@@ -46,7 +47,7 @@ def cost(o, rate, today=None):
     today = today or dt.date.today().isoformat()
     stale = bool(o["price_date"]) and (dt.date.fromisoformat(today) - dt.date.fromisoformat(o["price_date"])).days > STALE_DAYS
     fits = None if o["memory_gb"] is None or o["memory_need"] is None else o["memory_need"] <= o["memory_gb"]
-    out = {"missing": lacks, "stale": stale, "sourced": bool(o["source"] and o["price_date"]), "fits": fits, "hours": hours,
+    out = {"missing": lacks, "stale": stale, "sourced": bool(o["source"] and o["price_date"]) or all(o[f] is None for f in PRICES), "fits": fits, "hours": hours,
            "people_counted": rate is not None or not (o["admin_hours"] or o["setup_hours"])}
     if lacks:
         return dict(out, **{k: None for k in ("fixed", "usage", "month", "first", "people_month", "people_first", "year1", "year3", "per_request", "renewals", "curves")})
@@ -93,12 +94,17 @@ def allowed(o):
 
 
 def leaders(options, factor=1):
-    """[{code, start}]: the cheapest of the options allowed, month after month (start: the month it takes the lead), over three years."""
+    """[{code, start, ties}]: the cheapest of the options allowed, month after month (start: the month it takes the lead), over three years;
+    ties: the codes that cost the same all along -- two free options, for example, are named together."""
     ready, out = [o for o in options if allowed(o)], []
     if len(ready) < 2:
         return []
     for month in range(1, MONTHS + 1):
-        best = min(ready, key=lambda o: (round(spent(o["cost"], o["life_years"], month, factor), 2), o["status"] != "chosen", o["number"]))
-        if not out or out[-1]["code"] != best["code"]:
-            out.append({"code": best["code"], "start": month if out else 0})
+        price = {o["code"]: round(spent(o["cost"], o["life_years"], month, factor), 2) for o in ready}
+        best = min(ready, key=lambda o: (price[o["code"]], o["status"] != "chosen", o["number"]))["code"]
+        same = [c for c in price if c != best and price[c] == price[best]]
+        if not out or out[-1]["code"] != best:
+            out.append({"code": best, "start": month if out else 0, "ties": same})
+        else:
+            out[-1]["ties"] = [c for c in out[-1]["ties"] if c in same]
     return out

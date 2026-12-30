@@ -37,7 +37,8 @@
 
   const factorOf = (ui) => ui.memo.factor || "1";
   const drawn = (rows) => rows.filter((o) => o.cost.curves && o.status !== "dropped");
-  const color = (rows, o) => { const i = rows.indexOf(o); return "hf-o-" + (i < 4 ? i + 1 : "n"); };  // the colour follows the option, never its rank
+  /* the colour follows the option, never its rank; past four, one neutral ink and another dash for each line */
+  const color = (rows, o) => { const i = rows.indexOf(o); return i < 4 ? "hf-o-" + (i + 1) : "hf-o-n" + (i > 4 ? " hf-dash-" + ((i - 5) % 3 + 1) : ""); };
 
   /* ---------- the lines ---------- */
   function chart(ui, rows, leaders) {
@@ -62,13 +63,14 @@
     lines.forEach((o) => path("M" + o.cost.curves[factor].map((p) => x(p[0]).toFixed(2) + " " + y(p[1]).toFixed(2)).join(" L"), "hf-serie " + color(rows, o)));
     const cursor = path("M100 0 V100", "hf-cursor");
     const dots = lines.map((o) => { const dot = el("span", { class: "hf-cost-dot " + color(rows, o), "aria-hidden": "true" }); plot.append(dot); return dot; });
-    /* the names at the end of the lines, pushed apart when two lines end together */
-    let last = -100;
-    lines.map((o) => [o, y(at(o.cost.curves[factor], MONTHS))]).sort((a, b) => a[1] - b[1]).forEach(([o, end]) => {
-      last = Math.max(end, last + 8);
-      const tag = el("span", { class: "hf-end" }, o.code);
+    /* the names at the end of the lines: pushed apart when lines end together, and back up when the last ones would leave the plot */
+    const ends = lines.map((o) => [o.code, y(at(o.cost.curves[factor], MONTHS))]).sort((a, b) => a[1] - b[1]);
+    ends.forEach((e, i) => { if (i) e[1] = Math.max(e[1], ends[i - 1][1] + 8); });
+    for (let i = ends.length - 1, room = 100; i >= 0; i -= 1) { ends[i][1] = Math.min(ends[i][1], room); room = ends[i][1] - 8; }
+    ends.forEach(([code, height]) => {
+      const tag = el("span", { class: "hf-end" }, code);
       tag.style.left = "100%";
-      tag.style.top = last + "%";
+      tag.style.top = height + "%";
       plot.append(tag);
     });
     plot.prepend(svg);
@@ -107,8 +109,10 @@
       return el("p", { class: "muted" }, ready.length > 1 ? "Moins de deux options sont permises : regardez les données et la mémoire." : "Pour comparer, il faut deux options dont le prix est complet.");
     }
     const name = (code) => { const o = rows.find((r) => r.code === code); return [H.code(o), " ", el("strong", null, o.name)]; };
-    return el("p", { class: "hf-cost-verdict" }, el("span", { class: "muted" }, "La moins chère à cet usage : "), name(leaders[0].code), leaders.length > 1 ? el("span", null, " au début") : el("span", null, " pendant les trois ans"),
-      leaders.slice(1).flatMap((l) => [el("span", null, ", puis "), ...name(l.code), " ", el("span", null, "à partir du mois " + l.start)]), ".");
+    /* options that cost the same are named together: two free ones are both the cheapest */
+    const names = (l) => [...name(l.code), ...l.ties.flatMap((code, i) => [el("span", null, i === l.ties.length - 1 ? " et " : ", "), ...name(code)]), l.ties.length ? el("span", null, ", à égalité") : null];
+    return el("p", { class: "hf-cost-verdict" }, el("span", { class: "muted" }, "La moins chère à cet usage : "), names(leaders[0]), leaders.length > 1 ? el("span", null, " au début") : el("span", null, " pendant les trois ans"),
+      leaders.slice(1).flatMap((l) => [el("span", null, ", puis "), ...names(l), " ", el("span", null, "à partir du mois " + l.start)]), ".");
   }
 
   /* ---------- the table ---------- */
@@ -122,7 +126,7 @@
     return out;
   }
 
-  function row(ui, rows, o, compact) {
+  function row(ui, rows, o, compact, ai) {
     const m = ui.m, c = o.cost, f = factorOf(ui), known = c.month !== null;
     const hours = [c.hours.admin ? el("span", null, H.num(c.hours.admin) + " h par mois") : null, c.hours.setup ? el("span", null, H.num(c.hours.setup) + " h au départ") : null].filter(Boolean);
     const field = (key) => m.fields.options[key].label;
@@ -133,16 +137,16 @@
       el("td", { class: "hf-n" }, known ? H.money(m, c.fixed + c.usage * Number(f) + c.people_month, 0) : "—"),
       compact ? null : el("td", { class: "hf-n" }, known ? H.money(m, c.first + c.people_first) : "—"), compact ? null : el("td", { class: "hf-n" }, known ? H.money(m, at(c.curves[f], 12)) : "—"), el("td", { class: "hf-n" }, known ? H.money(m, at(c.curves[f], MONTHS)) : "—"),
       compact ? null : el("td", null, hours.length ? hours.map((h) => el("div", { class: "nowrap" }, h)) : "—"), compact ? null : el("td", null, DA.badge(...DATA[o.data_ok]), o.data_place ? el("div", { class: "muted nowrap" }, m.labels.data_places[o.data_place]) : null),
-      compact ? null : el("td", { class: "hf-n" }, o.real === null ? "—" : H.num(o.real, 0) + " %"),
+      compact || !ai ? null : el("td", { class: "hf-n" }, o.real === null ? "—" : H.num(o.real, 0) + " %"),
       el("td", null, DA.badge(m.labels.option_statuses[o.status], TONE[o.status]))), () => ui.open("options", o.id));
   }
 
   function group(ui, g) {
     const m = ui.m, rows = g.options.map((id) => m.options.find((o) => o.id === id)), tool = m.tools.find((t) => t.id === g.tool_id);
-    const leaders = g.leaders[factorOf(ui)], compact = !!ui.sel;
-    const heads = ["Option", "Par mois", compact ? null : "Au départ", compact ? null : "Première année", "Trois ans", compact ? null : "Travail des gens", compact ? null : "Données", compact ? null : "Bonnes réponses", "Décision"].filter(Boolean);
+    const leaders = g.leaders[factorOf(ui)], compact = !!ui.sel, ai = !tool || H.isAi(tool);  // only an AI gives « good answers »
+    const heads = ["Option", "Par mois", compact ? null : "Au départ", compact ? null : "Première année", "Trois ans", compact ? null : "Travail des gens", compact ? null : "Données", compact || !ai ? null : "Bonnes réponses", "Décision"].filter(Boolean);
     return el("section", { class: "hf-cost-group" }, el("h2", null, tool ? [H.code(tool), " ", el("span", null, tool.name)] : el("span", null, "Sans outil précis")), verdict(ui, rows, leaders),
-      el("div", { class: "hf-cost-table" }, H.table(heads, rows.map((o) => row(ui, rows, o, compact)))), H.add(ui, "options", { tool_id: g.tool_id, place: "web" }), chart(ui, rows, leaders));
+      el("div", { class: "hf-cost-table" }, H.table(heads, rows.map((o) => row(ui, rows, o, compact, ai)))), H.add(ui, "options", { tool_id: g.tool_id, place: "web" }), chart(ui, rows, leaders));
   }
 
   /* ---------- the panel ---------- */
@@ -158,7 +162,7 @@
     ui.editable ? el("div", { class: "hf-wave-actions" }, o.status === "chosen" ? null : el("button", { type: "button", class: "btn btn-small btn-primary", disabled: o.data_ok === "no", onclick: () => ui.run("post", "/options/" + o.id + "/choose", {}, (r) => (r.cost_written ? o.code + " retenue. Son coût est inscrit sur l'outil." : o.code + " retenue.")) }, "Retenir"),
       o.status === "idea" ? null : el("button", { type: "button", class: "btn btn-small", onclick: () => set("idea", o.code + " remise à comparer.") }, "Remettre à comparer"),
       o.status === "dropped" ? null : el("button", { type: "button", class: "btn btn-small", onclick: () => set("dropped", o.code + " écartée.") }, "Écarter")) : null,
-    el("h3", null, "Ses réponses sont-elles bonnes ?"), el("p", { class: "muted" }, "Donnez-lui des cas dont vous connaissez la réponse, et comptez. Un classement public ne dit rien de votre travail."), H.measure(ui, "option", o));
+    !tool || H.isAi(tool) ? [el("h3", null, "Ses réponses sont-elles bonnes ?"), el("p", { class: "muted" }, "Donnez-lui des cas dont vous connaissez la réponse, et comptez. Un classement public ne dit rien de votre travail."), H.measure(ui, "option", o)] : null);
   };
 
   function guide(ui) {

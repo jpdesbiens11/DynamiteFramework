@@ -35,7 +35,30 @@ class UnknownIsNotZeroTest(AiCase):
         self.assertEqual([t[k] for k in ("tool_cost_year", "investment", "client_year", "money_year", "balance_year", "payback_months")], [None] * 6)
         self.add("tools", name="Outil gratuit", annual_cost=0)
         t = self.model()["totals"]
-        self.assertEqual((t["tool_cost_year"], t["investment"], t["balance_year"]), (0, None, 0))  # free, and known to be
+        self.assertEqual((t["tool_cost_year"], t["investment"], t["balance_year"]), (0, None, None))  # free, and known to be; what it brings is not
+
+    def test_a_gain_without_an_amount_waits_for_one(self):
+        self.tree()
+        g = self.add("gains", title="Un contrat gardé", kind="client_kept", evidence="À demander")
+        m = self.model()
+        self.assertEqual((m["gains"][0]["value"], m["totals"]["client_year"], m["totals"]["balance_year"]), (None, None, None))
+        self.assertIn("montant à chiffrer", self.advice("gains"))
+        slide = next(s for s in self.call("GET", "/strategy")["slides"] if s["key"] == "gains")
+        self.assertIn("à chiffrer", json.dumps(slide, ensure_ascii=False))
+        self.assertIn("Un contrat gardé", self.call("GET", "/export/gains.csv"))
+        self.call("PATCH", "/gains/{}".format(g), {"amount": 1000, "confidence": 40})
+        self.assertEqual((self.model()["totals"]["client_year"], "montant à chiffrer" in self.advice("gains")), (400, False))
+
+
+class CompareFunctionsTest(AiCase):
+    def test_one_function_has_nothing_to_be_compared_with(self):
+        _p, s, _a = self.tree()
+        self.assertNotIn("Une seule fonction", self.advice("fit"))  # its own five questions come first
+        self.call("PATCH", "/steps/{}".format(s), GOOD)
+        self.assertIn("Une seule fonction", self.advice("fit"))
+        other = self.add("processes", name="Répondre à un client", area="Livraison et support client")
+        self.add("steps", process_id=other, name="Trier les demandes", **GOOD)
+        self.assertNotIn("Une seule fonction", self.advice("fit"))
 
 
 class OptionTest(AiCase):
@@ -165,6 +188,21 @@ class RolloutTest(AiCase):
         self.high_risk(s, p)
         self.assertEqual(self.gates()["risk"], "todo")  # high, and no test
 
+    def test_the_tool_gate_names_what_is_left_to_choose(self):
+        _p, _s, a = self.tree()
+        priced, free, unknown = self.add("tools", name="Assistant", kind="assistant"), self.add("tools", name="Libre", annual_cost=0), self.add("tools", name="Sans prix")
+        self.call("PATCH", "/activities/{}".format(a), {"tools_after": [priced, free, unknown]})
+        o = self.web(priced)
+        gate = lambda: self.model()["rollout"]["steps"][0]["gates"]["tool"]
+        self.assertEqual((gate()["text"], gate()["focus"]), ("O-1 : 1 option(s) à comparer", "M-1"))
+        self.assertEqual(self.model()["totals"]["tools_unpriced"], ["O-1", "O-3"])
+        self.call("POST", "/options/{}/choose".format(o))
+        self.assertEqual((gate()["text"], gate()["focus"]), ("Comparez les options de O-3", "O-3"))
+        self.call("PATCH", "/tools/{}".format(unknown), {"status": "pilot"})
+        self.assertEqual((gate()["text"], gate()["state"]), ("À essayer ou à adopter : O-2", "todo"))
+        self.call("PATCH", "/tools/{}".format(free), {"status": "adopted"})
+        self.assertEqual(gate()["state"], "ok")
+
     def test_a_no_blocks_the_step_and_is_the_next_thing_to_do(self):
         _p, s, _a = self.tree()
         self.call("PATCH", "/steps/{}".format(s), dict(GOOD, fit_data=0))
@@ -217,6 +255,39 @@ class StrategyTest(AiCase):
         self.assertEqual(deck["slides"][0]["title"], "Commencer par les essais\u00a0: tout s'y vérifie.")
         self.assertIn("150\u00a0h", json.dumps(deck, ensure_ascii=False))
         self.assertIn("$15,000", json.dumps(self.call("GET", "/strategy?lang=en"), ensure_ascii=False))
+
+    def test_before_the_first_hour_the_slide_counts_the_activities(self):
+        p = self.add("processes", name="Vérifier", runs_per_year=12, lead_before=10)
+        s = self.add("steps", process_id=p, name="Comparer")
+        self.add("activities", step_id=s, name="Lancer", actor_before="human", actor_after="auto")
+        self.add("activities", step_id=s, name="Expliquer", actor_before="human", actor_after="both", checkpoint="Une personne essaie l'explication sur un petit cas.")
+        slide = next(x for x in self.call("GET", "/strategy")["slides"] if x["key"] == "change")
+        table, shares, kept = slide["blocks"]
+        self.assertEqual([c["text"] for c in table["rows"][0]], ["Vérifier", "12", "à mesurer", "10 → à fixer"])
+        self.assertEqual([(r["total"], [(x["key"], x["value"]) for x in r["parts"]]) for r in shares["rows"]], [("2 activité(s)", [("human", 2)]), ("2 activité(s)", [("both", 1), ("auto", 1)])])
+        self.assertEqual([i["text"] for i in kept["items"]], ["Une personne essaie l'explication sur un petit cas."])
+
+    def test_with_one_function_the_slide_compares_its_steps(self):
+        p = self.add("processes", name="Vérifier", area="Validation et essais")
+        for name, answers in (("Préparer", GOOD), ("Comparer", dict(GOOD, fit_repeat=1))):
+            self.call("PATCH", "/steps/{}".format(self.add("steps", process_id=p, name=name, customer_effect=1)), answers)
+        where = lambda: next(x for x in self.call("GET", "/strategy")["slides"] if x["key"] == "where")["blocks"]
+        bars, table = where()
+        self.assertEqual((bars["title"], [i["label"] for i in bars["items"]], len(table["head"])), ("Avantage de l'IA par étape", ["Préparer", "Comparer"], 3))
+        q = self.add("processes", name="Répondre", area="Livraison et support client")
+        self.call("PATCH", "/steps/{}".format(self.add("steps", process_id=q, name="Trier", customer_effect=1)), GOOD)
+        bars, table = where()
+        self.assertEqual((bars["title"], len(bars["items"]), len(table["head"])), ("Avantage de l'IA par fonction", 2, 4))
+
+    def test_more_options_than_a_room_can_read_make_one_slide_per_tool(self):
+        a, b = self.add("tools", name="Assistant", kind="assistant"), self.add("tools", name="Dépôt")
+        for n in range(4):
+            self.web(a, name="A{}".format(n), seat_month=n), self.web(b, name="B{}".format(n), seat_month=n * 2)
+        models = [x for x in self.call("GET", "/strategy")["slides"] if x["key"] == "models"]
+        self.assertEqual([x["title"] for x in models], ["Où et à quel prix · Assistant", "Où et à quel prix · Dépôt"])
+        self.assertEqual([[r[0]["text"] for r in x["blocks"][0]["rows"]] for x in models], [["A0", "A1", "A2", "A3"], ["B0", "B1", "B2", "B3"]])
+        self.assertEqual([len(x["blocks"][0]["head"]) for x in models], [7, 6])  # « good answers » is asked of an AI only
+        self.assertIsNone(self.file("fr")[1].testzip())
 
     def test_the_powerpoint_file_says_what_the_screen_says(self):
         self.full()

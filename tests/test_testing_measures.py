@@ -57,6 +57,13 @@ class MeasureRoutesTest(HeadframeCase):
             for v in values:
                 self.me("POST", "/{}/samples".format(code), {"side": side, "value": v, "date": "2026-12-01"})
 
+    def test_how_often_the_work_comes_back_is_told(self):
+        p, s, a = self.tree()  # ten times a year
+        g = self.add("gains", title="Un contrat", kind="client_kept")
+        for kind, target in (("process", p), ("lead", p), ("step", s), ("activity", a), ("gain", g)):
+            self.me("POST", "", {"kind": kind, "target": target})
+        self.assertEqual([m["per_year"] for m in self.me("GET", "")["measures"]], [10, 10, 10, 10, None])
+
     def test_from_the_estimate_to_the_proof_and_back(self):
         _p, s, _a = self.tree()
         self.call("PUT", "/settings", {"hourly_rate": 100})

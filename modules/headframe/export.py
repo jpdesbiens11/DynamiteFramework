@@ -43,7 +43,7 @@ def priorities(d):
 
 def gains(d):
     head = ["Code", "Gain", "Nature", "Client", "Montant par an", "Confiance (%)", "Compté", "Mesuré", "Étape", "Pilote", "S'appuie sur"]
-    return head, [[g["code"], g["title"], L.GAIN_KINDS[g["kind"]], g["customer"], g["amount"], g["confidence"], round(g["value"], 2), g["measured"],
+    return head, [[g["code"], g["title"], L.GAIN_KINDS[g["kind"]], g["customer"], g["amount"], g["confidence"], None if g["value"] is None else round(g["value"], 2), g["measured"],
                    _one(d["steps"], g["step_id"]), _one(d["pilots"], g["pilot_id"]), g["evidence"]] for g in d["gains"]]
 
 

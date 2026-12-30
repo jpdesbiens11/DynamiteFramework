@@ -44,11 +44,11 @@ def yearly(hours, runs, rate):
 
 
 def gain_value(g):
-    """(money a year in the company's balance, measured?)."""
+    """(money a year in the company's balance, measured?); None while nobody wrote an amount: an unknown is never read as 0 $."""
     sign = L.GAIN_SIGNS[g["kind"]]
     if g["measured"] is not None:
         return sign * g["measured"], True
-    return sign * (g["amount"] or 0) * g["confidence"] / 100.0, False
+    return None if g["amount"] is None else sign * g["amount"] * g["confidence"] / 100.0, False
 
 
 def tool_shares(tools, activities, links):

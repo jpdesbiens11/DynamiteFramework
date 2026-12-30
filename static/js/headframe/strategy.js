@@ -16,7 +16,7 @@
   const DRAW = {
     big: (b) => el("p", { class: "hf-s-big" }, b.text),
     tiles: (b) => el("div", { class: "hf-s-tiles" }, b.items.map((t) => el("div", { class: t.tone ? "hf-tone-" + t.tone : "" }, el("span", { class: "muted" }, t.label), el("strong", null, t.value), t.sub ? el("span", { class: "muted" }, t.sub) : null))),
-    bars: (b) => el("div", { class: "hf-s-bars" }, el("h4", null, b.title), b.items.map((i) => el("div", { class: "hf-s-bar" }, el("span", null, i.label), el("span", { class: "hf-s-track" }, width(el("span"), i.value)), el("strong", null, i.text)))),
+    bars: (b) => el("div", { class: "hf-s-bars" }, el("h4", null, b.title), b.items.map((i) => el("div", { class: "hf-s-bar" }, el("span", null, i.label), el("span", { class: "hf-s-track" }, i.value ? width(el("span"), i.value) : null), el("strong", null, i.text)))),
     shares: (b) => {
       const most = Math.max(...b.rows.map((r) => r.parts.reduce((n, p) => n + p.value, 0)), 1);
       const keys = [...new Map(b.rows.flatMap((r) => r.parts.map((p) => [p.key, p.label]))).entries()];

@@ -88,10 +88,11 @@
     risks: (ui) => ui.open("risks"), tree: (ui) => ui.open("processes") };
 
   /* ---------- small marks ---------- */
+  H.isAi = (tool) => ["assistant", "agent"].includes(tool.kind);
   H.code = (r) => el("span", { class: "hf-code", "data-focus": r.code }, r.code);
   H.actor = (m, key) => el("span", { class: "hf-actor hf-a-" + key }, el("span", { class: "hf-dot", "aria-hidden": "true" }), m.labels.actors[key]);
   H.toolChips = (m, ids, ui) => ids.map((id) => m.tools.find((t) => t.id === id)).filter(Boolean).map((t) => el("button", { type: "button",
-    class: "hf-chip" + (["assistant", "agent"].includes(t.kind) ? " hf-chip-ai" : ""), "data-tip": m.labels.tool_kinds[t.kind], onclick: (ev) => { ev.stopPropagation(); ui.go(t.code); } }, t.name));
+    class: "hf-chip" + (H.isAi(t) ? " hf-chip-ai" : ""), "data-tip": m.labels.tool_kinds[t.kind], onclick: (ev) => { ev.stopPropagation(); ui.go(t.code); } }, t.name));
   const CONTROL = { none: "neutral", todo: "warn", failed: "danger", passed: "ok" };
   H.control = (m, r) => (r.control === "none" && !r.high ? el("span", { class: "muted" }, "—") : DA.badge(m.labels.control[r.control], r.control === "none" ? "danger" : CONTROL[r.control]));
   H.score = (r) => (r.score ? el("span", { class: "hf-score hf-lv-" + r.level.key }, String(r.score), " · ", el("span", null, r.level.label)) : el("span", { class: "muted" }, "—"));

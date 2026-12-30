@@ -36,6 +36,8 @@ class MoneyTest(unittest.TestCase):
         self.assertEqual(C.gain_value(gain), (24000, False))
         self.assertEqual(C.gain_value(dict(gain, measured=30000)), (30000, True))
         self.assertEqual(C.gain_value({"kind": "recurring_cost", "amount": 100, "confidence": 100, "measured": None}), (-100, False))
+        self.assertEqual(C.gain_value(dict(gain, amount=None)), (None, False))  # nobody wrote an amount: unknown, not 0
+        self.assertEqual(C.gain_value(dict(gain, amount=0)), (0, False))
 
     def test_the_cost_of_a_tool_is_split_between_its_steps(self):
         tools = [{"id": 1, "annual_cost": 900, "status": "adopted"}, {"id": 2, "annual_cost": 500, "status": "dropped"},

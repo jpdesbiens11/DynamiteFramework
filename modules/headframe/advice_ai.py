@@ -31,6 +31,8 @@ def _fit(d, say, with_ai):
     blind = [e for e in d["steps"] if e["ground"]["score"] is None]
     if blind:
         say("do" if any(e["id"] in with_ai for e in blind) else "tip", "fit", "{} : cinq questions à répondre, pour savoir si une IA y aide.".format(_codes(blind)), blind[0]["code"])
+    elif len(d["functions"]) == 1:
+        say("tip", "fit", "Une seule fonction de l'entreprise est décrite : décrivez les autres en gros pour les comparer. « Survol avec une IA » pose les questions.")
 
 
 def _options(d, say):
@@ -60,7 +62,8 @@ def _options(d, say):
     stale = [o for o in options if o["cost"]["stale"]]
     if stale:
         say("tip", "options", "{} : prix vérifié il y a plus de {} jours. Revoyez-le avant de décider.".format(_codes(stale), costs.STALE_DAYS), stale[0]["code"])
-    unproved = [o for o in options if o["status"] == "chosen" and o["real"] is None]
+    talks = {t["id"] for t in d["tools"] if t["kind"] in L.AI_KINDS} | {None}  # a server or a repository gives no « good answers »
+    unproved = [o for o in options if o["status"] == "chosen" and o["real"] is None and o["tool_id"] in talks]
     if unproved:
         say("do", "options", "{} : retenue, mais jamais essayée sur vos cas. Mesurez ses bonnes réponses dans Testing.".format(_codes(unproved)), unproved[0]["code"])
 
@@ -88,7 +91,7 @@ def _measured(d, e):
 
 
 def _proof(d, say, waves):
-    steps = {e["id"]: e for e in d["steps"]}
+    steps, late = {e["id"]: e for e in d["steps"]}, []
     for w in d["waves"]:
         mine = [steps[i] for i in w["steps"]]
         if w["status"] == "done":
@@ -96,9 +99,9 @@ def _proof(d, say, waves):
             if blind:
                 say("do", "rollout", "{} : la vague est terminée, mais aucun gain n'est prouvé. Concluez la mesure dans Testing.".format(_codes(blind)), blind[0]["code"])
             continue
-        blind = [e for e in mine if not any(p["runs"][0] or p["state"] == "closed" for p in _measured(d, e))]
-        if blind:
-            say("do", "rollout", "{} : chronométrez avant de changer. Après, il sera trop tard.".format(_codes(blind)), blind[0]["code"])
+        late += [e for e in mine if not any(p["runs"][0] or p["state"] == "closed" for p in _measured(d, e))]
+    if late:
+        say("do", "rollout", "{} : chronométrez avant de changer. Après, il sera trop tard.".format(_codes(late)), late[0]["code"])
     below = [r["proof"]["code"] for table in ("processes", "steps", "activities", "gains") for r in d[table] if r["proof"] and r["proof"]["state"] == "closed" and r["proof"]["verdict"] == "failed"]
     if below:
         say("stop", "gains", "{} : le gain mesuré reste sous la promesse. Corrigez l'étape ou l'estimation avant d'étendre.".format(", ".join(below[:5])))

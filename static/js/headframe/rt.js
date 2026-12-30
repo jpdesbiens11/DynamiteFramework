@@ -174,6 +174,7 @@
     return el("div", { class: "hf-rt-pane" },
       el("p", { class: "muted" }, "La réponse de l'IA : un objet JSON {section: [éléments]}, chaque section rendue complète. Un code "
         + "connu modifie son élément, un élément sans code (ou « +… ») est créé, un élément absent d'une section rendue est retiré."),
+      el("p", { class: "muted" }, "Un cadre exporté d'un autre Space se dépose ici aussi : il arrive comme nouveau."),
       DA.field("Fichier", file), DA.field("Ou le texte", text),
       el("div", { class: "form-actions" }, el("button", { type: "button", class: "btn", onclick: check }, "Vérifier"), apply), result);
   }

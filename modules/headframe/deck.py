@@ -12,6 +12,7 @@ import re
 from . import labels as L
 
 ROWS = 6     # rows of a table: what a room can read
+TOOLS = 3    # tools whose options are compared
 STATUS = {"none": "bad", "failed": "bad", "todo": "warn", "passed": "good"}
 SYMBOL = {"CAD": "$", "USD": "$", "EUR": "€", "CHF": "CHF", "GBP": "£"}
 
@@ -46,8 +47,12 @@ class Numbers:
 
 
 def _cut(text, limit=110):
+    """The text on one line, cut between two words when it is too long."""
     text = " ".join(str(text or "").split())
-    return text if len(text) <= limit else text[:limit - 1].rstrip(" ,;:.") + "…"
+    if len(text) <= limit:
+        return text
+    head = text[:limit - 1]
+    return (head[:head.rfind(" ")] if " " in head[limit // 2:] and text[limit - 1] != " " else head).rstrip(" ,;:.") + "…"
 
 
 def _tile(label, value, sub="", tone=""):
@@ -80,16 +85,21 @@ def cover(d, n):
             "blocks": [{"type": "scaffold", "scaffold": d["scaffold"]}]}
 
 
+def _invest(t, n):
+    back = "remboursé en {} mois si tout se réalise".format(n.num(t["payback_months"])) if t["payback_months"] is not None else ""
+    return _tile("À investir, une fois", n.money(t["investment"]), "aucun montant noté" if t["investment"] is None else back)
+
+
 def essential(d, n):
     t = d["totals"]
-    freed = _tile("Temps libéré par an", n.hours(t["hours_year"]), "estimé" if t["proven_year"] is None else "prouvé : " + n.hours(t["proven_year"]))
-    balance = _tile("Solde par an, une fois déployé", n.money(t["balance_year"]),
-                    "estimé, temps libéré compris" if t["time_money_year"] is not None else "le taux horaire reste à donner")
-    invest = _tile("À investir, une fois", n.money(t["investment"]), "remboursé en {} mois si tout se réalise".format(n.num(t["payback_months"])) if t["payback_months"] is not None else "")
+    freed = _tile("Temps libéré par an", n.hours(t["hours_year"]), "prouvé : " + n.hours(t["proven_year"]) if t["proven_year"] is not None else
+                  "à mesurer" if t["hours_year"] is None else "estimé")
+    balance = _tile("Solde par an, une fois déployé", n.money(t["balance_year"]), "estimé, temps libéré compris" if t["time_money_year"] is not None else
+                    "les heures restent à mesurer" if t["hours_year"] is None else "le taux horaire reste à donner")
     risks = _tile("Risques élevés sans preuve", str(t["open_high_risks"]), "sur {} risques élevés".format(t["high_risks"]) if t["high_risks"] else "aucun risque élevé noté",
                   "bad" if t["open_high_risks"] else "")
     return {"key": "essential", "title": "L'essentiel en une page", "lead": "Ce qu'on attend, ce que ça coûte, ce qui reste à prouver.",
-            "blocks": [{"type": "tiles", "items": [freed, balance, invest] + _people(d, n) + [risks]}] + _choices(d)}
+            "blocks": [{"type": "tiles", "items": [freed, balance, _invest(t, n)] + _people(d, n) + [risks]}] + _choices(d)}
 
 
 def _choices(d):
@@ -111,57 +121,87 @@ def where(d, n):
     rated = [f for f in d["functions"] if f["rated"]]
     if not rated:
         return None
-    top = max(f["advantage"] for f in rated) or 1
-    best = sorted((e for e in d["steps"] if e["advantage"]), key=lambda e: (-e["advantage"], e["number"]))[:4]
+    best = sorted((e for e in d["steps"] if e["advantage"]), key=lambda e: (-e["advantage"], e["number"]))
     blocked = [e for e in d["steps"] if e["ground"]["verdict"] == "blocked"][:3]
-    blocks = [{"type": "bars", "title": "Avantage de l'IA par fonction", "items": [
-        {"label": f["area"], "value": round(100 * f["advantage"] / top), "text": n.num(f["advantage"], 0)} for f in rated[:6]]}]
+    several = len(rated) > 1 or len(best) < 2  # with one function, its only bar would compare nothing: the steps do
+    title, shown = ("Avantage de l'IA par fonction", [(f["area"], f["advantage"]) for f in rated]) if several else ("Avantage de l'IA par étape", [(e["name"], e["advantage"]) for e in best])
+    top = max(v for _, v in shown) or 1
+    blocks = [{"type": "bars", "title": title, "items": [{"label": _cut(label, 40), "value": round(100 * v / top), "text": n.num(v, 0)} for label, v in shown[:ROWS]]}]
     if best:
-        blocks.append({"type": "table", "head": ["Par où commencer", "Fonction", "Terrain", "Forme d'aide"], "wide": [4, 3, 1.4, 4],
-                       "rows": [[_cell(_cut(e["name"], 70), code=e["code"]), _cell(e["area"]), _cell(n.percent(e["ground"]["score"]), num=True),
-                                 _cell(L.FIT_HELP[e["ground"]["help"]])] for e in best]})
+        blocks.append({"type": "table", "head": ["Par où commencer"] + ["Fonction"] * several + ["Terrain", "Forme d'aide"], "wide": [4] + [3] * several + [1.4, 4],
+                       "rows": [[_cell(_cut(e["name"], 70), code=e["code"])] + [_cell(e["area"])] * several + [
+                           _cell(n.percent(e["ground"]["score"]), num=True), _cell(L.FIT_HELP[e["ground"]["help"]])] for e in best[:4]]})
     if blocked:
         blocks.append({"type": "list", "title": "À préparer d'abord", "items": [{"code": e["code"], "text": L.FIT_FIRST[e["ground"]["blocked"][0]]} for e in blocked]})
     return {"key": "where", "title": "Où l'IA aide le plus", "lead": "La valeur de chaque étape, croisée avec la qualité du terrain : répétition, données, vérification, erreur rattrapable.",
             "blocks": blocks, "note": "Avantage = valeur de l'étape × terrain. Méthode maison, d'après Brynjolfsson et Mitchell (Science, 2017)."}
 
 
+def _who(d, n):
+    """Who does the work, before and after: in hours of people, or in number of activities as long as nobody has given the hours."""
+    t, acts = d["totals"], d["activities"]
+    counted = [sum(t[k].values()) for k in ("actors_before", "actors_after")]
+    if all(counted):
+        title, show, sides = "Qui fait le travail, en heures de personnes", n.hours, (t["actors_before"], t["actors_after"])
+    else:
+        title, show = "Qui fait le travail, en nombre d'activités", lambda v: "{} activité(s)".format(v)
+        sides = [{k: sum(1 for a in acts if a[side] == k) for k in L.ACTORS if k != "none"} for side in ("actor_before", "actor_after")]
+    if not all(sum(s.values()) for s in sides):
+        return []
+    return [{"type": "shares", "title": title, "rows": [
+        {"label": label, "total": show(sum(side.values())), "parts": [{"key": k, "label": L.ACTORS[k], "value": side[k], "text": show(side[k])} for k in L.ACTORS if side.get(k)]}
+        for label, side in zip(("Aujourd'hui", "Dans la cible"), sides)]}]
+
+
 def change(d, n):
     rows = [p for p in d["processes"] if p["hours"]["known"] or p["lead_before"] is not None or p["runs_per_year"] is not None]
     if not rows:
         return None
-    t = d["totals"]
     blocks = [{"type": "table", "head": ["Processus", "Fois par an", "Heures par fois", "Délai (jours)"], "wide": [5, 1.6, 2.6, 2.6], "rows": [
         [_cell(_cut(p["name"], 80), code=p["code"]), _cell(n.num(p["runs_per_year"], 0), num=True),
          _cell("{} → {}".format(n.num(p["hours"]["before"]), n.num(p["hours"]["target"])) if p["hours"]["known"] else "à mesurer", num=True),
-         _cell("{} → {}".format(n.num(p["lead_before"]), n.num(p["lead_target"])), num=True)] for p in rows[:ROWS]]}] + _more(rows, ROWS)
-    shares = [{"label": label, "total": n.hours(sum(hours.values())), "parts": [{"key": k, "label": L.ACTORS[k], "value": hours[k], "text": n.hours(hours[k])}
-                                                                              for k in L.ACTORS if hours.get(k)]}
-              for label, hours in (("Aujourd'hui", t["actors_before"]), ("Dans la cible", t["actors_after"])) if sum(hours.values())]
-    if len(shares) == 2:
-        blocks.append({"type": "shares", "title": "Qui fait le travail, en heures de personnes", "rows": shares})
+         _cell("{} → {}".format(n.num(p["lead_before"]), "à fixer" if p["lead_target"] is None else n.num(p["lead_target"])) if p["lead_before"] is not None else "à mesurer", num=True)]
+        for p in rows[:ROWS]]}] + _more(rows, ROWS) + _who(d, n)
+    kept = [a for a in d["activities"] if a["actor_after"] in ("both", "ai") and a["checkpoint"]][:max(0, 6 - len(rows))]
+    if kept:
+        blocks.append({"type": "list", "title": "Ce qu'une personne vérifie", "items": [{"code": a["code"], "text": _cut(a["checkpoint"])} for a in kept]})
     return {"key": "change", "title": "Ce qui change dans le travail", "lead": "D'aujourd'hui à la cible, avec toujours une personne qui vérifie.", "blocks": blocks,
-            "note": "Heures d'une fois du processus : une estimation, tant que Testing ne les a pas prouvées."}
+            "note": "Heures d'une fois du processus : une estimation, tant que Testing ne les a pas prouvées." if any(p["hours"]["known"] for p in rows) else
+                    "Les heures viendront de la première mesure."}
 
 
 def models(d, n):
-    rows = sorted((o for o in d["options"] if o["status"] != "dropped"), key=lambda o: (o["status"] != "chosen", o["cost"]["year3"] is None, o["cost"]["year3"] or 0))
-    if not rows:
-        return None
+    """One slide while a room can read all the options; else one per tool, the tools with the most options first in the choice."""
+    rows = [o for o in d["options"] if o["status"] != "dropped"]
+    groups = [g for g in ([o for o in rows if o["tool_id"] == g["tool_id"]] for g in d["compared"]) if g]
+    if len(rows) <= ROWS or len(groups) < 2:
+        return _models(d, n, rows, "") if rows else None
     names = {t["id"]: t["name"] for t in d["tools"]}
-    blocks = [{"type": "table", "head": ["Option", "Où ça tourne", "Par mois", "Au départ", "Sur 3 ans", "Les données", "Bonnes réponses"], "wide": [4, 2.3, 1.5, 1.6, 1.6, 2.4, 2.1],
+    top = sorted(groups, key=len, reverse=True)[:TOOLS]
+    return [_models(d, n, g, names.get(g[0]["tool_id"], "Sans outil précis")) for g in groups if g in top]
+
+
+def _models(d, n, rows, tool):
+    rows = sorted(rows, key=lambda o: (o["status"] != "chosen", o["cost"]["year3"] is None, o["cost"]["year3"] or 0))
+    tools = {t["id"]: t for t in d["tools"]}
+    ai = any(o["tool_id"] is None or tools[o["tool_id"]]["kind"] in L.AI_KINDS for o in rows)  # only an AI gives « good answers »
+
+    def name(tool_id):
+        return "" if tool or tool_id is None else tools[tool_id]["name"]
+    blocks = [{"type": "table", "head": ["Option", "Où ça tourne", "Par mois", "Au départ", "Sur 3 ans", "Les données"] + ["Bonnes réponses"] * ai, "wide": [4, 2.3, 1.5, 1.6, 1.6, 2.4] + [2.1] * ai,
                "marked": [i for i, o in enumerate(rows[:ROWS]) if o["status"] == "chosen"],
-               "rows": [[_cell(_cut(o["name"], 60), code=o["code"], sub=names.get(o["tool_id"], "")), _cell(L.PLACES[o["place"]]), _cell(n.money(_month(o)), num=True), _cell(n.money(_first(o)), num=True),
-                         _cell(n.money(o["cost"]["year3"]), num=True), _cell(L.DATA_PLACES[o["data_place"]], tone="bad" if o["data_ok"] == "no" else ""),
-                         _cell(n.percent(o["real"]) if o["real"] is not None else "à mesurer", num=True)] for o in rows[:ROWS]]}] + _more(rows, ROWS)
-    turns = [(names.get(g["tool_id"], ""), g["leaders"]["1"]) for g in d["compared"] if g["leaders"]["1"]]
+               "rows": [[_cell(_cut(o["name"], 60), code=o["code"], sub=name(o["tool_id"])), _cell(L.PLACES[o["place"]]), _cell(n.money(_month(o)), num=True), _cell(n.money(_first(o)), num=True),
+                         _cell(n.money(o["cost"]["year3"]), num=True), _cell(L.DATA_PLACES[o["data_place"]], tone="bad" if o["data_ok"] == "no" else "")]
+                        + [_cell(n.percent(o["real"]) if o["real"] is not None else "à mesurer", num=True)] * ai for o in rows[:ROWS]]}] + _more(rows, ROWS)
+    mine = {o["tool_id"] for o in rows}
+    turns = [(name(g["tool_id"]), g["leaders"]["1"]) for g in d["compared"] if g["leaders"]["1"] and g["tool_id"] in mine]
     if turns:
         blocks.append({"type": "list", "title": "La moins chère, de mois en mois", "items": [
-            {"label": tool, "code": step["code"], "text": "du début" if not step["start"] else "à partir du mois {}".format(step["start"])}
-            for tool, steps in turns[:3] for step in steps[:3]]})
+            {"label": label, "code": ", ".join([step["code"]] + step["ties"]), "text": ("à partir du mois {}".format(step["start"]) if step["start"] else "du début") + (", à égalité" if step["ties"] else "")}
+            for label, steps in turns[:TOOLS] for step in steps[:3]]})
     dates = sorted(o["price_date"] for o in rows if o["price_date"])
     note = "Prix vérifiés le {}. Leurs sources sont dans l'outil.".format(dates[0]) if dates else "Prix sans date de vérification."
-    return {"key": "models", "title": "Modèles et infrastructures", "lead": "Le même travail, dans plusieurs endroits et à plusieurs prix.", "blocks": blocks, "note": note}
+    return {"key": "models", "title": "Où et à quel prix · " + tool if tool else "Modèles et infrastructures", "lead": "Le même travail, dans plusieurs endroits et à plusieurs prix.", "blocks": blocks, "note": note}
 
 
 def _month(o):
@@ -248,10 +288,10 @@ def gains(d, n):
         if top:
             blocks.append({"type": "bars", "title": title, "items": [{"label": label, "value": round(100 * max(0, v or 0) / top), "text": show(v)}
                                                                     for label, v in zip(("Estimé", "Mesuré", "Prouvé dans Testing"), values)]})
-    best = sorted((g for g in d["gains"] if g["sign"] > 0), key=lambda g: -g["value"])[:3]
+    best = sorted((g for g in d["gains"] if g["sign"] > 0), key=lambda g: (g["value"] is None, -(g["value"] or 0)))[:3]
     if best:
         blocks.append({"type": "table", "head": ["Face aux clients et aux coûts", "Nature", "Compte pour", "S'appuie sur"], "wide": [4, 2.6, 1.8, 4],
-                       "rows": [[_cell(_cut(g["title"], 70), code=g["code"]), _cell(L.GAIN_KINDS[g["kind"]]), _cell(n.money(g["value"]), num=True),
+                       "rows": [[_cell(_cut(g["title"], 70), code=g["code"]), _cell(L.GAIN_KINDS[g["kind"]]), _cell("à chiffrer" if g["value"] is None else n.money(g["value"]), num=True),
                                  _cell(_cut(g["evidence"], 80) or "à écrire", tone="" if g["evidence"] else "bad")] for g in best]})
     if not blocks:
         return None
@@ -269,8 +309,9 @@ def decision(d, n):
         return None
     first = _first_wave(d)
     todo = [a for a in d["advice"] if a["level"] in ("stop", "do")][:3]
+    open_costs = "coût à choisir pour " + ", ".join(t["tools_unpriced"][:4]) if t["tools_unpriced"] else ""
     blocks = [{"type": "big", "text": s["decision"]},
-              {"type": "tiles", "items": [_tile("À investir, une fois", n.money(t["investment"])), _tile("Nouveaux outils, par an", n.money(t["tool_cost_year"])),
+              {"type": "tiles", "items": [_invest(t, n), _tile("Nouveaux outils, par an", n.money(t["tool_cost_year"]), open_costs),
                                           _tile("Première vague", first["code"] if first else "—", _cut(first["name"], 60) if first else "à choisir")]}]
     if todo:
         blocks.append({"type": "list", "title": "Ce qui vient ensuite", "items": [{"code": "", "text": a["text"]} for a in todo]})
@@ -304,9 +345,9 @@ def build(data, lang="fr"):
     n = Numbers(lang, data["settings"]["currency"])
     slides, missing = [], []
     for key, make, text, page in SLIDES:
-        slide = make(data, n)
-        if slide:
-            slides.append(slide)
+        made = make(data, n)
+        if made:
+            slides += made if isinstance(made, list) else [made]
         else:
             missing.append({"key": key, "text": text, "page": page})
     return {"slides": _tidy(slides), "missing": missing}

@@ -111,9 +111,9 @@ def build(conn, pid, today=None):
         ready = e["hours"]["known"] > 0
         e["hours_year"], e["time_money_year"] = C.yearly(e["hours"]["saved"], p["runs_per_year"], rate) if ready else (None, None)
         e["measured_year"], _m = C.yearly(e["hours"]["saved_measured"], p["runs_per_year"], rate) if e["hours"]["measured"] else (None, None)
-        mine = [g for g in data["gains"] if g["step_id"] == e["id"] and g["sign"]]
+        mine = [g["value"] for g in data["gains"] if g["step_id"] == e["id"] and g["sign"] and g["value"] is not None]
         e["tool_cost_year"] = shares.get(e["id"], 0)
-        e["money_year"] = round(sum(g["value"] for g in mine) - e["tool_cost_year"], 2) if mine or e["tool_cost_year"] else None
+        e["money_year"] = round(sum(mine) - e["tool_cost_year"], 2) if mine or e["tool_cost_year"] else None
         if e["wave_id"] not in waves:
             e["wave_id"] = None
         e["wave_status"] = waves[e["wave_id"]]["status"] if e["wave_id"] else ""
@@ -193,6 +193,13 @@ def _share(activities, field, hours):
     return out
 
 
+def _unpriced(data):
+    """Codes of the new tools of the target whose yearly cost nobody knows yet: the total of the tools is not complete without them."""
+    before = {t for a in data["activities"] for t in a["tools_before"]}
+    after = {t for a in data["activities"] for t in a["tools_after"]}
+    return [t["code"] for t in data["tools"] if t["id"] in after - before and t["status"] != "dropped" and t["annual_cost"] is None]
+
+
 def totals(data):
     def total(rows, name):
         known = [r[name] for r in rows if r[name] is not None]
@@ -208,19 +215,20 @@ def totals(data):
     tools = [t for t in data["tools"] if t["status"] != "dropped"]
     priced = any(t["annual_cost"] is not None for t in tools)
     tool_cost = round(sum(e["tool_cost_year"] for e in data["steps"]), 2) if priced else None
-    spent = [t["setup_cost"] for t in tools if t["setup_cost"] is not None] + [
-        g["measured"] if g["measured"] is not None else g["amount"] or 0 for g in gains if g["kind"] == "investment"]
+    paid = [g["measured"] if g["measured"] is not None else g["amount"] for g in gains if g["kind"] == "investment"]
+    spent = [v for v in [t["setup_cost"] for t in tools] + paid if v is not None]
     invest = round(sum(spent), 2) if spent else None
     time_money = total(data["steps"], "time_money_year")
-    signed = [g["value"] for g in gains if g["sign"]]
-    client = [g["value"] for g in gains if g["kind"].startswith("client_") and g["sign"]]
-    money = round(sum(signed) - (tool_cost or 0), 2) if signed or priced else None
+    known = [g for g in gains if g["value"] is not None]  # a gain without an amount waits for one
+    signed = [g["value"] for g in known if g["sign"]]
+    client = [g["value"] for g in known if g["kind"].startswith("client_") and g["sign"]]
+    theirs = [g["measured"] if g["measured"] is not None else g["amount"] * g["confidence"] / 100.0 for g in known if g["kind"] == "client_value"]
+    money = round(sum(signed) - (tool_cost or 0), 2) if signed or tool_cost else None  # free tools alone say nothing of what the change brings
     balance = round((money or 0) + (time_money or 0), 2) if money is not None or time_money is not None else None
     acts = data["activities"]
     return {"hours_year": total(data["steps"], "hours_year"), "measured_year": total(data["steps"], "measured_year"),
             "time_money_year": time_money, "client_year": round(sum(client), 2) if client else None,
-            "client_value": round(sum((g["measured"] if g["measured"] is not None else (g["amount"] or 0) * g["confidence"] / 100.0)
-                                      for g in gains if g["kind"] == "client_value"), 2),
+            "client_value": round(sum(theirs), 2) if theirs else None, "tools_unpriced": _unpriced(data),
             "tool_cost_year": tool_cost, "investment": invest, "money_year": money, "balance_year": balance,
             "payback_months": round(12 * invest / balance, 1) if invest and (balance or 0) > 0 else None,
             "kinds": {k: dict(v, estimated=round(v["estimated"], 2), measured=round(v["measured"], 2)) for k, v in kinds.items()},

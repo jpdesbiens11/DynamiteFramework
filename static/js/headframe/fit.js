@@ -11,11 +11,11 @@
 
   /* ---------- by function of the company ---------- */
   function functions(ui) {
-    const m = ui.m, top = Math.max(...m.functions.map((f) => f.advantage), 0) || 1;
+    const m = ui.m, top = Math.max(...m.functions.map((f) => f.advantage), 0) || 1, best = (f, i) => i === 0 && f.advantage && m.functions.length > 1;
     return el("section", null, el("h2", null, "Par fonction de l'entreprise"), el("ol", { class: "hf-rank hf-fit-rank" }, m.functions.map((f, i) => {
       const bar = el("span", { class: "hf-rank-bar" });
       bar.style.width = (100 * f.advantage / top).toFixed(1) + "%";
-      return el("li", { class: i === 0 && f.advantage ? "hf-first" : "" }, el("div", { class: "hf-rank-name" }, el("strong", null, f.area), i === 0 && f.advantage ? el("span", { class: "hf-fact" }, "le plus d'avantage") : null),
+      return el("li", { class: best(f, i) ? "hf-first" : "" }, el("div", { class: "hf-rank-name" }, el("strong", null, f.area), best(f, i) ? el("span", { class: "hf-fact" }, "le plus d'avantage") : null),
         f.rated ? el("div", { class: "hf-rank-track" }, bar, el("span", { class: "hf-rank-n" }, H.num(f.advantage, 0))) : el("div", { class: "muted" }, "À évaluer"),
         el("div", { class: "hf-rank-sub muted" }, el("span", null, f.rated + " étape(s) évaluée(s) sur " + f.steps.length), f.ground === null ? null : el("span", null, "terrain " + f.ground + " %"), f.hours ? el("span", null, H.num(f.hours, 0) + " h par an aujourd'hui") : null,
           f.blocked ? el("span", { class: "hf-warn" }, f.blocked + " à préparer d'abord") : null));

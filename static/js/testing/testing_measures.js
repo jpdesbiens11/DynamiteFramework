@@ -144,6 +144,13 @@
     return line("ok", "Prête", el("span", null, f.verdict === "passed" ? "Le résultat promis est atteint. Relisez les mesures, puis concluez." : "Le résultat promis n'est pas atteint. Dites pourquoi, puis concluez : c'est aussi un résultat."));
   }
 
+  /* rare work: the runs asked for take months, said before anyone waits for them */
+  function patience(m) {
+    const left = missing(m).reduce((n, [, k]) => n + k, 0), months = m.state === "open" && m.per_year ? 12 * left / m.per_year : 0;
+    return months > 3 ? el("p", { class: "muted", "data-new": "F0.2.0-patience" }, "Ce travail revient " + num(m.per_year, 0) + " fois par an : il faudra environ " + num(months, 0)
+      + " mois. Pour conclure plus tôt, demandez moins de valeurs dans « Réglages de la mesure », ou refaites d'anciens cas.") : null;
+  }
+
   function figures(m) {
     const f = m.figures, tile = (label, value, sub) => el("div", { class: "tm-tile" }, el("span", { class: "muted" }, label), el("strong", null, value), sub ? el("span", { class: "muted" }, sub) : null);
     if (!m.compare) return el("div", { class: "tm-tiles" }, tile("Mesuré", withUnit(f.after.mean, m.unit), f.after.n + " fois"), tile("À atteindre", withUnit(m.goal, m.unit), m.share < 100 && !down(m) ? "à " + m.share + " % près" : null));
@@ -222,7 +229,7 @@
     main.append(el("p", { class: "tg-crumbs" }, el("a", { href: href() }, "Mesures"), " / ", el("span", null, m.code)),
       T.head(m.title, null, [stateBadge(m)]),
       el("p", { class: "tm-facts" }, el("span", null, data.kinds[m.kind]), m.href ? el("a", { href: m.href }, "Voir dans Headframe") : el("span", { class: "muted" }, "n'est plus dans Headframe"), m.test_id ? el("a", { class: "ag-key", href: T.href("test/" + m.test_id) }, m.test_id) : null),
-      ...[guide(m, data), figures(m), plot(m, data)].filter(Boolean));
+      ...[guide(m, data), patience(m), figures(m), plot(m, data)].filter(Boolean));
     if (open) main.append(el("section", null, el("h2", null, "Ajouter une valeur"), adder(m, data, go)));
     main.append(el("section", null, el("h2", null, "Les valeurs, une par une"), undo ? el("p", { class: "tm-guide" }, el("span", null, "Valeur du " + undo.date + " retirée."), " ", el("button", { type: "button", class: "btn btn-small", onclick: () => go(() => api.post(T.api("/api/testing/measures/" + m.code + "/samples"),
       { side: undo.side, date: undo.date, value: undo.value, label: undo.label })) }, "Annuler")) : null, runs(m, data, open, go)));

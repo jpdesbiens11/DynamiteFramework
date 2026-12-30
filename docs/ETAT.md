@@ -12,12 +12,13 @@ utilisée par une équipe réelle.
   - **Modèles et coûts** : web, API, serveur, GPU acheté ou loué, poste déjà là ; coût sur trois ans et si l'usage grandit ;
   - **Formation** : une leçon et son test par geste nouveau, reliés à Training ;
   - **Déploiement** : sept portes par étape, du terrain au gain prouvé ;
-  - **Stratégie** : jusqu'à onze diapositives, plein écran, papier ou PowerPoint modifiable ;
+  - **Stratégie** : une diapositive par sujet, et une par outil dès qu'il y a plus de six options ; plein écran, papier ou
+    PowerPoint modifiable ;
   - **Testing → Mesures** : la même étape avant et après, une valeur à la fois, conclue par une personne ;
   - « ↔ IA » en mode **Survol de l'entreprise**, et le client, le taux, le message et la décision dans le cadre transporté.
 - Les modules repris : Dynamite, Agile, Goldmine, Testing, Exploration, Tools, Training, Timesheet, Generator, aide et recherche.
 - Français et anglais, sept thèmes, Space DEMO fictif (une équipe qui programme des solveurs).
-- Une suite de plus de 540 tests (`python3 tools/run_tests.py`).
+- Une suite de plus de 550 tests (`python3 tools/run_tests.py`).
 
 ## Ce qui a été vérifié, et sur quoi
 
@@ -25,6 +26,10 @@ utilisée par une équipe réelle.
   console, aucun débordement.
 - Les pages de 0.2.0 en Carnet et en Terminal à 1440 px, puis à 1100 px, en français et en anglais, avec un Space vide aussi.
 - Un parcours entier : nouveau Space, cadre de DEMO importé par « ↔ IA », pages relues.
+- Un premier processus réel, importé puis relu page par page. Ses données restent hors du dépôt. Il a corrigé l'essentiel de ce que
+  DEMO cachait, parce que DEMO est complet : un chiffre que personne n'a donné n'est plus un 0 (D-F-022), dix options se lisent
+  (D-F-023), un travail rare annonce combien de mois sa mesure prendra, une seule fonction décrite invite à décrire les autres,
+  et la licence d'un outil gratuit a son essai (TST-PRO-13).
 - Sauvegarde, suppression puis restauration du Space DEMO : identique, table par table, mesures et leçons comprises.
 - Le PowerPoint, en français et en anglais : ouvert par python-pptx et dessiné par LibreOffice.
 
@@ -37,7 +42,8 @@ vus que dans un résultat de recherche).
 - Headframe demande un ordinateur : le téléphone et la tablette tenue debout affichent un renvoi vers les outils qui s'y prêtent.
 - En anglais, quelques fragments d'aide hérités, les tests des leçons et le contenu du Space DEMO de certains modules restent en
   français. Dans le PowerPoint anglais, ce que votre équipe a écrit reste dans la langue où elle l'a écrit.
-- Une mesure compare deux moyennes. Avec cinq valeurs de chaque côté, elle ne remplace pas une étude statistique.
+- Une mesure compare deux moyennes. Avec cinq valeurs de chaque côté, elle ne remplace pas une étude statistique. Un travail qui
+  revient vingt fois par an demande six mois à cinq valeurs de chaque côté : la page le dit, et ce nombre se change.
 - Les prix se tapent à la main, ou reviennent d'une IA qui donne leur page : personne ne les met à jour tout seul.
 - Generator classe encore ses documents selon les étapes du développement d'un produit.
 - Dans « ↔ IA », l'aperçu nomme les champs comme dans le JSON (`name`, `area`), pas avec leur étiquette française.

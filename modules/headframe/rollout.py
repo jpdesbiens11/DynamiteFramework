@@ -34,8 +34,12 @@ def _tool(tools, options):
         return _gate("ok", _codes(tools), tools[0]["code"])
     compared = [o for o in options if o["status"] == "idea" and o["tool_id"] in {t["id"] for t in waiting}]
     if compared:
-        return _gate("doing", "{} option(s) à comparer pour {}".format(len(compared), _codes(waiting)), compared[0]["code"])
-    return _gate("todo", "Comparez les options de {}".format(_codes(waiting)), waiting[0]["code"])
+        rivals = {o["tool_id"] for o in compared}
+        return _gate("doing", "{} : {} option(s) à comparer".format(_codes([t for t in waiting if t["id"] in rivals]), len(compared)), compared[0]["code"])
+    unknown = [t for t in waiting if t["annual_cost"] is None]
+    if unknown:
+        return _gate("todo", "Comparez les options de {}".format(_codes(unknown)), unknown[0]["code"])
+    return _gate("todo", "À essayer ou à adopter : {}".format(_codes(waiting)), waiting[0]["code"])  # its cost is known: only its status is left
 
 
 def _pilot(pilots, uses_ai):

@@ -8,7 +8,7 @@
 
   function balance(ui) {
     const m = ui.m, t = m.totals, k = t.kinds;
-    const of = (kinds) => m.gains.filter((g) => kinds.includes(g.kind)).reduce((n, g) => n + g.value, 0);
+    const of = (kinds) => m.gains.filter((g) => kinds.includes(g.kind)).reduce((n, g) => n + (g.value || 0), 0);
     const rows = [["Temps libéré, au taux horaire", t.time_money_year || 0], ["Gains face aux clients", of(["client_revenue", "client_kept", "client_price"])], ["Coûts évités", of(["cost_avoided"])],
       ["Nouveaux outils et agents", -t.tool_cost_year], ["Autres coûts récurrents", of(["recurring_cost"])]].filter(([, v]) => v);
     if (!rows.length) return null;
@@ -21,6 +21,9 @@
       return el("div", { class: "hf-bal-row" }, el("span", { class: "hf-bal-label" }, label), low ? el("div", { class: "hf-bal-side hf-bal-left" }, v < 0 ? [value, bar] : null) : null, el("div", { class: "hf-bal-side" }, v > 0 ? [bar, value] : null));
     }), k.client_value.count ? el("p", { class: "muted" }, "Chez le client, à part : ", el("strong", null, H.money(m, t.client_value)), " par an.") : null);
   }
+
+  /* what the tile of the gains towards the customers says under its figure: a gain noted without an amount is not « no gain » */
+  H.clientNote = (m) => (m.totals.client_year !== null ? "pondérés par la confiance" : m.gains.some((g) => g.sign && g.kind.startsWith("client_")) ? "montant à chiffrer" : "aucun gain noté");
 
   /* 0.2.0 (D-F-019): three words that are never mixed */
   function truth(ui) {
@@ -47,11 +50,11 @@
       const m = ui.m, t = m.totals, compact = !!ui.sel;
       const heads = ["Code", "Gain", "Nature", "Par an", compact ? null : "Confiance", "Compte pour", "Mesuré", compact ? null : "D'où"].filter(Boolean);
       const from = (g) => { const e = m.steps.find((x) => x.id === g.step_id), p = m.pilots.find((x) => x.id === g.pilot_id); return [e && e.code, p && p.code].filter(Boolean).join(", ") || "—"; };
-      return [el("div", { class: "hf-tiles" }, H.tile("Solde par an", H.money(m, t.balance_year), t.balance_year === null ? "aucun chiffre noté" : el("span", null, "temps libéré compris ; ", el("span", null, H.money(m, t.money_year)), " sans lui")), H.tile("Temps libéré", t.hours_year === null ? "—" : H.num(t.hours_year, 0) + " h", t.time_money_year === null ? "taux horaire à donner" : H.money(m, t.time_money_year)),
-        H.tile("Gains face aux clients", H.money(m, t.client_year), t.client_year === null ? "aucun gain noté" : "pondérés par la confiance"), H.tile("À investir, une fois", H.money(m, t.investment), t.payback_months === null ? "" : el("span", null, "remboursé en ", H.num(t.payback_months), " mois, si tout se réalise"))),
+      return [el("div", { class: "hf-tiles" }, H.tile("Solde par an", H.money(m, t.balance_year), t.balance_year === null ? "aucun chiffre noté" : el("span", null, "temps libéré compris ; ", el("span", null, H.money(m, t.money_year)), " sans lui")), H.tile("Temps libéré", t.hours_year === null ? "—" : H.num(t.hours_year, 0) + " h", t.hours_year === null ? "à mesurer" : t.time_money_year === null ? "taux horaire à donner" : H.money(m, t.time_money_year)),
+        H.tile("Gains face aux clients", H.money(m, t.client_year), H.clientNote(m)), H.tile("À investir, une fois", H.money(m, t.investment), t.investment === null ? "aucun montant noté" : t.payback_months === null ? "" : el("span", null, "remboursé en ", H.num(t.payback_months), " mois, si tout se réalise"))),
       truth(ui), balance(ui), el("p", { class: "hf-note" }, "Une heure libérée ne devient de l'argent que si elle sert à autre chose : décidez à quoi, avec l'équipe."),
       m.gains.length ? el("section", null, el("h2", null, "Les gains notés"), H.table(heads, m.gains.map((g) => H.rowOpen(el("tr", { class: ui.sel && ui.sel.id === g.id ? "hf-sel" : "" }, el("td", null, H.code(g)), el("td", null, el("strong", null, g.title), g.evidence ? el("div", { class: "muted" }, g.evidence) : null),
-        el("td", null, m.labels.gain_kinds[g.kind]), el("td", { class: "hf-n" }, H.money(m, g.amount)), compact ? null : el("td", { class: "hf-n" }, g.confidence + " %"), el("td", { class: "hf-n" }, g.sign ? H.money(m, g.value) : el("span", { class: "muted" }, "à part")),
+        el("td", null, m.labels.gain_kinds[g.kind]), el("td", { class: "hf-n" }, H.money(m, g.amount)), compact ? null : el("td", { class: "hf-n" }, g.confidence + " %"), el("td", { class: "hf-n" }, !g.sign ? el("span", { class: "muted" }, "à part") : g.value === null ? el("span", { class: "muted" }, "à chiffrer") : H.money(m, g.value)),
         el("td", { class: "hf-n" }, H.real(ui, g, (v) => H.money(m, v))), compact ? null : el("td", null, from(g))), () => ui.open("gains", g.id)))))
         : DA.spaces.startHere("Et face aux clients ?", "Le temps se calcule avec « Avant / après ». Ajoutez ici le reste : une étude de plus vendue, un contrat gardé, un coût évité, ce que le client y gagne.", ui.editable ? [["Ajouter un gain", () => ui.open("gains"), true]] : [])];
     },

@@ -105,7 +105,8 @@
     actions: (ui) => [ui.m.steps.length ? el("a", { class: "btn btn-small", href: H.base(ui.ctx) + "/export/priorities.csv", download: "" }, "Exporter (.csv)") : null, H.guarded(ui, el("button", { type: "button", class: "btn btn-small", onclick: () => ui.open("waves") }, H.NEW.waves))],
     draw(ui) {
       if (!ui.m.steps.length) return DA.spaces.startHere("Rien à classer encore", "Le classement compare des étapes : ajoutez d'abord un processus.", [["Aller à l'arbre", H.href(ui.ctx, "tree"), true]]);
-      return [el("section", null, el("h2", null, "Les vagues"), board(ui)), el("section", null, el("h2", null, "Par quelle fonction continuer"), areas(ui)),
+      const chosen = ui.m.areas.length === 1 && ui.m.steps.every((e) => e.wave_id);  // one function, all its steps in a wave: nothing to compare
+      return [el("section", null, el("h2", null, "Les vagues"), board(ui)), chosen ? null : el("section", null, el("h2", null, "Par quelle fonction continuer"), areas(ui)),
         el("section", null, el("h2", null, "Toutes les étapes, dans l'ordre"), steps(ui)), weights(ui)];
     },
   });
