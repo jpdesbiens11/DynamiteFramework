@@ -15,6 +15,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sketch_rough import Pen, gear_points  # noqa: E402
+import story_pictos  # noqa: E402  (0.60.51, D-O-060: pictograms of the Diamond Storyline)
+import competency_icons  # noqa: E402  (0.60.116, D-O-129: icons of the competencies of Diamond)
 
 ROOT = Path(__file__).resolve().parent.parent / "static" / "img"
 INK = "#26323f"
@@ -76,6 +78,10 @@ ICONS = {
     "generator": [(("rect", 5.5, 3, 13, 18), "s"), (("line", 8.5, 7.5, 15.5, 7.5), "s"), (("line", 8.5, 10.5, 13.5, 10.5), "s"),
                   (("ellipse", 14.5, 16.5, 2.8, 2.8), "f:red"), (("line", 8.5, 13.5, 11, 13.5), "s")],
     "bolt": [(bolt(12.5, 3, 2.1), "f:yellow")],
+    # 0.60.11: « Diamond » -- a cut stone: table, crown facets and the pavilion down to the culet
+    "diamond": [(("poly", [(7, 4.5), (17, 4.5), (21, 9.5), (12, 21), (3, 9.5)], True), "f:ice"),
+                (("line", 3, 9.5, 21, 9.5), "s"), (("poly", [(7, 4.5), (9.5, 9.5), (12, 4.5), (14.5, 9.5), (17, 4.5)], False), "s"),
+                (("line", 9.5, 9.5, 12, 21), "s"), (("line", 14.5, 9.5, 12, 21), "s")],
     # 0.1.0 (D-F-002): « Headframe » -- the tower over the shaft: the sheave wheel, two inclined legs, the cable, the ground
     "headframe": [(("poly", [(10.4, 8.6), (13.6, 8.6), (19, 20.5), (5, 20.5)], True), "f:ice"), (("ellipse", 12, 5.6, 3.4, 3.4), "f:yellow"),
                   (("line", 10.4, 8.4, 5, 20.5), "s"), (("line", 13.6, 8.4, 19, 20.5), "s"), (("line", 8.2, 13.4, 15.8, 13.4), "s"),
@@ -101,7 +107,7 @@ MARKS = {
     "dashboard": ("dashboard", "blue"), "goldmine": ("goldmine", "yellow"), "dynamite": ("dynamite", "orange"),
     "agile": ("agile", "blue"), "testing": ("testing", "green"), "exploration": ("exploration", "violet"),
     "tools": ("tools", "cyan"), "training": ("training", "pink"), "timesheet": ("timesheet", "teal"),
-    "generator": ("generator", "red"), "headframe": ("headframe", "ice"), "search": ("search", "cyan"), "help": ("help", "yellow"), "about": ("about", "yellow"),
+    "generator": ("generator", "red"), "headframe": ("headframe", "ice"), "diamond": ("diamond", "ice"), "search": ("search", "cyan"), "help": ("help", "yellow"), "about": ("about", "yellow"),
 }
 
 
@@ -267,7 +273,7 @@ def favicon_svg():
 # ---------------------------------------------------------------- « Terminal R&D » theme (D-B-088): crisp geometric set
 TERM = {"dashboard": "#58a6ff", "goldmine": "#e3b341", "dynamite": "#ffa657", "agile": "#79c0ff", "testing": "#7ee787",
         "exploration": "#d2a8ff", "tools": "#56d4dd", "training": "#ff7eb6", "timesheet": "#3fb9a3", "generator": "#ff7b72",
-        "search": "#56d4dd", "help": "#e3b341", "about": "#f2cc60", "headframe": "#a5d6ff"}
+        "search": "#56d4dd", "help": "#e3b341", "about": "#f2cc60", "headframe": "#a5d6ff", "diamond": "#a5d6ff"}
 
 
 def term_symbol(name, shapes):
@@ -313,7 +319,12 @@ def main():
     (ROOT / "marks-term").mkdir(exist_ok=True)
     for key, (icon, _accent) in MARKS.items():
         (ROOT / "marks-term" / (key + ".svg")).write_text(term_mark(key, icon, TERM[key]) + "\n", encoding="utf-8")
-    print("{} icons, {} marks, 2 illustrations, favicon, in the two themes".format(len(ICONS), len(MARKS)))
+    (ROOT / "story.svg").write_text(story_pictos.sprite(Pen, HL), encoding="utf-8")
+    (ROOT / "story-term.svg").write_text(story_pictos.sprite(Pen, HL, term=True), encoding="utf-8")
+    (ROOT / "competencies.svg").write_text(competency_icons.sprite(Pen, HL), encoding="utf-8")
+    (ROOT / "competencies-term.svg").write_text(competency_icons.sprite(Pen, HL, term=True), encoding="utf-8")
+    print("{} icons, {} marks, 2 illustrations, favicon, {} pictograms of the Storyline, in the two themes".format(
+        len(ICONS), len(MARKS), len(story_pictos.PICTOS)))
 
 
 if __name__ == "__main__":

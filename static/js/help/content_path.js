@@ -1,5 +1,5 @@
 /* Help - the chronological path (D-B-024), « tour du site » 0.47.0 (D-B-092): the chapters follow the top bar
-   (Dashboard, Accueil | Headframe, Goldmine, Exploration, Agile, Dynamite, Testing | Tools, Training, Timesheet) and the order a
+   (Dashboard, Accueil | Headframe, Goldmine, Diamond, Exploration, Agile, Dynamite, Testing | Tools, Training, Timesheet) and the order a
    product is developed. Each chapter ends with its DEMO exercise (ticket found by chapter id, modules/help/tour.py).
    Content only (data), rendered by help.js with textContent -- never HTML.
    Blocks: ["p", text] ["h", text] ["steps", [..]] ["list", [..]] ["tip", text] ["warn", text]
@@ -22,6 +22,7 @@
           ["Vous", "Accueil", "Vos Spaces, votre rôle dans chacun, « Qui contacter ? »"],
           ["Comprendre → construire → vérifier", "Headframe", "Les processus de l'entreprise : avant et après, outils et agents IA, vagues, pilotes, risques, gains, satisfaction"],
           ["", "Goldmine", "Needs des stakeholders et requirements d'ingénierie, traçabilité jusqu'au test"],
+          ["", "Diamond", "Arbre et structure des fonctions, concepts et briques technologiques, risques et DFMEA, procédés de fabrication, coûts"],
           ["", "Exploration", "Plan sur plusieurs mois (Gantt)"],
           ["", "Agile", "Backlog, Sprints, Board ; Change Management (PR, bugs, ECN)"],
           ["", "Dynamite", "Wiki : pages, procédures, Base de connaissances (BDC)"],

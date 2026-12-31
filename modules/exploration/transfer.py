@@ -91,7 +91,7 @@ def _readme(project, start, people, assignees=None, settings=None):
             "{} {}".format(c, n[0]) for c, n in countries.COUNTRIES.items()) + ". Leurs drapeaux ouvrent la ligne du Gantt. "
                     "Une étiquette au début du nom de la task — [Ca], [Sa], [Ca+Sa] — donne aussi le pays et quitte le nom."),
         ("Skill", "Compétences demandées, en quelques lettres (DEV, FEA, QA…), plusieurs séparées par des virgules ; la plupart des "
-                  "tasks en ont une seule."),
+                  "tasks en ont une seule. Un code de la grille des compétences de Diamond (PCB, FEA, MECH…) montre son icône."),
         ("Effort (h)", "Heures de travail estimées. Vide = durée × heures par semaine du plan (une personne à temps "
                        "plein). Sert à la synthèse effort et coût RH."),
         ("Predecessors", "ID des tasks qui doivent être finies avant de commencer, séparés par des virgules "

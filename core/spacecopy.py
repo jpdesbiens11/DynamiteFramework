@@ -15,6 +15,9 @@ Parts and their tables:
   exploration  the plan (Gantt)
   headframe    the processes, steps, activities, tools and agents, gains, waves, pilots, satisfaction, risks, process DFMEA,
                the options (models and costs) and the trainings with their lessons
+  diamond      the functional tree, structure (inputs, outputs, flows, positions), parts, project risks, DFMEA (0.60.21),
+               the Storyline (0.60.51), the characteristics, lines, PFMEA and control plans, costs; and (0.4.0, D-F-032) the bricks,
+               their concept sheets with their images, and the competencies
   tools        ideation sessions and Kepner-Tregoe (not Generator: its numbers are unique on the whole platform)
   members      the members of a Space and their rights
 When Agile and Goldmine come from two Spaces, Agile's settings are kept and the requirements are matched to them by
@@ -26,9 +29,10 @@ import shutil
 from . import admin, audit, backup, db, modules, permissions, uploads
 from .errors import ApiError
 
-PARTS = ("dynamite", "agile", "goldmine", "headframe", "testing", "exploration", "tools", "members")
+PARTS = ("dynamite", "agile", "goldmine", "headframe", "diamond", "testing", "exploration", "tools", "members")
 LABELS = {"dynamite": "Dynamite (wiki)", "agile": "Agile (tickets, Sprints, réglages)", "goldmine": "Goldmine (Requirements, needs, Q&A, Pugh)",
-          "headframe": "Headframe (processus, outils, pilotes, risques, gains)", "testing": "Testing (Test Base, mesures)", "exploration": "Exploration (Gantt)", "tools": "Tools (idéation, Kepner-Tregoe)",
+          "headframe": "Headframe (processus, outils, pilotes, risques, gains)", "diamond": "Diamond (arbre, structure, briques, pièces, risques, DFMEA)",
+          "testing": "Testing (Test Base, mesures)", "exploration": "Exploration (Gantt)", "tools": "Tools (idéation, Kepner-Tregoe)",
           "members": "Membres et droits"}
 INFRA = ("agile_settings", "agile_workflows", "agile_statuses", "agile_transitions", "agile_issue_types", "agile_labels",
          "agile_versions")
@@ -36,7 +40,19 @@ ISSUE_CHILDREN = ("agile_comments", "agile_history", "agile_issue_labels", "agil
 GOLDMINE = ("agile_requirements", "goldmine_qa", "goldmine_qa_events", "goldmine_pugh", "goldmine_pugh_concepts",
             "goldmine_pugh_criteria", "goldmine_pugh_scores")
 MEASURES = ("testing_measures", "testing_samples")  # 0.2.0 (D-F-019): the real gains, run by run
-ATTACHMENT_MODULES = {"dynamite": ("dynamite",), "agile": ("agile",), "goldmine": ("goldmine", "agile_requirement")}
+DIAMOND = ("diamond_functions", "diamond_ports", "diamond_flows", "diamond_positions", "diamond_parts", "diamond_part_functions",
+           "diamond_risks", "diamond_dfmea", "diamond_story_scenes", "diamond_cost_settings", "diamond_cost_nre", "diamond_cost_parts",
+           "diamond_class_settings", "diamond_class_customers", "diamond_class_decisions",  # 0.60.101 (D-O-108): classes CC / SC
+           "diamond_characteristics",  # 0.60.102 (D-O-110): characteristics C-n
+           "diamond_company_parts", "diamond_part_pns",  # 0.60.103 (D-O-112): company part numbers
+           "diamond_lines", "diamond_operations", "diamond_control_points", "diamond_process_access",  # 0.60.103 (D-O-113)
+           "diamond_pfmea",  # 0.60.103 (D-O-114)
+           "diamond_control_plans", "diamond_cp_items", "diamond_measurements", "diamond_waves", "diamond_review_flags",  # 0.60.103 (D-O-115)
+           # 0.4.0 (D-F-032): the bricks and their sheets, what a Pugh matrix takes from them (when Goldmine comes from the same Space),
+           # the competencies of the Space -- not diamond_competencies, the catalogue of the whole platform
+           "diamond_concepts", "diamond_concept_functions", "diamond_concept_sheets", "diamond_pugh_scope", "diamond_pugh_option_sheets",
+           "diamond_pugh_fcriteria", "diamond_pugh_fscores", "diamond_competency_ratings", "diamond_competency_staff", "diamond_competency_columns")
+ATTACHMENT_MODULES = {"dynamite": ("dynamite",), "agile": ("agile",), "goldmine": ("goldmine", "agile_requirement"), "diamond": ("diamond",)}
 CATALOGUE = "TESTING"  # before 0.60.41; the reference Test Base now lives in DEMO (D-O-050), see _cat()
 
 
@@ -63,6 +79,8 @@ def _tables_of(part, infra):
     if part == "headframe":
         from modules.headframe import TABLES
         return ("training_topics",) + TABLES  # 0.2.0: the lessons of its trainings (_plan keeps only those)
+    if part == "diamond":
+        return DIAMOND
     if part == "exploration":
         return ("exploration_plans", "exploration_people", "exploration_tasks", "exploration_counters",  # 0.60.138: people
                 "exploration_costs")  # 0.60.140: non-HR costs
@@ -220,12 +238,13 @@ def summary(conn, parts):
             continue
         rows = plan.get(src["key"], {})
         req = _req_types(conn, src["id"])
-        n = {"dynamite": len(rows.get("dynamite_pages", [])), "headframe": len(rows.get("headframe_processes", [])), "testing": len(rows.get("testing_tests", [])),
+        n = {"dynamite": len(rows.get("dynamite_pages", [])), "headframe": len(rows.get("headframe_processes", [])),
+             "diamond": len(rows.get("diamond_functions", [])), "testing": len(rows.get("testing_tests", [])),
              "exploration": len(rows.get("exploration_tasks", [])), "tools": len(rows.get("tools_ideation", [])) + len(rows.get("tools_kt", [])),
              "members": len(rows.get("memberships", [])),
              "agile": sum(1 for r in rows.get("agile_issues", []) if r["type_id"] not in req),
              "goldmine": sum(1 for r in rows.get("agile_issues", []) if r["type_id"] in req)}[part]
-        unit = {"dynamite": "page(s)", "headframe": "processus", "testing": "test(s)", "exploration": "tâche(s)", "tools": "session(s)",
+        unit = {"dynamite": "page(s)", "headframe": "processus", "diamond": "fonction(s)", "testing": "test(s)", "exploration": "tâche(s)", "tools": "session(s)",
                 "members": "membre(s)", "agile": "ticket(s)", "goldmine": "Requirement(s) / need(s)"}[part]
         out.append({"part": part, "label": LABELS[part], "source": src["key"], "detail": "{} {}".format(n, unit)})
     return out
@@ -255,7 +274,7 @@ def compose(ctx, key, name, description, parts):
         if gold and agile and gold["key"] != agile["key"] and src["key"] == gold["key"]:
             maps.update(_name_maps(ctx.conn, src["id"], pid))  # Agile settings come from the Agile source
             shift = ctx.conn.execute("SELECT COALESCE(MAX(number), 0) FROM agile_issues WHERE project_id = ?", (pid,)).fetchone()[0]
-        if (parts.get("headframe") or {}).get("key") == src["key"] and not plan[src["key"]].get("testing_tests"):
+        if any((parts.get(p) or {}).get("key") == src["key"] for p in ("headframe", "diamond")) and not plan[src["key"]].get("testing_tests"):
             maps["testing_tests"] = _same_tests(ctx, src["id"], pid)
         counts, n_lost = _insert(ctx, src["key"], src["id"], plan[src["key"]], info, maps, pid, shift)
         for _k, hook in modules.restore_hooks():

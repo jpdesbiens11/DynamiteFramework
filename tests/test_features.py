@@ -1,5 +1,5 @@
 """Core lot v0.37 (0.60.103, D-O-111): « Modules et fonctions » -- every part on by default; an administrator turns off
-Timesheet or the reviews: menus, routes (404 with the way back), dashboard and search follow; the
+Timesheet, the reviews, or a part of Diamond: menus, routes (404 with the way back), dashboard and search follow; the
 data is kept; a part that needs another one follows it; only administrators change it; every change is journalled."""
 import sys
 import tempfile
@@ -49,7 +49,8 @@ class FeaturesTest(unittest.TestCase):
 
     def test_01_all_on_by_default(self):
         data = self.admin.get("/api/admin/features")["features"]
-        self.assertEqual({f["key"] for f in data}, {"timesheet", "reviews"})
+        self.assertEqual({f["key"] for f in data}, {"timesheet", "reviews", "diamond_process", "diamond_pfmea", "diamond_cplans",
+                                                    "diamond_competencies"})  # 0.60.116 (D-O-129)
         self.assertTrue(all(f["on"] for f in data))
         me = self.user.get("/api/me")
         self.assertTrue(all(me["features"].values()))
@@ -58,9 +59,10 @@ class FeaturesTest(unittest.TestCase):
 
     def test_02_turn_off_and_back(self):
         self.assertIn("inconnue", self.fails(400, self.admin.put, "/api/admin/features", {"features": {"magic": False}}))
-        res = self.admin.put("/api/admin/features", {"features": {"timesheet": False, "reviews": False}})
+        res = self.admin.put("/api/admin/features", {"features": {"timesheet": False, "reviews": False, "diamond_process": False}})
         on = {f["key"]: f["on"] for f in res["features"]}
-        self.assertEqual((on["timesheet"], on["reviews"]), (False, False))
+        self.assertEqual((on["timesheet"], on["reviews"], on["diamond_process"], on["diamond_pfmea"], on["diamond_cplans"]),
+                         (False, False, False, False, False))  # PFMEA and control plans need the assembly lines
         me = self.user.get("/api/me")
         self.assertNotIn("timesheet", [m["key"] for m in me["modules"]])
         self.assertFalse(me["features"]["reviews"])
@@ -68,11 +70,13 @@ class FeaturesTest(unittest.TestCase):
         self.assertIn("Modules et fonctions", message)
         self.fails(404, self.user.get, "/api/objectives/people")
         self.fails(404, self.user.get, "/api/team")
-        self.admin.get("/api/headframe/p/1")  # the rest still answers
+        self.fails(404, self.user.get, "/api/diamond/p/1/process")
+        self.admin.get("/api/diamond/p/1/dfmea")  # the rest of Diamond still answers
+        self.admin.get("/api/headframe/p/1")
         dash = self.user.get("/api/dashboard")
         self.assertFalse(any(s.get("module") == "timesheet" for s in dash.get("sections", [])))
         self.admin.get("/api/admin/features")  # the admin routes stay open
-        res = self.admin.put("/api/admin/features", {"features": {"timesheet": True, "reviews": True}})
+        res = self.admin.put("/api/admin/features", {"features": {"timesheet": True, "reviews": True, "diamond_process": True}})
         self.assertTrue(all(f["on"] for f in res["features"]))
         self.user.get("/api/objectives/people")
         with db.connect() as conn:

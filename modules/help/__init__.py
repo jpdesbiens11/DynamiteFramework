@@ -17,6 +17,8 @@ def on_startup(ctx):
     from . import demo_framework  # the fictitious simulation team, the complete example of Headframe (once)
     demo_framework.ensure(ctx)
     gtd.ensure(ctx)  # D-B-033 / D-B-040: « Base de connaissances (BDC) », also for an existing DEMO
+    from modules.diamond import competency_bdc  # 0.60.116 (D-O-129): the catalogue of the competencies and their BDC pages
+    competency_bdc.ensure(ctx)
     from modules.testing import lists  # D-B-082: the product functions (central list of Testing) as a BDC page
     lists.ensure_bdc_page(ctx)
     from modules.testing import glossary  # D-A-037: Definitions, Acronyms and their French translation

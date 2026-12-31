@@ -72,7 +72,7 @@
         onclick: () => copy(card, {}, goto) }, "Dupliquer"),
       el("button", { type: "button", class: "btn", onclick: () => saveAs(card, goto) }, "Enregistrer sous…"),
       el("a", { class: "btn btn-primary", href: "#/aipack/" + encodeURIComponent(p.key), "data-new": "0.60.144-space-aipack",
-        "data-tip": "Le Space en .zip pour un assistant IA (pages, processus, Test Base, Requirements, tickets), puis l'import "
+        "data-tip": "Le Space en .zip pour un assistant IA (pages, processus, Diamond, Test Base, Requirements, tickets, croquis), puis l'import "
           + "de sa réponse : ajoute sans rien écraser" }, "Paquet IA…"),
       el("button", { type: "button", class: "btn", "data-new": "0.60.127-space-transfer",  // 0.60.127 (D-O-140): one place for it
         "data-tip": "Update et sauvegardes → Données, avec ce Space coché : paquet scellé, avec les comptes qui y travaillent",

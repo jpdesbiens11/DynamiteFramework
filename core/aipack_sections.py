@@ -1,4 +1,4 @@
-"""Paquet IA d'un Space (0.60.144, D-O-157): the sections outside Headframe -- the Test Base, the requirements, the tickets.
+"""Paquet IA d'un Space (0.60.144, D-O-157): the sections outside Headframe and Diamond -- the Test Base, the requirements, the tickets.
 
 They plug into the round-trip engine of Headframe (modules/headframe/rt.py, Section / Field) and write only through the routes of
 their own module (Testing, Goldmine, Agile): the checks, numbering, history and journal of each screen apply to what an AI gives
@@ -259,7 +259,7 @@ TICKETS = Section(
     fields=[
         Field("type", api="type_id", check=_type_check, to_api=lambda rt, v: _types(rt)[v], note="un type de ticket du Space"),
         Field("title", note="titre court (obligatoire)"),
-        Field("description", note="texte libre ; peut citer [[CODE]] (un essai, un requirement, un processus P-2, une page PG-4…)"),
+        Field("description", note="texte libre ; peut citer [[CODE]] (un essai, un requirement, un processus P-2, une fonction F12, une page PG-4…)"),
         Field("priority", kind="enum", values=list(PRIORITIES)),
         Field("parent", api="parent_number", out=_parent_out, check=_issue_check, to_api=_issue_number,
               note="clé du ticket parent (une Epic), ou vide"),

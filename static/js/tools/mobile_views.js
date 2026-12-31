@@ -1,5 +1,5 @@
-/* 0.60.27 (D-O-036): what a phone is for. The big screens (Headframe, Exploration's Gantt, Tools) stay on the computer: on a
-   phone they show a short note and a link back. Goldmine, Testing and the Timesheet become a list of cards, one item
+/* 0.60.27 (D-O-036): what a phone is for. The big screens (Headframe, Diamond, Exploration's Gantt, Tools) stay on the computer: on a
+   phone (under 760 px: a tablet or half a computer screen shows them, 0.4.0) they show a short note and a link back. Goldmine, Testing and the Timesheet become a list of cards, one item
    under the other (each table row a card, with its column names), the long filters folded behind « Filtres ». Dynamite
    gets a bar at the bottom of the screen: « + Page », « ✨ Page avec l'IA » and « Partager » (share.js: the phone's share sheet,
    or the link copied). Everything here runs only with html.da-phone (js/tools/mobile.js); the computer is unchanged. */
@@ -7,17 +7,18 @@
   "use strict";
 
   const { el } = DA;
-  const PC_ONLY = { headframe: "Headframe", exploration: "Exploration (Gantt)", tools: "Tools" };
+  const PC_ONLY = { headframe: "Headframe", diamond: "Diamond", exploration: "Exploration (Gantt)", tools: "Tools" };
   const CARDS = ["goldmine", "testing", "timesheet"];
   let wantAi = false;
 
+  const SMALL = window.matchMedia("(max-width: 760px)");  // a phone in the hand; the narrow layout itself starts at 1080 px (mobile.js)
   const phone = () => document.documentElement.classList.contains("da-phone");
   const moduleKey = () => document.documentElement.getAttribute("data-module") || "";
 
   /* ---------- the big screens: a note instead ---------- */
   function pcOnly() {
     const key = moduleKey();
-    const on = phone() && !!PC_ONLY[key];
+    const on = phone() && SMALL.matches && !!PC_ONLY[key];
     document.documentElement.classList.toggle("pc-only", on);
     const app = document.getElementById("app");
     const note = app && app.querySelector(":scope > .pc-only-note");
@@ -37,9 +38,9 @@
   /* the drawer says which tabs are for the computer */
   function markDrawer() {
     document.querySelectorAll("body > .nav-drawer .tab[data-key]").forEach((tab) => {
-      if (PC_ONLY[tab.dataset.key] && !tab.querySelector(".tab-pc")) {
-        tab.append(el("span", { class: "tab-pc", "aria-label": "sur ordinateur" }, "💻 ordinateur"));
-      }
+      const mark = tab.querySelector(".tab-pc");
+      if (!SMALL.matches) { if (mark) mark.remove(); return; }
+      if (PC_ONLY[tab.dataset.key] && !mark) tab.append(el("span", { class: "tab-pc", "aria-label": "sur ordinateur" }, "💻 ordinateur"));
     });
   }
 
@@ -117,5 +118,6 @@
     update();
   });
   window.addEventListener("hashchange", update);
+  SMALL.addEventListener("change", update);
   DA.phoneShare = share;
 })();

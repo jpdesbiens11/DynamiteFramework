@@ -16,7 +16,7 @@
   const current = () => (DA.session.prefs && DA.session.prefs.default_space) || "";
   /* 0.60.21: the Space one works in follows from tab to tab. Each address #/<module>/<KEY>/… of a Space-aware tab
      records KEY for this browser tab (sessionStorage: a new visit opens on the default Space again). */
-  const FOLLOW = /^#\/(dynamite|agile|headframe|goldmine|exploration|testing|codex)\/([A-Z][A-Z0-9]{1,9})(\/|$)/;
+  const FOLLOW = /^#\/(dynamite|agile|headframe|goldmine|diamond|exploration|testing|codex)\/([A-Z][A-Z0-9]{1,9})(\/|$)/;
   const WORK = "da.workSpace";
   // the common Spaces (sandbox, catalogues, wikis reached from Help or Tools) are visited, not worked in: never followed
   const SHARED = ["DEMO", "TOOLS", "TESTING", "TRAINING"];

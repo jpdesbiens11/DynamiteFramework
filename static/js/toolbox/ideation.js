@@ -22,7 +22,7 @@
         "Nouvelle séance") : null));
     page.append(el("p", { class: "muted tl-intro" }, "Phase divergente : beaucoup d'idées, sans juger. Brainstorming, brainwriting "
       + "6-3-5 (paires tournantes, en direct), mind map. Les meilleures idées (★) partent ensuite vers une "
-      + "Pugh matrix."));
+      + "Pugh matrix. Pour raconter l'usage du produit scène par scène : Diamond → Storyline."));
     if (preset && A.canEdit(ctx)) openCreate(ctx, data.methods, preset);  // from a card of Tools · Design (#/tools/KEY/ideation/new-<method>)
     if (!data.sessions.length) { page.append(el("div", { class: "empty" }, el("p", null, "Aucune séance dans ce Space."))); return; }
     page.append(DA.table(["Séance", "Method", "Idées", "Status", "Modifiée"], data.sessions.map((s) => el("tr", null,
@@ -89,7 +89,7 @@
     const open = s.status !== "closed";
     return [A.pageHead(ctx, [el("a", { href: A.href(ctx, "ideation") }, "Idéation"), el("span", null, s.title)], [
       el("a", { class: "btn", href: base(ctx) + "/" + s.id + "/export.csv", download: "" }, "Exporter (CSV)"),
-      ...(DA.tools.ideationAi ? DA.tools.ideationAi.buttons(ctx, state) : []),  // 0.60.112 (D-O-125): the AI's groups, towards Headframe
+      ...(DA.tools.ideationAi ? DA.tools.ideationAi.buttons(ctx, state) : []),  // 0.60.112 (D-O-125): the AI's groups, towards Headframe or Diamond
       A.canEdit(ctx) ? el("button", { type: "button", class: "btn", onclick: () => I.act(state, "patch", "", { status: open ? "closed" : "open" }) },
         open ? "Clore la séance" : "Rouvrir") : null]),
     s.prompt ? el("p", { class: "tl-prompt" }, s.prompt) : null];

@@ -4,6 +4,7 @@
   manifest.json            format, Space, date, author, the sections and pages chosen, the files
   codes.json               every code of the Space with its kind and its name: what a [[CODE]] link may cite, even outside the package
   data/<section>.json      one list per section ({"code": …, fields…}); data/_contexte.json: what they point to, read only
+  data/sheets.json         Diamond's concept sheets ({"sheets": [...]}), their sketches and PDF in files/feuilles/
   pages/<code> <titre>.md  one page per file: a header (code, title, parent) then the page in Markdown
   files/PG-<n>/img-<id>.png  the images of the pages
   data/traductions_EN.json the English of the Space's texts (?en=new|all|none; core/aipack_i18n.py), data/a_traduire_EN.json
@@ -56,6 +57,32 @@ def _pages(rt, raw):
     return [r for r in recs if r["id"] in keep]
 
 
+def _sheets(ctx, pid, z, files, budget):
+    """data/sheets.json and the sketches / PDF of every sheet; returns (number of sheets, bytes of files written)."""
+    from modules.diamond import concept_round as R
+    from modules.diamond import concept_sheets as S
+    out, used = [], 0
+    for s in S.rows(ctx.conn, pid):
+        pic, pdf = R._files(ctx.conn, pid, s)
+        item = dict({k: s.get(k) or "" for k in ("code", "title", "principle", "description", "pros", "cons", "questions", "badge",
+                                                 "kind", "status")}, concept="CB-{}".format(s["concept_number"]), image="", pdf="")
+        name = "{}_{}".format(s["code"], R._slug(s["title"]))
+        for row, field, ext in ((pic, "image", None), (pdf, "pdf", "pdf")):
+            if not row or not files:
+                continue
+            size = row.get("size") or 0
+            if used + size > budget:
+                continue
+            path = "files/feuilles/{}.{}".format(name, ext or uploads.IMAGE_TYPES.get(row["mime"], ("bin",))[0])
+            data = uploads.read(ctx.data_dir, row)
+            z.writestr(path, data)
+            used += len(data)
+            item[field] = path
+        out.append(item)
+    z.writestr("data/sheets.json", json.dumps({"sheets": out}, ensure_ascii=False, indent=1))
+    return len(out), used
+
+
 def export(ctx, project, rt):
     from . import aipack, aipack_i18n, aipack_prompt
     from modules.headframe.rt import context, dump
@@ -66,10 +93,10 @@ def export(ctx, project, rt):
     goal = str(ctx.query.get("goal") or "").strip()[:2000]
     if not keys:
         raise ApiError(400, "Rien à exporter : aucune section choisie. Correctif : cochez au moins une section.")
-    data_keys = [k for k in keys if k != "pages"]
+    data_keys = [k for k in keys if k not in ("pages", aipack.SHEETS)]
     doc = dump(rt, data_keys)
     buf = io.BytesIO()
-    budget, used, page_list = MAX_FILES_MB * 1048576, 0, []
+    budget, used, page_list, sheets = MAX_FILES_MB * 1048576, 0, [], 0
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         for key in data_keys:
             z.writestr("data/{}.json".format(key), json.dumps(doc[key], ensure_ascii=False, indent=1))
@@ -92,12 +119,15 @@ def export(ctx, project, rt):
                     data = uploads.read(ctx.data_dir, dict(row))
                     z.writestr(path, data)
                     used += len(data)
+        if aipack.SHEETS in keys:
+            sheets, got = _sheets(ctx, project["id"], z, files, budget - used)
+            used += got
         english = dict(aipack_i18n.export(ctx, project["id"], z, aipack_i18n.mode_of(ctx)), mode=aipack_i18n.mode_of(ctx))
         codes = {c: {"kind": v[0], "name": v[1]} for c, v in xref.index(ctx, project["id"], project["key"]).items()}
         z.writestr("codes.json", json.dumps(codes, ensure_ascii=False, indent=1))
         manifest = {"format": FMT, "version": 1, "app_version": APP_VERSION, "space": {"key": project["key"], "name": project["name"]},
                     "exported_at": db.utc_now(), "exported_by": ctx.user["display_name"], "mode": mode, "goal": goal,
-                    "sections": {k: (len(page_list) if k == "pages" else len(doc[k])) for k in keys},
+                    "sections": {k: (len(page_list) if k == "pages" else sheets if k == aipack.SHEETS else len(doc[k])) for k in keys},
                     "pages": page_list, "files_bytes": used, "english": english}
         z.writestr("manifest.json", json.dumps(manifest, ensure_ascii=False, indent=1))
         z.writestr("LISEZ-MOI_IA.md", aipack_prompt.build(rt, project, keys, manifest, mode, goal))

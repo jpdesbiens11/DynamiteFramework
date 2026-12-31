@@ -40,13 +40,14 @@
 
   /* key -> [icon, tooltip]; groups are separated by a hand-drawn tick in the top bar */
   DA.NAV = {
-    groups: [["debuter", "dashboard", "home"], ["headframe", "goldmine", "exploration", "agile", "dynamite", "testing"], ["tools", "training", "timesheet"]],
+    groups: [["debuter", "dashboard", "home"], ["headframe", "goldmine", "diamond", "exploration", "agile", "dynamite", "testing"], ["tools", "training", "timesheet"]],
     items: {
       debuter: ["debuter", "Débuter : transformer un processus, étape par étape"],  // 0.60.08
       dashboard: ["dashboard", "Tout ce qui vous attend, dans tous vos Spaces"],
       home: ["spaces", "Vos Spaces et qui contacter"],
       headframe: ["headframe", "Processus de l'entreprise, outils et agents, gains, pilotes et risques"],
       goldmine: ["goldmine", "Needs et requirements, traçabilité jusqu'au test"],
+      diamond: ["diamond", "Arbre fonctionnel, structure fonctionnelle, risques et DFMEA"],  // 0.60.11
       exploration: ["exploration", "Plan du projet et Gantt"],
       agile: ["agile", "Backlog, Sprints, Board et Change Management"],
       dynamite: ["dynamite", "Wiki : pages, procédures, Base de connaissances"],

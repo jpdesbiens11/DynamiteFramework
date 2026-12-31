@@ -347,8 +347,9 @@
     if (!nav) return;
     const over = () => nav.scrollWidth > nav.clientWidth + 2;
     /* 0.1.0: one step at a time until the tabs fit -- the tools of the right first (icons, short search box), then tighter tabs, icons
-       for the side groups, the search box as a magnifier, icons except for the active tab, and last the name of the logo */
-    const STEPS = ["tabs-tools", "tabs-tight", "tabs-partial", "tabs-search", "tabs-compact", "tabs-bare"];
+       for the side groups, the search box as a magnifier, icons except for the active tab, the name of the logo, and last the name
+       of the active tab (0.4.0: Diamond is one tab more; the title of the page says it) */
+    const STEPS = ["tabs-tools", "tabs-tight", "tabs-partial", "tabs-search", "tabs-compact", "tabs-bare", "tabs-icons"];
     const fit = () => {
       bar.classList.remove(...STEPS);
       for (const step of STEPS) { if (!over()) return; bar.classList.add(step); }

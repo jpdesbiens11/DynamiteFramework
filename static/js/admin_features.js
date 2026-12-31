@@ -1,6 +1,6 @@
 /* Core lot v0.37 (0.60.103, D-O-111): ⚙ Admin → Plateforme → « Modules et fonctions » -- what is on and off for every
    Space: a whole module (Timesheet), a function of the core (objectives, annual review, profile, « Mon équipe »), a part
-   of a module (declared in its FEATURES). Turned off, a part leaves the menus and its routes answer 404;
+   of a module (Diamond: Procédés, PFMEA, Plans de contrôle, Compétences). Turned off, a part leaves the menus and its routes answer 404;
    its data is kept, nothing is deleted. Checked together, applied by « Enregistrer ». */
 (function () {
   "use strict";

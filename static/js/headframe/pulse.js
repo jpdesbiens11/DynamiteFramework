@@ -73,7 +73,7 @@
       const m = ui.m;
       if (!m.pulses.length) return DA.spaces.startHere("La mesure de départ", "Posez la même question à l'équipe et à quelques clients : « De 0 à 10, êtes-vous satisfait de cette façon de travailler ? » Sans départ, rien à comparer ensuite.",
         ui.editable ? [["Noter la première mesure", () => ui.open("pulses", null, { date: m.today, phase: "before" }), true]] : []);
-      return [chart(ui), phases(ui), el("section", null, el("h2", null, "Toutes les mesures"), H.table(["Code", "Date", "Qui", "Moment", "Note", "Réponses", "Ce que les gens disent"], m.pulses.slice().sort((a, b) => b.date.localeCompare(a.date)).map((p) => H.rowOpen(el("tr", { class: ui.sel && ui.sel.id === p.id ? "hf-sel" : "" },
+      return [chart(ui), phases(ui), el("section", null, el("h2", null, "Toutes les mesures"), H.table(["Code", "Date", "Qui", "Moment", "Note sur 10", "Réponses", "Ce que les gens disent"], m.pulses.slice().sort((a, b) => b.date.localeCompare(a.date)).map((p) => H.rowOpen(el("tr", { class: ui.sel && ui.sel.id === p.id ? "hf-sel" : "" },
         el("td", null, H.code(p)), el("td", { class: "nowrap" }, p.date), el("td", null, m.labels.audiences[p.audience]), el("td", null, m.labels.phases[p.phase]), el("td", { class: "hf-n" }, H.num(p.score)), el("td", { class: "hf-n" }, p.responses === null ? "—" : String(p.responses)), el("td", null, p.comment || "—")), () => ui.open("pulses", p.id)))))];
     },
   });

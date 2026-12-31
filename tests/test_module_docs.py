@@ -21,7 +21,7 @@ from modules.help.module_docs_refs import ACCESS, REFS  # noqa: E402
 class ModuleDocsDataTest(unittest.TestCase):
     def test_01_every_module_complete_in_both_languages(self):
         self.assertEqual([m["key"] for m in MODULES],
-                         ["help", "headframe", "exploration", "dynamite", "goldmine", "tools", "agile", "testing", "timesheet"])
+                         ["help", "headframe", "exploration", "dynamite", "goldmine", "tools", "agile", "testing", "timesheet", "diamond"])
         for m in MODULES:
             for lang in ("fr", "en"):
                 t = m[lang]
@@ -34,6 +34,8 @@ class ModuleDocsDataTest(unittest.TestCase):
             for rid in m["refs"] + [r for p in m["parts"] for r in p["refs"]]:
                 self.assertIn(rid, REFS, (m["key"], rid))
         self.assertGreaterEqual(len(next(m for m in MODULES if m["key"] == "headframe")["parts"]), 3)
+        self.assertEqual([p["name"] for p in MODULES[-1]["parts"]],
+                         ["Storyline", "Arbre fonctionnel", "Structure fonctionnelle", "Risques projet", "DFMEA", "Golden Nuggets"])
 
     def test_02_references_are_clean(self):
         for rid, (name, source, year, url, lang, access, why) in REFS.items():
@@ -78,6 +80,9 @@ class ModuleDocsHeadLampTest(unittest.TestCase):
         text = str(page["body"])
         for part in ("Pourquoi ce module", "De MVP 0 à MVP x", REFS["aiag"][3]):
             self.assertIn(part, text)
+        page = self.admin.get("/api/dynamite/p/{}/pages/{}".format(status["project"]["id"], docs["modules"][-1]["page"]))["page"]
+        self.assertEqual(page["title"], "Module — Diamond")
+        self.assertIn("Golden Nuggets", str(page["body"]))
 
     def test_11_regenerated_until_edited(self):
         status = self.admin.get("/api/help/headlamp")

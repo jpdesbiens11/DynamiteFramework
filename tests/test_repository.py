@@ -25,7 +25,7 @@ class RepositoryTest(unittest.TestCase):
 
     def test_standard_library_only(self):
         programs = [BASE_DIR / (name + ".py") for name in ("app_dynamite_framework", "lancer_dev", "lancer_codespace")]
-        own = {"core", "modules", "tools", "tests"} | {p.stem for p in programs}
+        own = {"core", "modules", "tools", "tests"} | {p.stem for p in (BASE_DIR / "tools").glob("*.py")} | {p.stem for p in programs}
         foreign = set()
         for p in [q for root in CODE for q in files(root, ".py")] + programs:
             for node in ast.walk(ast.parse(p.read_text("utf-8"))):

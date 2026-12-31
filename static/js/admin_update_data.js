@@ -52,7 +52,7 @@
       spaces ? el("fieldset", { class: "up-types up-spaces" }, el("legend", null, "Spaces"), spaces) : null,
       part === "data" ? el("p", { class: "info-box", "data-new": "0.60.144-data-unsealed" },
         "Pour un aller-retour avec un assistant IA (un fichier qu'on modifie puis qu'on réimporte), prenez plutôt le ",
-        el("a", { href: "#/aipack" }, "Paquet IA d'un Space"), " : pages en Markdown, processus, Test Base, Requirements, tickets, "
+        el("a", { href: "#/aipack" }, "Paquet IA d'un Space"), " : pages en Markdown, processus, Diamond, Test Base, Requirements, tickets, "
         + "images et PDF, sans sceau ; l'import ajoute sans rien écraser.") : null,
       field(part === "data" ? "Phrase de passe (facultative, 12 caractères au moins)" : "Phrase de passe (12 caractères au moins)", pass,
         part === "data" ? "Vide : le fichier n'est pas scellé, il s'importe sans phrase de passe. Remplie : elle scelle le fichier ; "

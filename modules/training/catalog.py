@@ -128,6 +128,18 @@ def _topics():
              "#/headframe", "Headframe → Où l'IA aide, Modèles et coûts"),
             ("HF-05", "HF", "Prouver un gain, présenter la stratégie", "Mesurer avant et après, les sept portes du déploiement, les diapositives pour la direction.",
              "#/headframe", "Headframe → Déploiement, Stratégie ; Testing → Mesures")]
+    out += [("DM", None, "Diamond — analyse fonctionnelle", "L'onglet Diamond : arbre fonctionnel, puis structure fonctionnelle, "
+             "risques et DFMEA (0.60.11, D-O-023).", "#/diamond", "Diamond"),
+            ("DM-01", "DM", "Arbre fonctionnel", "Fonction primaire, secondaires, tertiaires ; comment, pourquoi, quand ; chemin "
+             "critique, rétroaction, fonctions hors arbre.", "#/diamond", "Diamond → Arbre fonctionnel"),
+            ("DM-02", "DM", "Structure fonctionnelle", "Boundary diagram : entrées et sorties du système, vue générale par "
+             "sous-systèmes, vue détaillée, flux d'énergie, de matière et d'information.", "#/diamond", "Diamond → Structure fonctionnelle"),
+            ("DM-03", "DM", "Analyse de risque projet", "Registre des risques : si / alors / ce qui, probabilité × impact, "
+             "stratégie, action, responsable, risque résiduel, lien vers le DFMEA.", "#/diamond", "Diamond → Risques projet"),
+            ("DM-04", "DM", "DFMEA (AIAG-VDA)", "Les trois niveaux de la structure, la chaîne de défaillance (effet, mode, cause), "
+             "S / O / D, RPN et Action Priority.", "#/diamond", "Diamond → DFMEA et sa légende AP"),
+            ("DM-05", "DM", "Golden Nuggets", "Penser à partir des premiers principes : vingt principes dans l'esprit de TRIZ, "
+             "l'algorithme en cinq étapes et les règles de conception de SpaceX et Tesla.", "#/diamond", "Diamond → Golden Nuggets")]
     return out
 
 
