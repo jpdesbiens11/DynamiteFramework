@@ -24,9 +24,10 @@ class RepositoryTest(unittest.TestCase):
         self.assertEqual(long, {})
 
     def test_standard_library_only(self):
-        own = {"core", "modules", "tools", "tests", "app_dynamite_framework", "lancer_dev"}
+        programs = [BASE_DIR / (name + ".py") for name in ("app_dynamite_framework", "lancer_dev", "lancer_codespace")]
+        own = {"core", "modules", "tools", "tests"} | {p.stem for p in programs}
         foreign = set()
-        for p in [q for root in CODE for q in files(root, ".py")] + [BASE_DIR / "app_dynamite_framework.py", BASE_DIR / "lancer_dev.py"]:
+        for p in [q for root in CODE for q in files(root, ".py")] + programs:
             for node in ast.walk(ast.parse(p.read_text("utf-8"))):
                 names = [a.name for a in node.names] if isinstance(node, ast.Import) else \
                     [node.module] if isinstance(node, ast.ImportFrom) and not node.level else []
@@ -63,7 +64,8 @@ class RepositoryTest(unittest.TestCase):
 
     def test_licence_and_guides(self):
         self.assertIn("MIT License", (BASE_DIR / "LICENSE").read_text("utf-8"))
-        for name in ("README.md", "CLAUDE.md", "SECURITY.md", "docs/ARCHITECTURE.md", "docs/DESIGN.md", "docs/ETAT.md", "docs/DECISIONS.md"):
+        for name in ("README.md", "CLAUDE.md", "SECURITY.md", "docs/ARCHITECTURE.md", "docs/DESIGN.md", "docs/ETAT.md", "docs/DECISIONS.md",
+                     "docs/CODESPACE.md"):
             text = (BASE_DIR / name).read_text("utf-8")
             self.assertGreater(len(text), 1000, name)
             for link in re.findall(r"\]\((?!https?:|#|mailto:)([^)#]+)", text):

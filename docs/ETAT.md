@@ -1,14 +1,22 @@
 # État du projet
 
-**Version 0.3.0** — de « où l'IA aide » jusqu'à la présentation à la direction, pour un processus ou pour toute l'entreprise, avec
-deux voies en même temps et ce qui ne sort pas de l'entreprise. Essayée sur un poste de développement ; pas encore utilisée par une
-équipe réelle.
+**Version 0.3.1** — de « où l'IA aide » jusqu'à la présentation à la direction, pour un processus ou pour toute l'entreprise, avec
+deux voies en même temps et ce qui ne sort pas de l'entreprise. S'ouvre aussi sur GitHub, derrière un mot de passe admin. Essayée sur
+un poste de développement ; pas encore utilisée par une équipe réelle.
 
 ## Ce qui marche
 
 - **Headframe** : arbre des processus, avant / après, outils et agents, priorités et vagues, projets pilotes, analyse de
   risques, DFMEA, gains, satisfaction, échafaudage, guide en direct, exports CSV, « ↔ IA », cadre transporté d'un Space à l'autre.
-- **Nouveau en 0.3.0** :
+- **Nouveau en 0.3.1** :
+  - **sur GitHub, sans rien installer** : un bouton du README ouvre un Codespace, une machine privée derrière le compte GitHub. La
+    plateforme y démarre en mode production ; le terminal donne l'adresse et un mot de passe admin temporaire, à remplacer en entrant.
+    Mode d'emploi : [CODESPACE.md](CODESPACE.md) ;
+  - quand la machine dort, ou qu'autre chose répond à la place de la plateforme, le message le dit et donne le geste à faire, au lieu de
+    « Erreur 502 » ou de parler seulement du VPN ;
+  - corrigé : un message d'erreur avait la même bordure qu'un message ordinaire en Carnet et en Terminal, et disparaissait après 4,5
+    secondes, même long.
+- **Venu avec 0.3.0** :
   - **Deux voies** : un pilote disruptif confié à une équipe à part n'attend pas les vagues. Il dit son rythme, ce qu'il emprunte, ce
     qu'il ne suit pas et ses clôtures ; sept règles de *The Innovator's Dilemma* se cochent toutes seules ; « Priorités et vagues » le
     montre à côté des vagues ;
@@ -60,9 +68,13 @@ deux voies en même temps et ce qui ne sort pas de l'entreprise. Essayée sur un
 - Le PowerPoint, en français et en anglais : ouvert par python-pptx, dessiné par LibreOffice, et sans erreur au validateur Open XML
   de Microsoft (`DocumentFormat.OpenXml`), d'Office 2010 à Microsoft 365.
 
-**Pas vérifié** : Microsoft PowerPoint, Keynote et Google Slides ; Firefox et Safari, lecteur d'écran ; installation sur un vrai
-serveur avec cette version ; charge de plusieurs dizaines de personnes ; liens web de références de l'aide (la plupart n'ont été
-vus que dans un résultat de recherche).
+- L'ouverture sur GitHub : le conteneur de `.devcontainer/` construit et démarré par l'outil de référence (`@devcontainers/cli`), derrière
+  un relais HTTPS, avec et sans les en-têtes `X-Forwarded-*` : mot de passe temporaire, mot de passe choisi, machine arrêtée puis
+  rallumée, nouvelle version, relais coupé.
+
+**Pas vérifié** : un vrai Codespace, avec le relais et l'écran de GitHub ; Microsoft PowerPoint, Keynote et Google Slides ; Firefox et
+Safari, lecteur d'écran ; installation sur un vrai serveur avec cette version ; charge de plusieurs dizaines de personnes ; liens web de
+références de l'aide (la plupart n'ont été vus que dans un résultat de recherche).
 
 ## Limites connues
 

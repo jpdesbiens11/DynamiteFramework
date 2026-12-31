@@ -54,7 +54,8 @@ html[data-theme="atlassian"] .btn:hover:not(:disabled) { background: rgba(9, 30,
 html[data-theme="atlassian"] .btn-primary { background: #0c66e4; color: #ffffff; }
 html[data-theme="atlassian"] .btn-primary:hover:not(:disabled) { background: #0055cc; }
 html[data-theme="atlassian"] .btn-danger { color: #ae2e24; }
-html[data-theme="atlassian"] .toast { background: #172b4d; border-left-color: #388bff; }
+html[data-theme="atlassian"] .toast { background: #172b4d; }
+html[data-theme="atlassian"] .toast:not(.toast-error, .toast-success) { border-left-color: #388bff; }
 html[data-theme="atlassian"] input:focus, html[data-theme="atlassian"] select:focus,
 html[data-theme="atlassian"] textarea:focus { border-color: #388bff; box-shadow: inset 0 0 0 1px #388bff; }
 html[data-theme="atlassian"] input[type="text"], html[data-theme="atlassian"] input[type="password"],
