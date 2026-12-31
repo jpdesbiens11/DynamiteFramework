@@ -7,10 +7,11 @@ Plateforme web pour transformer les processus d'une entreprise, une fonction à 
 ## Le but, en une phrase
 
 Les processus sont l'échafaudage ; ce qui monte au milieu est ce que l'entreprise construit pour un client. Un changement qui
-ne sert ni le client, ni les gens qui font le travail, n'a pas sa place ici.
+ne sert ni le client, ni les gens qui font le travail, n'a pas sa place ici. Un outil est un **jetpack** pour les experts et les
+employés : ils décident et ils signent, il leur enlève du travail.
 
-**Diamond** étudie la situation actuelle. **Headframe** est le chantier de rénovation où les processus, les outils et les façons de faire
-se refont en co-intelligence. Les deux existent et se complètent.
+**Diamond** étudie la situation actuelle. **Forge** est l'atelier au pied de l'échafaudage, où les processus, les outils et les façons de
+faire se refont en co-intelligence. Les deux existent et se complètent.
 
 ## Règles qui ne se négocient pas
 
@@ -32,8 +33,11 @@ se refont en co-intelligence. Les deux existent et se complètent.
 - **Une IA qui agit garde un contrôle humain écrit** dans l'activité.
 - **Un module venu de DynamiteAgile ne s'écarte, ne se fusionne et ne se réécrit qu'à la demande** : nommer le module, et poser la question.
   Diamond reste identique à l'original ; une correction qu'il demande se dit d'abord (D-F-032).
-- **Les pages de Headframe suivent l'ordre du chantier** : `labels.SITE` donne les sept phases et leurs pages. Une page nouvelle entre dans
+- **Les pages de Forge suivent l'ordre du chantier** : `labels.SITE` donne les sept phases et leurs pages. Une page nouvelle entre dans
   sa phase, et rien d'autre ne tient sa propre liste. On dit « phase » pour le chantier, « étape » pour un morceau de processus (D-F-033).
+- **Forge garde sa première clé, `headframe`**, dans les dossiers, les tables, les routes et les fichiers exportés : la renommer casserait
+  des liens, des sauvegardes et des paquets déjà envoyés. Ce qu'une personne lit ou tape dit « Forge » : le nom, `#/forge/…`,
+  `[[forge:R-3]]` (`core/address.py`, D-F-034).
 - Dépôt public : aucun nom de client, d'employé ou d'entreprise réelle, aucun mot de passe, aucune clé. Le Space DEMO est fictif.
 
 ## Écrire du code
@@ -45,7 +49,7 @@ se refont en co-intelligence. Les deux existent et se complètent.
 - Un champ ou un bouton nouveau porte `data-new="F<version>-<clé>"` (D-F-009).
 - Ne jamais écrire `innerHTML` avec une donnée du serveur : `DA.el(...)`.
 - Une écriture passe par une route qui vérifie le rôle (`permissions.require_project_role`) et laisse une ligne d'audit.
-- Les calculs de Headframe vivent dans `compute.py`, `fit.py`, `keeps.py`, `costs.py` et `rollout.py` (`modules/headframe/`), en fonctions pures,
+- Les calculs de Forge vivent dans `compute.py`, `fit.py`, `keeps.py`, `costs.py` et `rollout.py` (`modules/headframe/`), en fonctions pures,
   testées seules. Une somme de rien est inconnue (`None`), pas zéro.
 - D-A, D-B, D-O et « 0.60.x » dans les commentaires renvoient au journal de DynamiteAgile, d'où vient le noyau. Les décisions
   d'ici sont les **D-F-nnn** de [docs/DECISIONS.md](docs/DECISIONS.md).

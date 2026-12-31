@@ -1,27 +1,37 @@
 # État du projet
 
-**Version 0.4.0** — Diamond étudie la situation actuelle, Headframe est le chantier où elle se rénove, du relevé de l'existant à la
-réception, pour un processus ou pour toute l'entreprise. S'ouvre aussi sur GitHub, derrière un mot de passe admin. Essayée sur un poste
-de développement ; pas encore utilisée par une équipe réelle.
+**Version 0.5.0** — Diamond étudie la situation actuelle, Forge est l'atelier où l'on refait les processus et les outils, du relevé de
+l'existant à la réception, pour un processus ou pour toute l'entreprise. S'ouvre aussi sur GitHub, derrière un mot de passe admin.
+Essayée sur un poste de développement ; pas encore utilisée par une équipe réelle.
 
 ## Ce qui marche
 
 - **Diamond** : storyline, arbre et structure fonctionnels, briques technologiques, feuilles de concept, idéation, matrices de Pugh,
   Kepner-Tregoe, compétences et équipe, risques projet, DFMEA, caractéristiques, et ses exports.
-- **Headframe**, le chantier : relevé de l'existant (arbre des processus), plans (où l'IA aide, avant / après, outils et agents), budget
+- **Forge**, dans l'ordre d'un chantier : relevé de l'existant (arbre des processus), plans (où l'IA aide, avant / après, outils et agents), budget
   et échéancier (modèles et coûts, priorités et vagues, stratégie), sécurité (analyse de risques, DFMEA), pièce témoin (projets pilotes),
   travaux (formation, déploiement), réception (gains, satisfaction). Avec l'échafaudage, le guide en direct, les exports CSV, « ↔ IA » et
   le cadre transporté d'un Space à l'autre.
-- **Nouveau en 0.4.0** :
+- **Nouveau en 0.5.0** :
+  - **Headframe s'appelle Forge** : l'atelier au pied de l'échafaudage. Mêmes pages, mêmes sept phases, même échafaudage dans « Vue
+    d'ensemble » ; une enclume comme dessin. Les liens, les fichiers et les sauvegardes d'avant marchent encore ;
+  - **chaque projet pilote dit ce qu'il rapporterait et son mode d'implantation** : outils et modèles, matériel, équipe, budget. « ↔ IA »,
+    la recherche et « Copier un Space » les emportent, et le guide en direct les demande ;
+  - une diapositive de plus pour la direction, **« Les idées à prouver »**, dès qu'une idée l'a écrit ;
+  - **DEMO a son Diamond** : l'équipe fictive vue par ses fonctions, ce qui circule entre elles, quatre briques, trois feuilles de concept,
+    ses risques et leur DFMEA. Une installation existante le reçoit aussi, sauf si quelqu'un a déjà écrit dans ce Diamond ;
+  - une mise à jour donne le nouveau nom aux textes de départ que personne n'a modifiés (fiches des modules, visite guidée, tests de
+    Training). Un texte que vous avez changé reste comme il est.
+- **Venu avec 0.4.0** :
   - **Diamond est de retour, tel quel**, dans son onglet après Goldmine : ses pages, ses exports, ses leçons, son exemple. Seul le nom du
     produit change dans ses fichiers ;
-  - **Headframe suit l'ordre d'un chantier de construction** : sept phases dans le menu, « Étude dans Diamond » en tête de la première,
+  - **Forge, alors appelé Headframe, suit l'ordre d'un chantier de construction** : sept phases dans le menu, « Étude dans Diamond » en tête de la première,
     « Précédent » et « Suivant » au bas de chaque page, et le chantier entier sur une ligne dans « Vue d'ensemble » ;
   - « Déploiement » dit où en est chaque étape, phase par phase, à la place des sept portes. La présentation à la direction, le guide en
     direct et « Débuter » suivent le même ordre ;
-  - Headframe prend la couleur d'une veste de chantier : le bleu glace revient à Diamond ;
+  - Forge prend la couleur d'une veste de chantier : le bleu glace revient à Diamond ;
   - un Space de DynamiteAgile s'importe avec son Diamond, et « Copier un Space » emporte les briques, leurs fiches et les compétences ;
-  - quand Diamond et Headframe ont chacun un `R-3`, un lien dit lequel : `[[diamond:R-3]]` ou `[[headframe:R-3]]` ;
+  - quand Diamond et Forge ont chacun un `R-3`, un lien dit lequel : `[[diamond:R-3]]` ou `[[forge:R-3]]` ;
   - corrigé : le pied de page des documents Word portait le nom de DynamiteAgile ; la présentation imprimée depuis le thème Terminal sort
     maintenant en noir sur blanc.
 - **Venu avec 0.3.2**, après la première ouverture d'un vrai Codespace :
@@ -72,13 +82,13 @@ de développement ; pas encore utilisée par une équipe réelle.
 
 ## Ce qui a été vérifié, et sur quoi
 
-- Les pages de Headframe dans Chromium, en Carnet, Terminal, Clair, Sombre et Contraste élevé à 1440 px : aucune erreur de
+- Les pages de Forge dans Chromium, en Carnet, Terminal, Clair, Sombre et Contraste élevé à 1440 px : aucune erreur de
   console, aucun débordement.
 - Les pages de 0.2.0 en Carnet et en Terminal à 1440 px, puis à 1100 px, en français et en anglais, avec un Space vide aussi.
 - Les pages de 0.2.1 avec une entreprise entière (une dizaine de fonctions), en Carnet et en Terminal, à 1440 et à 1100 px, en français
   et en anglais ; l'impression donne une page par diapositive.
 - Les pages et les formulaires de 0.3.0 en Carnet et en Terminal, à 1440 et à 1100 px, en français et en anglais ; les quinze pages de
-  Headframe à cinq largeurs, de 1024 à 1920 px : aucune ne dépasse la fenêtre. Des données créées par
+  Forge à cinq largeurs, de 1024 à 1920 px : aucune ne dépasse la fenêtre. Des données créées par
   0.2.1, dont une entreprise entière, ouvertes par 0.3.0 : aucune valeur changée, sauf dans DEMO, qui reçoit son nouvel exemple.
 - Un parcours entier : nouveau Space, cadre de DEMO importé par « ↔ IA », pages relues.
 - Un premier processus réel, importé puis relu page par page. Ses données restent hors du dépôt. Il a corrigé l'essentiel de ce que
@@ -95,10 +105,18 @@ de développement ; pas encore utilisée par une équipe réelle.
 - La page de connexion de 0.3.2, avant et après le choix du mot de passe : Carnet et Terminal, français et anglais, de 320 à 1440 px.
 - Diamond 0.4.0 à côté de DynamiteAgile 0.60.147, avec les mêmes données : ses 18 pages principales en Carnet et en Terminal, 15 pages
   intérieures et ses 15 exports. Il n'y a que le nom du produit qui change, et le DFMEA propose aussi les essais de processus d'ici.
-- Le chantier de Headframe : Carnet et Terminal, français et anglais, à 1440 et à 780 px, avec un Space vide aussi. Ses quinze pages à six
+- Le chantier de Forge : Carnet et Terminal, français et anglais, à 1440 et à 780 px, avec un Space vide aussi. Ses quinze pages à six
   largeurs, de 1024 à 1920 px : aucune ne dépasse la fenêtre, aucune erreur de console. 13 diapositives donnent 13 pages imprimées.
 - Des données créées par 0.3.2, ouvertes par 0.4.0 : aucune table perdue, aucune ligne saisie changée. Trois fiches de modules de DEMO et
   la leçon HF-05 ont leur nouveau texte.
+- Forge et Diamond de 0.5.0, avec DEMO rempli : 37 pages en Carnet et en Terminal, en français et en anglais, à 1440 et à 860 px. Aucune
+  erreur de console, l'ancien nom nulle part ; une page dépasse, « Coûts » de Diamond (voir les limites). La structure de DEMO se lit en
+  entier à 1440 px, aucune étiquette sous un bloc.
+- Des données créées par 0.4.0, ouvertes par 0.5.0, deux fois. Sur une installation que personne n'a modifiée, les textes de départ
+  prennent le nouveau nom et DEMO reçoit son Diamond. Sur une autre, déjà modifiée, avec un Space d'entreprise importé : les textes et le
+  Diamond de la personne n'ont pas bougé, et le Space est identique. Les anciennes adresses ouvrent la même page. Un paquet exporté par
+  0.4.0 s'importe directement.
+- « Les idées à prouver », avec trois, six et sept idées : à l'écran, et dans le PowerPoint dessiné par LibreOffice (trois et sept idées).
 
 **Pas vérifié** : dans un vrai Codespace, ce qui vient après la page de connexion, dont le retour après un arrêt et le compte redemandé
 après trois heures ; Microsoft PowerPoint, Word et Excel, Keynote, Google Slides et draw.io ; Firefox et Safari, lecteur d'écran ;
@@ -107,12 +125,15 @@ dans un résultat de recherche).
 
 ## Limites connues
 
-- Rien ne relie encore une fonction de Diamond à un processus de Headframe : on passe de l'un à l'autre par un lien, à la main.
-- Diamond est vide dans DEMO. Son exemple, une lampe de bureau, se charge en un clic dans un Space sans fonction.
+- Rien ne relie encore une fonction de Diamond à un processus de Forge : on passe de l'un à l'autre par un lien, à la main.
+- Dans DEMO, la storyline, les niveaux de compétence et les matrices de Pugh de Diamond sont vides : c'est à vous d'essayer. Une lampe de
+  bureau, l'exemple d'origine, se charge en un clic dans un Space sans fonction.
 - Certains codes sont uniques sur toute la plateforme (listes et plans de Testing, références de Codex, budgets de Timesheet), comme dans
   DynamiteAgile : un Space qui les porte déjà s'importe sans ce type, et le message le dit.
-- Headframe et Diamond demandent un ordinateur : sous 760 px de large, un téléphone affiche un renvoi vers les outils qui s'y prêtent. Entre
+- Forge et Diamond demandent un ordinateur : sous 760 px de large, un téléphone affiche un renvoi vers les outils qui s'y prêtent. Entre
   760 et 1080 px, comme sur une tablette tenue debout, les pages s'ouvrent, à l'étroit.
+- À 1440 px, en français, le tableau de la page « Coûts » de Diamond dépasse la fenêtre de 16 px, comme en 0.4.0. Les fichiers de Diamond
+  restent tels quels : rien n'y est changé sans un accord.
 - En anglais, quelques fragments d'aide hérités, la page « Exporter » de Diamond, les tests des leçons et le contenu du Space DEMO de
   certains modules restent en français. Dans le PowerPoint anglais, ce que votre équipe a écrit reste dans la langue où elle l'a écrit.
 - Une mesure compare deux moyennes. Avec cinq valeurs de chaque côté, elle ne remplace pas une étude statistique. Un travail qui
@@ -123,16 +144,18 @@ dans un résultat de recherche).
 
 ## La suite
 
-1. **Relier Diamond et Headframe** (demandé) : une fonction étudiée dans Diamond devient un processus du chantier, et sa version améliorée en
+1. **Relier Diamond et Forge** (demandé) : une fonction étudiée dans Diamond devient un processus du chantier, et sa version améliorée en
    co-intelligence y revient avec son gain mesuré.
 2. **Des processus prêts pour une certification** (demandé) : fonctions requises, requirements, essais, documentation, temps et audits,
    reliés d'un module à l'autre.
-3. **Essai avec une vraie équipe** : un processus, une vague, un avant / après mesuré, une stratégie présentée. C'est lui qui dira ce
+3. **La carte de tous les processus, en temps et en argent** (demandé) : heures par an, délai et coût sur une page, avec un « à confirmer » sur
+   chaque nombre supposé.
+4. **Essai avec une vraie équipe** : un processus, une vague, un avant / après mesuré, une stratégie présentée. C'est lui qui dira ce
    que valent les choix faits ici.
-4. **Agents connectés** (API, MCP) par les mêmes routes, avec le même aperçu et les mêmes droits. « Ce qui peut sortir » en serait la
+5. **Agents connectés** (API, MCP) par les mêmes routes, avec le même aperçu et les mêmes droits. « Ce qui peut sortir » en serait la
    première barrière.
-5. **Cadres prêts à l'emploi** : une petite bibliothèque de `.json` par métier (simulation numérique, software seul, produit
+6. **Cadres prêts à l'emploi** : une petite bibliothèque de `.json` par métier (simulation numérique, software seul, produit
    mécanique et hardware).
-6. Vue de lecture de Headframe sur téléphone, pour répondre à la satisfaction et suivre une vague.
-7. Lien vers DynamiteAgile, seulement s'il est demandé : aujourd'hui les deux sont autonomes.
-8. Site web, installateur en une commande, mise à jour en ligne.
+7. Vue de lecture de Forge sur téléphone, pour répondre à la satisfaction et suivre une vague.
+8. Lien vers DynamiteAgile, seulement s'il est demandé : aujourd'hui les deux sont autonomes.
+9. Site web, installateur en une commande, mise à jour en ligne.

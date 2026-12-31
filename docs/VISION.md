@@ -43,28 +43,35 @@ personnes qui programment les algorithmes soient plus efficaces. Elle a du softw
 7. **Garder l'expertise** (0.3.0) : scinder le travail pour que chaque morceau, même confié à une IA, ne permette rien à lui seul.
 8. **Deux voies** (0.3.0), avec *The Innovator's Dilemma* appliqué : les seniors améliorent les produits stables marche par marche,
    pendant qu'une petite équipe bâtit un produit neuf à toute vitesse.
-9. **Diamond et Headframe existent tous les deux, et se complètent** (0.4.0). Diamond revient tel quel : il étudie la situation
+9. **Diamond et Forge existent tous les deux, et se complètent** (0.4.0). Diamond revient tel quel : il étudie la situation
    actuelle, les fonctions de l'entreprise comme celles d'un produit, leurs outils et leurs risques.
-10. **Headframe est un chantier de rénovation** (0.4.0) : les processus, les outils et les façons de faire s'y refont en
+10. **Forge suit un chantier de rénovation** (0.4.0) : les processus, les outils et les façons de faire s'y refont en
     co-intelligence, et ses pages suivent l'ordre d'un chantier de construction.
+11. **Des jetpacks** (0.5.0) : « On ne veut pas déresponsabiliser les experts et employés, au contraire, on veut leur faire des
+    jetpacks. » L'expert décide et signe ; l'outil lui enlève du travail.
+12. **Des idées qu'on peut comparer** (0.5.0) : chaque preuve de concept dit ses retombées attendues et son mode d'implantation (outil,
+    hardware, équipe). Une petite équipe à part, dans l'esprit de *The Innovator's Dilemma*, est une idée parmi les autres.
 
 ## Demandé, pas encore construit
 
 - **Le lien entre les deux** : le flux des activités dans la structure fonctionnelle de Diamond, des fonctions hybrides ou améliorées en
-  co-intelligence, et chacune qui devient du travail dans Headframe (formation, modifications, implantation).
+  co-intelligence, et chacune qui devient du travail dans Forge (formation, modifications, implantation).
 - **Des processus prêts pour une certification** (ISO 9001, et ses versions pour l'automobile et l'aérospatiale) : les fonctions requises
   dans Diamond, leurs requirements dans Goldmine, les essais dans Testing, la documentation dans Dynamite, le temps dans Timesheet,
   l'implantation dans Agile, les corrections dans Change Management, les audits internes et externes. Aussi pour une entreprise de
   logiciels de simulation.
+- **La carte de tous les processus, en temps et en argent** : heures par an, délai et coût de chacun, sur une page. Un nombre supposé y
+  resterait marqué « à confirmer » jusqu'à ce que quelqu'un le donne.
 
 ## Ce qui vient de DynamiteAgile, et ce qui n'est pas venu
 
 | | Quoi |
 |---|---|
 | **Repris** | Dynamite, Agile, Goldmine, Exploration, Testing, Tools, Training, Timesheet ; **Diamond**, tel quel, depuis 0.4.0. Comptes et rôles, Spaces, sauvegardes et points de restauration, thèmes, français / anglais, recherche, « Changements », « ↔ IA », Paquet IA, mise à jour du code, aide, mise en réseau et HTTPS |
-| **Adapté** | Exemples, formation, FAQ et visite guidée (des processus au lieu d'un objet) ; sujet « Processus » dans Testing ; codes de temps T-01 à T-06 ; assistant à lecture seule « Bob le mineur », qui lit Headframe et Diamond |
+| **Adapté** | Exemples, formation, FAQ et visite guidée (des processus au lieu d'un objet) ; sujet « Processus » dans Testing ; codes de temps T-01 à T-06 ; assistant à lecture seule « Bob le mineur », qui lit Forge et Diamond |
 | **Laissé** | Le Space de démonstration du robot Rover ; le site web, les installateurs en une commande et la mise à jour en ligne, à refaire pour ce projet |
-| **Nouveau** | Le module **Headframe** et le dessin de l'échafaudage |
+| **Nouveau** | Le module **Forge** et le dessin de l'échafaudage |
 
-Le nom **Headframe** (chevalement) : la structure qui se dresse au-dessus de la mine et remonte ce qu'on y trouve. C'est le
-niveau au-dessus des autres outils, et depuis 0.4.0 le chantier où l'on monte ce que Diamond a étudié.
+Le nom **Forge**, depuis 0.5.0 : l'échafaudage est l'entreprise en rénovation, et la forge, l'atelier à son pied où l'on fabrique de
+meilleurs outils. Jusqu'à 0.4.0, le module s'appelait **Headframe** (chevalement), la structure qui se dresse au-dessus d'une mine et
+remonte ce qu'on y trouve. Sa clé dans le code garde ce premier nom (D-F-034).
