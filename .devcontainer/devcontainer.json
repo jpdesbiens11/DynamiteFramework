@@ -1,0 +1,26 @@
+{
+  "name": "Dynamite Framework",
+  "image": "mcr.microsoft.com/devcontainers/python:3.13",
+  "postAttachCommand": {
+    "plateforme": "python3 lancer_codespace.py"
+  },
+  "forwardPorts": [8090],
+  "portsAttributes": {
+    "8090": {
+      "label": "Dynamite Framework",
+      "onAutoForward": "notify"
+    }
+  },
+  "customizations": {
+    "codespaces": {
+      "openFiles": ["docs/CODESPACE.md"]
+    },
+    "vscode": {
+      "settings": {
+        "workbench.editorAssociations": {
+          "CODESPACE.md": "vscode.markdown.preview.editor"
+        }
+      }
+    }
+  }
+}

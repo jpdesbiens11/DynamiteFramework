@@ -53,7 +53,15 @@ transformation : Dynamite (wiki), Agile (backlog, sprints, change management), G
 (les essais qui prouvent qu'un risque est contrôlé), Exploration (plan et Gantt), Tools, Training et Timesheet. Un Space
 peut ne garder que les outils utiles : le **software seul** marche aussi bien que software, mécanique et hardware ensemble.
 
-## Essayer
+## Essayer sur GitHub, sans rien installer
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/jpdesbiens11/DynamiteFramework?quickstart=1)
+
+Ce bouton ouvre une machine privée, derrière votre compte GitHub, et y démarre la plateforme. Son terminal donne l'adresse et un mot
+de passe admin temporaire, tiré au hasard ; en entrant, vous choisissez le vôtre. GitHub arrête la machine quand personne ne s'en sert,
+et vos données restent. Coût, retour, collègues, commandes : [docs/CODESPACE.md](docs/CODESPACE.md).
+
+## Essayer sur votre ordinateur
 
 ```bash
 git clone https://github.com/jpdesbiens11/DynamiteFramework.git
@@ -87,7 +95,8 @@ python3 tools/run_tests.py
 
 Règles du dépôt : [CLAUDE.md](CLAUDE.md) · architecture : [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · écrans :
 [docs/DESIGN.md](docs/DESIGN.md) · décisions : [docs/DECISIONS.md](docs/DECISIONS.md) · état et suite :
-[docs/ETAT.md](docs/ETAT.md) · l'entrevue de départ : [docs/VISION.md](docs/VISION.md) · sécurité : [SECURITY.md](SECURITY.md).
+[docs/ETAT.md](docs/ETAT.md) · dans un Codespace : [docs/CODESPACE.md](docs/CODESPACE.md) · l'entrevue de départ :
+[docs/VISION.md](docs/VISION.md) · sécurité : [SECURITY.md](SECURITY.md).
 
 ---
 
@@ -106,5 +115,8 @@ as an editable PowerPoint file. It ships no price: you type each one with its pa
 
 It runs on your own machine or server: Python 3.10+, standard library only, no external service. The interface is in French
 and in English (**EN** button in the top bar). Commands above; the DEMO Space is fictitious.
+
+To try it without installing anything, use the **Open in GitHub Codespaces** button above: a private machine behind your GitHub account.
+Its terminal shows the address, the user (`admin`) and a random temporary password; you choose your own as you sign in.
 
 MIT © Jean-Philippe Desbiens. Built on the kernel of [DynamiteAgile](https://github.com/jpdesbiens11/Dynamite-Agile).

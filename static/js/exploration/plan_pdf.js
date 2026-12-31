@@ -28,13 +28,11 @@
 
   async function save(url) {
     let response;
-    try { response = await fetch(url, { credentials: "same-origin" }); } catch (err) {
-      throw new Error("Serveur injoignable. Vérifiez votre connexion VPN.");
-    }
+    try { response = await fetch(url, { credentials: "same-origin" }); } catch (err) { throw DA.unreachable(); }
     if (!response.ok) {
-      let message = "Erreur " + response.status + ".";
-      try { message = (await response.json()).error || message; } catch (err) { /* not JSON */ }
-      throw new Error(message);
+      let message = "";
+      try { message = (await response.json()).error; } catch (err) { /* not JSON */ }
+      throw message ? new Error(message) : DA.unreachable(response.status);
     }
     const match = /filename="([^"]+)"/.exec(response.headers.get("Content-Disposition") || "");
     const link = URL.createObjectURL(await response.blob());

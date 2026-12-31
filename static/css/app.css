@@ -234,6 +234,7 @@ input:focus, select:focus, textarea:focus {
 .pw-toggle.is-new { width: auto; gap: .25rem; padding: 0 .35rem; }  /* [new] tag beside the eye, never over it */
 .pw-wrap:has(.pw-toggle.is-new) > input { padding-right: 5.2rem; }
 .form-error { min-height: 1.3em; margin: .2rem 0 .7rem; color: var(--danger); font-size: .9rem; }
+main > .form-error:only-child { margin: 0; padding: 1.5rem; }  /* the page could not be read: its message stands alone */
 .form-ok { margin: .2rem 0 .7rem; color: var(--ok); font-size: .9rem; }  /* 0.60.73 (D-O-079): « Mot de passe oublié » sent */
 .form-ok:empty { display: none; }
 .muted.small { font-size: .78rem; }

@@ -1191,6 +1191,8 @@
 "Savoir où l'IA aide vraiment, dans quel ordre la déployer, ce que les clients et les employés y gagnent, et prouver par un essai que les nouveaux risques sont contrôlés.": "Know where AI really helps, in which order to deploy it, what customers and employees gain from it, and prove by a test that the new risks are controlled.",
 "Selon la règle de l'outil": "By the rule of the tool",
 "Sept portes par étape : terrain, outil et coût, preuve de concept, risques, formation, vague, gain. Rien ne se coche à la main.": "Seven gates per step: ground, tool and cost, proof of concept, risks, training, wave, gain. Nothing is ticked by hand.",
+"Serveur injoignable (#). Correctif : ouvrez cette adresse dans un autre onglet ; si elle ne répond pas, vérifiez le VPN ou rallumez la machine. Puis recommencez ici.": "Server unreachable (#). Fix: open this address in another tab; if it does not answer, check the VPN or start the machine again. Then try again here.",
+"Serveur injoignable. Correctif : ouvrez cette adresse dans un autre onglet ; si elle ne répond pas, vérifiez le VPN ou rallumez la machine. Puis recommencez ici.": "Server unreachable. Fix: open this address in another tab; if it does not answer, check the VPN or start the machine again. Then try again here.",
 "Serveur ou GPU loué au mois.": "Server or GPU rented by the month.",
 "Ses besoins, ses questions et vos réponses, au même endroit.": "Their needs, their questions and your answers, in one place.",
 "Ses clôtures": "Its fences",

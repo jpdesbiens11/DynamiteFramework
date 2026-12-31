@@ -5,6 +5,7 @@ Un serveur HTTP Python (`http.server`), une base SQLite, des écrans en JavaScri
 
 ```
 app_dynamite_framework.py   démarre le serveur (options : --port, --data-dir, --dev-admin…)
+lancer_codespace.py         le démarre dans un GitHub Codespace (.devcontainer/, CODESPACE.md, D-F-030)
 core/                       le noyau : comptes, Spaces, sauvegardes, recherche, thèmes, mise à jour, Paquet IA
 modules/<clé>/              un outil : schéma, routes, crochets du noyau
 static/js/<clé>/, static/css/<clé>.css    ses écrans

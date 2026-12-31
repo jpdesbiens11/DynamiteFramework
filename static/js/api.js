@@ -13,6 +13,19 @@
     }
   }
 
+  /* The answer does not come from the platform: no network, a machine that stopped (a codespace goes to sleep), or a relay in
+     between whose own sign-in expired. Opening the address in another tab tells which one, and what is typed here stays. */
+  function unreachable(status) {
+    return new ApiError(status || 0, "Serveur injoignable" + (status ? " (" + status + ")" : "") + ". Correctif : ouvrez cette adresse dans un "
+      + "autre onglet ; si elle ne répond pas, vérifiez le VPN ou rallumez la machine. Puis recommencez ici.");
+  }
+
+  /* Something else answered in its place: the platform sends no page here, and always says why it refuses. */
+  function check(response, message) {
+    if (/text\/html/.test(response.headers.get("Content-Type") || "")) throw unreachable(response.ok ? 0 : response.status);
+    if (!response.ok && !message) throw unreachable(response.status);
+  }
+
   async function request(method, url, body, file) {
     const options = { method, headers: {}, credentials: "same-origin" };
     if (file) {  // raw file upload (core lot v0.4): bytes as the body, name in a header
@@ -33,15 +46,16 @@
     try {
       response = await fetch(url, options);
     } catch (err) {
-      throw new ApiError(0, "Serveur injoignable. Vérifiez votre connexion VPN.");
+      throw unreachable();
     }
     const text = await response.text();
     let data = null;
     if (text) {
       try { data = JSON.parse(text); } catch (err) { data = null; }
     }
+    const message = data && data.error;
+    check(response, message);
     if (!response.ok) {
-      const message = (data && data.error) || "Erreur " + response.status + ".";
       if (response.status === 401 && url !== "/api/login" && typeof DA.onUnauthorized === "function") {
         DA.onUnauthorized();
       }
@@ -67,13 +81,12 @@
     try {
       response = await fetch(url, { method: "POST", credentials: "same-origin", headers, body: JSON.stringify(body || {}) });
     } catch (err) {
-      throw new ApiError(0, "Serveur injoignable. Vérifiez votre connexion VPN.");
+      throw unreachable();
     }
-    if (!response.ok) {
-      let message = "Erreur " + response.status + ".";
-      try { message = (await response.json()).error || message; } catch (err) { /* not JSON */ }
-      throw new ApiError(response.status, message);
-    }
+    let message = "";
+    if (!response.ok) { try { message = (await response.json()).error; } catch (err) { /* not JSON */ } }
+    check(response, message);
+    if (!response.ok) throw new ApiError(response.status, message);
     const disposition = response.headers.get("Content-Disposition") || "";
     const match = /filename="([^"]+)"/.exec(disposition);
     const blob = await response.blob();
@@ -143,7 +156,7 @@
     }
     const item = el("div", { class: "toast toast-" + (kind || "info") }, message);
     box.append(item);
-    setTimeout(() => item.remove(), 4500);
+    setTimeout(() => item.remove(), Math.max(4500, item.textContent.length * 65));  // the time to read it: 15 characters a second
   }
 
   /* Opens a dialog and returns a function that closes it. */
@@ -254,7 +267,7 @@
     },
     setCsrf(token) { state.csrf = token; },
     onUnauthorized: null,
-    ApiError, el, clear, field, badge, roleBadge, table, toast, modal, formatDate, initials,
+    ApiError, unreachable, el, clear, field, badge, roleBadge, table, toast, modal, formatDate, initials,
     registerModule, loadModuleAssets, prefetchModuleAssets, views,
   };
 })();
