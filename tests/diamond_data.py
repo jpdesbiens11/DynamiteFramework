@@ -1,7 +1,7 @@
 """The two examples the tests of Diamond were written on in DynamiteAgile (0.4.0, D-F-032). The Framework ships neither -- its
 own DEMO is a company -- so the tests bring them into a Space of their own:
-  lamp(admin)  the connected desk lamp (tests/data/lampe.json), through the import of « ↔ IA » / Project Starter files;
-  rover()      the Rover (tests/data/rover.json): the Space DEMO of DynamiteAgile 0.60.147 as Admin → Données exports it, cut
+  lamp(admin)  the connected desk lamp (tests/samples/lampe.json), through the import of « ↔ IA » / Project Starter files;
+  rover()      the Rover (tests/samples/rover.json): the Space DEMO of DynamiteAgile 0.60.147 as Admin → Données exports it, cut
                down to Diamond and what Diamond points to. `package()` gives it back as the .zip an administrator imports."""
 import io
 import json
@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 from core import backup, datapack, db, seal
 
-DATA = Path(__file__).resolve().parent / "data"
+DATA = Path(__file__).resolve().parent / "samples"  # not « data »: .gitignore keeps every data/ folder out of the repository
 LAMPE = json.loads((DATA / "lampe.json").read_text("utf-8"))
 
 

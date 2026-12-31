@@ -51,6 +51,15 @@ class RepositoryTest(unittest.TestCase):
         for url in re.findall(r'(?:src|href)="(/[^"?]+)"', index):
             self.assertTrue((STATIC / url.lstrip("/")).is_file(), url)
 
+    @unittest.skipUnless(shutil.which("git") and (BASE_DIR / ".git").exists(), "pas un dépôt git")
+    def test_git_ignores_no_file_of_the_product(self):
+        """0.4.0: the examples of two test files lay in tests/data/, and « data/ » in .gitignore keeps every such folder out: here all the tests
+        passed, on a fresh copy 24 files of tests did not."""
+        run = subprocess.run(["git", "-C", str(BASE_DIR), "ls-files", "--others", "--ignored", "--exclude-standard", "--", "core", "docs", "modules", "static", "tests", "tools"],
+                             capture_output=True, text=True, timeout=30)
+        ours = (".py", ".js", ".css", ".json", ".svg", ".html", ".md", ".jpg", ".png", ".docx")
+        self.assertEqual([f for f in run.stdout.splitlines() if f.endswith(ours)], [])
+
     def test_dictionaries(self):
         seen = {}
         for p in sorted((STATIC / "i18n").glob("en_*.json")):
