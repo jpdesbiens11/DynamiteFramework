@@ -92,6 +92,7 @@
     },
       companyBrand(),
       el("h1", { class: "auth-title" }, "Connexion"),
+      DA.firstPassword(session.about),  // 0.3.2 (D-F-031): where the temporary password of « admin » is waiting
       field("Identifiant", username),
       field("Mot de passe", DA.passwordToggle(password)),  // 0.60.96 (D-O-102): eye button
       error,
@@ -141,6 +142,7 @@
         submit.disabled = true;
         try {
           applyMe(await api.post("/api/me/password", { old_password: current.value, new_password: next.value }));
+          session.about.first_password = null;  // signing out later: the page no longer speaks of it
           toast("Mot de passe changé.", "success");
           onDone();
         } catch (err) {

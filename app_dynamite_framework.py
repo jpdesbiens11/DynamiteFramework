@@ -158,8 +158,8 @@ def setup_lan(cfg, args, data_dir):
     return addresses
 
 
-def reset_password(username):
-    """CLI recovery: new temporary password for an existing account."""
+def reset_password(username, data_dir):
+    """CLI recovery: new temporary password for an existing account. The one of « admin » also waits in its file, as at the first start (D-F-031)."""
     username = username.strip().lower()
     with db.connect() as conn:
         row = conn.execute("SELECT id FROM users WHERE username = ?", (username,)).fetchone()
@@ -169,8 +169,11 @@ def reset_password(username):
         temp = auth.set_temp_password(conn, row["id"])
         conn.execute("UPDATE users SET is_active = 1 WHERE id = ?", (row["id"],))
         audit.log_action(conn, None, "cli_reset_password", "user", row["id"])
+        kept = username == auth.INITIAL_ADMIN_USERNAME
+        if kept:
+            auth.write_initial_password_file(data_dir, temp)
     print("Temporary password for {}: {}".format(username, temp))
-    print("The user must change it at next login.")
+    print("The user must change it at next login." + (" Also saved in data/{} until then.".format(auth.INITIAL_PASSWORD_FILE) if kept else ""))
     return 0
 
 
@@ -217,7 +220,7 @@ def main(argv=None):
              sys.version.split()[0], db.sqlite_version(), data_dir)
 
     if args.reset_password:
-        return reset_password(args.reset_password)
+        return reset_password(args.reset_password, data_dir)
 
     dev = (bool(cfg.get("dev_mode")) or args.dev_admin) and not args.prod
     cfg["dev_mode"] = dev
@@ -256,6 +259,8 @@ def main(argv=None):
             count = auth.reset_pending_temp_passwords(conn)
         log.warning("Development mode: temporary password « %s » for %d account(s) not yet activated "
                     "(change required at first login).", auth.DEV_TEMP_PASSWORD, count)
+    with db.connect() as conn:  # a database put back by hand, or development mode, may have made the file wrong
+        auth.settle_initial_password(conn, data_dir)
     if temp and not dev:
         print_initial_admin(temp)
 

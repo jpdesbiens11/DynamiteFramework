@@ -135,8 +135,7 @@ def api_reset(ctx):
     ctx.conn.execute("UPDATE password_resets SET used_at = ? WHERE user_id = ? AND used_at IS NULL",
                      (db.utc_now(), row["user_id"]))
     auth.delete_user_sessions(ctx.conn, row["user_id"])
-    if row["username"] == auth.INITIAL_ADMIN_USERNAME:
-        auth.remove_initial_password_file(ctx.data_dir)
+    auth.settle_initial_password(ctx.conn, ctx.data_dir)
     audit.log_action(ctx.conn, row["user_id"], "password_reset_by_email", "user", row["user_id"], None, ctx.ip)
     return {"ok": True, "username": row["username"]}
 

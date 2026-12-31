@@ -8,12 +8,14 @@ import re
 import shutil
 import socket
 import subprocess
+import sys
 import tempfile
 import unittest
 import warnings
 from pathlib import Path
 from unittest import mock
 
+from core import auth
 from core.config import DEFAULTS
 from tests.server import Client
 
@@ -24,7 +26,7 @@ except ImportError:  # fcntl: a codespace is a Linux machine, the program does n
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 OWN = "mon-mot-de-passe-2026"
-CODESPACE = {"CODESPACE_NAME": "essai-abc123", "GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN": "app.github.dev"}
+CODESPACE = {"CODESPACES": "true", "CODESPACE_NAME": "essai-abc123", "GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN": "app.github.dev"}
 
 
 class RelayedClient(Client):
@@ -96,13 +98,16 @@ class LauncherTest(unittest.TestCase):
         self.assertIn("http://127.0.0.1:{}".format(self.port), shown)  # GitHub opens a port it reads in a terminal
         password = re.search(r"Mot de passe +(\S+)\n", shown).group(1)
         self.assertGreaterEqual(len(password), 12)
-        self.assertFalse(launcher.about()["dev_mode"])
+        about = launcher.about()
+        self.assertEqual((about["dev_mode"], about["first_password"]), (False, "terminal"))  # the sign-in page sends here
+        self.assertNotIn(password, json.dumps(about))
         self.assertEqual(Client(self.port).login("admin", "admin"), 401)
         client = self.signed_in(password)
         self.assertEqual([(c.name, c.secure) for c in client.jar], [("__Host-df_session", True)])
         self.assertEqual(client("GET", "/api/projects")[0], 403)  # nothing before a password of one's own
         self.assertEqual(client("POST", "/api/me/password", {"old_password": password, "new_password": OWN})[0], 200)
-        self.assertIsNone(launcher.temporary_password())
+        self.assertIsNone(launcher.about()["first_password"])
+        self.assertIsNone(auth.initial_password(self.data))
 
     def test_2_a_second_window_starts_nothing_and_shows_no_password(self):
         pid = launcher.running()
@@ -115,13 +120,25 @@ class LauncherTest(unittest.TestCase):
     def test_3_a_new_version_restarts_with_the_same_data(self):
         pid = launcher.running()
         os.utime(launcher.pid_file(), (0, 0))  # as if the code were newer than the start: git pull
+        auth.write_initial_password_file(self.data, "qui-ne-marche-plus")  # 0.3.1 could leave one
         code, shown = self.launch()
         self.assertEqual(code, 0, shown)
         self.assertIn("Le code a changé", shown)
+        self.assertIn("celui que vous avez choisi", shown)
         self.assertNotIn(launcher.running(), (None, pid))
         self.assertEqual(self.signed_in(OWN)("GET", "/api/projects")[0], 200)
 
-    def test_4_stop_then_a_port_taken_by_something_else(self):
+    def test_4_a_forgotten_password_is_replaced_and_shown_here(self):
+        for _ in range(2):  # the second time, one was already waiting: that one no longer works
+            done = subprocess.run([sys.executable, str(BASE_DIR / launcher.SERVER), "--reset-password", "admin", "--data-dir", str(self.data)],
+                                  capture_output=True, text=True, timeout=60)
+            password = re.search(r"^Temporary password for admin: (\S+)$", done.stdout, re.M).group(1)
+            self.assertIn("Mot de passe   {}\n".format(password), self.launch()[1])
+        client = self.signed_in(password)
+        self.assertEqual(client("POST", "/api/me/password", {"old_password": password, "new_password": OWN})[0], 200)
+        self.assertIn("celui que vous avez choisi", self.launch()[1])
+
+    def test_5_stop_then_a_port_taken_by_something_else(self):
         code, shown = self.launch("arrêter")
         self.assertEqual((code, launcher.running(), launcher.about()), (0, None, None), shown)
         with socket.create_server(("127.0.0.1", self.port)):
@@ -135,12 +152,12 @@ class LauncherTest(unittest.TestCase):
                 self.assertEqual(code, 1)
                 self.assertIn("lancée autrement", shown)
 
-    def test_5_an_unknown_command_says_the_right_ones(self):
+    def test_6_an_unknown_command_says_the_right_ones(self):
         code, shown = self.launch("stop")
         self.assertEqual(code, 2)
         self.assertIn("« stop » inconnue. Correctif", shown)
 
-    def test_6_a_line_only_when_someone_used_the_platform(self):
+    def test_7_a_line_only_when_someone_used_the_platform(self):
         shown = io.StringIO()
         with contextlib.redirect_stdout(shown), mock.patch.object(launcher, "running", side_effect=[1, 1, 1, 1, None]), \
                 mock.patch.object(launcher, "last_request", side_effect=[10, 10, 11, 11, 12]), mock.patch.object(launcher.time, "sleep"):
@@ -148,14 +165,14 @@ class LauncherTest(unittest.TestCase):
         self.assertEqual(shown.getvalue().count("la machine reste allumée"), 2)
         self.assertIn("s'est arrêtée. Correctif", shown.getvalue())
 
-    def test_7_ctrl_c_once_is_only_a_message(self):
+    def test_8_ctrl_c_once_is_only_a_message(self):
         shown = io.StringIO()
         with contextlib.redirect_stdout(shown), mock.patch.object(launcher, "follow", side_effect=[KeyboardInterrupt, KeyboardInterrupt]):
             launcher.watch()
         self.assertEqual(shown.getvalue().count("encore une fois"), 1)
         self.assertIn("Suivi terminé ; la plateforme continue", shown.getvalue())
 
-    def test_8_the_address_outside_a_codespace(self):
+    def test_9_the_address_outside_a_codespace(self):
         with mock.patch.dict(os.environ):
             del os.environ["GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN"]
             self.assertEqual(launcher.address(), "https://essai-abc123-{}.app.github.dev".format(self.port))

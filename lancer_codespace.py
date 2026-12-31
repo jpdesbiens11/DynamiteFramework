@@ -78,15 +78,6 @@ def outdated():
     return any(p.stat().st_mtime > started for p in code)
 
 
-def temporary_password():
-    """The password written at the first start; the platform deletes that file as soon as the person has chosen their own."""
-    with contextlib.suppress(OSError):
-        for line in (DATA / auth.INITIAL_PASSWORD_FILE).read_text("utf-8").splitlines():
-            if line.startswith("Temporary password:"):
-                return line.partition(":")[2].strip()
-    return None
-
-
 def stop():
     """End the server as Ctrl+C would, then by force after five seconds."""
     pid = running()
@@ -130,7 +121,7 @@ def start(wait=90):
 
 
 def banner(version):
-    password = temporary_password()
+    password = auth.initial_password(DATA)  # there until the person has chosen their own
     own = "celui que vous avez choisi (oublié ? python3 {} --reset-password admin)".format(SERVER)
     lines = ["", "=" * 78, " Dynamite Framework {} est prêt.".format(version), "",
              "   Adresse        {}".format(address()),

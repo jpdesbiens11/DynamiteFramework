@@ -1,6 +1,6 @@
 # État du projet
 
-**Version 0.3.1** — de « où l'IA aide » jusqu'à la présentation à la direction, pour un processus ou pour toute l'entreprise, avec
+**Version 0.3.2** — de « où l'IA aide » jusqu'à la présentation à la direction, pour un processus ou pour toute l'entreprise, avec
 deux voies en même temps et ce qui ne sort pas de l'entreprise. S'ouvre aussi sur GitHub, derrière un mot de passe admin. Essayée sur
 un poste de développement ; pas encore utilisée par une équipe réelle.
 
@@ -8,7 +8,12 @@ un poste de développement ; pas encore utilisée par une équipe réelle.
 
 - **Headframe** : arbre des processus, avant / après, outils et agents, priorités et vagues, projets pilotes, analyse de
   risques, DFMEA, gains, satisfaction, échafaudage, guide en direct, exports CSV, « ↔ IA », cadre transporté d'un Space à l'autre.
-- **Nouveau en 0.3.1** :
+- **Nouveau en 0.3.2**, après la première ouverture d'un vrai Codespace :
+  - tant que « admin » a son mot de passe temporaire, la page de connexion dit où il attend : le terminal de la machine, ou un fichier
+    sur le serveur. Elle ne donne jamais le mot de passe ;
+  - corrigé : après `--reset-password admin`, le terminal montrait encore l'ancien mot de passe temporaire, qui ne marchait plus ;
+  - le mode d'emploi répond à « je suis à la page de connexion, sans mot de passe ».
+- **Venu avec 0.3.1** :
   - **sur GitHub, sans rien installer** : un bouton du README ouvre un Codespace, une machine privée derrière le compte GitHub. La
     plateforme y démarre en mode production ; le terminal donne l'adresse et un mot de passe admin temporaire, à remplacer en entrant.
     Mode d'emploi : [CODESPACE.md](CODESPACE.md) ;
@@ -47,7 +52,7 @@ un poste de développement ; pas encore utilisée par une équipe réelle.
   - « ↔ IA » en mode **Survol de l'entreprise**, et le client, le taux, le message et la décision dans le cadre transporté.
 - Les modules repris : Dynamite, Agile, Goldmine, Testing, Exploration, Tools, Training, Timesheet, Generator, aide et recherche.
 - Français et anglais, sept thèmes, Space DEMO fictif (une équipe qui programme des solveurs).
-- Une suite de près de 600 tests (`python3 tools/run_tests.py`).
+- Une suite de plus de 600 tests (`python3 tools/run_tests.py`).
 
 ## Ce qui a été vérifié, et sur quoi
 
@@ -67,14 +72,16 @@ un poste de développement ; pas encore utilisée par une équipe réelle.
 - Sauvegarde, suppression puis restauration du Space DEMO : identique, table par table, mesures et leçons comprises.
 - Le PowerPoint, en français et en anglais : ouvert par python-pptx, dessiné par LibreOffice, et sans erreur au validateur Open XML
   de Microsoft (`DocumentFormat.OpenXml`), d'Office 2010 à Microsoft 365.
-
 - L'ouverture sur GitHub : le conteneur de `.devcontainer/` construit et démarré par l'outil de référence (`@devcontainers/cli`), derrière
   un relais HTTPS, avec et sans les en-têtes `X-Forwarded-*` : mot de passe temporaire, mot de passe choisi, machine arrêtée puis
   rallumée, nouvelle version, relais coupé.
+- Un vrai Codespace, le 31 décembre 2026, avec 0.3.1 : la machine démarre, l'adresse répond, la page de connexion s'ouvre.
+- La page de connexion de 0.3.2, avant et après le choix du mot de passe : Carnet et Terminal, français et anglais, de 320 à 1440 px.
 
-**Pas vérifié** : un vrai Codespace, avec le relais et l'écran de GitHub ; Microsoft PowerPoint, Keynote et Google Slides ; Firefox et
-Safari, lecteur d'écran ; installation sur un vrai serveur avec cette version ; charge de plusieurs dizaines de personnes ; liens web de
-références de l'aide (la plupart n'ont été vus que dans un résultat de recherche).
+**Pas vérifié** : dans un vrai Codespace, ce qui vient après la page de connexion, dont le retour après un arrêt et le compte redemandé
+après trois heures ; Microsoft PowerPoint, Keynote et Google Slides ; Firefox et Safari, lecteur d'écran ; installation sur un vrai
+serveur avec cette version ; charge de plusieurs dizaines de personnes ; liens web de références de l'aide (la plupart n'ont été vus que
+dans un résultat de recherche).
 
 ## Limites connues
 

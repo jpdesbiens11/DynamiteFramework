@@ -22,7 +22,7 @@ import time
 import types
 from pathlib import Path
 
-from . import APP_VERSION, audit, backup, db, modules, permissions, startup
+from . import APP_VERSION, audit, auth, backup, db, modules, permissions, startup
 from .errors import ApiError
 
 KEEP = 3
@@ -236,6 +236,7 @@ def api_revert(ctx):
     finally:
         src.close()
     ctx.conn.execute("DELETE FROM sessions")  # a session closed since the point never comes back
+    auth.settle_initial_password(ctx.conn, ctx.data_dir)  # « admin » has the password of that day again
     users = {r["id"]: r["username"] for r in ctx.conn.execute("SELECT id, username FROM users")}
     for a in since:  # the journal of audit is never taken back
         keep_user = a["user_id"] in users and users[a["user_id"]] == a["username"]
