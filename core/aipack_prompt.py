@@ -4,6 +4,7 @@ The same document whatever the assistant (Claude, ChatGPT, Gemini, a local model
 the [[CODE]] links, and the one shape of the answer -- a .zip of the same structure, or one JSON block for an assistant that cannot
 hand back a file.
 """
+from . import aipack
 from .terms import RULE_FR
 
 MODES = {
@@ -16,12 +17,15 @@ MODES = {
 LINKS = """**Liens d'artéfact à artéfact (important)**
 Dans tout texte libre (objectif d'un essai, rationale d'un requirement, cellule du DFMEA, description d'un ticket, page), citez un
 artéfact du Space par son code entre doubles crochets : `[[P-2]]` (processus), `[[E-7]]` (étape), `[[A-12]]` (activité), `[[O-3]]`
-(outil ou agent), `[[R-3]]` (risque), `[[D-18]]` (ligne de DFMEA), `[[TST-PRO-02]]`, `[[{key}-14]]`, `[[PG-7]]`. Pour un autre texte
-affiché : `[[TST-PRO-02|l'essai de relecture]]`. La plateforme en fait un lien
-cliquable vers la fiche. Un élément nouveau de votre réponse se cite par son code temporaire : `[[+A1]]`, `[[+PG2]]` (le lien prend
+(outil ou agent), `[[R-3]]` (risque), `[[D-18]]` (ligne de DFMEA), `[[F12]]` (fonction de Diamond), `[[CB-4]]` (brique technologique),
+`[[TST-PRO-02]]`, `[[{key}-14]]`, `[[PG-7]]`. Pour un autre texte affiché : `[[TST-PRO-02|l'essai de relecture]]`. La plateforme en fait un
+lien cliquable vers la fiche. Headframe et Diamond numérotent chacun leurs éléments : quand les deux ont le même code (P-1, R-3, D-7…),
+celui de Diamond se cite avec son module, `[[diamond:R-3]]`, comme dans `codes.json`.
+Un élément nouveau de votre réponse se cite par son code temporaire : `[[+A1]]`, `[[+PG2]]` (le lien prend
 son vrai code à l'import). `codes.json` liste tous les codes du Space, même ceux qui ne sont pas dans le paquet.
 Semez ces liens généreusement : chaque essai cité par une page, chaque risque et chaque failure mode relié aux essais qui vérifient qu'il est
-contrôlé (`tests`, et `[[TST-…]]` dans le texte), chaque requirement vers ses essais (`test_ref`) et l'étape de processus qu'il sert."""
+contrôlé (`tests` dans Headframe, `test` dans Diamond, et `[[TST-…]]` dans le texte), chaque requirement vers ses essais (`test_ref`) et
+l'étape de processus ou la fonction qu'il sert."""
 
 MARKDOWN = """**Pages (Markdown)**
 Une page = un fichier `pages/<code> <titre>.md` : un en-tête entre deux lignes `---` (`code`, `title`, `parent` = code de la page
@@ -43,7 +47,7 @@ Un fichier `.zip` de la même forme que celui-ci, avec SEULEMENT ce qui est nouv
 - `data/<section>.json` : la liste des éléments nouveaux (sans code, ou un code temporaire « + ») et des éléments modifiés (avec leur
   code exact, et seulement les champs changés si vous voulez) ;
 - `pages/*.md` : les pages nouvelles ou modifiées ;
-- `files/...` : les images nouvelles des pages (PNG, JPEG, GIF, WebP) ;
+{sheets}- `files/...` : les images nouvelles des pages (PNG, JPEG, GIF, WebP) ;
 - `data/traductions_EN.json` : l'anglais des textes que vous avez écrits (voir « Anglais »).
 Inutile de renvoyer `LISEZ-MOI_IA.md`, `manifest.json` ni `codes.json`. Un élément que vous ne renvoyez pas reste tel quel : rien
 n'est jamais retiré du Space par ce paquet.
@@ -52,12 +56,24 @@ Si vous ne pouvez pas créer de fichier, rendez UN seul bloc ```json``` : {{"tes
 "traductions": {{"texte français": "English text"}}}}.
 Puis, après le fichier ou le bloc, une courte liste de ce que vous avez ajouté ou changé, et pourquoi."""
 
+SHEET_FILES = """- `data/sheets.json` et `files/feuilles/<code>_<mot>.png` : les feuilles de concept nouvelles ou modifiées, avec leur croquis ; une
+  image ou un PDF nommé par le code d'une feuille (`CB-4.2_croquis.png`) va sur cette feuille ;
+"""
+SHEET_RULE = """
+6. Feuilles de concept : seulement sur des briques existantes (`concept` = un CB-n du Space) ; une brique nouvelle reçoit ses
+   feuilles au paquet suivant."""
+SHEET_SECTION = ("### sheets — Feuilles de concept (`data/sheets.json`)\n{\"sheets\": [{\"code\": \"CB-4.3\", \"concept\": \"CB-4\", "
+                 "\"title\", \"principle\", \"description\", \"pros\", \"cons\", \"questions\", \"badge\", \"kind\": \"ai\", "
+                 "\"status\": \"open\", \"image\": \"files/feuilles/CB-4.3_mot.png\"}]} — une feuille nouvelle prend le "
+                 "prochain numéro libre de sa brique ; son croquis : PNG ou JPEG, fond blanc, trait foncé, environ 1600 × 1000 px, "
+                 "sans titre ni cadre.")
+
 RULES = """**Règles des codes**
 1. Gardez le `code` de chaque élément existant tel quel. Un nouvel élément n'a pas de code, ou un code temporaire qui commence par
-   « + » (`+A1`, `+R2`, `+PG1`) quand d'autres éléments le pointent ou le citent.
+   « + » (`+A1`, `+R2`, `+PG1`), différent pour chaque élément de la réponse, quand d'autres éléments le pointent ou le citent.
 2. Exception : un essai nouveau de la Test Base prend tout de suite un vrai code nouveau (`TST-PRO-07` : lettres, chiffres, tirets,
    absent de `codes.json`), que les requirements, le DFMEA et les pages citent.
-3. Les liens entre éléments s'écrivent avec les codes (`"step": "E-2"`, `"tools_after": ["O-3", "+O1"]`, `"tests": ["TST-PRO-02"]`).
+3. Les liens entre éléments s'écrivent avec les codes seuls (`"step": "E-2"`, `"parent": "F2"`, `"tools_after": ["O-3", "+O1"]`, `"tests": ["TST-PRO-02"]`).
    Un lien vers un code qui n'existe ni dans le Space ni dans votre réponse est refusé.
 4. Un champ omis garde sa valeur ; les champs [lecture seule] sont ignorés ; les valeurs à choix : exactement une des valeurs données.
 5. Ne recréez jamais un élément existant sans son code : la plateforme le reconnaît et le signale comme doublon."""
@@ -101,7 +117,7 @@ def build(rt, project, keys, manifest, mode, goal):
             "pages/" if k == "pages" else "data/{}.json".format(k), rt.sections[k].label, manifest["sections"].get(k, 0)) for k in keys)
         + "\n- `codes.json` — tous les codes du Space (pour les liens)\n- `data/_contexte.json` — ce que ces sections pointent (lecture seule)",
         LINKS.format(key=key),
-        RULES,
+        RULES + (SHEET_RULE if aipack.SHEETS in keys else ""),
     ]
     if "pages" in keys:
         parts.append(MARKDOWN.format(key=key))
@@ -109,8 +125,8 @@ def build(rt, project, keys, manifest, mode, goal):
     parts.append("**Les sections et leurs champs**")
     for k in keys:
         sec = rt.sections[k]
-        parts.append("### {} — {}\n{}\n{}".format(k, sec.label, sec.guide, _fields(sec)))
-    parts.append(ANSWER.format())
+        parts.append(SHEET_SECTION if k == aipack.SHEETS else "### {} — {}\n{}\n{}".format(k, sec.label, sec.guide, _fields(sec)))
+    parts.append(ANSWER.format(sheets=SHEET_FILES if aipack.SHEETS in keys else ""))
     parts.append("L'équipe importe votre réponse dans DynamiteFramework (Space {} → « Paquet IA » → Importer) : elle voit chaque ajout et "
                  "chaque modification, décoche ce qu'elle refuse, puis applique ; une sauvegarde du Space est prise avant.".format(key))
     return "\n\n".join(p for p in parts if p) + "\n"

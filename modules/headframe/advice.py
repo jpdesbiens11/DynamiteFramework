@@ -1,7 +1,8 @@
 """« Conseils » of Headframe (0.1.0): what is missing or does not hold, said live, each line with the page where it is fixed.
 
   stop   must be settled before going on;   do   the next thing to do;   tip   worth a look;   ok   it holds.
-The order is the order of a transformation: say for whom, map, estimate, choose one wave, prove the risks, listen to people.
+Within a level, the lines stand in the order of the building site (labels.SITE, 0.4.0, D-F-033): survey, plans, budget, safety, sample room,
+works, handover. A line belongs to the phase of its page, unless it says another one: the satisfaction « before » is part of the survey.
 """
 from . import advice_ai, labels as L
 
@@ -20,8 +21,10 @@ def _many(rows, one, many):
 def build(d, today):
     out = []
 
-    def say(level, page, text, focus="", topic=""):
-        out.append({"level": level, "page": page, "text": text, "focus": focus, "topic": topic or page})
+    def say(level, page, text, focus="", topic="", phase=""):
+        out.append({"level": level, "page": page, "text": text, "focus": focus, "topic": topic or page, "phase": rank[phase] if phase else L.PHASE_OF.get(page, 0)})
+
+    rank = {key: n for n, (key, *_) in enumerate(L.SITE, 1)}
 
     s = d["settings"]
     if not s["client"] or not s["builds"]:
@@ -43,7 +46,7 @@ def build(d, today):
     if unknown:
         say("do", "compare", "{} : heures d'aujourd'hui ou de la cible à donner.".format(_codes(unknown)), unknown[0]["code"])
     if s["hourly_rate"] is None and any(p["hourly_rate"] is None for p in d["processes"]):
-        say("do", "gains", "Donnez le taux horaire moyen pour traduire les heures en argent. L'outil n'en invente pas.")
+        say("do", "gains", "Donnez le taux horaire moyen pour traduire les heures en argent. L'outil n'en invente pas.", phase="budget")
     unchecked = [a for a in d["activities"] if a["actor_after"] in ("both", "ai") and not a["checkpoint"]]
     if unchecked:
         say("stop", "compare", "{} : une IA y participe, mais personne ne vérifie. Écrivez le contrôle humain.".format(_codes(unchecked)), unchecked[0]["code"])
@@ -81,7 +84,7 @@ def build(d, today):
             say("tip", "priorities", "{} porte {} étapes, {} de plus que votre limite. Gardez les meilleures.".format(w["code"], len(w["steps"]), crowd), w["code"])
         blind = [a for a in d["activities"] if a["step_id"] in w["steps"] and a["actor_after"] != "none" and a["hours_measured"] is None]
         if blind:
-            say("tip", "compare", "{} est en cours : notez les heures réelles de {}, pour remplacer l'estimation par une mesure.".format(w["code"], _codes(blind, 3)), blind[0]["code"])
+            say("tip", "compare", "{} est en cours : notez les heures réelles de {}, pour remplacer l'estimation par une mesure.".format(w["code"], _codes(blind, 3)), blind[0]["code"], phase="works")
 
     # pilots
     if d["steps"] and not d["pilots"]:
@@ -125,9 +128,9 @@ def build(d, today):
     for audience, who in (("employees", "des employés"), ("customers", "des clients")):
         sat = d["satisfaction"][audience]
         if "before" not in sat["phases"]:
-            say("do" if active else "tip", "pulse", "Mesurez la satisfaction {} avant de changer : sans départ, pas de comparaison.".format(who))
+            say("do" if active else "tip", "pulse", "Mesurez la satisfaction {} avant de changer : sans départ, pas de comparaison.".format(who), phase="survey")
         elif active and not ({"during", "after"} & set(sat["phases"])):
-            say("do", "pulse", "Une vague est en cours : reprenez la mesure de la satisfaction {}.".format(who))
+            say("do", "pulse", "Une vague est en cours : reprenez la mesure de la satisfaction {}.".format(who), phase="works")
         if sat["change"] is not None and sat["change"] <= -1:
             say("stop", "pulse", "La satisfaction {} a baissé de {} point(s). Ralentissez et écoutez avant la prochaine vague.".format(
                 who, str(abs(sat["change"])).replace(".", ",")))
@@ -136,12 +139,12 @@ def build(d, today):
         say("tip", "pulse", "{} : moins de {} réponses, une personne peut se reconnaître. Regroupez les équipes.".format(_codes(small), FEW_ANSWERS), small[0]["code"])
     blank = [g for g in d["gains"] if g["amount"] is None and g["real"] is None]
     if blank:
-        say("tip", "gains", "{} : montant à chiffrer, même en ordre de grandeur. Sans lui, le gain ne compte pas.".format(_codes(blank)), blank[0]["code"])
+        say("tip", "gains", "{} : montant à chiffrer, même en ordre de grandeur. Sans lui, le gain ne compte pas.".format(_codes(blank)), blank[0]["code"], phase="budget")
     unproved = [g for g in d["gains"] if g["amount"] and not g["evidence"] and g["measured"] is None]
     if unproved:
-        say("tip", "gains", "{} : sur quoi s'appuie ce montant ? Écrivez-le, même en une phrase.".format(_codes(unproved)), unproved[0]["code"])
+        say("tip", "gains", "{} : sur quoi s'appuie ce montant ? Écrivez-le, même en une phrase.".format(_codes(unproved)), unproved[0]["code"], phase="budget")
     advice_ai.build(d, say)  # 0.2.0: the AI itself -- where it helps, its cost, the lessons, the proof, the strategy
     if not any(a["level"] in ("stop", "do") for a in out):
         say("ok", "overview", "Rien ne bloque. Relisez les conseils après la prochaine mesure.")
     order = {"stop": 0, "do": 1, "tip": 2, "ok": 3}
-    return sorted(out, key=lambda a: order[a["level"]])
+    return sorted(out, key=lambda a: (order[a["level"]], a["phase"]))

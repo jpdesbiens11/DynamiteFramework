@@ -5,7 +5,7 @@ de rien faire et protégerait leur expertise »): plain dictionaries in, figures
            nothing (it belongs to the client: only the client may), pieces only, or what the rule of the tool allows; « » = undecided;
   outside  an AI tool sends its data out when the option kept runs at a supplier or on a rented server; while none is kept, when every
            option compared does. « Où vont les données » says it; left empty, the place where the model runs does;
-  leak     what contradicts the choice (labels.LEAKS): said on the step, in the guide and at the gate of the rollout.
+  leak     what contradicts the choice (labels.LEAKS): said on the step, in the guide and in the phase « Plans » of the rollout.
 A piece protects by what it does not hold, not by its size: its three rules are labels.PIECE_RULES, and a test proves them (PROOF).
 """
 from . import labels as L

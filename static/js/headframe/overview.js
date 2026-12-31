@@ -1,5 +1,5 @@
-/* Headframe · « Vue d'ensemble » (0.1.0): the scaffolding, the journey from the idea to the proven gain (rollout.js), six figures, and what to do
-   next. */
+/* Headframe · « Vue d'ensemble » (0.1.0; 0.4.0: the board at the gate of the building site): the scaffolding, the phases of the site in order
+   (rollout.js), six figures, and what to do next. */
 (function () {
   "use strict";
 
@@ -33,17 +33,18 @@
 
   H.page("overview", {
     title: "Vue d'ensemble",
-    lead: "Vos processus sont l'échafaudage. Ce qui monte au milieu, c'est ce que vous construisez pour votre client.",
+    lead: "Le chantier où vos processus, vos outils et vos façons de faire se refont en co-intelligence, une phase après l'autre. Les processus sont l'échafaudage ; au milieu monte ce que vous construisez pour votre client.",
     tables: ["settings"],
     actions: (ui) => [H.guarded(ui, el("button", { type: "button", class: "btn btn-small", onclick: () => ui.open("settings") }, "Réglages")),
       el("button", { type: "button", class: "btn btn-small", onclick: () => H.archives(ui) }, "Archives")],
     draw(ui) {
       const m = ui.m;
       const figure = DA.scaffold(m.scaffold, { onBay: (b) => ui.go(b.code) });
-      if (!m.processes.length) return [start(ui), figure];
+      const site = el("section", null, el("h2", { "data-new": "F0.4.0-site" }, "Les phases du chantier"), H.site(ui));
+      if (!m.processes.length) return [start(ui), site, figure];
       const shown = ui.memo.all ? m.advice : m.advice.slice(0, 6);
-      return [figure, H.path(ui), tiles(ui), el("section", null, el("h2", null, "Ce qui vient ensuite"), H.advice(ui, shown),
-        m.advice.length > shown.length ? el("button", { type: "button", class: "btn btn-small", onclick: () => { ui.memo.all = true; ui.redraw(); } }, "Voir les ", String(m.advice.length - shown.length), " autres") : null)];
+      return [figure, site, tiles(ui), el("section", null, el("h2", null, "Ce qui vient ensuite"), H.advice(ui, shown),
+        m.advice.length > shown.length ? el("button", { type: "button", class: "btn btn-small", onclick: () => { ui.memo.all = true; ui.redraw(); } }, "Voir les " + (m.advice.length - shown.length) + " autres") : null)];
     },
   });
 })();

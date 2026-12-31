@@ -1,5 +1,5 @@
 /* Help - the chronological path (D-B-024), « tour du site » 0.47.0 (D-B-092): the chapters follow the top bar
-   (Dashboard, Accueil | Headframe, Goldmine, Exploration, Agile, Dynamite, Testing | Tools, Training, Timesheet) and the order a
+   (Dashboard, Accueil | Headframe, Goldmine, Diamond, Exploration, Agile, Dynamite, Testing | Tools, Training, Timesheet) and the order a
    product is developed. Each chapter ends with its DEMO exercise (ticket found by chapter id, modules/help/tour.py).
    Content only (data), rendered by help.js with textContent -- never HTML.
    Blocks: ["p", text] ["h", text] ["steps", [..]] ["list", [..]] ["tip", text] ["warn", text]
@@ -20,8 +20,9 @@
         ["table", ["Groupe", "Onglet", "À quoi il sert"], [
           ["Vous", "Dashboard", "Tout ce qui vous attend, dans tous vos Spaces, et vos Messages (@mentions)"],
           ["Vous", "Accueil", "Vos Spaces, votre rôle dans chacun, « Qui contacter ? »"],
-          ["Comprendre → construire → vérifier", "Headframe", "Les processus de l'entreprise : avant et après, outils et agents IA, vagues, pilotes, risques, gains, satisfaction"],
+          ["Comprendre → construire → vérifier", "Headframe", "Le chantier : rénover les processus, les outils et les façons de faire en co-intelligence, en sept phases, du relevé à la réception"],
           ["", "Goldmine", "Needs des stakeholders et requirements d'ingénierie, traçabilité jusqu'au test"],
+          ["", "Diamond", "Arbre et structure des fonctions, concepts et briques technologiques, risques et DFMEA, procédés de fabrication, coûts"],
           ["", "Exploration", "Plan sur plusieurs mois (Gantt)"],
           ["", "Agile", "Backlog, Sprints, Board ; Change Management (PR, bugs, ECN)"],
           ["", "Dynamite", "Wiki : pages, procédures, Base de connaissances (BDC)"],
@@ -83,34 +84,33 @@
           "Un Space par entreprise, par équipe ou par produit, autonome de Headframe à Timesheet. Un seul Space commun : **DEMO**, le bac à sable et la bibliothèque de référence (catalogue d'essais, méthodes de Tools, formation, codes de temps).",
           "Un Space qui vous manque ? Demandez l'accès à un administrateur."]]] },
 
-    { id: "headframe", isNew: true, title: "Headframe : les processus de l'entreprise", tool: "Headframe",
-      summary: "Avant et après, qui agit, quels outils et agents, quelle priorité, quels risques, quels gains.",
+    { id: "headframe", isNew: true, title: "Headframe : le chantier des processus", tool: "Headframe",
+      summary: "Rénover les processus, les outils et les façons de faire en co-intelligence, en sept phases, du relevé à la réception.",
       blocks: [
-        ["p", "**Headframe** (premier onglet du travail) tient l'arbre **Processus → étapes → activités**. Pour chaque activité, il dit qui agit (une personne, une personne avec l'IA, l'IA seule, une automatisation), avec quels outils et en combien d'heures, aujourd'hui et dans la cible. Il sert à une entreprise de software seul aussi bien qu'à la mécanique et au hardware."],
-        ["table", ["Page", "La question"], [
-          ["Vue d'ensemble", "Où en est l'échafaudage, et que faire ensuite ?"],
-          ["Arbre des processus · Avant / après", "Qui fait quoi, et que gagne-t-on par étape ?"],
-          ["Où l'IA aide", "Dans quelle fonction l'IA est-elle la plus avantageuse ? Que préparer d'abord ? Qu'est-ce qui peut sortir ?"],
-          ["Outils et agents", "Avec quoi travaille-t-on, avec quelle autonomie et quelle règle sur les données ?"],
-          ["Modèles et coûts", "Quel modèle, et où le faire tourner : web, API, serveur, GPU local ou loué ? Combien sur trois ans ?"],
-          ["Priorités et vagues", "Par quelle fonction continuer ? Une seule vague en cours."],
-          ["Projets pilotes", "Où démontrer d'abord, chez vous ou avec un client ? Si c'est disruptif, quelle équipe à part, et quelles clôtures ?"],
-          ["Formation", "Qui doit apprendre quel geste, et avec quelle leçon ?"],
-          ["Déploiement", "Quelles portes chaque étape a-t-elle passées, de l'idée au gain prouvé ?"],
-          ["Analyse de risques · DFMEA", "Que peut-il se passer, et quel essai prouve que c'est contrôlé ?"],
-          ["Gains · Satisfaction", "Combien cela rapporte-t-il, et comment les gens le vivent-ils ?"],
-          ["Stratégie", "Que montrer à la direction, et quelle décision lui demander ?"]]],
+        ["p", "**Headframe** (premier onglet du travail) est un chantier de rénovation : une personne et une IA y refont ensemble les processus, les outils et les façons de faire de l'entreprise. **Diamond** étudie ce qui existe ; Headframe construit la version améliorée. Le menu suit les phases du chantier, dans l'ordre :"],
+        ["table", ["Phase", "Pages", "La question"], [
+          ["1. Relevé de l'existant", "Étude dans Diamond · Arbre des processus", "Comment travaille-t-on aujourd'hui, et en combien d'heures ?"],
+          ["2. Plans", "Où l'IA aide · Avant / après · Outils et agents", "Dans quelle fonction l'IA est-elle la plus avantageuse ? Qui agira demain, avec quoi ? Qu'est-ce qui peut sortir ?"],
+          ["3. Budget et échéancier", "Modèles et coûts · Priorités et vagues · Stratégie", "Web, API, serveur, GPU local ou loué : combien sur trois ans ? Par quelle fonction commencer ? Que demander à la direction ?"],
+          ["4. Sécurité du chantier", "Analyse de risques · DFMEA de processus", "Que peut-il se passer, et quel essai prouve que c'est contrôlé ?"],
+          ["5. Pièce témoin", "Projets pilotes", "Où démontrer d'abord, chez vous ou avec un client ? Si c'est disruptif, quelle équipe à part, et quelles clôtures ?"],
+          ["6. Travaux", "Formation · Déploiement", "Qui doit apprendre quel geste, et où en est chaque étape ?"],
+          ["7. Réception", "Gains · Satisfaction", "Combien cela rapporte-t-il, et comment les gens le vivent-ils ?"]]],
+        ["p", "L'arbre a trois niveaux : **Processus → étapes → activités**. Pour chaque activité, il dit qui agit (une personne, une personne avec l'IA, l'IA seule, une automatisation), avec quels outils et en combien d'heures, aujourd'hui et dans la cible. Il sert à une entreprise de software seul aussi bien qu'à la mécanique et au hardware."],
         ["steps", [
           "« Réglages » : nommez le client et ce que vous construisez pour lui.",
-          "Arbre des processus : un premier processus, trois à huit étapes, puis leurs activités (Entrée ajoute la suivante).",
-          "Avant / après : donnez les heures d'aujourd'hui, choisissez qui agira demain, écrivez le contrôle humain.",
+          "Arbre des processus : un premier processus, trois à huit étapes, puis leurs activités (Entrée ajoute la suivante). Donnez leurs heures d'aujourd'hui dans « Avant / après ».",
+          "Mesures (dans Testing) : chronométrez l'étape avant de la changer. Après, il est trop tard.",
           "Satisfaction : la mesure de départ, avant de changer quoi que ce soit.",
           "Où l'IA aide : répondez aux cinq questions de chaque étape, puis dites ce qui peut sortir. « Survol avec une IA » fait poser les questions par votre assistant.",
-          "Priorités et vagues : donnez un effort aux étapes, puis « Proposer une vague ».",
+          "Avant / après : choisissez qui agira demain et avec quel outil, puis écrivez le contrôle humain.",
           "Modèles et coûts : comparez au moins deux façons de faire tourner l'outil, puis « Retenir ».",
+          "Priorités et vagues : donnez un effort aux étapes, puis « Proposer une vague ».",
+          "Stratégie : écrivez le message et la décision demandée ; le reste vient de vos données.",
           "Risques et DFMEA : chaque risque élevé reçoit une action et un essai.",
-          "Mesures (dans Testing) : chronométrez l'étape avant de la changer. Après, il est trop tard.",
-          "Stratégie : écrivez le message et la décision demandée ; le reste vient de vos données."]],
+          "Projets pilotes : une seule étape d'abord, avec ses critères de réussite écrits d'avance.",
+          "Formation, puis Déploiement : une leçon par geste nouveau, et chaque étape suivie jusqu'à la réception.",
+          "Gains et Satisfaction : mesurez de nouveau, concluez, puis choisissez la vague suivante."]],
         ["tip", "Le bandeau de conseils de chaque page dit ce qui manque ; « Y aller » ouvre l'endroit. Une estimation reste une estimation jusqu'à ce qu'une mesure la remplace."],
         ["warn", "« ↔ IA » copie vos données dans un prompt : pour des données confidentielles, seulement un assistant approuvé par votre entreprise."]] },
 

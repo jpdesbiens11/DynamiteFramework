@@ -126,8 +126,20 @@ def _topics():
              "#/headframe", "Headframe → Risques, DFMEA, Satisfaction"),
             ("HF-04", "HF", "Où l'IA aide, modèles et infrastructures", "Le terrain d'une étape, ce qui peut sortir, l'avantage par fonction, web, API, serveur ou GPU, le coût sur trois ans.",
              "#/headframe", "Headframe → Où l'IA aide, Modèles et coûts"),
-            ("HF-05", "HF", "Prouver un gain, présenter la stratégie", "Mesurer avant et après, les sept portes du déploiement, les diapositives pour la direction.",
+            ("HF-05", "HF", "Prouver un gain, présenter la stratégie", "Mesurer avant et après, les sept phases du chantier, les diapositives pour la direction.",
              "#/headframe", "Headframe → Déploiement, Stratégie ; Testing → Mesures")]
+    out += [("DM", None, "Diamond — analyse fonctionnelle", "L'onglet Diamond : arbre fonctionnel, puis structure fonctionnelle, "
+             "risques et DFMEA (0.60.11, D-O-023).", "#/diamond", "Diamond"),
+            ("DM-01", "DM", "Arbre fonctionnel", "Fonction primaire, secondaires, tertiaires ; comment, pourquoi, quand ; chemin "
+             "critique, rétroaction, fonctions hors arbre.", "#/diamond", "Diamond → Arbre fonctionnel"),
+            ("DM-02", "DM", "Structure fonctionnelle", "Boundary diagram : entrées et sorties du système, vue générale par "
+             "sous-systèmes, vue détaillée, flux d'énergie, de matière et d'information.", "#/diamond", "Diamond → Structure fonctionnelle"),
+            ("DM-03", "DM", "Analyse de risque projet", "Registre des risques : si / alors / ce qui, probabilité × impact, "
+             "stratégie, action, responsable, risque résiduel, lien vers le DFMEA.", "#/diamond", "Diamond → Risques projet"),
+            ("DM-04", "DM", "DFMEA (AIAG-VDA)", "Les trois niveaux de la structure, la chaîne de défaillance (effet, mode, cause), "
+             "S / O / D, RPN et Action Priority.", "#/diamond", "Diamond → DFMEA et sa légende AP"),
+            ("DM-05", "DM", "Golden Nuggets", "Penser à partir des premiers principes : vingt principes dans l'esprit de TRIZ, "
+             "l'algorithme en cinq étapes et les règles de conception de SpaceX et Tesla.", "#/diamond", "Diamond → Golden Nuggets")]
     return out
 
 
@@ -155,11 +167,13 @@ def ensure(ctx):
 
 
 RETIRED_TOPICS = ("TL-04", "TL-05", "KB-04")  # retired topics stay inactive
-UPGRADES = {"HL-09": (EXAMPLE_QUIZ,), "HF-02": (quizzes.hf.HF_02_V1,), "HF-04": (quizzes.hf_b.HF_04_V1,)}  # topic code -> previous default tests a new default may replace
+UPGRADES = {"HL-09": (EXAMPLE_QUIZ,), "HF-02": (quizzes.hf.HF_02_V1,), "HF-04": (quizzes.hf_b.HF_04_V1,),
+            "HF-05": (quizzes.hf_b.HF_05_V1,)}  # topic code -> previous default tests a new default may replace
+OLD_TEXTS = {"HF-05": "Mesurer avant et après, les sept portes du déploiement, les diapositives pour la direction."}  # the same, for the text of a topic (0.4.0)
 
 
 QUIZ_SETTING = "training_default_quizzes"  # version of the default tests already handed out
-QUIZ_VERSION = "F0.3.0"  # 0.50.10: first tests; 0.60.01: generic tests; Framework 0.3.0: two tracks, what may leave the company
+QUIZ_VERSION = "F0.4.0"  # 0.50.10: first tests; 0.60.01: generic tests; Framework 0.3.0: two tracks, what may leave the company; 0.4.0: the phases of the site
 
 
 def _fill_quizzes(conn, pid, now):
@@ -170,6 +184,9 @@ def _fill_quizzes(conn, pid, now):
         return
     conn.execute("INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET "
                  "value = excluded.value, updated_at = excluded.updated_at", (QUIZ_SETTING, QUIZ_VERSION, now))
+    texts = {code: content for code, _parent, _title, content, _ref, _label in _topics()}
+    for code, old in OLD_TEXTS.items():
+        conn.execute("UPDATE training_topics SET content = ?, updated_at = ? WHERE project_id = ? AND code = ? AND content = ?", (texts[code], now, pid, code, old))
     for row in conn.execute("SELECT id, code, quiz_md FROM training_topics WHERE project_id = ?", (pid,)).fetchall():
         text = quizzes.default(row["code"])
         current = (row["quiz_md"] or "").strip()

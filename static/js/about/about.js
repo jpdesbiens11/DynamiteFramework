@@ -11,7 +11,7 @@
   // [text, class or null]
   const TEXT = [
     ["Dynamite | Framework sert à transformer une entreprise un processus à la fois. Headframe tient les processus, leurs outils et "
-      + "leurs agents IA, les gains et les risques ; Goldmine, Exploration, Agile, Dynamite, Testing, Tools, Training et Timesheet "
+      + "leurs agents IA, les gains et les risques ; Diamond, les fonctions, leurs concepts et leur DFMEA ; Goldmine, Exploration, Agile, Dynamite, Testing, Tools, Training et Timesheet "
       + "font le travail autour."],
     ["Les processus sont l'échafaudage. Ce qui monte au milieu, c'est ce qu'on construit pour un client : un logiciel, une carte, une "
       + "machine, ou les trois."],

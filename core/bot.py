@@ -43,6 +43,11 @@ MIGRATIONS = [
 PAGES = [  # (module, route, label, what) -- where Bob can send people in a Space
     ("debuter", "#/debuter", "Débuter", "le parcours d'une transformation, étape par étape"),
     ("goldmine", "#/goldmine/{key}", "Goldmine", "needs et requirements"),
+    ("diamond", "#/diamond/{key}/ftree", "Diamond · Arbre fonctionnel", "les fonctions du produit"),
+    ("diamond", "#/diamond/{key}/fstructure", "Diamond · Structure fonctionnelle", "entrées, sorties, flux, pièces"),
+    ("diamond", "#/diamond/{key}/prisk", "Diamond · Risques projet", "le registre P × I"),
+    ("diamond", "#/diamond/{key}/dfmea", "Diamond · DFMEA", "modes de défaillance, S / O / D, AP"),
+    ("diamond", "#/diamond/{key}/dexport", "Diamond · Exporter", "Excel, draw.io, Word"),
     ("headframe", "#/headframe/{key}/overview", "Headframe · Vue d'ensemble", "les processus, la vague en cours, les gains"),
     ("headframe", "#/headframe/{key}/tree", "Headframe · Arbre des processus", "processus, étapes, activités, outils"),
     ("headframe", "#/headframe/{key}/compare", "Headframe · Avant / après", "le processus actuel et le processus cible"),
@@ -52,7 +57,7 @@ PAGES = [  # (module, route, label, what) -- where Bob can send people in a Spac
     ("headframe", "#/headframe/{key}/priorities", "Headframe · Priorités et vagues", "quoi transformer d'abord"),
     ("headframe", "#/headframe/{key}/pilots", "Headframe · Projets pilotes", "les démonstrations internes et externes"),
     ("headframe", "#/headframe/{key}/training", "Headframe · Formation", "qui apprend quoi, les leçons et leurs tests"),
-    ("headframe", "#/headframe/{key}/rollout", "Headframe · Déploiement", "les sept portes de chaque étape"),
+    ("headframe", "#/headframe/{key}/rollout", "Headframe · Déploiement", "où en est chaque étape dans les sept phases du chantier"),
     ("headframe", "#/headframe/{key}/risks", "Headframe · Risques", "le registre P × I et leurs essais"),
     ("headframe", "#/headframe/{key}/fmea", "Headframe · DFMEA de processus", "modes de défaillance, S / O / D, AP"),
     ("headframe", "#/headframe/{key}/gains", "Headframe · Gains", "temps, argent, clients"),
@@ -224,7 +229,7 @@ def api_point(ctx):
 
 
 def api_summary(ctx):
-    """Where the project stands, with links: what a review would ask, the figures of the processes, the risks to act on."""
+    """Where the project stands, with links: what a review would ask, the figures of the processes and of Diamond, the risks to act on."""
     pid, key = _space(ctx)
     _log(ctx, "summary")
     project = dict(ctx.conn.execute("SELECT key, name, description FROM projects WHERE id = ?", (pid,)).fetchone())

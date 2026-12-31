@@ -75,6 +75,7 @@
   html.da-phone main :is(img, svg, video, canvas) { max-width: 100%; }
   html.da-phone main :is(.form-row, .dm-row, .db-top, .set-grid) { grid-template-columns: 1fr; }
   html.da-phone :is(.btn, select, input[type=text], input[type=search], input[type=number], input[type=date]) { min-height: 40px; }
+  html.da-phone a.btn:where(:not([hidden])) { display: inline-flex; align-items: center; justify-content: center; }  /* 0.4.0: a link has no centre of its own */
   html.da-phone .modal { width: calc(100vw - 1.5rem); max-width: none; }
   html.da-phone .subtabs { flex-wrap: nowrap; overflow-x: auto; }
   html.da-phone .subtabs > * { flex: none; }

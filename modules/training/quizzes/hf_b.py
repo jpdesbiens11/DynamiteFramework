@@ -81,14 +81,15 @@ pass: 80
 - [ ] Est prouvée : c'est mieux qu'avant
 - [x] Est sous la promesse : on le dit, et on cherche pourquoi
 - [ ] S'efface
-## Une porte du déploiement s'ouvre quand…
+## Une phase du chantier est faite quand…
 - [ ] Le responsable la coche
-- [x] La page qu'elle concerne le montre
+- [x] Ses pages le montrent
 - [ ] La date est passée
-## Quelle porte vient avant le déploiement à toute l'équipe ?
-- [x] La preuve de concept, avec ses critères écrits d'avance
-- [ ] La présentation à la direction
-- [ ] La mesure « après »
+## Quelle phase vient juste avant les travaux ?
+- [x] La pièce témoin : un projet pilote, avec ses critères écrits d'avance
+- [ ] Le relevé de l'existant, avec les heures d'aujourd'hui
+- [ ] La réception, avec la mesure « après »
+> On juge une seule pièce avant de refaire les autres.
 ## Une leçon ajoutée à une formation de Headframe se lit et se teste…
 - [ ] Par courriel
 - [x] Dans Training, avec un test corrigé par le serveur
@@ -108,3 +109,23 @@ pass: 80
 - [ ] Les chiffres
 > Les chiffres viennent du Space : ils restent les mêmes sur la page, à l'écran et dans le fichier.
 """
+
+# the test of 0.2.0 to 0.3.2, when the rollout counted gates: catalog.UPGRADES replaces it where nobody changed it (0.4.0, D-F-033)
+HF_05_V1 = HF_05.replace("""## Une phase du chantier est faite quand…
+- [ ] Le responsable la coche
+- [x] Ses pages le montrent
+- [ ] La date est passée
+## Quelle phase vient juste avant les travaux ?
+- [x] La pièce témoin : un projet pilote, avec ses critères écrits d'avance
+- [ ] Le relevé de l'existant, avec les heures d'aujourd'hui
+- [ ] La réception, avec la mesure « après »
+> On juge une seule pièce avant de refaire les autres.
+""", """## Une porte du déploiement s'ouvre quand…
+- [ ] Le responsable la coche
+- [x] La page qu'elle concerne le montre
+- [ ] La date est passée
+## Quelle porte vient avant le déploiement à toute l'équipe ?
+- [x] La preuve de concept, avec ses critères écrits d'avance
+- [ ] La présentation à la direction
+- [ ] La mesure « après »
+""")

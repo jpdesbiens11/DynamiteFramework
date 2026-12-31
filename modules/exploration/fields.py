@@ -4,9 +4,11 @@ the country tag at the start of a title. Called by plan.clean() so that every wr
 - country: one or several ISO codes, « CA, CH » (D-O-151); names in French or English accepted.
 - a title that starts with a tag -- [Ca], [Sa], [Ca+Sa], [CH] -- gives its countries; the tag leaves the title.
 - assignee_id: a person of the plan's assignee list (exploration_people, D-O-151), with or without an account.
-- skill: one or several words, « CFD, C++ », kept as typed.
+- skill: one or several words, « CFD, C++ », kept as typed; the competencies of Diamond's catalogue (PCB, FEA…) are proposed with
+  their icon, by their code (0.4.0, D-F-032).
 """
 import re
+import sqlite3
 
 from core.errors import ApiError
 
@@ -21,15 +23,29 @@ def assignees(conn, project_id):
                                           "ORDER BY position, lower(name)", (project_id,))]
 
 
+def _competencies(conn, project_id):
+    """The competencies of Diamond (code, name, icon), those of this Space's grid first (`grid`)."""
+    try:
+        from modules.diamond import competencies
+        grid = competencies.columns(conn, project_id)
+        out = [{"code": c["code"], "name": c["name"], "icon": c["icon"], "grid": c["code"] in grid}
+               for c in competencies.catalog(conn, active_only=True)]
+    except (ImportError, sqlite3.Error, KeyError):
+        return []
+    return sorted(out, key=lambda c: (not c["grid"], grid.index(c["code"]) if c["grid"] else 0))
+
+
 def skill_catalog(conn, project_id):
-    """The skills proposed by the plan: the words already typed in this Space (a skill is free text)."""
+    """The skills proposed by the plan: the words already typed in this Space (a skill is free text), then Diamond's competencies."""
+    known = _competencies(conn, project_id)
+    codes = {c["code"].lower() for c in known}
     words = {}
     for row in conn.execute("SELECT skill FROM exploration_tasks WHERE project_id = ? AND skill <> ''", (project_id,)):
         for word in SKILL_SPLIT.split(row[0].strip()):
             word = " ".join(word.split())
-            if word:
+            if word and word.lower() not in codes:
                 words.setdefault(word.lower(), word)
-    return [{"code": w, "name": w} for _, w in sorted(words.items())]
+    return [{"code": w, "name": w} for _, w in sorted(words.items())] + known
 
 
 def extra(conn, project_id):
@@ -37,11 +53,12 @@ def extra(conn, project_id):
 
 
 def skills_key(value, catalog):
-    """'pcb, Firmware' -> 'PCB, FW' (code or name of the catalogue); another word stays as typed."""
+    """'pcb, cfd' -> 'PCB, CFD' (the code of a competency, a word of the Space whatever its accents); another word stays as typed."""
     by = {}
     for c in catalog or []:
         by[c["code"].lower()] = c["code"]
-        by[countries._norm(c["name"])] = c["code"]
+        if not c.get("icon"):  # the full name of a competency is a word like any other: « Mécanique » is not turned into MECH
+            by[countries._norm(c["name"])] = c["code"]
     parts = value if isinstance(value, (list, tuple)) else SKILL_SPLIT.split(str(value or "").strip())
     out = []
     for part in parts:

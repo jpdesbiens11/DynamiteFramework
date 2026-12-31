@@ -84,10 +84,19 @@ LEAKS = {"alone": "Les experts gardent cette étape, mais une IA la ferait seule
 # ---- 0.2.0 (D-F-018): the training a changed step asks for
 FORMATS = {"demo": "Démonstration", "workshop": "Atelier sur un vrai cas", "pair": "En binôme", "self": "À son rythme", "course": "Cours externe"}
 TRAINING_STATUSES = {"planned": "Prévue", "running": "En cours", "done": "Terminée"}
-# ---- 0.2.0 (D-F-019): the gates a step passes, from the idea to the proven gain (rollout.py)
-GATES = (("fit", "Terrain", "fit"), ("tool", "Outil et coût", "options"), ("pilot", "Preuve de concept", "pilots"), ("risk", "Risques", "risks"),
-         ("people", "Formation", "training"), ("wave", "Déploiement", "priorities"), ("gain", "Gain prouvé", "gains"))
-GATE_STATES = {"ok": "Fait", "doing": "En cours", "todo": "À faire", "stop": "Bloqué", "skip": "Sans objet"}
+# ---- 0.4.0 (D-F-033, JP: « headframe va être le chantier de construction de rénovation des processus et outils et façon de faire en Co-Intelligence »):
+# the phases of the site, in the order of the work. The left menu (static/js/headframe/headframe.js), the overview, « Déploiement » (rollout.py), the
+# advice, the slides and « Débuter » follow this list. A phase is never called a step: a step is E-4, of a process.
+# key, name, short name (a column), what is done in it, its pages in order
+SITE = (("survey", "Relevé de l'existant", "Relevé", "Décrire le travail tel qu'il se fait aujourd'hui, avant de toucher à quoi que ce soit.", ("tree",)),
+        ("plans", "Plans", "Plans", "Voir où l'IA aide, puis dessiner la nouvelle façon de faire à côté de l'ancienne.", ("fit", "compare", "tools")),
+        ("budget", "Budget et échéancier", "Budget", "Chiffrer les outils, choisir l'ordre des travaux, obtenir le feu vert de la direction.", ("options", "priorities", "strategy")),
+        ("safety", "Sécurité du chantier", "Sécurité", "Trouver ce qui peut mal tourner avant de commencer, et l'essai qui prouve que c'est contrôlé.", ("risks", "fmea")),
+        ("sample", "Pièce témoin", "Pièce témoin", "Refaire un seul cas d'abord, et le juger sur du vrai : c'est le projet pilote.", ("pilots",)),
+        ("works", "Travaux", "Travaux", "Former les gens, puis changer quelques étapes à la fois, une vague après l'autre.", ("training", "rollout")),
+        ("handover", "Réception", "Réception", "Mesurer les gains réels et la satisfaction, puis accepter le résultat, ou y revenir.", ("gains", "pulse")))
+PHASE_OF = {page: n for n, (_key, _name, _short, _text, pages) in enumerate(SITE, 1) for page in pages}  # « overview » stands before them all
+PHASE_STATES = {"ok": "Fait", "doing": "En cours", "todo": "À faire", "stop": "Bloqué", "skip": "Sans objet"}
 
 
 def public():
@@ -99,4 +108,4 @@ def public():
             "efforts": {str(k): v for k, v in EFFORTS.items()}, "questions": list(QUESTIONS),
             "fit": [list(f) for f in FIT], "fit_answers": {str(k): v for k, v in FIT_ANSWERS.items()}, "fit_verdicts": FIT_VERDICTS, "fit_help": FIT_HELP, "fit_first": FIT_FIRST, "fit_limits": [FIT_CAREFUL, FIT_GOOD],
             "places": PLACES, "data_places": DATA_PLACES, "option_statuses": OPTION_STATUSES, "formats": FORMATS, "leaves": LEAVES, "leaks": LEAKS, "piece_rules": list(PIECE_RULES),
-            "training_statuses": TRAINING_STATUSES, "gates": [list(g) for g in GATES], "gate_states": GATE_STATES}
+            "training_statuses": TRAINING_STATUSES, "site": [{"key": key, "name": name, "short": short, "text": text, "pages": list(pages)} for key, name, short, text, pages in SITE], "phase_states": PHASE_STATES}

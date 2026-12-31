@@ -1,5 +1,5 @@
 """Explanation pages and FAQ of the divergent methods of « Tools » (D-B-065,
-catalogue réduit en D-B-073 : brainstorming, brainwriting 6-3-5 (sans storytelling),
+catalogue réduit en D-B-073 : brainstorming, brainwriting 6-3-5 (storytelling retiré en 0.60.52 : Diamond → Storyline),
 mind map).
 
 Each entry becomes, in the TOOLS space (Dynamite, editable as a wiki), a

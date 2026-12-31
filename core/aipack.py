@@ -2,7 +2,7 @@
 completes and hands back -- no passphrase, no seal: a file made to be edited.
 
   GET  /api/aipack/<KEY>               what can travel: the sections (Pages, Test Base, requirements, tickets, each page of
-                                       Headframe), their counts, the page tree; the reader's role
+                                       Headframe and of Diamond), their counts, the page tree; the reader's role
   GET  /api/aipack/<KEY>/export.zip    ?sections=tests,dfmea,…&pages=all|12,14&files=1&mode=complete|review&goal=…
                                        the package (core/aipack_zip.py writes it, LISEZ-MOI_IA.md first)
   POST /api/aipack/<KEY>/import        the package handed back (.zip, or a JSON block pasted): preview, then apply
@@ -10,7 +10,7 @@ completes and hands back -- no passphrase, no seal: a file made to be edited.
 
 What comes back only ADDS by default: a new item is created, an item the AI changed is shown with its changes but unticked (the team
 ticks what the AI may overwrite), an item missing from the answer stays -- the package held a part of the Space. Every write goes
-through the route of its own screen (Testing, Goldmine, Agile, Headframe, Dynamite), after a backup of the Space; the « Changements »
+through the route of its own screen (Testing, Goldmine, Agile, Headframe, Diamond, Dynamite), after a backup; the « Changements »
 of the Space show these lines as written by the AI.
 """
 from . import permissions
@@ -23,6 +23,7 @@ GROUPS = [  # (group label, section keys)
     ("Goldmine", ["requirements"]),
     ("Agile", ["tickets"]),
 ]
+SHEETS = "sheets"  # Diamond's concept sheets travel with their sketches and PDF (modules/diamond/concept_cards.py writes them)
 
 
 def space(ctx, minimum):
@@ -34,18 +35,18 @@ def space(ctx, minimum):
     raise ApiError(404, "Space « {} » introuvable ou non accessible. Correctif : choisissez un Space de la liste.".format(key or "—"))
 
 
-def sections():
+def sections(pid):
     """Every section of a Space's package, in the order of their links: the tests before the requirements and the risks that cite
-    them, Headframe in its own order, the pages last (they cite everything)."""
+    them, Headframe then Diamond in their own order, the pages last (they cite everything)."""
     from modules.headframe import rt
-    from . import aipack_pages, aipack_sections
-    out = list(rt.registry().values()) + aipack_sections.SECTIONS + aipack_pages.SECTIONS
+    from . import aipack_diamond, aipack_pages, aipack_sections
+    out = list(rt.registry().values()) + aipack_diamond.sections(pid) + aipack_sections.SECTIONS + aipack_pages.SECTIONS
     return {s.key: s for s in sorted(out, key=lambda s: s.order)}
 
 
 def trip(ctx, pid):
     from modules.headframe.rt import RoundTrip
-    return RoundTrip(ctx, pid, sections())
+    return RoundTrip(ctx, pid, sections(pid))
 
 
 def available(rt):
@@ -69,11 +70,12 @@ def groups(rt, counts):
         items = [{"key": k, "label": rt.sections[k].label, "count": counts[k]} for k in keys if k in counts]
         if items:
             out.append({"label": label, "sections": items})
-    own = [{"key": k, "label": s.label, "count": counts[k]} for k, s in rt.sections.items()
-           if k in counts and s.pages and all(k not in keys for _l, keys in GROUPS)]
-    if own:
-        out.insert(0, {"label": "Headframe", "sections": own})
-    return out
+    own = {"Headframe": [], "Diamond": []}
+    for k, s in rt.sections.items():
+        if k in counts and s.pages and all(k not in keys for _l, keys in GROUPS):
+            own["Diamond" if getattr(s, "module", "") == "diamond" else "Headframe"].append(
+                {"key": k, "label": s.label, "count": counts[k], "files": k == SHEETS})
+    return [{"label": label, "sections": items} for label, items in own.items() if items] + out
 
 
 def api_sections(ctx):

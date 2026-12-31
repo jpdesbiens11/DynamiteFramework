@@ -38,6 +38,9 @@ SECRET_USER_COLS = {"password_hash", "must_change_password"}
 # Hours belong to each person's weeks (timesheet_weeks, outside any Space): copying them into a new Space would count
 # them twice. They travel only with « Site complet ».
 SITE_ONLY = {"timesheet": "Timesheet — ne voyage qu'avec « Site complet » (heures liées aux semaines de chaque personne)"}
+# A catalogue of the whole platform, whose rows live in the Space of the reference content (0.4.0): recognised by its code,
+# never written twice -- a Space DEMO of DynamiteAgile, with its Diamond, comes in beside the DEMO of this site.
+CATALOGUES = {"diamond_competencies": "code"}
 
 
 def type_of(table):
@@ -274,6 +277,10 @@ def _insert_space(ctx, z, tables, info, maps, user_map, key, types):
         for row in tables[t]:
             new = {k: v for k, v in row.items() if k in cols}
             old_id = new.pop("id", None) if pk_id else None
+            here = t in CATALOGUES and ctx.conn.execute('SELECT id FROM "{}" WHERE "{}" = ?'.format(t, CATALOGUES[t]), (new[CATALOGUES[t]],)).fetchone()
+            if here:
+                maps[t][old_id] = here["id"]
+                continue
             refs = {}
             for col, parent, _pcol in info[t]["fks"]:
                 value = new.get(col)

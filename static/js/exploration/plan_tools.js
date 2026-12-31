@@ -1,8 +1,8 @@
 /* Exploration (0.60.137, D-O-150): what the plan screen remembers and filters -- country flags, folded phases (WP),
    meeting (compact) view, filters by country, person, skill, critical path / blocking tasks. Per browser: a fold or
    a compact view is a way of looking, nothing is written on the server.
-   0.60.138 (D-O-151): several countries and several skills per task (« CA, CH », « PCB, FW »), skills shown as
-   words of the team, people of the plan's assignee list, « Quasi critique » view. */
+   0.60.138 (D-O-151): several countries and several skills per task (« CA, CH », « PCB, FW »), skills shown as words of the team or
+   with the icons of the competency grid of Diamond, people of the plan's assignee list, « Quasi critique » view. */
 (function () {
   "use strict";
 
@@ -28,11 +28,27 @@
       codes.length ? codes.map((c) => flag(c, countryName(data, c))) : flag(""));
   }
 
-  /* Skills: free words, « CFD », « C++ »; the plan proposes those already typed in the Space. */
-  function skills(data, value) {
+  /* Skills: free words, « CFD », « C++ », shown as typed; a competency of the Diamond catalogue shows its icon (sprite of the grid). */
+  const sprite = () => (document.documentElement.hasAttribute("data-term") ? "/img/competencies-term.svg" : "/img/competencies.svg");
+  function skillIcon(icon) {
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("class", "ex-skill-icon");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    const use = document.createElementNS(NS, "use");
+    use.setAttribute("href", sprite() + "#k-" + (icon || "person"));
+    svg.append(use);
+    return svg;
+  }
+  const skillOf = (data, code) => (data.skills || []).find((s) => s.icon && s.code === code);
+  function skills(data, value, short) {
     const codes = list(value);
     if (!codes.length) return el("span", { class: "muted" }, "—");
-    return el("span", { class: "ex-skills" }, codes.map((code) => el("span", { class: "ex-skill ex-skill-text", title: code }, code)));
+    return el("span", { class: "ex-skills" }, codes.map((code) => {
+      const s = skillOf(data, code);
+      return el("span", { class: "ex-skill" + (s ? "" : " ex-skill-text"), title: s ? code + " — " + s.name : code },
+        s ? skillIcon(s.icon) : null, short && s && codes.length > 1 ? null : code);
+    }));
   }
 
   /* Person of a task: an assignee of the plan's list (« a12 ») or a member's account (« u3 »). */
@@ -130,7 +146,7 @@
     return el("div", { class: "ex-filters", role: "group", "aria-label": "Filtres du Gantt", "data-new": "0.60.137-filters" },
       sel("Pays", "country", [["", "Tous"]].concat(used.map((c) => [c, countryName(data, c)]), [["-", "Sans pays"]])),
       sel("Personne", "owner", [["", "Toutes"]].concat(people(data).filter(([k]) => keys.has(k)), [["-", "Non attribuée"]])),
-      sel("Skill", "skill", [["", "Toutes"]].concat(usedSkills.map((s) => [s, s]),
+      sel("Skill", "skill", [["", "Toutes"]].concat(usedSkills.map((s) => [s, s + (skillOf(data, s) ? " — " + skillOf(data, s).name : "")]),
         [["-", "Sans skill"]])),
       sel("Afficher", "view", VIEWS),
       st.active() ? el("span", { class: "ex-chip" }, shown + " / " + tasks.length + " task(s)") : null,
@@ -139,6 +155,6 @@
         onclick: () => { st.clear(); onChange(); } }, "Effacer les filtres") : null);
   }
 
-  Object.assign(EX, { flag, flags, countryName, skills, personKey, people, list, columns, titleWidth,
+  Object.assign(EX, { flag, flags, countryName, skills, skillIcon, skillOf, personKey, people, list, columns, titleWidth,
     setTitleWidth, TITLE_MIN, TITLE_MAX, state, matches, filterBar, VIEWS, load, save });
 })();

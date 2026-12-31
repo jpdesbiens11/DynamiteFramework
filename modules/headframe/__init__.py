@@ -8,7 +8,7 @@ person, a person with an AI, an AI), the gains in time and money, the satisfacti
   schema.py tables.py labels.py crud.py     what is kept, checked and named
   compute.py fmea_ap.py model.py            the figures (compute.py: pure functions)
   fit.py costs.py options.py                0.2.0: where an AI helps, what a model costs where it runs, the option kept
-  learn.py rollout.py reality.py            the lessons (kept in Training), the gates of a step, estimated / measured / proven
+  learn.py rollout.py reality.py            the lessons (kept in Training), the phases of the site, estimated / measured / proven
   deck.py pptx.py strategy.py               the strategy shown to the management, and its PowerPoint file
   scaffold.py advice.py advice_ai.py        the scaffolding of the overview, the live advice
   api.py waves.py proof.py follow.py        the writes; export.py: the CSV

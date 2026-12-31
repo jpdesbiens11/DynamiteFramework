@@ -167,9 +167,9 @@
       DA.spaces.allLink(shell.module));  // D-B-098
   }
 
-  function navItem(ctx, [view, label], active) {
-    return el("a", { class: "ag-nav-item" + (view === active ? " active" : ""), href: href(ctx, view),
-      "aria-current": view === active ? "page" : null }, label);
+  function navItem(ctx, [view, label, elsewhere], active) {  // elsewhere (0.4.0): a page of another module, « #/diamond/{KEY}/ftree »
+    return el("a", { class: "ag-nav-item" + (view === active ? " active" : ""), href: elsewhere ? elsewhere.replace("{KEY}", ctx.key) : href(ctx, view),
+      "aria-current": view === active ? "page" : null }, label, elsewhere ? el("span", { class: "ag-nav-away", "aria-hidden": "true" }, "↗") : null);
   }
 
   /* 0.60.105 (D-O-117): a group of pages that folds and unfolds, {group, label, items: [[view, label]…]}; it stays open while

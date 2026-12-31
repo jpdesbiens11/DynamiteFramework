@@ -1,4 +1,4 @@
-"""Documentation of the modules, second half (0.60.45, D-O-054): Agile, Testing, Timesheet
+"""Documentation of the modules, second half (0.60.45, D-O-054): Agile, Testing, Timesheet and Diamond with its five
 facets. Same shape as module_docs.FIRST."""
 
 
@@ -99,4 +99,72 @@ MORE = [
                  "Hours of the Concept phase (B-07 to B-12); a first reading of the cost per deliverable.",
                  "Design hours per subsystem; the descriptions prepare the proof of technological uncertainty (SR&ED).",
                  "Manufacturing and test hours; the end-of-project claim comes out in one export."]}),
+    _m("diamond", "Diamond", 1000, ["bordeaux", "aiag", "pahl", "watt_risk", "fs_first"], fr={
+        "role": "L'analyse fonctionnelle : arbre des fonctions, structure, pièces, risques et DFMEA, avec leurs responsables.",
+        "why": "On conçoit des fonctions avant de concevoir des pièces. L'analyse fonctionnelle oblige à dire ce que le produit doit "
+               "faire, dans quel ordre et avec quels flux ; le DFMEA demande ensuite comment chaque fonction peut échouer, et quel "
+               "essai le détectera. C'est la partie la plus profonde de la mine : là où sont les diamants.",
+        "need": "Ne rien oublier : chaque fonction a sa solution, chaque pièce sert une fonction, chaque risque a son action et son "
+                "responsable, chaque mode de défaillance grave a son essai.",
+        "steps": [("Storyline", "L'usage du produit raconté scène par scène, avec des pictogrammes : on diverge en équipe."),
+                  ("Arbre fonctionnel", "La fonction primaire, puis les secondaires et tertiaires (comment ↓, pourquoi ↑)."),
+                  ("Structure fonctionnelle", "Le boundary diagram : entrées, fonctions et sorties reliées par des flux."),
+                  ("Pièces", "La matrice pièces × fonctions : une pièce qui ne sert aucune fonction est à retirer."),
+                  ("Risques projet", "Le registre R-n, probabilité × impact, stratégie, responsable, échéance."),
+                  ("DFMEA", "Une ligne par fonction : défaillance, effet, cause, S / O / D, AP, prévention, essai clé, action."),
+                  ("Classes CC / SC", "La règle propose CC ou SC selon S et O ; une personne confirme ou refuse, avec sa justification."),
+                  ("Caractéristiques", "La cote exacte de la pièce qui porte la classe (C-n), le sommaire des caractéristiques spéciales, les # de pièce de l'entreprise."),
+                  ("Procédés", "Les configurations de la ligne d'assemblage, leurs opérations, équipements et points de contrôle."),
+                  ("PFMEA", "Le FMEA du procédé : S héritée du DFMEA, causes en 5M, brouillons de l'IA revus un par un."),
+                  ("Plans de contrôle", "Réception et étapes d'assemblage, par configuration de ligne ; Cpk et Ppk des mesures."),
+                  ("Prioriser", "Les lignes clés du DFMEA et du PFMEA, rangées en vagues datées."),
+                  ("Aller-retour avec l'IA", "DFMEA, PFMEA, plans de contrôle : export CSV, prompt d'entrevue ou de révision, import avec aperçu.")],
+        "mvps": ["La fonction primaire et les fonctions de service vues par le client ; les premiers risques projet.",
+                 "L'arbre complet et la structure générale ; il guide la matrice morphologique et le CdCF.",
+                 "La structure détaillée, les pièces sur les fonctions, le DFMEA avec ses actions suivies dans Agile.",
+                 "Le DFMEA mis à jour avec les résultats d'essais ; les risques résiduels pour la décision de lancement."]}, en={
+        "role": "The functional analysis: function tree, structure, parts, risks and DFMEA, with their owners.",
+        "why": "You design functions before you design parts. Functional analysis forces you to say what the product must do, in which "
+               "order and with which flows; the DFMEA then asks how each function can fail and which test will detect it. It is the "
+               "deepest part of the mine: where the diamonds are.",
+        "need": "Forgetting nothing: every function has its solution, every part serves a function, every risk has its action and "
+                "owner, every severe failure mode has its test.",
+        "steps": [("Storyline", "The use of the product told scene by scene with pictograms: the team diverges."),
+                  ("Function tree", "The primary function, then secondary and tertiary ones (how ↓, why ↑)."),
+                  ("Functional structure", "The boundary diagram: inputs, functions and outputs linked by flows."),
+                  ("Parts", "The parts × functions matrix: a part that serves no function should go."),
+                  ("Project risks", "The R-n register, probability × impact, strategy, owner, due date."),
+                  ("DFMEA", "One row per function: failure, effect, cause, S / O / D, AP, prevention, key test, action."),
+                  ("CC / SC classes", "The rule proposes CC or SC from S and O; a person confirms or refuses, with a reason."),
+                  ("Characteristics", "The exact dimension of the part that carries the class (C-n), the summary of special characteristics, the company part numbers."),
+                  ("Process", "The configurations of the assembly line, their operations, equipment and control points."),
+                  ("PFMEA", "The process FMEA: S inherited from the DFMEA, causes in 5M, AI drafts reviewed one by one."),
+                  ("Control plans", "Reception and assembly steps, per line configuration; Cpk and Ppk of the measurements."),
+                  ("Prioritize", "The key rows of the DFMEA and the PFMEA, placed in dated waves."),
+                  ("Round trip with AI", "DFMEA, PFMEA, control plans: CSV export, interview or review prompt, import with a preview.")],
+        "mvps": ["The primary function and the service functions seen by the customer; the first project risks.",
+                 "The full tree and the general structure; it drives the morphological chart and the CdCF.",
+                 "The detailed structure, parts on functions, the DFMEA with its actions followed in Agile.",
+                 "The DFMEA updated with test results; residual risks for the launch decision."]}, parts=[
+        _part("Storyline", ["nng_storyboard", "ixdf_storyboard", "ideo"],
+              fr="Qui, où, avec quoi, ce qui se passe et ce qu'on ressent, scène par scène ; un assistant IA s'en sert pour proposer l'arbre.",
+              en="Who, where, with what, what happens and how it feels, scene by scene; an AI assistant uses it to propose the tree."),
+        _part("Arbre fonctionnel", ["bordeaux", "eduscol", "save_fast", "toulouse", "nf16271", "fips183", "en17952", "en12973", "en1325"],
+              fr="Primaire, secondaires, tertiaires et techniques ; comment · pourquoi · quand ; chemin critique ; numéros F gardés pour toujours.",
+              en="Primary, secondary, tertiary and technical functions; how · why · when; critical path; F numbers kept for ever."),
+        _part("Structure fonctionnelle", ["pahl", "nist_basis", "sys2win", "ulrich", "ptc_boundary", "ptc_pdiagram"],
+              fr="Boundary diagram : entrées à gauche, fonctions au centre, sorties à droite ; flux d'énergie, de matière et d'information.",
+              en="Boundary diagram: inputs on the left, functions in the middle, outputs on the right; energy, material and information flows."),
+        _part("Risques projet", ["watt_risk", "iso31000", "csu_risk", "pmi_risk"],
+              fr="Registre R-n, P × I sur 5 × 5, carte maintenant / résiduelle, stratégie, responsable, lien vers le DFMEA.",
+              en="R-n register, P × I on 5 × 5, now / residual map, strategy, owner, link to the DFMEA."),
+        _part("DFMEA", ["aiag", "carlson", "omnex", "levinson", "q1_fmea", "asq_fmea"],
+              fr="Selon AIAG-VDA : S / O / D, Action Priority plutôt que RPN, prévention, essai clé de la Test Base en détection ; "
+                 "classes CC / SC (AIAG, IATF 16949 § 8.3.3.3) proposées par la règle du Space, décidées par une personne, aux symboles du client.",
+              en="Per AIAG-VDA: S / O / D, Action Priority rather than RPN, prevention, key test of the Test Base as detection; "
+                 "CC / SC classes (AIAG, IATF 16949 § 8.3.3.3) proposed by the Space's rule, decided by a person, in the customer's symbols."),
+        _part("Golden Nuggets", ["fs_first", "rebels", "wevolver", "fs_musk", "isaacson"],
+              fr="Premiers principes et l'algorithme en 5 étapes : questionner chaque requirement, supprimer, simplifier, accélérer, automatiser.",
+              en="First principles and the 5-step algorithm: question every requirement, delete, simplify, accelerate, automate."),
+    ]),
 ]

@@ -34,8 +34,8 @@ class Guard:
     """The duplicate check of one section of the answer. value(name, rec): the JSON value of a field of a record of the Space."""
 
     def __init__(self, sec, current, items, value):
-        self.fields = DUP.get(sec.key, ())
-        self.what = "même " + ", ".join(WORDS.get(n, n) for n in self.fields)
+        self.fields, words = getattr(sec, "dup", None) or (DUP.get(sec.key, ()), WORDS)  # a section of Diamond brings its own rule
+        self.what = "même " + ", ".join(words.get(n, n) for n in self.fields)
         self.known, self.fresh, self.claimed = {}, {}, set()
         self.present = {str(it.get("code") or "").strip() for it in items if isinstance(it, dict)}
         names = {f.key for f in sec.fields}

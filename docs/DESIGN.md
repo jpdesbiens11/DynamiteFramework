@@ -28,6 +28,18 @@ DynamiteAgile. Le seul thème à page sombre est **Terminal**, d'où `html[data-
 
 ## Headframe
 
+Sa couleur est le jaune-vert d'une veste de chantier (`--hl-lime`) ; le bleu glace (`--hl-ice`) est à Diamond, comme dans DynamiteAgile.
+
+**Le chantier** (D-F-033) se lit partout dans le même ordre : sept phases, numérotées de 1 à 7.
+
+- Le menu de gauche a un groupe par phase, « Vue d'ensemble » au-dessus. « Étude dans Diamond ↗ » ouvre la première ; la flèche dit
+  qu'on change d'outil.
+- En haut d'une page, le chemin nomme sa phase. En bas, « Précédent » et « Suivant » suivent le chantier, d'une phase à l'autre.
+- « Vue d'ensemble » et « Déploiement » montrent les sept phases sur une ligne, avec le nombre d'étapes qui ont fini chacune ; en étroit,
+  l'une sous l'autre.
+- On dit **phase** pour le chantier, jamais « étape » : une étape est un morceau de processus (`E-4`).
+- La page ouverte reste en vue dans le menu, même quand on y arrive par un lien (`DA.showPage`).
+
 **Qui agit** a quatre couleurs, choisies pour rester distinctes avec un daltonisme et vérifiées sur leur fond (D-F-010).
 Elles accompagnent toujours un mot :
 
@@ -63,11 +75,11 @@ nom est écrit au bout de la ligne. Au-delà de quatre, une option est grise :
 un trait tireté de la couleur d'avertissement, le même dans « Priorités et vagues », à l'écran, sur papier et dans le PowerPoint. Une règle
 du livre porte « ✓ » quand elle est tenue, « ○ » et « à faire » sinon.
 
-**Les portes** (« Déploiement ») se lisent sans la couleur : ✓ fait, … en cours, ○ à faire, ✕ bloqué, – sans objet. La prochaine à
-passer est encadrée.
+**L'état d'une phase** (« Déploiement ») se lit sans la couleur : ✓ fait, … en cours, ○ à faire, ✕ bloqué, – sans objet. Celle où se
+trouve l'étape est encadrée.
 
-**Les diapositives** (« Stratégie ») sont en 16:9, sur fond blanc dans tous les thèmes, parce qu'elles s'impriment et se
-projettent. Une question par diapositive, six lignes par tableau au plus, un chiffre et son sens côte à côte. Trop pleine, elle
+**Les diapositives** (« Stratégie ») sont en 16:9. À l'écran, elles suivent le thème ; sur papier et dans le PowerPoint, leur fond est
+toujours blanc. Une question par diapositive, six lignes par tableau au plus, un chiffre et son sens côte à côte. Trop pleine, elle
 rapetisse ses lettres ; elle ne déborde pas.
 
 **La carte** (« Où l'IA aide ») montre un repère par endroit. `E-2 +3` dit que quatre étapes sont notées pareil ; un clic les nomme.
@@ -81,6 +93,7 @@ fixe. On modifie ce script, jamais les fichiers produits ; un test refait le des
 
 ## Largeurs
 
-La barre du haut se resserre par paliers et tout reste atteignable dès 1080 px (D-F-013). En dessous, c'est la vue téléphone :
-Goldmine, Testing, Dynamite et la feuille de temps y marchent ; Headframe demande un ordinateur, comme les autres écrans à
-schémas et à tableaux larges.
+La barre du haut se resserre par paliers et tout reste atteignable dès 1080 px (D-F-013). Au dernier palier (`tabs-icons`), même
+l'onglet ouvert n'a plus que son icône, et son nom s'affiche au survol. En dessous de 1080 px, le menu de gauche passe au-dessus de la
+page. En dessous de 760 px, c'est la vue téléphone : Goldmine, Testing, Dynamite et la feuille de temps y marchent ; Headframe et Diamond
+demandent un ordinateur, comme les autres écrans à schémas et à tableaux larges.

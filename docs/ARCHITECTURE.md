@@ -28,6 +28,11 @@ module expose ce dont il a besoin, et le noyau appelle ce qu'il trouve :
 | `on_project_created`, `ensure_space` | ce qu'un Space neuf reçoit |
 | `on_restore`, `TABLES` | sauvegarde, restauration, « Enregistrer sous… » |
 
+Diamond est celui de DynamiteAgile 0.60.147 : ses 167 fichiers n'ont changé que le nom du produit (D-F-032). Une correction faite
+là-bas se reporte donc fichier par fichier. Ce qui l'entoure est dans le noyau : `core/xref.py` (les codes cités), `core/spacecopy.py`,
+`core/datapack.py` et `core/aipack_diamond.py`. Headframe et Diamond numérotent chacun leurs éléments : quand les deux ont un R-3,
+`[[diamond:R-3]]` ou `[[headframe:R-3]]` dit lequel. Sans précision, une page de Diamond parle du sien, et les autres de celui de Headframe.
+
 Toute table d'un Space porte `project_id` ou une clé étrangère qui y mène : c'est ce qui donne les droits, la sauvegarde et la
 copie. `tests/test_space_roundtrip.py` trouve une table oubliée.
 
@@ -44,6 +49,11 @@ outil → options (M-1) ; formation (F-1) → étape, outil, topic de Training
 mesure de Testing (ME-1) → processus, étape, activité, critère, gain ou option
 ```
 
+**Le chantier** (D-F-033). `labels.SITE` donne les sept phases, dans l'ordre, et les pages de chacune : relevé de l'existant, plans, budget et
+échéancier, sécurité, pièce témoin, travaux, réception. Le menu, le chemin en haut de page, les liens du bas, les colonnes de
+Déploiement, l'ordre des diapositives, celui du guide en direct et « Débuter » viennent de cette liste ou s'y comparent dans
+`tests/test_headframe_site.py`. Une page nouvelle s'ajoute là, dans sa phase.
+
 Un code est donné une fois et jamais réutilisé ; un élément archivé garde le sien.
 
 | Fichier de `modules/headframe/` | Rôle |
@@ -51,8 +61,8 @@ Un code est donné une fois et jamais réutilisé ; un élément archivé garde 
 | `schema.py`, `tables.py`, `labels.py`, `crud.py` | ce qui est gardé, vérifié et nommé |
 | `compute.py`, `fmea_ap.py` | les calculs, en fonctions pures |
 | `model.py` | tout le modèle d'un Space en une lecture (`GET /api/headframe/p/<id>`) |
-| `scaffold.py`, `advice.py`, `advice_ai.py` | l'échafaudage de la vue d'ensemble, le guide en direct |
-| `fit.py`, `costs.py`, `reality.py`, `rollout.py` | où l'IA aide, le coût d'une option, estimé / mesuré / prouvé, les sept portes |
+| `scaffold.py`, `advice.py`, `advice_ai.py` | l'échafaudage de la vue d'ensemble, le guide en direct, dans l'ordre du chantier |
+| `fit.py`, `costs.py`, `reality.py`, `rollout.py` | où l'IA aide, le coût d'une option, estimé / mesuré / prouvé, les sept phases d'une étape |
 | `keeps.py` | ce qui peut sortir de l'entreprise à chaque étape, et ce qui le contredit |
 | `options.py`, `learn.py` | retenir une option, écrire une leçon et l'ajouter à son plan |
 | `deck.py`, `strategy.py`, `pptx.py` | les diapositives en blocs, leur route, le fichier PowerPoint |
@@ -79,7 +89,7 @@ Un code est donné une fois et jamais réutilisé ; un élément archivé garde 
   tenue quand ses champs sont remplis (`compute.dilemma`). Avec une équipe à part, il n'attend pas les vagues tant qu'il n'est pas terminé.
 - **Ce qui peut sortir** : un outil IA envoie les données dehors quand son option retenue le fait ; sans option retenue, quand toutes ses
   options comparées le font. « Où vont les données » le dit ; laissé vide, c'est l'endroit où tourne le modèle. « Rien » a deux raisons :
-  les experts le gardent, ou cela appartient au client. Avec un tel outil, les deux bloquent la porte « Outil » ; avec une activité faite
+  les experts le gardent, ou cela appartient au client. Avec un tel outil, les deux bloquent la phase « Plans » ; avec une activité faite
   par l'IA seule, seulement la première.
 - **Satisfaction** : baisse d'un point ou plus = avertissement de ralentir ; moins de cinq réponses = rappel sur l'anonymat.
 - **Terrain** : cinq réponses de 0 à 2 (répétition, numérique, données, vérifiable, rattrapable), ramenées sur 100 ; rien avant la
@@ -91,8 +101,19 @@ Un code est donné une fois et jamais réutilisé ; un élément archivé garde 
   « × 2, × 5, × 10 » ne multiplie que ce qui se paie à l'usage. Un champ manquant donne « — » et son nom. Une option interdite par
   la règle sur les données, ou plus grosse que la mémoire du GPU, ne peut pas être la moins chère.
 - **Estimé, mesuré, prouvé** : « prouvé » est lu dans Testing au moment d'afficher, jamais copié. Rouvrir la mesure le retire.
-- **Porte** : terrain → outil et coût → preuve de concept → risques → formation → vague → gain prouvé. Chaque état vient d'une autre
-  page ; « Sans objet » quand l'étape n'en a pas besoin, jamais quand ses activités restent à décrire.
+- **Phase d'une étape** : chacune réunit une ou plusieurs vérifications, et elle est faite quand toutes le sont. Chaque état vient d'une
+  autre page ; « Sans objet » quand l'étape n'en a pas besoin, jamais quand ses activités restent à décrire. L'étape se trouve à la
+  première phase qui reste, une phase bloquée d'abord.
+
+  | Phase | Faite quand |
+  |---|---|
+  | 1 · Relevé | les activités et leurs heures d'aujourd'hui sont là, et le processus dit combien de fois par an |
+  | 2 · Plans | le terrain est noté et permis, rien ne sort qui doit rester, et chaque activité a ses heures, son outil et la vérification humaine de l'IA |
+  | 3 · Budget | les nouveaux outils sont retenus ou déjà en service, et l'étape est dans une vague |
+  | 4 · Sécurité | au moins un risque est noté, et aucun risque élevé n'attend sa preuve |
+  | 5 · Pièce témoin | un projet pilote a décidé d'étendre ; sans IA dans la cible, facultatif |
+  | 6 · Travaux | les gens sont formés, et la vague est terminée |
+  | 7 · Réception | une mesure conclue dans Testing dit « prouvé » |
 
 ### Testing → Mesures
 

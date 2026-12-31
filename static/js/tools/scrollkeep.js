@@ -16,9 +16,20 @@
     return { x: window.scrollX, y: window.scrollY, boxes, main };
   }
 
+  /* 0.4.0: the page that is open stays in sight in a left panel that scrolls, also when a link at the foot of a page, or of another tab, led to it */
+  function showPage() {
+    const side = document.querySelector(SIDE), item = side && side.querySelector(".ag-nav-item.active");
+    if (!item) return;
+    const nav = item.closest(".ag-nav"), box = side.getBoundingClientRect(), row = nav.getBoundingClientRect(), at = item.getBoundingClientRect(), room = 12;
+    const foot = Math.min(box.bottom, window.innerHeight);  // Terminal has one more bar above: its panel ends under the window
+    if (at.bottom > foot - room) side.scrollTop += at.bottom - foot + room;
+    else if (at.top < box.top + room) side.scrollTop -= box.top + room - at.top;
+    if (at.right > row.right || at.left < row.left) nav.scrollLeft += at.left - row.left - room;  // a narrow screen: the panel is a row above the page
+  }
+
   function restore(s) {
-    if (!s) return;
-    if (s.side !== undefined) { const side = document.querySelector(SIDE); if (side) side.scrollTop = s.side; return; }
+    if (!s) { showPage(); return; }
+    if (s.side !== undefined) { const side = document.querySelector(SIDE); if (side) side.scrollTop = s.side; showPage(); return; }
     const all = [...document.querySelectorAll(BOXES)];
     s.boxes.forEach(([i, l, t]) => { if (all[i]) { all[i].scrollLeft = l; all[i].scrollTop = t; } });
     window.scrollTo(s.x, s.y);
@@ -47,4 +58,5 @@
     return { side: side ? side.scrollTop : 0 };
   };
   DA.releaseScroll = restore;
+  DA.showPage = showPage;
 })();

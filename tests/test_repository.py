@@ -25,7 +25,7 @@ class RepositoryTest(unittest.TestCase):
 
     def test_standard_library_only(self):
         programs = [BASE_DIR / (name + ".py") for name in ("app_dynamite_framework", "lancer_dev", "lancer_codespace")]
-        own = {"core", "modules", "tools", "tests"} | {p.stem for p in programs}
+        own = {"core", "modules", "tools", "tests"} | {p.stem for p in (BASE_DIR / "tools").glob("*.py")} | {p.stem for p in programs}
         foreign = set()
         for p in [q for root in CODE for q in files(root, ".py")] + programs:
             for node in ast.walk(ast.parse(p.read_text("utf-8"))):
@@ -50,6 +50,15 @@ class RepositoryTest(unittest.TestCase):
         index = (STATIC / "index.html").read_text("utf-8")
         for url in re.findall(r'(?:src|href)="(/[^"?]+)"', index):
             self.assertTrue((STATIC / url.lstrip("/")).is_file(), url)
+
+    @unittest.skipUnless(shutil.which("git") and (BASE_DIR / ".git").exists(), "pas un dépôt git")
+    def test_git_ignores_no_file_of_the_product(self):
+        """0.4.0: the examples of two test files lay in tests/data/, and « data/ » in .gitignore keeps every such folder out: here all the tests
+        passed, on a fresh copy 24 files of tests did not."""
+        run = subprocess.run(["git", "-C", str(BASE_DIR), "ls-files", "--others", "--ignored", "--exclude-standard", "--", "core", "docs", "modules", "static", "tests", "tools"],
+                             capture_output=True, text=True, timeout=30)
+        ours = (".py", ".js", ".css", ".json", ".svg", ".html", ".md", ".jpg", ".png", ".docx")
+        self.assertEqual([f for f in run.stdout.splitlines() if f.endswith(ours)], [])
 
     def test_dictionaries(self):
         seen = {}

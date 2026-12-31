@@ -95,7 +95,8 @@ class AiPackTest(unittest.TestCase):
     def test_1_unchanged_package_is_identical(self):
         listing = self.admin.get("/api/aipack/DEMO")
         keys = {s["key"] for g in listing["groups"] for s in g["sections"]}
-        self.assertTrue({"pages", "tests", "requirements", "tickets", "processes", "steps", "activities", "risks", "fmea"} <= keys)
+        self.assertTrue({"pages", "tests", "requirements", "tickets", "processes", "steps", "activities", "risks", "fmea", "functions", "dfmea",
+                         "sheets"} <= keys)
         z, data = self.export()
         names = z.namelist()
         for must in ("LISEZ-MOI_IA.md", "manifest.json", "codes.json", "data/tests.json", "data/processes.json", "data/fmea.json"):
@@ -243,7 +244,8 @@ class AiPackTest(unittest.TestCase):
         self.assertEqual({"new"}, {e["kind"] for e in pages.values()}, pages)
         self.assertTrue(any("Rapport thermique" in k for k in pages) and any("Annexe A" in k for k in pages), pages)
         self.assertIn(("tests", "new"), {(e["section"], e["kind"]) for e in out["entries"]})
-        self.assertTrue(any("CB-4.1_croquis.png" in w and "Correctif" in w for w in out["warnings"]), out["warnings"])  # a loose picture: said, never lost in silence
+        self.assertEqual(["refused"], [s["kind"] for s in out["sheets"]])  # no brick CB-4 here: said, never lost in silence
+        self.assertIn("introuvable dans ce Space : créez-la", out["sheets"][0]["reason"])
         self.assertEqual(["new"], [t["kind"] for t in out["translations"]])
         # 0.60.145 (D-O-158): the package's English comes with the preview, so an English screen shows it in English
         self.assertEqual("The bench must hold; see [[TST-PRO-01]].", out["english"]["Le banc doit tenir ; voir [[TST-PRO-01]]."])

@@ -37,7 +37,7 @@ FIRST = [
                   ("Planifier la formation", "Training : un plan par personne, les topics à couvrir et leur échéance."),
                   ("Se tester", "Les tests de Training sont corrigés par le serveur ; le chef d'équipe suit les résultats.")],
         "mvps": ["Chacun fait le parcours guidé de DEMO et lit les pages Exploration, Goldmine et Dynamite.",
-                 "Les pages Headframe et Tools avant de choisir un projet pilote.",
+                 "Les pages Headframe, Diamond (arbre fonctionnel) et Tools avant de choisir un projet pilote.",
                  "Les pages Agile, Headframe (risques, DFMEA) et Testing avant la première vague.",
                  "Les pages Testing et Timesheet avant la validation et la réclamation de financement."]}, en={
         "role": "Learn the tool and the method without breaking anything.",
@@ -51,7 +51,7 @@ FIRST = [
                   ("Plan the training", "Training: one plan per person, the topics to cover and their due date."),
                   ("Test yourself", "Training tests are graded by the server; the team lead follows the results.")],
         "mvps": ["Everyone does the DEMO guided tour and reads the Exploration, Goldmine and Dynamite pages.",
-                 "The Headframe and Tools pages before choosing a pilot.",
+                 "The Headframe, Diamond (function tree) and Tools pages before choosing a pilot.",
                  "The Agile, Headframe (risks, DFMEA) and Testing pages before the first wave.",
                  "The Testing and Timesheet pages before validation and the funding claim."]}),
     _m("exploration", "Exploration", 60, ["ulrich", "stagegate", "cooper_agile", "ries", "leancanvas", "watt_plan", "nasa_wbs",

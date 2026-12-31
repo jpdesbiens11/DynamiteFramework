@@ -1,4 +1,4 @@
-"""0.2.0 through the routes, on a real server: the option that is kept, the lessons, the gates of the rollout, the advice, the exports, the slides
+"""0.2.0 through the routes, on a real server: the option that is kept, the lessons, the phases of the site, the advice, the exports, the slides
 for the management and their PowerPoint file, the round trip of « ↔ IA »."""
 import io
 import json
@@ -166,45 +166,76 @@ class LessonTest(AiCase):
 
 
 class RolloutTest(AiCase):
-    def gates(self):
-        return {k: g["state"] for k, g in self.model()["rollout"]["steps"][0]["gates"].items()}
+    """The seven phases of the building site (0.4.0, D-F-033). A phase holds the checks that the other pages settle."""
+    def row(self):
+        return self.model()["rollout"]["steps"][0]
 
-    def test_the_gates_open_one_after_the_other(self):
+    def checks(self):
+        return {k: c["state"] for k, c in self.row()["checks"].items()}
+
+    def phases(self):
+        return [p["state"] for p in self.row()["phases"].values()]
+
+    def test_a_step_goes_through_the_site_in_order(self):
         p, s, a = self.tree()
-        self.assertEqual(self.gates(), {"fit": "todo", "tool": "skip", "pilot": "todo", "risk": "todo", "people": "todo", "wave": "todo", "gain": "todo"})
-        self.assertEqual(self.model()["rollout"]["steps"][0]["next"], "fit")
-        self.call("PATCH", "/steps/{}".format(s), GOOD)
+        self.assertEqual(list(self.row()["phases"]), ["survey", "plans", "budget", "safety", "sample", "works", "handover"])
+        self.assertEqual((self.phases(), self.row()["next"], self.row()["settled"]), (["ok", "todo", "todo", "todo", "todo", "todo", "todo"], "plans", 1))
+        self.call("PATCH", "/steps/{}".format(s), dict(GOOD, leaves="rule"))
+        self.assertEqual((self.phases()[1], self.row()["phases"]["plans"]["text"]), ("doing", "A-1 : avec quel outil\u00a0?"))
         tool = self.add("tools", name="Agent", kind="agent")
         self.call("PATCH", "/activities/{}".format(a), {"tools_after": [tool]})
         o = self.web(tool)
-        self.assertEqual((self.gates()["fit"], self.gates()["tool"]), ("ok", "doing"))
+        self.assertEqual((self.phases()[1:3], self.row()["phases"]["budget"]["page"]), (["ok", "doing"], "options"))
         self.call("POST", "/options/{}/choose".format(o))
-        pilot = self.add("pilots", name="Un cas", step_id=s, stage="running")
-        self.add("trainings", title="Juger", step_id=s, status="done")
+        self.assertEqual(self.row()["phases"]["budget"], {"state": "doing", "text": "Dans aucune vague", "page": "priorities", "focus": "E-1"})  # the tool is kept, the schedule is not
+        wave = self.add("waves", name="Vague 1")
+        self.call("PUT", "/steps/{}/wave".format(s), {"wave_id": wave})
+        self.assertEqual((self.row()["phases"]["budget"]["state"], self.row()["phases"]["budget"]["text"], self.row()["next"]), ("ok", "O-1 · V-1", "safety"))
         self.add("risks", title="Petit risque", probability=1, impact=2, step_id=s)
-        g = self.gates()
-        self.assertEqual((g["tool"], g["pilot"], g["risk"], g["people"]), ("ok", "doing", "ok", "ok"))
+        pilot = self.add("pilots", name="Un cas", step_id=s, stage="running")
+        self.assertEqual((self.phases()[3:5], self.row()["next"]), (["ok", "doing"], "sample"))
         self.call("PATCH", "/pilots/{}".format(pilot), {"stage": "done", "decision": "extend"})
-        self.assertEqual(self.gates()["pilot"], "ok")
+        self.add("trainings", title="Juger", step_id=s, status="done")
+        self.assertEqual((self.phases()[4:6], self.row()["phases"]["works"]["text"]), (["ok", "doing"], "V-1 : planifiée"))  # people are trained, the wave has not started
         self.high_risk(s, p)
-        self.assertEqual(self.gates()["risk"], "todo")  # high, and no test
+        self.assertEqual((self.phases()[3], self.row()["next"]), ("todo", "safety"))  # high, and no test: the site goes back to its safety
+
+    def test_the_survey_asks_for_the_hours_of_today(self):
+        """Before anything changes: what is done, how long it takes, how often."""
+        p = self.add("processes", name="Répondre")
+        s = self.add("steps", process_id=p, name="Trier")
+        survey = lambda: [self.row()["phases"]["survey"][k] for k in ("state", "text", "page")]
+        self.assertEqual(survey(), ["todo", "Activités à décrire", "tree"])
+        a = self.add("activities", step_id=s, name="Lire", actor_before="human", actor_after="human")
+        self.assertEqual(survey(), ["doing", "A-1 : heures d'aujourd'hui à donner", "compare"])
+        self.call("PATCH", "/activities/{}".format(a), {"hours_before": 1, "hours_after": 1})
+        self.assertEqual(survey(), ["doing", "P-1 : combien de fois par an\u00a0?", "tree"])
+        self.call("PATCH", "/processes/{}".format(p), {"runs_per_year": 12})
+        self.assertEqual(survey(), ["ok", "1 activité(s) et leurs heures", "compare"])
+
+    def test_the_plans_stop_on_an_ai_that_nobody_checks(self):
+        _p, s, a = self.tree()
+        self.call("PATCH", "/steps/{}".format(s), GOOD)
+        self.call("PATCH", "/activities/{}".format(a), {"checkpoint": ""})
+        self.assertEqual((self.row()["phases"]["plans"]["state"], self.row()["phases"]["plans"]["text"], self.row()["next"]), ("stop", "A-1 : personne ne vérifie l'IA", "plans"))
 
     def test_a_step_that_nobody_described_is_not_said_to_need_nothing(self):
         """0.2.1 (D-F-026): without an activity, it read « no new tool, no AI, nothing to learn », and the slide counted it as settled."""
         p = self.add("processes", name="Répondre")
         s = self.add("steps", process_id=p, name="Trier")
-        gates = lambda: self.model()["rollout"]["steps"][0]["gates"]
-        self.assertEqual([(gates()[k]["state"], gates()[k]["text"], gates()[k]["page"]) for k in ("tool", "pilot", "people")], [("todo", "Activités à décrire", "tree")] * 3)
-        self.assertEqual([self.model()["rollout"]["counts"][k]["skip"] for k in ("tool", "pilot", "people")], [0, 0, 0])
+        said = lambda: [[self.row()["checks"][k][x] for x in ("state", "text", "page")] for k in ("tool", "pilot", "people")]
+        self.assertEqual(said(), [["todo", "Activités à décrire", "tree"]] * 3)
+        self.assertEqual([c["skip"] + c["ok"] for c in self.model()["rollout"]["counts"].values()], [0] * 7)
         self.add("activities", step_id=s, name="Lire la demande", actor_before="human", actor_after="human")
-        self.assertEqual([gates()[k]["state"] for k in ("tool", "pilot", "people")], ["skip"] * 3)  # described: nothing changes, and it is known
+        self.assertEqual([self.checks()[k] for k in ("tool", "pilot", "people")], ["skip"] * 3)  # described: nothing changes, and it is known
+        self.assertEqual(self.row()["phases"]["sample"]["state"], "skip")
 
-    def test_the_tool_gate_names_what_is_left_to_choose(self):
+    def test_the_budget_names_the_tool_left_to_choose(self):
         _p, _s, a = self.tree()
         priced, free, unknown = self.add("tools", name="Assistant", kind="assistant"), self.add("tools", name="Libre", annual_cost=0), self.add("tools", name="Sans prix")
         self.call("PATCH", "/activities/{}".format(a), {"tools_after": [priced, free, unknown]})
         o = self.web(priced)
-        gate = lambda: self.model()["rollout"]["steps"][0]["gates"]["tool"]
+        gate = lambda: self.row()["checks"]["tool"]
         self.assertEqual((gate()["text"], gate()["focus"]), ("O-1 : 1 option(s) à comparer", "M-1"))
         self.assertEqual(self.model()["totals"]["tools_unpriced"], ["O-1", "O-3"])
         self.call("POST", "/options/{}/choose".format(o))
@@ -217,18 +248,18 @@ class RolloutTest(AiCase):
     def test_a_no_blocks_the_step_and_is_the_next_thing_to_do(self):
         _p, s, _a = self.tree()
         self.call("PATCH", "/steps/{}".format(s), dict(GOOD, fit_data=0))
-        step = self.model()["rollout"]["steps"][0]
-        self.assertEqual((step["gates"]["fit"]["state"], step["next"]), ("stop", "fit"))
+        self.call("POST", "/pilots", {"name": "Un cas", "step_id": s, "stage": "done", "decision": "extend"})
+        self.assertEqual((self.phases()[1], self.phases()[4], self.row()["next"]), ("stop", "ok", "plans"))  # further phases are done: the blocked one speaks first
         self.assertIn("Préparez les données", self.advice("fit"))
 
     def test_of_two_demonstrations_the_most_advanced_speaks(self):
         _p, s, _a = self.tree()
         self.add("pilots", name="Arrêté", step_id=s, stage="done", decision="stop")
-        self.assertEqual(self.gates()["pilot"], "stop")
+        self.assertEqual(self.checks()["pilot"], "stop")
         self.add("pilots", name="En cours", step_id=s, stage="running")
-        self.assertEqual(self.gates()["pilot"], "doing")
+        self.assertEqual(self.checks()["pilot"], "doing")
         self.add("pilots", name="Étendu", step_id=s, stage="done", decision="extend")
-        self.assertEqual(self.gates()["pilot"], "ok")
+        self.assertEqual(self.checks()["pilot"], "ok")
 
 
 class StrategyTest(AiCase):
@@ -258,7 +289,7 @@ class StrategyTest(AiCase):
     def test_a_slide_without_data_is_not_shown_and_the_page_says_what_is_missing(self):
         deck = self.call("GET", "/strategy")
         self.assertEqual([s["key"] for s in deck["slides"]], ["cover", "essential"])
-        self.assertEqual([m["page"] for m in deck["missing"]], ["fit", "tree", "options", "training", "pilots", "risks", "priorities", "gains", "strategy"])
+        self.assertEqual([m["page"] for m in deck["missing"]], ["fit", "tree", "options", "priorities", "risks", "pilots", "training", "gains", "strategy"])
         self.add("pilots", name="Un produit simple", mode="disruptive")
         self.add("tools", name="Assistant", kind="assistant")
         asked = [m["key"] for m in self.call("GET", "/strategy")["missing"]]
@@ -267,7 +298,7 @@ class StrategyTest(AiCase):
     def test_every_slide_once_the_data_is_there(self):
         self.full()
         deck = self.call("GET", "/strategy?lang=fr")
-        self.assertEqual([s["key"] for s in deck["slides"]], ["cover", "essential", "tracks", "where", "change", "keeps", "models", "learn", "proof", "risks", "deploy", "gains", "decision"])
+        self.assertEqual([s["key"] for s in deck["slides"]], ["cover", "essential", "tracks", "where", "change", "keeps", "models", "deploy", "risks", "proof", "learn", "gains", "decision"])
         self.assertEqual(deck["missing"], [])
         self.assertEqual(deck["slides"][0]["title"], "Commencer par les essais\u00a0: tout s'y vérifie.")
         self.assertIn("150\u00a0h", json.dumps(deck, ensure_ascii=False))
@@ -354,7 +385,7 @@ class ExportAndRoundTripTest(AiCase):
         self.call("PATCH", "/steps/{}".format(s), GOOD)
         self.web()
         self.add("trainings", title="Juger", step_id=s, people=2, hours=1.5)
-        for what, words in (("fit", "Bon terrain"), ("options", "Abonnement web"), ("curves", "M-1 Abonnement web"), ("training", "Juger"), ("rollout", "Preuve de concept")):
+        for what, words in (("fit", "Bon terrain"), ("options", "Abonnement web"), ("curves", "M-1 Abonnement web"), ("training", "Juger"), ("rollout", "5. Pièce témoin")):
             self.assertIn(words, self.call("GET", "/export/{}.csv".format(what)), what)
 
     def test_everything_new_comes_back_from_an_assistant(self):

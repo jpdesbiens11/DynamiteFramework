@@ -1,12 +1,12 @@
 """Core lot v0.37 (0.60.103, D-O-111): « Modules et fonctions » -- an administrator turns optional parts of the platform on
 or off, for every Space, in ⚙ Admin → Plateforme. A company that already has its own timesheets or annual
-reviews does not need these.
+reviews does not need these; a product without an assembly line does not need the process side of Diamond.
 
 What can be turned off:
   module   a whole tab of MODULE_MANIFEST listed in OPTIONAL_MODULES (Timesheet);
   core     a function of the core (« reviews »: objectives, annual review, professional profile, « Mon équipe »);
-  module feature  a part of a module, declared by the module in its FEATURES (none yet), with the key of the
-           feature it needs.
+  module feature  a part of a module, declared by the module in its FEATURES (Diamond: Procédés, PFMEA, Plans de
+           contrôle, Compétences), with the key of the feature it needs.
 A part turned off disappears from the menus (session payload « features », nav_manifest filtered) and its routes answer
 404 with the way back (router guard) -- its data is kept, never deleted: turned on again, everything is there. Every
 part is on by default (an installation before 0.60.103 keeps what it had). Setting app_settings « features » (JSON

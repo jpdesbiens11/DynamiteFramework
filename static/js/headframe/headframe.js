@@ -1,4 +1,5 @@
-/* « Headframe » (0.1.0, D-F-002): the processes of a company and how they change. Agile shell (Space picker, left panel):
+/* « Headframe » (0.1.0, D-F-002; 0.4.0, D-F-033): the building site where the processes, the tools and the ways of working of a company are
+   renovated in co-intelligence. Agile shell (Space picker, left panel):
      #/headframe/KEY/<view>[/<CODE>]   a code opens its panel (E-4, R-2…): a link to share.
    This file: the shell, the page every view is drawn on, the numbers. The parts of a page (form, panel, advice, badges) are in
    parts.js; one file per page. A page is declared with H.page(view, spec):
@@ -14,16 +15,26 @@
   const H = DA.headframe = {};
   const mark = () => el("img", { src: DA.mark("headframe"), alt: "", class: "ag-mark-img" });
 
+  /* The phases of the site, in the order of the work (JP: « les étapes de l'espace/module doivent être chronologique comme les étapes d'un chantier
+     de construction »). The same list as SITE in modules/headframe/labels.py: tests/test_headframe_site.py compares them. Diamond, which studies
+     what exists, opens the survey. */
+  const SITE = [
+    ["survey", "Relevé de l'existant", [["", "Étude dans Diamond", "#/diamond/{KEY}/ftree"], ["tree", "Arbre des processus"]]],
+    ["plans", "Plans", [["fit", "Où l'IA aide"], ["compare", "Avant / après"], ["tools", "Outils et agents"]]],
+    ["budget", "Budget et échéancier", [["options", "Modèles et coûts"], ["priorities", "Priorités et vagues"], ["strategy", "Stratégie"]]],
+    ["safety", "Sécurité du chantier", [["risks", "Analyse de risques"], ["fmea", "DFMEA de processus"]]],
+    ["sample", "Pièce témoin", [["pilots", "Projets pilotes"]]],
+    ["works", "Travaux", [["training", "Formation"], ["rollout", "Déploiement"]]],
+    ["handover", "Réception", [["gains", "Gains"], ["pulse", "Satisfaction"]]],
+  ];
+  const PAGES = [{ view: "overview", label: "Vue d'ensemble", phase: "" }].concat(SITE.flatMap(([, name, items], i) => items.filter(([view]) => view)
+    .map(([view, label]) => ({ view, label, phase: (i + 1) + " · " + name }))));
+  H.pageName = (view) => PAGES.find((p) => p.view === view).label;
+
   H.SHELL = {
     module: "headframe", title: "Headframe", home: "overview", issueNav: "overview", noCreate: true, mark,
     headTools: (ctx) => [H.rtButton ? H.rtButton(ctx) : null],
-    nav: [  // 0.2.0: from the process to the strategy, in the order of a transformation
-      { group: "process", label: "Processus", items: [["overview", "Vue d'ensemble"], ["tree", "Arbre des processus"], ["compare", "Avant / après"]] },
-      { group: "ai", label: "IA et outils", items: [["fit", "Où l'IA aide"], ["tools", "Outils et agents"], ["options", "Modèles et coûts"]] },
-      { group: "change", label: "Transformation", items: [["priorities", "Priorités et vagues"], ["pilots", "Projets pilotes"], ["training", "Formation"], ["rollout", "Déploiement"]] },
-      { group: "risk", label: "Risques", items: [["risks", "Analyse de risques"], ["fmea", "DFMEA de processus"]] },
-      { group: "results", label: "Résultats", items: [["gains", "Gains"], ["pulse", "Satisfaction"], ["strategy", "Stratégie"]] },
-    ],
+    nav: [["overview", "Vue d'ensemble"]].concat(SITE.map(([group, name, items], i) => ({ group, label: (i + 1) + " · " + name, items }))),
   };
   const PREFIX = { P: "processes", E: "steps", A: "activities", O: "tools", V: "waves", PP: "pilots", K: "criteria", G: "gains", S: "pulses", R: "risks", D: "fmea",
     M: "options", F: "trainings" };
@@ -88,15 +99,24 @@
   function draw(holder, ui) {
     const { spec, ctx, m } = ui;
     clear(holder);
-    const label = H.SHELL.nav.flatMap((g) => g.items).find(([k]) => k === ui.view)[1];
-    holder.append(A.pageHead(ctx, [el("span", null, "Headframe"), el("span", null, label)], spec.actions ? spec.actions(ui) : []),
+    const at = PAGES.find((p) => p.view === ui.view);
+    holder.append(A.pageHead(ctx, [el("span", null, "Headframe"), at.phase ? el("span", null, at.phase) : null, el("span", null, at.label)].filter(Boolean), spec.actions ? spec.actions(ui) : []),
       el("div", { class: "page-head hf-intro" }, el("h1", null, spec.title), el("p", { class: "muted" }, spec.lead)));
     const mine = m.advice.filter((a) => a.page === ui.view);
     if (ui.view !== "overview" && mine.length) holder.append(H.advice(ui, mine));
     const main = el("div", { class: "hf-main" }, spec.draw(ui));
     const panel = ui.sel ? H.panel(ui) : null;
     holder.append(panel ? el("div", { class: "hf-work" }, main, panel) : main);
+    if (at.phase) holder.append(walk(ctx, PAGES.indexOf(at)));
     if (panel && !ui.sel.id && !ui.sel.seen) { ui.sel.seen = true; const first = panel.querySelector("input, select, textarea"); if (first) first.focus(); }
+  }
+
+  /* the foot of a page: the page before and the page after, in the order of the site. After the handover, the next wave. */
+  function walk(ctx, i) {
+    const here = PAGES[i], last = i === PAGES.length - 1, next = last ? PAGES.find((p) => p.view === "priorities") : PAGES[i + 1];
+    const side = (p, cls, word) => el("a", { class: "hf-walk-" + cls, href: H.href(ctx, p.view) }, el("span", { class: "muted" }, word),
+      p.phase && p.phase !== here.phase ? el("span", { class: "hf-walk-phase" }, p.phase) : null, el("strong", null, p.label));
+    return el("nav", { class: "hf-walk", "aria-label": "Dans l'ordre du chantier" }, side(PAGES[i - 1], "back", "Précédent"), side(next, "next", last ? "La vague suivante" : "Suivant"));
   }
 
   H.guarded = (ui, node) => (ui.editable ? node : null);

@@ -92,8 +92,8 @@ def training(d):
 
 
 def rollout(d):
-    head = ["Étape", "Nom", "Fonction"] + [label for _key, label, _page in L.GATES]
-    return head, [[r["code"], r["name"], r["area"]] + ["{} · {}".format(L.GATE_STATES[r["gates"][key]["state"]], r["gates"][key]["text"]) for key, _label, _page in L.GATES] for r in d["rollout"]["steps"]]
+    head = ["Étape", "Nom", "Fonction"] + ["{}. {}".format(n, name) for n, (_key, name, *_) in enumerate(L.SITE, 1)]
+    return head, [[r["code"], r["name"], r["area"]] + ["{} · {}".format(L.PHASE_STATES[p["state"]], p["text"]) for p in (r["phases"][key] for key, *_ in L.SITE)] for r in d["rollout"]["steps"]]
 
 
 SHEETS = {"compare": compare, "priorities": priorities, "gains": gains, "risks": risks, "fmea": fmea, "fit": fit, "options": options, "curves": curves, "training": training,

@@ -1,13 +1,14 @@
 """Paquet IA (0.60.144, D-O-157): what the AI hands back, read into one pack -- before any preview or write.
 
-read(ctx, key) -> {"doc": {section: [items]}, 
+read(ctx, key) -> {"doc": {section: [items]}, "sheets": [(name, json bytes)], "cards": [concept cards of .md files],
                    "files": {path: (bytes, mime)}, "i18n": {French: English}, "warnings": [...]}
 
 The answer may be a .zip with any mix of
-  - data/<section>.json (lists), or one JSON object {"tests": [...], "pages": [...], "traductions": {...}};
+  - data/<section>.json (lists), or one JSON object {"tests": [...], "pages": [...], "sheets": [...], "traductions": {...}};
   - wiki pages: pages/*.md (Markdown with its header), *.docx (Word: headings, lists, tables, pictures) or *.html, at any depth:
     a sub-folder holds the sub-pages of the page whose code (or name) it bears; data/pages.json may give their parent / title;
-  - the pictures and PDF (PNG, JPEG, GIF, WebP, PDF) the pages use;
+  - concept sheets: data/sheets.json, cards in .md (« ## CB-3.2 — … »), and pictures / PDF named by their code (CB-3.2_croquis.png);
+  - the pictures and PDF (PNG, JPEG, GIF, WebP, PDF) the pages and sheets use;
   - the English of the texts (traductions_EN.json: {"texte français": "English text"}) for the FR | EN switch;
   - a .txt / .md holding the JSON block of the answer.
 Any other file is left aside with its name in the warnings. Or the answer is that JSON object alone (pasted, or a .json).
@@ -26,6 +27,7 @@ MAX_ENTRIES, MAX_TOTAL_MB, MAX_FILE_MB = 3000, 400, 60
 MAX_TEXT = 8 * 1048576
 FRONT = re.compile(r"\A---\s*\n(.*?)\n---\s*\n?", re.S)
 CODE_HEAD = re.compile(r"^(\+?[A-Z]{1,4}-\d+|\+[\w.\-]+)(?:\s+(.*))?$")
+CARD = re.compile(r"^##\s*CB-\d+\.\d+\b", re.M)
 SHEET_FILE = re.compile(r"^CB-\d+(\.\d+)?", re.I)
 IMG_MD = re.compile(r"!\[([^\]\n]*)\]\(([^)\s]+)\)")
 PDF = "application/pdf"
@@ -95,12 +97,14 @@ def _merge(pack, data, where):
         pairs = _i18n(items) if key.lower() in I18N_KEYS else None
         if pairs is not None:
             pack["i18n"].update(pairs)
+        elif key == "sheets" and isinstance(items, list):
+            pack["sheets"].append((where, json.dumps({"sheets": items}).encode("utf-8")))
         elif isinstance(items, list):
             pack["doc"].setdefault(key, []).extend(items)
 
 
 def _empty():
-    return {"doc": {}, "files": {}, "i18n": {}, "warnings": []}
+    return {"doc": {}, "sheets": [], "cards": [], "files": {}, "i18n": {}, "warnings": []}
 
 
 # ---------------------------------------------------------------- the .zip
@@ -142,6 +146,7 @@ def _root(infos):
 
 
 def read_zip(data, key):
+    from modules.diamond.concept_cards import parse_cards
     from . import aipack_docx, aipack_html
     entries, warnings = _entries(data)
     pack = _empty()
@@ -165,13 +170,17 @@ def read_zip(data, key):
                 continue
             if pairs is not None and (isinstance(got, dict) or I18N_NAME.search(low)):  # text pairs only: the English
                 pack["i18n"].update(pairs)
+            elif isinstance(got, list) and low == "sheets.json":
+                pack["sheets"].append((path, json.dumps({"sheets": got}).encode("utf-8")))
             elif isinstance(got, list) and path.startswith("data/"):
                 pack["doc"].setdefault(low[:-5], []).extend(got)
             else:
                 _merge(pack, got, path)
         elif ext in PAGE_TEXT:
             text = body.decode("utf-8-sig", "replace")
-            if "/" not in path and _answer_in(text, pack):
+            if CARD.search(text):  # concept cards (« ## CB-3.2 — … »), not a page
+                pack["cards"] += parse_cards(text)
+            elif "/" not in path and _answer_in(text, pack):
                 continue
             elif path.startswith(("data/", "files/")):
                 left.append(path)
@@ -186,16 +195,25 @@ def read_zip(data, key):
     pack["doc"]["pages"] = _meta(pack["doc"].get("pages") or [], pages)
     if not pack["doc"]["pages"]:
         pack["doc"].pop("pages")
-    bodies = " ".join(str(p.get("body") or "") for p in pack["doc"].get("pages") or [])
-    loose = [path for path in pack["files"] if path not in bodies]
-    if loose:  # 0.1.0: a picture that no page shows has no place here: it is said, never lost in silence
-        pack["warnings"].append("Image(s) ou PDF qu'aucune page ne montre, laissés de côté : {}{}. Correctif : citez le fichier dans une page, "
-                                "par exemple ![Titre]({}).".format(", ".join(loose[:8]), " …" if len(loose) > 8 else "", loose[0]))
+    loose = _loose(pack)
+    if loose:  # 0.1.0: a picture that no page and no concept sheet shows has no place here: it is said, never lost in silence
+        pack["warnings"].append("Image(s) ou PDF qu'aucune page ni feuille de concept ne montre, laissés de côté : {}{}. Correctif : citez le "
+                                "fichier dans une page, par exemple ![Titre]({}), ou nommez-le par le code d'une feuille de concept "
+                                "(CB-4.2_croquis.png).".format(", ".join(loose[:8]), " …" if len(loose) > 8 else "", loose[0]))
     if left:
         pack["warnings"].append("Laissé de côté (ni page, ni donnée, ni image, ni PDF) : {}{}. Correctif : une page en .md, .docx ou "
                                 ".html ; une image en PNG, JPEG, GIF ou WebP ; un document en PDF.".format(
                                     ", ".join(left[:8]), " …" if len(left) > 8 else ""))
     return pack
+
+
+def _loose(pack):
+    """The pictures and PDF that nothing of the answer uses. A concept sheet takes its own by its code (CB-4.2_croquis.png) or by the
+    name it gives (« image », « pdf »)."""
+    bodies = " ".join(str(p.get("body") or "") for p in pack["doc"].get("pages") or [])
+    named = json.dumps([json.loads(body) for _name, body in pack["sheets"]] + [pack["cards"]], ensure_ascii=False, default=str)
+    return [path for path in pack["files"] if path not in bodies and not SHEET_FILE.match(path.rsplit("/", 1)[-1])
+            and path.rsplit("/", 1)[-1] not in named]
 
 
 def _answer_in(text, pack):
@@ -206,10 +224,12 @@ def _answer_in(text, pack):
         got = read_text(text)
     except ApiError:
         return False
-    for k in ("doc", "i18n"):
+    for k in ("doc", "sheets", "i18n"):
         if k == "doc":
             for sec, items in got["doc"].items():
                 pack["doc"].setdefault(sec, []).extend(items)
+        elif k == "sheets":
+            pack["sheets"] += got["sheets"]
         else:
             pack["i18n"].update(got["i18n"])
     return True

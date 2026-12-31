@@ -40,7 +40,7 @@
       blocks: [
         ["steps", [
           "Training → **Topics** : les sujets de formation — un par étape de ce guide (HL-01 à HL-15), la Base de connaissances (KB), "
-            + "les méthodes et outils de Tools (TL), Headframe (HF), les leçons que vos équipes écrivent dans Headframe → Formation (F), "
+            + "les méthodes et outils de Tools (TL), Headframe (HF), Diamond (DM), les leçons que vos équipes écrivent dans Headframe → Formation (F), "
             + "le suivi personnel (RH : objectifs, évaluation, profil, Mon équipe) — avec leur "
             + "contenu, leur référence (page wiki ou chapitre Help) et leur test. Vos topics de l'année y portent leur status.",
           "Training → **Mon plan** : choisissez l'année, « Ajouter un topic au plan… ». Chaque item avance To Do → In Progress → "

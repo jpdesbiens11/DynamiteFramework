@@ -78,7 +78,7 @@ def bot_summary(conn, pid, key, link):
     steps = {e["id"]: e for e in d["steps"]}
     ranked = sorted((e for e in d["steps"] if e["open"] and e["priority"] is not None), key=lambda e: -e["priority"])
     best = sorted((e for e in d["steps"] if e["advantage"]), key=lambda e: -e["advantage"])
-    gate = {key: (label, page) for key, label, page in L.GATES}
+    phase = {key: "{}. {}".format(n, name) for n, (key, name, *_) in enumerate(L.SITE, 1)}
     return {"client": d["settings"]["client"], "builds": d["settings"]["builds"], "figures": d["totals"], "satisfaction": d["satisfaction"],
             "review": [dict(a, url=to(a["page"], a["focus"])) for a in d["advice"][:12]],
             "active_wave": {"code": active["code"], "name": active["name"], "steps": [steps[i]["name"] for i in active["steps"]],
@@ -88,7 +88,7 @@ def bot_summary(conn, pid, key, link):
                                 "how": L.FIT_HELP[e["ground"]["help"]], "url": to("fit", e["code"])} for e in best[:5]],
             "models_kept": [{"code": o["code"], "name": o["name"], "where": L.PLACES[o["place"]], "month": o["cost"]["month"], "three_years": o["cost"]["year3"],
                              "right_answers": o["real"], "url": to("options", o["code"])} for o in d["options"] if o["status"] == "chosen"],
-            "rollout": [{"code": r["code"], "name": r["name"], "next": gate[r["next"]][0], "why": r["gates"][r["next"]]["text"], "url": to("rollout", r["code"])}
+            "rollout": [{"code": r["code"], "name": r["name"], "next": phase[r["next"]], "why": r["phases"][r["next"]]["text"], "url": to("rollout", r["code"])}
                         for r in d["rollout"]["steps"] if r["next"]][:12],
             "trainings": [{"code": f["code"], "title": f["title"], "status": L.TRAINING_STATUSES[f["status"]], "left": f["left"], "url": to("training", f["code"])}
                           for f in d["trainings"] if f["status"] != "done"][:10],

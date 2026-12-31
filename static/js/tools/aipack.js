@@ -1,5 +1,5 @@
 /* « Paquet IA » of a Space, #/aipack/<KEY> (0.60.144, D-O-157).
-   1. Exporter: the sections ticked (Pages, Test Base, Requirements, tickets, each page of Headframe), the pages chosen in the tree,
+   1. Exporter: the sections ticked (Pages, Test Base, Requirements, tickets, each page of Headframe and of Diamond), the pages chosen in the tree,
       the images and PDF, the task (compléter / réviser) and the goal → one .zip with LISEZ-MOI_IA.md for the assistant.
    2. Importer la réponse (static/js/tools/aipack_import.js): the .zip handed back, or its JSON block pasted.
    No seal, no passphrase: a file made to be edited. el() only. */
