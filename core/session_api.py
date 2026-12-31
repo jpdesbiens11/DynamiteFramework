@@ -30,6 +30,7 @@ def api_about(ctx):
             "dev_mode": bool(ctx.config.get("dev_mode")),
             "prefill": devshare.prefill(ctx.config, ctx.ip),  # D-B-091: admin / admin only on this computer
             "lan_share": bool(ctx.config.get("lan_share")),
+            "first_password": auth.first_password_place(ctx.data_dir, ctx.config),  # 0.3.2 (D-F-031): « Première fois ? »
             "guest": guest.enabled(ctx.conn),  # 0.60.63 (D-O-072): « Entrer en invité » on the sign-in page
             "mail_reset": mail.ready(ctx.data_dir)}  # 0.60.73 (D-O-079): « Mot de passe oublié ? »
 
@@ -60,8 +61,7 @@ def api_change_password(ctx):
     auth.change_password(ctx.conn, user_id, ctx.body.get("old_password"),
                          ctx.body.get("new_password"))
     auth.delete_user_sessions(ctx.conn, user_id, except_token=ctx.token)
-    if ctx.user["username"] == auth.INITIAL_ADMIN_USERNAME:
-        auth.remove_initial_password_file(ctx.data_dir)
+    auth.settle_initial_password(ctx.conn, ctx.data_dir)
     audit.log_action(ctx.conn, user_id, "password_changed", "user", user_id, None, ctx.ip)
     fresh = auth.get_session(ctx.conn, ctx.token)
     if fresh is None:

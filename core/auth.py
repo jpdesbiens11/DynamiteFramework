@@ -5,6 +5,7 @@ unlike scrypt which depends on the OpenSSL build). Session tokens are
 random, sent to the browser in an HttpOnly cookie, and stored only as a
 SHA-256 hash, so a copy of the database cannot be used to hijack sessions.
 """
+import contextlib
 import hashlib
 import hmac
 import os
@@ -294,6 +295,34 @@ def write_initial_password_file(data_dir, temp):
         handle.write(text)
 
 
+def initial_password(data_dir):
+    """The temporary password of « admin » waiting in INITIAL_ADMIN_PASSWORD.txt, or None (read by lancer_codespace.py too)."""
+    with contextlib.suppress(OSError):
+        for line in (Path(data_dir) / INITIAL_PASSWORD_FILE).read_text("utf-8").splitlines():
+            if line.startswith("Temporary password:"):
+                return line.partition(":")[2].strip()
+    return None
+
+
+def settle_initial_password(conn, data_dir):
+    """0.3.2 (D-F-031): INITIAL_ADMIN_PASSWORD.txt is either absent or holds the password of « admin » that works. Called after everything
+    that may change that password -- its owner, another administrator, the e-mailed link, the whole site back to a point -- and at each start:
+    a password that no longer works leaves the disk. Cost: one password check, only while the file exists."""
+    waiting = initial_password(data_dir)
+    row = conn.execute("SELECT password_hash FROM users WHERE username = ?", (INITIAL_ADMIN_USERNAME,)).fetchone()
+    if waiting is None or row is None or not verify_password(waiting, row["password_hash"]):
+        (Path(data_dir) / INITIAL_PASSWORD_FILE).unlink(missing_ok=True)
+
+
+def first_password_place(data_dir, cfg):
+    """Where the temporary password of « admin » waits, for the sign-in page (D-F-031): "terminal" in a GitHub Codespace, where
+    lancer_codespace.py shows it, "file" on another server, None once it is changed and in development mode. The page is public: never the
+    password, nor the folder of the data."""
+    if cfg.get("dev_mode") or not (Path(data_dir) / INITIAL_PASSWORD_FILE).is_file():
+        return None
+    return "terminal" if os.environ.get("CODESPACES") else "file"
+
+
 # 0.60.97 (D-O-104): set by every start in development mode (--essai, --dev-admin): known passwords were handed out.
 DEV_PASSWORDS_FLAG = "dev_passwords_used"
 
@@ -331,14 +360,6 @@ def retire_dev_passwords(conn, data_dir, known=("admin",)):
             write_initial_password_file(data_dir, temp)
     conn.execute("DELETE FROM app_settings WHERE key = ?", (DEV_PASSWORDS_FLAG,))
     return retired, admin_temp
-
-
-def remove_initial_password_file(data_dir):
-    path = Path(data_dir) / INITIAL_PASSWORD_FILE
-    try:
-        path.unlink()
-    except FileNotFoundError:
-        pass
 
 
 def public_user(row):

@@ -122,6 +122,7 @@ def reset_user_password(ctx):
     if user_id == ctx.user["id"]:
         raise ApiError(400, "Pour votre propre compte, utilisez « Changer mon mot de passe ».")
     temp = auth.set_temp_password(ctx.conn, user_id)
+    auth.settle_initial_password(ctx.conn, ctx.data_dir)
     audit.log_action(ctx.conn, ctx.user["id"], "password_reset", "user", user_id, None, ctx.ip)
     return {"temp_password": temp}
 

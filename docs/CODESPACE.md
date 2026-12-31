@@ -21,6 +21,18 @@ Regardez le **TERMINAL**, en bas de cette page. Dès que la plateforme est prêt
 Le mot de passe temporaire est tiré au hasard sur votre machine, au premier démarrage. Personne d'autre ne le connaît, et il ne sert
 plus dès que vous avez choisi le vôtre. Le Space DEMO, une équipe fictive, est prêt.
 
+## Vous êtes à la page de connexion, sans mot de passe
+
+GitHub propose d'ouvrir l'adresse dès qu'elle répond : le mot de passe est resté dans l'autre onglet.
+
+1. **Revenez à l'onglet où GitHub a ouvert la machine** : les fichiers à gauche, le **TERMINAL** en bas. Il est fermé ? Rouvrez la
+   machine depuis <https://github.com/codespaces>.
+2. **Pas de terminal, ou pas de mot de passe dedans** : menu **☰** → **Terminal** → **New Terminal**, puis `python3 lancer_codespace.py`.
+3. **Mot de passe refusé ou oublié** : un autre terminal, puis `python3 app_dynamite_framework.py --reset-password admin`. Celui que
+   cette commande affiche est le bon ; l'ancien ne marche plus.
+
+Après cinq essais ratés, la plateforme refuse tout pendant cinq minutes, même le bon mot de passe.
+
 ## La première fois, et pour revenir
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/jpdesbiens11/DynamiteFramework?quickstart=1)
@@ -79,4 +91,6 @@ Le premier terminal suit la plateforme : tapez dans un autre, avec le bouton **+
 
 - Ce n'est pas un site permanent : la machine s'arrête quand personne ne s'en sert, et vous seul pouvez la rallumer. Pour une équipe,
   il faut un serveur : [deploy/DEPLOIEMENT_VPS.md](../deploy/DEPLOIEMENT_VPS.md).
-- Essayé dans le même conteneur, derrière un relais HTTPS qui imite celui de GitHub. Pas encore dans un vrai Codespace.
+- Ouvert pour vrai le 31 décembre 2026 : la machine démarre, l'adresse répond et la page de connexion s'ouvre. Pas encore vus chez
+  GitHub : le retour après un arrêt, le compte redemandé après trois heures, la suppression après 30 jours. Le retour a été essayé dans
+  le même conteneur, derrière un relais HTTPS qui imite celui de GitHub.

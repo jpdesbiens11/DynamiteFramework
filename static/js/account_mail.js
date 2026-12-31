@@ -1,10 +1,25 @@
-/* 0.60.73 (D-O-079): « Mot de passe oublié ? » under the sign-in form, the « Nouveau mot de passe » card opened by the
+/* Passwords on the sign-in page. 0.3.2 (D-F-031): « Première fois ? », where the first password is waiting.
+   0.60.73 (D-O-079): « Mot de passe oublié ? » under the sign-in form, the « Nouveau mot de passe » card opened by the
    e-mailed link (https://<tool>/#reset=<token>: a fragment, never sent to the server nor in a Referer), and
    « Courriel de récupération » from the menu at one's name. The server decides everything (core/password_reset.py,
    core/mail.py); written in French, translated on screen by the display dictionary like the other screens. */
 (function () {
   "use strict";
   const { api, el, field, modal, toast } = DA;
+
+  /** While « admin » still has its temporary password: where to find it (GET /api/about gives the place, never the password). */
+  DA.firstPassword = function (about) {
+    const place = about && about.first_password;
+    if (!place) return null;
+    if (place !== "terminal") {
+      return el("div", { class: "auth-note auth-first" }, el("strong", null, "Administrateur :"), " ",
+        "le mot de passe temporaire du compte « admin » est sur le serveur, dans", el("code", null, "data/INITIAL_ADMIN_PASSWORD.txt"));
+    }
+    return el("div", { class: "auth-note auth-first" },  // a GitHub Codespace: GitHub opens this page away from the terminal
+      el("p", null, el("strong", null, "Première fois ?"), " ", "L'identifiant est « admin ». Le mot de passe temporaire est dans l'onglet où "
+        + "GitHub a ouvert la machine : en bas, dans TERMINAL, sous l'adresse."),
+      el("p", null, "Pour le revoir, dans un nouveau terminal :", el("code", null, "python3 lancer_codespace.py")));
+  };
 
   /** The link under « Se connecter », only when the administrator turned the e-mail on (GET /api/about). */
   DA.forgotLink = function (about) {

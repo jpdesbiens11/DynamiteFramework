@@ -43,7 +43,8 @@
    sudo journalctl -u dynamite-framework -n 50
    ```
 
-   Le mot de passe temporaire du compte `admin` s'affiche dans le journal au premier démarrage. Changez-le tout de suite.
+   Le mot de passe temporaire du compte `admin` s'affiche dans le journal au premier démarrage, et attend dans
+   `data/INITIAL_ADMIN_PASSWORD.txt`. Changez-le tout de suite : le fichier s'efface.
 
 ## Ensuite
 
