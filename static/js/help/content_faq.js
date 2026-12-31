@@ -74,9 +74,9 @@
 
     { q: "Quelle est la différence entre Headframe, Diamond, Goldmine, Agile et Exploration ?",
       blocks: [["table", ["Outil", "Question à laquelle il répond", "Grain"], [
-        ["Headframe", "Comment l'entreprise travaille-t-elle, et comment travaillera-t-elle ?", "Un processus, ses étapes, ses activités"],
+        ["Headframe", "Comment l'entreprise travaille-t-elle, comment travaillera-t-elle, et par quelles phases y arriver ?", "Un processus, ses étapes, ses activités"],
         ["Goldmine", "Que doit faire ce qu'on construit ?", "Un requirement vérifiable"],
-        ["Diamond", "Quelles fonctions, avec quels concepts, et comment chacune peut-elle échouer ?", "Une fonction, une brique technologique, une ligne du DFMEA"],
+        ["Diamond", "De quelles fonctions a-t-on besoin, avec quels concepts, et comment chacune peut-elle échouer ?", "Une fonction, une brique technologique, une ligne du DFMEA"],
         ["Exploration", "Quand, dans les grandes lignes ?", "Des phases et des semaines"],
         ["Agile", "Qui fait quoi, maintenant ?", "Un ticket, un sprint"]]]] },
 
@@ -143,6 +143,15 @@
     { q: "Mes données sortent-elles de notre serveur ?",
       blocks: [["p", "Non. L'outil tourne sur le serveur de l'équipe, sans CDN, sans police ou service externe ; la page elle-même interdit au navigateur de contacter un autre site, et l'échange est chiffré en HTTPS (TLS 1.3) sur le réseau. Seul ce que **vous** copiez vers un outil externe en sort : d'où la règle sur les agents IA."]] },
 
+    { q: "Pourquoi Headframe est-il organisé comme un chantier ?",
+      blocks: [
+        ["p", "Parce qu'on rénove une maison habitée : l'entreprise continue de travailler pendant que ses processus changent. On relève ce qui existe, on dessine, on chiffre, on sécurise, on juge une seule pièce, on fait les travaux, puis on reçoit le résultat."],
+        ["list", [
+          "Le menu suit ces **sept phases**, et le bas de chaque page mène à la suivante. Rien ne vous empêche d'ouvrir une page plus tôt.",
+          "Chaque étape d'un processus avance à son rythme : « Déploiement » encadre la phase où elle se trouve. Une phase est faite quand ses pages le montrent, jamais parce que quelqu'un l'a cochée.",
+          "**Diamond** ouvre le chantier : il étudie ce qui existe, ses fonctions, ses concepts, ses risques. Headframe construit la version améliorée.",
+          "La vague terminée, on recommence avec la suivante."]]] },
+
     { q: "Pourquoi un échafaudage sur la Vue d'ensemble de Headframe ?",
       blocks: [
         ["p", "Au milieu, ce que vous construisez pour votre client. Autour, les processus de l'entreprise : l'échafaudage qui permet de le construire. Sans eux, rien ne monte ; mal tenus, ils font tomber quelqu'un."],
@@ -205,7 +214,7 @@
         ["tip", "Commencez par mesurer « avant ». C'est la seule mesure qu'on ne peut pas reprendre plus tard."]] },
 
     { q: "Comment présenter la stratégie aux dirigeants ?",
-      blocks: [["p", "Headframe → Stratégie. Les diapositives se dessinent avec les données du Space : l'essentiel, où l'IA aide, ce qui change, les modèles et leurs coûts, la formation, les preuves, les risques, les vagues, les gains et la décision demandée. Une diapositive sans donnée ne s'affiche pas ; la page dit ce qui lui manque."],
+      blocks: [["p", "Headframe → Stratégie. Les diapositives se dessinent avec les données du Space : l'essentiel, où l'IA aide, ce qui change, les modèles et leurs coûts, les vagues, les risques, les preuves, la formation, les gains et la décision demandée. Une diapositive sans donnée ne s'affiche pas ; la page dit ce qui lui manque."],
         ["p", "« Présenter » passe en plein écran (flèches, Échap). « PowerPoint (.pptx) » donne un fichier modifiable, avec de vrais tableaux. « Imprimer » fait une page par diapositive."]] },
 
     { q: "Comment réutiliser un processus réussi comme cadre (framework) ?",
@@ -275,7 +284,7 @@
       blocks: [
         ["p", "Transformer une entreprise, c'est exploiter un gisement : on prospecte, on dégage la roche, on extrait ce qui a de la valeur, on en vérifie la teneur. Chaque module porte le nom de son geste."],
         ["table", ["Module", "Dans la mine", "Dans l'entreprise"], [
-          ["Headframe", "Le chevalement : la tour au-dessus du puits, qui descend les équipes et remonte le minerai", "Les processus, leurs outils et leurs agents, les gains et les risques"],
+          ["Headframe", "Le chevalement : la tour au-dessus du puits, qui descend les équipes et remonte le minerai", "Le chantier où les processus, leurs outils et les façons de faire se rénovent, avec leurs gains et leurs risques"],
           ["Exploration", "La prospection : où creuser, dans quel ordre", "Le plan : phases, jalons, Gantt"],
           ["Goldmine", "Le filon d'or, trié pépite par pépite", "Besoins et requirements du client, tracés jusqu'à leur essai"],
           ["Diamond 💎", "Le diamant, à 1 000 m : la pierre la plus dure, taillée facette par facette", "Analyse fonctionnelle : arbre des fonctions, puis structure fonctionnelle, risques et DFMEA"],

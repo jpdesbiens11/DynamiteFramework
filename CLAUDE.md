@@ -9,6 +9,9 @@ Plateforme web pour transformer les processus d'une entreprise, une fonction à 
 Les processus sont l'échafaudage ; ce qui monte au milieu est ce que l'entreprise construit pour un client. Un changement qui
 ne sert ni le client, ni les gens qui font le travail, n'a pas sa place ici.
 
+**Diamond** étudie la situation actuelle. **Headframe** est le chantier de rénovation où les processus, les outils et les façons de faire
+se refont en co-intelligence. Les deux existent et se complètent.
+
 ## Règles qui ne se négocient pas
 
 - **Bibliothèque standard Python seulement**, JavaScript et CSS natifs. Pas de pip, npm, framework ni étape de build.
@@ -27,6 +30,10 @@ ne sert ni le client, ni les gens qui font le travail, n'a pas sa place ici.
 - **Ce qui fait l'expertise ne sort pas, ni ce qui appartient au client** : une étape où « rien ne sort » n'a pas d'outil qui envoie les
   données dehors, et l'IA n'agit jamais seule là où les experts gardent la main (D-F-028).
 - **Une IA qui agit garde un contrôle humain écrit** dans l'activité.
+- **Un module venu de DynamiteAgile ne s'écarte, ne se fusionne et ne se réécrit qu'à la demande** : nommer le module, et poser la question.
+  Diamond reste identique à l'original ; une correction qu'il demande se dit d'abord (D-F-032).
+- **Les pages de Headframe suivent l'ordre du chantier** : `labels.SITE` donne les sept phases et leurs pages. Une page nouvelle entre dans
+  sa phase, et rien d'autre ne tient sa propre liste. On dit « phase » pour le chantier, « étape » pour un morceau de processus (D-F-033).
 - Dépôt public : aucun nom de client, d'employé ou d'entreprise réelle, aucun mot de passe, aucune clé. Le Space DEMO est fictif.
 
 ## Écrire du code

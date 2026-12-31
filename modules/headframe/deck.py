@@ -329,9 +329,9 @@ def deploy(d, n):
                 [_cell(_cut(w["name"], 60), code=w["code"]), _cell(" · ".join([_cut(steps[i]["name"], 60) for i in w["steps"][:4]] + ["…"] * (len(w["steps"]) > 4)) or "—"),
                  _cell("{} → {}".format(w["start_date"] or "…", w["end_date"] or "…") if w["start_date"] or w["end_date"] else "à fixer"),
                  _cell(L.WAVE_STATUSES[w["status"]], tone={"done": "good"}.get(w["status"], ""))] for w in waves[:4]]}] + _more(waves, 4)
-            + [{"type": "bars", "title": "Ce qui est réglé, porte par porte", "items": [
-                {"label": label, "value": round(100 * (counts[key]["ok"] + counts[key]["skip"]) / total), "text": "{} sur {}".format(counts[key]["ok"] + counts[key]["skip"], total)}
-                for key, label, _page in L.GATES]}] if total else []}
+            + [{"type": "bars", "title": "Où en est le chantier : étapes qui ont franchi chaque phase", "items": [
+                {"label": name, "value": round(100 * (counts[key]["ok"] + counts[key]["skip"]) / total), "text": "{} sur {}".format(counts[key]["ok"] + counts[key]["skip"], total)}
+                for key, name, *_ in L.SITE]}] if total else []}
 
 
 def gains(d, n):
@@ -377,17 +377,17 @@ def decision(d, n):
     return {"key": "decision", "title": "La décision demandée", "lead": "", "blocks": blocks}
 
 
-# key, builder, what is missing when it does not show, page that fills it
+# key, builder, what is missing when it does not show, page that fills it. After the essential, the order of the building site (0.4.0, D-F-033)
 SLIDES = (("cover", cover, "", ""), ("essential", essential, "", ""),
           ("tracks", tracks, "Deux voies en même temps : une équipe à part, dans un projet pilote disruptif.", "pilots"),
           ("where", where, "Où l'IA aide le plus : répondez aux cinq questions d'une étape.", "fit"),
           ("change", change, "Ce qui change dans le travail : décrivez un premier processus.", "tree"),
           ("keeps", keeps, "Ce qui reste dans l'entreprise : dites, étape par étape, ce qui peut sortir.", "fit"),
           ("models", models, "Modèles et infrastructures : comparez au moins deux options.", "options"),
-          ("learn", learn, "Former les gens d'abord : dites qui doit apprendre quoi.", "training"),
-          ("proof", proof, "Prouver avant de déployer : ajoutez une preuve de concept.", "pilots"),
-          ("risks", risks, "Les risques et leur preuve : notez ce qui peut mal tourner.", "risks"),
           ("deploy", deploy, "Déployer une vague à la fois : préparez la première vague.", "priorities"),
+          ("risks", risks, "Les risques et leur preuve : notez ce qui peut mal tourner.", "risks"),
+          ("proof", proof, "Prouver avant de déployer : ajoutez une preuve de concept.", "pilots"),
+          ("learn", learn, "Former les gens d'abord : dites qui doit apprendre quoi.", "training"),
           ("gains", gains, "Les gains : donnez les heures d'aujourd'hui et de la cible, ou un gain.", "gains"),
           ("decision", decision, "La décision demandée : écrivez-la en une ou deux phrases.", "strategy"))
 

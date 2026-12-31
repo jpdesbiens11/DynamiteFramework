@@ -39,10 +39,12 @@
 
   const goTo = (id) => document.getElementById("dbt-" + id).scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 
-  /* the path as the scaffold of Headframe: the first step on the ground, each one standing on the one before (D-F-006) */
-  const scaffold = () => DA.scaffold({ builds: "Votre produit ou votre service", client: "Votre client, dehors ou dans l'entreprise", steps: 0, done: 0,
-    levels: DA.debuterContent.filter((p) => p.floor).map((p) => ({ area: p.kicker, bays: [{ code: p.id, name: p.title, note: p.floor, state: "active" }] })) },
-  { small: true, onBay: (b) => goTo(b.code) });
+  /* the path as the scaffold of Headframe: the first phase on the ground, two phases per floor (D-F-006) */
+  function scaffold() {
+    const bays = DA.debuterContent.filter((p) => p.floor).map((p) => ({ code: p.id, area: p.kicker, name: p.title, note: p.floor, state: "active" })), levels = [];
+    for (let i = 0; i < bays.length; i += 2) levels.push({ area: "", bays: bays.slice(i, i + 2) });
+    return DA.scaffold({ builds: "Votre produit ou votre service", client: "Votre client, dehors ou dans l'entreprise", steps: 0, done: 0, levels }, { small: true, onBay: (b) => goTo(b.code) });
+  }
 
   function render(main) {
     const isAdmin = !!(DA.session.user && DA.session.user.is_admin);
@@ -59,8 +61,8 @@
     main.append(
       el("div", { class: "page-head dbt-head" },
         el("h1", null, "Débuter"),
-        el("p", { class: "muted" }, "Transformer une entreprise un processus à la fois : comprendre, prioriser, démontrer, déployer, mesurer, puis "
-          + "recommencer avec la fonction suivante. Chaque bouton ouvre l'écran, dans votre Space par défaut."),
+        el("p", { class: "muted" }, "Rénover les processus d'une entreprise comme on mène un chantier : sept phases dans l'ordre, puis la vague "
+          + "suivante. Chaque bouton ouvre l'écran, dans votre Space par défaut."),
         (DA.session.prefs || {}).default_space ? null : el("p", { class: "dbt-hint" }, DA.badge("Conseil", "info"), " Choisissez votre Space par "
           + "défaut dans l'", el("a", { href: "#/home" }, "Accueil"), " : les boutons ouvriront alors directement le bon écran (Avant / après, Board…)."),
         el("nav", { class: "dbt-toc", "aria-label": "Phases" }, DA.debuterContent.map((p) =>

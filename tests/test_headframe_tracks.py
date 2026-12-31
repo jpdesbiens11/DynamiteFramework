@@ -75,7 +75,7 @@ class KeepsTest(AiCase):
         return p, s, tool, a
 
     def gate(self):
-        return self.model()["rollout"]["steps"][0]["gates"]["tool"]
+        return self.model()["rollout"]["steps"][0]["phases"]["plans"]
 
     def test_an_ai_outside_asks_what_may_leave(self):
         _p, s, _tool, _a = self.ground()

@@ -21,7 +21,7 @@ import competency_icons  # noqa: E402  (0.60.116, D-O-129: icons of the competen
 ROOT = Path(__file__).resolve().parent.parent / "static" / "img"
 INK = "#26323f"
 HL = {"yellow": "#ffd23f", "orange": "#ff8a3d", "cyan": "#3ec6e0", "green": "#5fd08a", "pink": "#ff6f91",
-      "violet": "#9b7bff", "blue": "#4d8dff", "teal": "#2ec4b6", "red": "#ff5a4f", "ice": "#7cc4ff"}
+      "violet": "#9b7bff", "blue": "#4d8dff", "teal": "#2ec4b6", "red": "#ff5a4f", "ice": "#7cc4ff", "lime": "#b8e04a"}
 PI = math.pi
 
 
@@ -83,7 +83,7 @@ ICONS = {
                 (("line", 3, 9.5, 21, 9.5), "s"), (("poly", [(7, 4.5), (9.5, 9.5), (12, 4.5), (14.5, 9.5), (17, 4.5)], False), "s"),
                 (("line", 9.5, 9.5, 12, 21), "s"), (("line", 14.5, 9.5, 12, 21), "s")],
     # 0.1.0 (D-F-002): « Headframe » -- the tower over the shaft: the sheave wheel, two inclined legs, the cable, the ground
-    "headframe": [(("poly", [(10.4, 8.6), (13.6, 8.6), (19, 20.5), (5, 20.5)], True), "f:ice"), (("ellipse", 12, 5.6, 3.4, 3.4), "f:yellow"),
+    "headframe": [(("poly", [(10.4, 8.6), (13.6, 8.6), (19, 20.5), (5, 20.5)], True), "f:lime"), (("ellipse", 12, 5.6, 3.4, 3.4), "f:yellow"),
                   (("line", 10.4, 8.4, 5, 20.5), "s"), (("line", 13.6, 8.4, 19, 20.5), "s"), (("line", 8.2, 13.4, 15.8, 13.4), "s"),
                   (("line", 12, 9, 12, 17), "s"), (("line", 3, 20.5, 21, 20.5), "s")],
     "debuter": [(bolt(12.5, 3, 2.1), "f:yellow")],  # 0.60.08: « Débuter », same spark as « bolt »
@@ -107,7 +107,7 @@ MARKS = {
     "dashboard": ("dashboard", "blue"), "goldmine": ("goldmine", "yellow"), "dynamite": ("dynamite", "orange"),
     "agile": ("agile", "blue"), "testing": ("testing", "green"), "exploration": ("exploration", "violet"),
     "tools": ("tools", "cyan"), "training": ("training", "pink"), "timesheet": ("timesheet", "teal"),
-    "generator": ("generator", "red"), "headframe": ("headframe", "ice"), "diamond": ("diamond", "ice"), "search": ("search", "cyan"), "help": ("help", "yellow"), "about": ("about", "yellow"),
+    "generator": ("generator", "red"), "headframe": ("headframe", "lime"), "diamond": ("diamond", "ice"), "search": ("search", "cyan"), "help": ("help", "yellow"), "about": ("about", "yellow"),
 }
 
 
@@ -273,7 +273,7 @@ def favicon_svg():
 # ---------------------------------------------------------------- « Terminal R&D » theme (D-B-088): crisp geometric set
 TERM = {"dashboard": "#58a6ff", "goldmine": "#e3b341", "dynamite": "#ffa657", "agile": "#79c0ff", "testing": "#7ee787",
         "exploration": "#d2a8ff", "tools": "#56d4dd", "training": "#ff7eb6", "timesheet": "#3fb9a3", "generator": "#ff7b72",
-        "search": "#56d4dd", "help": "#e3b341", "about": "#f2cc60", "headframe": "#a5d6ff", "diamond": "#a5d6ff"}
+        "search": "#56d4dd", "help": "#e3b341", "about": "#f2cc60", "headframe": "#c3e063", "diamond": "#a5d6ff"}
 
 
 def term_symbol(name, shapes):

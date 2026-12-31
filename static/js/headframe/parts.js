@@ -82,7 +82,7 @@
   const LEVELS = { stop: "À régler", do: "À faire", tip: "À regarder", ok: "Tout va bien" };
   H.advice = function (ui, list) {
     return el("ul", { class: "hf-advice", "aria-label": "Conseils" }, list.map((a) => el("li", { class: "hf-tip hf-tip-" + a.level },
-      el("span", { class: "hf-tip-level" }, LEVELS[a.level]), el("span", { class: "hf-tip-text" }, a.text),
+      el("span", { class: "hf-tip-level" }, LEVELS[a.level]), ui.view === "overview" && a.phase ? el("span", { class: "hf-tip-phase" }, a.phase + " · " + ui.m.labels.site[a.phase - 1].short) : null, el("span", { class: "hf-tip-text" }, a.text),
       a.level === "ok" || (!a.focus && a.page === ui.view && !(H.settle[a.page])) ? null : el("button", { type: "button", class: "btn btn-small", onclick: () => {
         if (a.focus) ui.go(a.focus);
         else if (a.page !== ui.view) location.hash = H.href(ui.ctx, a.page);

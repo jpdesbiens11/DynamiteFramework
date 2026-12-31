@@ -38,6 +38,7 @@
     // 0.60.144 (D-O-157): the « Paquet IA » of the Space, under its changes
     link.after(el("a", { class: "chg-side aip-side", href: "#/aipack/" + key, "data-new": "0.60.144-aipack-link",
       "data-tip": "Le Space en .zip pour un assistant IA, puis l'import de sa réponse" }, "Paquet IA"));
+    DA.showPage();  // 0.4.0: these two lines push the pages of the panel down
     DA.changesCount.get(key).then((n) => {
       if (n) { count.textContent = String(n); count.hidden = false; }
     });

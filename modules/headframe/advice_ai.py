@@ -83,8 +83,8 @@ def _leaves(d, say):
 
 
 def _trainings(d, say, waves):
-    gates = {r["id"]: r["gates"]["people"] for r in d["rollout"]["steps"]}
-    alone = [e for e in d["steps"] if e["wave_id"] in waves and waves[e["wave_id"]]["status"] != "done" and gates[e["id"]]["state"] == "todo" and not gates[e["id"]]["focus"]]
+    people = {r["id"]: r["checks"]["people"] for r in d["rollout"]["steps"]}
+    alone = [e for e in d["steps"] if e["wave_id"] in waves and waves[e["wave_id"]]["status"] != "done" and people[e["id"]]["state"] == "todo" and not people[e["id"]]["focus"]]
     if alone:
         say("do", "training", "{} : le travail change, mais aucune formation n'est prévue.".format(_codes(alone)))
     empty = [f for f in d["trainings"] if not f["topic"]]
@@ -111,11 +111,11 @@ def _proof(d, say, waves):
         if w["status"] == "done":
             blind = [e for e in mine if not any(p["state"] == "closed" for p in _measured(d, e))]
             if blind:
-                say("do", "rollout", "{} : la vague est terminée, mais aucun gain n'est prouvé. Concluez la mesure dans Testing.".format(_codes(blind)), blind[0]["code"])
+                say("do", "rollout", "{} : la vague est terminée, mais aucun gain n'est prouvé. Concluez la mesure dans Testing.".format(_codes(blind)), blind[0]["code"], phase="handover")
             continue
         late += [e for e in mine if not any(p["runs"][0] or p["state"] == "closed" for p in _measured(d, e))]
     if late:
-        say("do", "rollout", "{} : chronométrez avant de changer. Après, il sera trop tard.".format(_codes(late)), late[0]["code"])
+        say("do", "rollout", "{} : chronométrez avant de changer. Après, il sera trop tard.".format(_codes(late)), late[0]["code"], phase="survey")
     below = [r["proof"]["code"] for table in ("processes", "steps", "activities", "gains") for r in d[table] if r["proof"] and r["proof"]["state"] == "closed" and r["proof"]["verdict"] == "failed"]
     if below:
         say("stop", "gains", "{} : le gain mesuré reste sous la promesse. Corrigez l'étape ou l'estimation avant d'étendre.".format(", ".join(below[:5])))

@@ -22,6 +22,10 @@ html[data-term] { --o-1: #338ced; --o-2: #e76624; --o-3: #00a888; --o-4: #b83aa8
 /* seventeen pages in the left panel: closer together, and the panel scrolls by itself on a low screen */
 html[data-module="headframe"] .ag-sidebar { overflow-y: auto; scrollbar-width: thin; }
 html[data-module="headframe"] .ag-nav-item { padding-block: .27rem; }
+.ag-nav-away { margin-left: .3em; }
+html[data-term][data-module="headframe"] .ag-nav-group > .ag-nav-item { display: flex; }  /* a name on two lines stays under itself, not under the prompt */
+@media (max-width: 900px) { html[data-module="headframe"] .ag-nav > .ag-nav-item { align-self: flex-start; } }  /* beside the phases, not as tall as them */
+html[data-sketch][data-module="headframe"] .sp-start-kicker { color: color-mix(in srgb, var(--acc) 35%, var(--ink)); }  /* lime letters on paper would not read */
 
 /* « Où l'IA aide »: the ranking and the map side by side, then the five questions */
 .hf-fit-top { display: flex; flex-wrap: wrap; gap: 1.4rem; align-items: flex-start; }
@@ -99,18 +103,39 @@ button.hf-pin:hover, button.hf-pin:focus-visible { z-index: 1; outline: 2px soli
 .hf-cost-value { font-weight: 600; font-variant-numeric: tabular-nums; }
 .hf-cost .muted { margin: 0; font-size: .82rem; }
 
-/* « Déploiement »: the journey, and the seven gates of each step */
-.hf-path { container: path / inline-size; }
-.hf-path ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: .5rem; }
-@container path (max-width: 60rem) { .hf-path ol { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-@container path (max-width: 26rem) { .hf-path ol { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.hf-path-stage { display: flex; flex-direction: column; gap: .25rem; height: 100%; box-sizing: border-box; padding: .5rem .7rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); color: var(--ink); text-decoration: none; }
-.hf-path-stage:hover { border-color: var(--agile); }
-.hf-path-stage .muted { font-size: .78rem; }
-.hf-path-bar { display: block; height: 6px; background: var(--surface-2); border-radius: 3px; overflow: hidden; }
-.hf-path-bar span { display: block; height: 100%; background: var(--agile); }
-.hf-path-done .hf-path-bar span { background: var(--ok); }
-.hf-path-stop .hf-path-bar span { background: var(--danger); }
+/* the building site: its phases in order, on one line (0.4.0), and where each step stands (« Déploiement ») */
+.hf-site { container: site / inline-size; }
+.hf-site ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.hf-site li { position: relative; }
+.hf-site li + li::before { content: ""; position: absolute; top: 1.35rem; left: -.9rem; right: calc(100% - 1rem); border-top: 2px dashed var(--muted); }
+.hf-site a { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem; height: 100%; box-sizing: border-box; padding: .45rem .9rem .5rem 1rem; border-radius: var(--radius-sm); color: var(--ink); text-decoration: none; line-height: 1.25; }
+.hf-site a:hover { background: color-mix(in srgb, var(--acc, var(--agile)) 16%, transparent); }
+.hf-site .muted { font-size: .78rem; }
+.hf-site-n { display: grid; place-items: center; width: 1.8rem; height: 1.8rem; box-sizing: border-box; border: 2px solid var(--ink); border-radius: 50%; background: var(--surface); font-weight: 700; }
+.hf-site-bar { align-self: stretch; margin-top: auto; height: 6px; background: var(--surface-2); border-radius: 3px; overflow: hidden; }
+.hf-site-bar span { display: block; height: 100%; background: var(--agile); }
+.hf-site-done .hf-site-bar span { background: var(--ok); }
+.hf-site-stop .hf-site-bar span { background: var(--danger); }
+@container site (max-width: 52rem) {
+  .hf-site ol { grid-template-columns: minmax(0, 1fr); }
+  .hf-site li + li::before { top: -.5rem; bottom: calc(100% - .5rem); left: 1.85rem; right: auto; border-top: 0; border-left: 2px dashed var(--muted); }
+  .hf-site a { display: grid; grid-template-columns: 1.8rem minmax(0, 14rem) minmax(4rem, 1fr) auto; align-items: center; gap: .1rem .7rem; }
+  .hf-site .hf-site-bar { align-self: center; margin: 0; }
+  .hf-site strong + .muted { grid-column: 3 / -1; }
+}
+@container site (max-width: 30rem) {
+  .hf-site a { grid-template-columns: 1.8rem minmax(0, 1fr) auto; }
+  .hf-site .hf-site-bar { grid-column: 2 / -1; grid-row: 2; }
+  .hf-site strong + .muted { grid-column: 2 / -1; }
+}
+.hf-tip-phase { flex: 0 0 7.5rem; font-size: .8rem; color: var(--muted); }
+.hf-walk { display: flex; justify-content: space-between; gap: 1rem; margin-top: .6rem; padding-top: .8rem; border-top: 1px solid var(--line); }
+.hf-walk a { display: flex; flex-direction: column; gap: .05rem; padding: .4rem .7rem; border-radius: var(--radius-sm); color: var(--ink); text-decoration: none; }
+.hf-walk a:hover { background: color-mix(in srgb, var(--acc, var(--agile)) 16%, transparent); }
+.hf-walk .muted, .hf-walk-phase { font-size: .8rem; }
+.hf-walk-next { text-align: right; }
+.hf-walk-back .muted::before { content: "← "; }
+.hf-walk-next .muted::after { content: " →"; }
 .hf-gate-legend { list-style: none; display: flex; flex-wrap: wrap; gap: .2rem 1.1rem; margin: 0; padding: 0; font-size: .86rem; }
 .hf-gate-ok { --g: var(--ok); }
 .hf-gate-doing { --g: var(--warn); }
@@ -221,11 +246,14 @@ html[data-term] .hf-slide h2::before { content: none; }
 /* print: one slide per page, nothing around */
 @page hf-slide { size: 13.333in 7.5in; margin: 0; }
 @media print {
+  .hf-walk { display: none; }
   html:has(.hf-slides), body:has(.hf-slides) { background: #fff; }
   body:has(.hf-slides) { page: hf-slide; }
   body:has(.hf-slides) :is(.topbar, .term-prompt, .ag-sidebar, .side-handle, .side-toggle, .ag-head, .hf-intro, .hf-advice, .hf-s-missing, .hf-panel, .hf-show, .toasts) { display: none !important; }
   body:has(.hf-slides) :is(.content, .ag-layout, .ag-page, .hf-page, .hf-main) { display: block; margin: 0; padding: 0; background: none; }
   .hf-slides { display: block; max-width: none; }
+  html[data-term] .hf-slides { color-scheme: light; color: var(--ink); --surface: #fff; --surface-2: #f1f2f4; --ink: #172b4d; --muted: #44546f; --line: #dcdfe4;
+    --danger: #c9372c; --warn: #a54800; --ok: #216e4e; }  /* 0.4.0: paper is white in Terminal too */
   .hf-slide { break-after: page; break-inside: avoid; border: 0; border-radius: 0; box-shadow: none; }
   .hf-slide:last-child { break-after: auto; }
 }

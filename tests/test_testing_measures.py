@@ -78,7 +78,7 @@ class MeasureRoutesTest(HeadframeCase):
         self.me("POST", "/{}/state".format(code), {"state": "closed", "conclusion": "Cinq vérifications de chaque côté."})
         model = self.model()
         self.assertEqual((model["totals"]["proven_year"], model["totals"]["proven_money"], model["steps"][0]["proof"]["verdict"]), (140, 14000, "passed"))
-        gate = model["rollout"]["steps"][0]["gates"]["gain"]
+        gate = model["rollout"]["steps"][0]["phases"]["handover"]
         self.assertEqual((gate["state"], gate["focus"]), ("ok", code))
         self.assertIn("Correctif", self.me("POST", "/{}/samples".format(code), {"side": "after", "value": 1, "date": "2026-12-02"}, expect=409)["error"])
         self.me("POST", "/{}/state".format(code), {"state": "open"})

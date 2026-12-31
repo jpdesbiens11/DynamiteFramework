@@ -145,9 +145,8 @@
       if (!deck) return el("p", { class: "muted", role: "status" }, ui.memo.error || "Préparation des diapositives…");
       const pages = deck.slides.map((s, i) => slide(s, i + 1, deck.slides.length));
       setTimeout(() => pages.forEach(fitPage), 0);  // once they are on the page
-      const label = (page) => { const hit = H.SHELL.nav.flatMap((g) => g.items).find(([k]) => k === page); return hit ? hit[1] : page; };
       return [deck.missing.length ? el("section", { class: "hf-s-missing" }, el("h2", null, "Pour compléter la présentation"), el("ul", { class: "hf-plain" }, deck.missing.map((x) => el("li", null, el("span", null, x.text), " ",
-        x.page === "strategy" ? H.guarded(ui, el("button", { type: "button", class: "btn btn-small", onclick: () => ui.open("settings") }, "Écrire")) : el("a", { href: H.href(ui.ctx, x.page) }, label(x.page)))))) : null,
+        x.page === "strategy" ? H.guarded(ui, el("button", { type: "button", class: "btn btn-small", onclick: () => ui.open("settings") }, "Écrire")) : el("a", { href: H.href(ui.ctx, x.page) }, H.pageName(x.page)))))) : null,
       el("div", { class: "hf-slides" }, pages)];
     },
   });

@@ -8,8 +8,8 @@ et les clients.
 
 ![Vue d'ensemble : les processus sont l'échafaudage, ce qui monte au milieu est ce qu'on construit pour le client](docs/img/vue_ensemble.jpg)
 
-*Les captures montrent le Space DEMO : une équipe fictive qui programme des logiciels de simulation numérique (thermique,
-vibration, CFD). Tous les noms et tous les chiffres sont inventés.*
+*Les captures de Headframe montrent le Space DEMO : une équipe fictive qui programme des logiciels de simulation numérique
+(thermique, vibration, CFD). Tous les noms et tous les chiffres sont inventés.*
 
 ## À quoi ça sert
 
@@ -17,22 +17,33 @@ Une entreprise sait décrire ses produits, rarement sa propre façon de travaill
 centre : ils sont l'**échafaudage** monté autour de ce qu'on construit pour un client. On en change une partie à la fois,
 et l'échafaudage tient pendant qu'on travaille.
 
-| Question | Page de Headframe |
-|---|---|
-| Comment travaille-t-on, étape par étape ? | Arbre des processus (processus → étapes → activités → outils) |
-| Qu'est-ce qui change avec l'IA, et qui garde le contrôle ? | Avant / après |
-| **Dans quelle section de l'entreprise l'IA est-elle la plus avantageuse ?** | Où l'IA aide : la valeur d'une étape × la qualité de son terrain |
-| Quels outils et quels agents, avec quelles données ? | Outils et agents |
-| Quel modèle, et où : web, API, serveur, GPU acheté ou loué ? Combien ? | Modèles et coûts, sur trois ans, travail des gens compris |
-| Par quoi commencer ? | Priorités et vagues : la valeur sur l'effort, **une vague à la fois** |
-| La technologie est trop disruptive pour le processus normal ? | Projets pilotes : une équipe à part, à toute vitesse, derrière ses clôtures |
-| Comment garder notre expertise si une IA externe nous aide ? | Où l'IA aide : ce qui peut sortir, étape par étape, et l'essai qui le vérifie |
-| Qui doit apprendre quoi ? | Formation : une leçon d'une page et son test, par geste nouveau |
-| Où en est chaque étape, de l'idée au gain ? | Déploiement : sept portes, que personne ne coche à la main |
-| Qu'est-ce qui peut mal tourner, et est-ce contrôlé ? | Analyse de risques et DFMEA de processus, **prouvés par des essais** |
-| Combien de temps, combien d'argent, pour nous et face aux clients ? | Gains : estimés, mesurés, puis **prouvés dans Testing**, avant et après |
-| Les gens suivent-ils ? | Satisfaction des employés et des clients : avant, pendant, après |
-| Que présenter à la direction, et quelle décision lui demander ? | Stratégie : des diapositives calculées, en plein écran ou en PowerPoint |
+Deux outils se partagent ce travail :
+
+- **Diamond** étudie la situation actuelle : les fonctions, ce qui circule entre elles, les concepts qui les réalisent, leurs risques.
+- **Headframe** est le **chantier de rénovation** : les processus, les outils et les façons de faire s'y refont en co-intelligence.
+  Ses pages suivent les sept phases d'un chantier de construction, dans l'ordre.
+
+| Phase du chantier | La question | Page de Headframe |
+|---|---|---|
+| **1 · Relevé de l'existant** | De quelles fonctions a-t-on besoin, avec quels outils et quels risques ? | Étude dans Diamond |
+| | Comment travaille-t-on, étape par étape ? | Arbre des processus (processus → étapes → activités → outils) |
+| **2 · Plans** | **Dans quelle section de l'entreprise l'IA est-elle la plus avantageuse ?** | Où l'IA aide : la valeur d'une étape × la qualité de son terrain |
+| | Comment garder notre expertise si une IA externe nous aide ? | Où l'IA aide : ce qui peut sortir, étape par étape, et l'essai qui le vérifie |
+| | Qu'est-ce qui change avec l'IA, et qui garde le contrôle ? | Avant / après |
+| | Quels outils et quels agents, avec quelles données ? | Outils et agents |
+| **3 · Budget et échéancier** | Quel modèle, et où : web, API, serveur, GPU acheté ou loué ? Combien ? | Modèles et coûts, sur trois ans, travail des gens compris |
+| | Par quoi commencer ? | Priorités et vagues : la valeur sur l'effort, **une vague à la fois** |
+| | Que présenter à la direction, et quelle décision lui demander ? | Stratégie : des diapositives calculées, en plein écran ou en PowerPoint |
+| **4 · Sécurité du chantier** | Qu'est-ce qui peut mal tourner, et est-ce contrôlé ? | Analyse de risques et DFMEA de processus, **prouvés par des essais** |
+| **5 · Pièce témoin** | La nouvelle façon de faire tient-elle sur un vrai cas ? Et si la technologie est trop disruptive ? | Projets pilotes, chez vous ou avec un client ; au besoin une équipe à part, à toute vitesse, derrière ses clôtures |
+| **6 · Travaux** | Qui doit apprendre quoi ? | Formation : une leçon d'une page et son test, par geste nouveau |
+| | Où en est chaque étape ? | Déploiement : les sept phases, que personne ne coche à la main |
+| **7 · Réception** | Combien de temps, combien d'argent, pour nous et face aux clients ? | Gains : estimés, mesurés, puis **prouvés dans Testing**, avant et après |
+| | Les gens suivent-ils ? | Satisfaction des employés et des clients : avant, pendant, après |
+
+Une fois la vague reçue, on choisit la suivante, et le chantier continue.
+
+![Diamond : la structure fonctionnelle de son exemple, une lampe de bureau](docs/img/diamond.jpg)
 
 ![Où l'IA aide : les fonctions de l'entreprise classées, et la carte valeur × terrain des étapes](docs/img/ou_ia_aide.jpg)
 
@@ -48,10 +59,11 @@ et l'échafaudage tient pendant qu'on travaille.
 
 ![Analyse de risques : un risque élevé attend son essai réussi](docs/img/risques.jpg)
 
-Autour de Headframe, les outils venus de [DynamiteAgile](https://github.com/jpdesbiens11/Dynamite-Agile) servent la même
+Diamond et les autres outils viennent de [DynamiteAgile](https://github.com/jpdesbiens11/Dynamite-Agile), et servent la même
 transformation : Dynamite (wiki), Agile (backlog, sprints, change management), Goldmine (besoins et requirements), Testing
 (les essais qui prouvent qu'un risque est contrôlé), Exploration (plan et Gantt), Tools, Training et Timesheet. Un Space
 peut ne garder que les outils utiles : le **software seul** marche aussi bien que software, mécanique et hardware ensemble.
+Un Space de DynamiteAgile s'importe ici, avec son Diamond.
 
 ## Essayer sur GitHub, sans rien installer
 
@@ -108,10 +120,13 @@ it earns with customers, what may go wrong, and how employees and customers feel
 priority, one wave at a time; a disruptive technology goes to a small team apart that does not wait for the waves, behind
 fences of its own; each step says what may leave the company; a high risk counts as controlled only once its test has passed.
 
-It also says **where in the company AI helps most** (the value of a step × how well the work suits an AI), compares the models and
-where to run them (web, API, server, bought or rented GPU) over three years, prepares the training of the people, follows each step
-through seven gates, proves the gains with before / after measurements, and writes the presentation for the management, as slides or
-as an editable PowerPoint file. It ships no price: you type each one with its page and its date.
+**Diamond** studies the current situation: functions, what flows between them, the concepts that carry them out, their risks.
+**Headframe** is the renovation site, and its pages follow the seven phases of a building site, in order: survey, plans, budget and
+schedule, site safety, mock-up, construction, handover. It says **where in the company AI helps most** (the value of a step × how
+well the work suits an AI), compares the models and where to run them (web, API, server, bought or rented GPU) over three years,
+prepares the training of the people, shows the phase where each step stands, proves the gains with before / after measurements, and
+writes the presentation for the management, as slides or as an editable PowerPoint file. It ships no price: you type each one with
+its page and its date.
 
 It runs on your own machine or server: Python 3.10+, standard library only, no external service. The interface is in French
 and in English (**EN** button in the top bar). Commands above; the DEMO Space is fictitious.

@@ -4,7 +4,7 @@
      DA.scaffold({client, builds, levels: [{area, state, bays: [{code, name, state, steps, done, open_risks, area, note}]}], steps, done}, opts)
        area: of a bay, in place of the one of its level; note: a sentence in place of the state
        opts.onBay(bay)   a bay is then a button
-       opts.small        no legend, two floors at least (« Débuter »)
+       opts.small        no legend, two floors at least, each floor read from left to right (« Débuter »)
 
    One floor holds the bays of one function of the company, first function at the bottom; states: done, active, planned, todo.
    The drawing shows nothing that the data does not say, and it holds no text: every word is HTML over or beside it. */
@@ -48,11 +48,11 @@
   const empty = (flip) => el("div", { class: "sc-bay sc-empty", "aria-hidden": "true" }, steel("empty", flip));
 
   /* floors: a function with many processes takes several floors */
-  function floors(levels) {
+  function floors(levels, small) {
     const out = [];
     levels.forEach((level) => {
       for (let i = 0; i < level.bays.length; i += 2 * PER_SIDE) {
-        const part = level.bays.slice(i, i + 2 * PER_SIDE), turn = out.length % 2;  // the first bay changes side from floor to floor
+        const part = level.bays.slice(i, i + 2 * PER_SIDE), turn = small ? 0 : out.length % 2;  // the first bay changes side from floor to floor
         out.push({ area: level.area, left: part.filter((_, k) => k % 2 === turn), right: part.filter((_, k) => k % 2 !== turn) });
       }
     });
@@ -100,7 +100,7 @@
 
   DA.scaffold = function (data, opts) {
     opts = opts || {};
-    const list = floors(data.levels);
+    const list = floors(data.levels, opts.small);
     while (list.length < (opts.small ? 2 : 3)) list.push({ area: "", left: [], right: [] });
     const done = data.steps ? data.done / data.steps : 0;
     const height = 96;
@@ -109,10 +109,10 @@
       el("div", { class: "sc-sign sc-sign-client" }, customer(), el("span", null, el("span", { class: "sc-kicker" }, "Pour le client"), el("strong", null, data.client || "À nommer"))));
     const mast = el("div", { class: "sc-mast" }, tower(list.length, done, height));
     site.append(mast);
-    list.slice().reverse().forEach((floor, k) => {
+    list.forEach((floor, n) => {  // from the ground up: the order of the Tab key and of a phone
       const side = (bays, name, flip) => {
         const node = el("div", { class: "sc-side sc-" + name }, bays.length ? bays.map((b) => bay(b, floor.area, flip, opts)) : empty(flip));
-        node.style.gridRow = String(k + 2);
+        node.style.gridRow = String(list.length + 1 - n);
         return node;
       };
       site.append(side(floor.left, "left", false), side(floor.right, "right", true));

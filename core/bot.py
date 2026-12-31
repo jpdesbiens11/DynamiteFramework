@@ -57,7 +57,7 @@ PAGES = [  # (module, route, label, what) -- where Bob can send people in a Spac
     ("headframe", "#/headframe/{key}/priorities", "Headframe · Priorités et vagues", "quoi transformer d'abord"),
     ("headframe", "#/headframe/{key}/pilots", "Headframe · Projets pilotes", "les démonstrations internes et externes"),
     ("headframe", "#/headframe/{key}/training", "Headframe · Formation", "qui apprend quoi, les leçons et leurs tests"),
-    ("headframe", "#/headframe/{key}/rollout", "Headframe · Déploiement", "les sept portes de chaque étape"),
+    ("headframe", "#/headframe/{key}/rollout", "Headframe · Déploiement", "où en est chaque étape dans les sept phases du chantier"),
     ("headframe", "#/headframe/{key}/risks", "Headframe · Risques", "le registre P × I et leurs essais"),
     ("headframe", "#/headframe/{key}/fmea", "Headframe · DFMEA de processus", "modes de défaillance, S / O / D, AP"),
     ("headframe", "#/headframe/{key}/gains", "Headframe · Gains", "temps, argent, clients"),
