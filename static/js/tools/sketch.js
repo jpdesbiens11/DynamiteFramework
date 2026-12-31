@@ -45,7 +45,7 @@
       debuter: ["debuter", "Débuter : transformer un processus, étape par étape"],  // 0.60.08
       dashboard: ["dashboard", "Tout ce qui vous attend, dans tous vos Spaces"],
       home: ["spaces", "Vos Spaces et qui contacter"],
-      headframe: ["headframe", "Le chantier où se rénovent les processus, les outils et les façons de faire"],
+      headframe: ["headframe", "L'atelier du chantier : on y refait les processus, les outils et les façons de faire"],
       goldmine: ["goldmine", "Needs et requirements, traçabilité jusqu'au test"],
       diamond: ["diamond", "Arbre fonctionnel, structure fonctionnelle, risques et DFMEA"],  // 0.60.11
       exploration: ["exploration", "Plan du projet et Gantt"],

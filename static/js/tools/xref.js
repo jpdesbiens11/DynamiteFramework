@@ -3,8 +3,9 @@
    procédure]], [[CB-4.2]], [[D-118]]: once the screen is drawn, each one becomes a link to #/xref/<KEY>/<CODE> (the text stays the
    code, or the text after « | »). #/xref/<KEY>/<CODE> asks the server what the code names (core/xref.py) and opens its screen,
    the pointer framing it (DA.pointTo). Fields being edited (input, textarea, contenteditable) and code blocks are left alone.
-   Headframe and Diamond number their own artefacts: a code that both use (P-1, R-3, D-7, S-2) is Diamond's on a page of Diamond and
-   Headframe's elsewhere; [[diamond:R-3]] or [[headframe:R-3]] says which one (0.4.0, D-F-032). The third part of the address keeps it.
+   Forge and Diamond number their own artefacts: a code that both use (P-1, R-3, D-7, S-2) is Diamond's on a page of Diamond and
+   Forge's elsewhere; [[diamond:R-3]] or [[forge:R-3]] says which one (0.4.0, D-F-032; [[headframe:R-3]], its former name, still works). The
+   third part of the address keeps it.
    No module has to know about it. el() and text nodes only. */
 (function () {
   "use strict";
@@ -24,7 +25,7 @@
     return (DA.spaces && DA.spaces.workKey && DA.spaces.workKey()) || "";
   }
 
-  /* the module whose codes come first on this screen: "" (Headframe's) unless the page is Diamond's */
+  /* the module whose codes come first on this screen: "" (Forge's) unless the page is Diamond's */
   const here = () => (/^#\/?diamond\b/.test(location.hash) ? "diamond" : "");
   const from = (kind) => (MODULES.includes(kind) ? "&from=" + kind : "");
 
@@ -42,7 +43,7 @@
   }
 
   function href(key, code, kind) {
-    return "#/xref/" + encodeURIComponent(key) + "/" + encodeURIComponent(code) + (kind ? "/" + kind : "");
+    return "#/xref/" + encodeURIComponent(key) + "/" + encodeURIComponent(code) + (kind ? "/" + DA.addressOf(kind) : "");
   }
 
   /* one text node: its [[…]] become links; returns the links made */
@@ -62,8 +63,9 @@
       if (m.index > 0 && text[m.index - 1] === "\\") continue;
       out.append(document.createTextNode(text.slice(last, m.index)));
       const code = m[2];
-      const kind = m[1] || here();
-      const a = el("a", { class: "xref", href: href(key, code, kind), "data-code": code, "data-kind": m[1] || null }, (m[3] || "").trim() || code);
+      const said = m[1] ? DA.keyOf(m[1]) : "";
+      const kind = said || here();
+      const a = el("a", { class: "xref", href: href(key, code, kind), "data-code": code, "data-kind": said || null }, (m[3] || "").trim() || code);
       made.push(a);
       out.append(a);
       last = m.index + m[0].length;
@@ -110,7 +112,7 @@
     const note = el("p", { class: "muted" }, "Ouverture de " + code + "…");
     page.append(el("div", { class: "page-head" }, el("h1", null, code || "Lien"), note));
     try {
-      const hit = await api.get("/api/xref?space=" + encodeURIComponent(key) + "&code=" + encodeURIComponent(code) + from(parts[2]));
+      const hit = await api.get("/api/xref?space=" + encodeURIComponent(key) + "&code=" + encodeURIComponent(code) + from(DA.keyOf(parts[2] || "")));
       location.replace(hit.href);
       if (hit.focus && DA.pointTo) setTimeout(() => DA.pointTo(hit.focus), 300);
     } catch (err) {

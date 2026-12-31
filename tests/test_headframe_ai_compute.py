@@ -198,6 +198,8 @@ class SlideNumbersTest(unittest.TestCase):
         self.assertEqual(deck._cut("un cas pour chaque erreur que rien ne voit", 24), "un cas pour chaque…")
         self.assertEqual(deck._cut("un cas pour chaque erreur", 19), "un cas pour chaque…")  # the limit falls right after a word
         self.assertEqual((deck._cut(" court  et\nsimple "), deck._cut("x" * 30, 10)), ("court et simple", "x" * 9 + "…"))
+        self.assertEqual(deck._cut("un poste déjà là, ou une carte louée", 26), "un poste déjà là…")  # 0.5.0: never after « ou une »
+        self.assertEqual((deck._cut("du code en C++ à relire", 18), deck._cut("de la à la de la", 9)), ("du code en C++…", "de…"))
 
     def test_every_function_of_a_large_company_stands_on_the_cover(self):
         """0.2.1 (D-F-025): up to four floors, the processes; past that, one bay per function -- and nobody is left out."""

@@ -2,7 +2,7 @@
    « IA : proposer des groupes »  the post-its of the session in a prompt (copied), the AI's answer pasted back: each post-it that
                                   changes group (label before → after), the post-its the AI suggests (unticked: the team decides),
                                   what is refused; « Appliquer la sélection » moves them, the board shows the new groups.
-   « Vers Headframe ↔ IA », « Vers Diamond ↔ IA »   the same session opened inside Headframe or Diamond, where « ↔ IA » sends its
+   « Vers Forge ↔ IA », « Vers Diamond ↔ IA »   the same session opened inside Forge or Diamond, where « ↔ IA » sends its
                                   post-its as source material. */
 (function () {
   "use strict";
@@ -89,7 +89,7 @@
     if (m) m.classList.add("dm-cls-modal");
   };
 
-  /** The buttons of a session's header: the AI's groups, and the board towards Headframe or Diamond. */
+  /** The buttons of a session's header: the AI's groups, and the board towards Forge or Diamond. */
   X.buttons = function (ctx, state) {
     const s = state.data.session;
     const canWrite = DA.agile.canEdit(ctx) && s.status !== "closed";
@@ -98,8 +98,8 @@
     return [
       canWrite && state.data.ideas.length ? el("button", { type: "button", class: "btn", "data-new": "0.60.112-ideation-ai",
         title: "L'IA propose des groupes de post-it ; l'équipe décide", onclick: () => X.open(ctx, state) }, "IA : proposer des groupes") : null,
-      there("headframe") ? el("a", { class: "btn", "data-new": "0.60.112-ideation-headframe", href: "#/headframe/" + ctx.key + "/tree/idea-" + s.id,
-        title: "Ouvrir la séance dans Headframe : « ↔ IA » y envoie ses post-it comme matière première" }, "Vers Headframe ↔ IA") : null,
+      there("headframe") ? el("a", { class: "btn", "data-new": "0.60.112-ideation-headframe", href: "#/forge/" + ctx.key + "/tree/idea-" + s.id,
+        title: "Ouvrir la séance dans Forge : « ↔ IA » y envoie ses post-it comme matière première" }, "Vers Forge ↔ IA") : null,
       there("diamond") ? el("a", { class: "btn", "data-new": "0.60.112-ideation-diamond", href: "#/diamond/" + ctx.key + "/ideation/" + s.id,
         title: "Ouvrir la séance dans Diamond : « ↔ IA » y envoie ses post-it comme matière première" }, "Vers Diamond ↔ IA") : null];
   };

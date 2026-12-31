@@ -12,7 +12,7 @@
         ["p", "Oui, c'est voulu : la base reste la référence, mais on peut **exporter → modifier dans Excel → réimporter**. Règle d'or : partez toujours d'un export récent."],
         ["table", ["Données", "Où", "Sortir", "Rentrer"], [
           ["Tickets", "Agile → Import / Export", "CSV", "CSV (création, mise à jour, inchangé)"],
-          ["Processus, risques, gains…", "Headframe → ↔ IA", "JSON pour un assistant, CSV par page", "JSON (aperçu, puis appliquer)"],
+          ["Processus, risques, gains…", "Forge → ↔ IA", "JSON pour un assistant, CSV par page", "JSON (aperçu, puis appliquer)"],
           ["Fonctions, briques, DFMEA, plans de contrôle…", "Diamond → ↔ IA, Exporter", "JSON pour un assistant, CSV, Excel, Word, PDF", "JSON ou CSV (aperçu, puis appliquer)"],
           ["Questions / réponses client", "Agile → Import / Export", "CSV", "CSV (ajout de réponses seulement)"],
           ["Requirements", "Goldmine → Import / Export", "CSV", "CSV (une spec entière d'un coup ; colonne « test_ref » = Test Procedure)"],
@@ -72,9 +72,9 @@
         "« ⚙ Recherche avancée » : choisissez les Spaces et les types de résultats, titres seulement, dates, éléments ouverts seulement ; \"phrase exacte\" et -mot pour exclure.",
         "Les accents et majuscules sont ignorés : « etancheite » trouve « Étanchéité »."]]] },
 
-    { q: "Quelle est la différence entre Headframe, Diamond, Goldmine, Agile et Exploration ?",
+    { q: "Quelle est la différence entre Forge, Diamond, Goldmine, Agile et Exploration ?",
       blocks: [["table", ["Outil", "Question à laquelle il répond", "Grain"], [
-        ["Headframe", "Comment l'entreprise travaille-t-elle, comment travaillera-t-elle, et par quelles phases y arriver ?", "Un processus, ses étapes, ses activités"],
+        ["Forge", "Comment l'entreprise travaille-t-elle, comment travaillera-t-elle, et par quelles phases y arriver ?", "Un processus, ses étapes, ses activités"],
         ["Goldmine", "Que doit faire ce qu'on construit ?", "Un requirement vérifiable"],
         ["Diamond", "De quelles fonctions a-t-on besoin, avec quels concepts, et comment chacune peut-elle échouer ?", "Une fonction, une brique technologique, une ligne du DFMEA"],
         ["Exploration", "Quand, dans les grandes lignes ?", "Des phases et des semaines"],
@@ -143,16 +143,16 @@
     { q: "Mes données sortent-elles de notre serveur ?",
       blocks: [["p", "Non. L'outil tourne sur le serveur de l'équipe, sans CDN, sans police ou service externe ; la page elle-même interdit au navigateur de contacter un autre site, et l'échange est chiffré en HTTPS (TLS 1.3) sur le réseau. Seul ce que **vous** copiez vers un outil externe en sort : d'où la règle sur les agents IA."]] },
 
-    { q: "Pourquoi Headframe est-il organisé comme un chantier ?",
+    { q: "Pourquoi Forge suit-il les phases d'un chantier ?",
       blocks: [
         ["p", "Parce qu'on rénove une maison habitée : l'entreprise continue de travailler pendant que ses processus changent. On relève ce qui existe, on dessine, on chiffre, on sécurise, on juge une seule pièce, on fait les travaux, puis on reçoit le résultat."],
         ["list", [
           "Le menu suit ces **sept phases**, et le bas de chaque page mène à la suivante. Rien ne vous empêche d'ouvrir une page plus tôt.",
           "Chaque étape d'un processus avance à son rythme : « Déploiement » encadre la phase où elle se trouve. Une phase est faite quand ses pages le montrent, jamais parce que quelqu'un l'a cochée.",
-          "**Diamond** ouvre le chantier : il étudie ce qui existe, ses fonctions, ses concepts, ses risques. Headframe construit la version améliorée.",
+          "**Diamond** ouvre le chantier : il étudie ce qui existe, ses fonctions, ses concepts, ses risques. Forge fabrique la version améliorée.",
           "La vague terminée, on recommence avec la suivante."]]] },
 
-    { q: "Pourquoi un échafaudage sur la Vue d'ensemble de Headframe ?",
+    { q: "Pourquoi un échafaudage sur la Vue d'ensemble de Forge ?",
       blocks: [
         ["p", "Au milieu, ce que vous construisez pour votre client. Autour, les processus de l'entreprise : l'échafaudage qui permet de le construire. Sans eux, rien ne monte ; mal tenus, ils font tomber quelqu'un."],
         ["list", [
@@ -182,11 +182,11 @@
         ["p", "Cinq questions, d'après The Innovator's Dilemma (C. M. Christensen) : la technologie est-elle d'abord moins bonne pour vos meilleurs clients, plus simple ou moins chère, bonne pour un petit marché, en progrès rapide, et gênante pour votre façon de gagner de l'argent ? Trois « oui » proposent « disruptif » ; vous décidez."],
         ["p", "Un changement disruptif échoue souvent dans le quotidien d'une entreprise qui va bien. Donnez-lui une petite équipe à part, un premier client à sa taille, ses propres critères et peu d'argent."]] },
 
-    { q: "Comment faire remplir Headframe par Claude, Gemini ou un autre assistant ?",
+    { q: "Comment faire remplir Forge par Claude, Gemini ou un autre assistant ?",
       blocks: [
-        ["p", "Le bouton **↔ IA**, en haut à droite de chaque page de Headframe. La plateforme n'appelle aucun service d'IA : vous copiez, vous collez, vous relisez."],
+        ["p", "Le bouton **↔ IA**, en haut à droite de chaque page de Forge. La plateforme n'appelle aucun service d'IA : vous copiez, vous collez, vous relisez."],
         ["steps", [
-          "Choisissez ce qui part (cette page ou tout Headframe) et le mode : **Entrevue guidée** (elle vous pose les questions), **Révision** (elle corrige et complète) ou **Atelier** (elle range vos post-it).",
+          "Choisissez ce qui part (cette page ou tout Forge) et le mode : **Entrevue guidée** (elle vous pose les questions), **Révision** (elle corrige et complète) ou **Atelier** (elle range vos post-it).",
           "« Copier le prompt », puis collez-le dans votre assistant. Il contient vos données : seulement un assistant approuvé si elles sont confidentielles.",
           "« Importer la réponse » : l'aperçu montre ce qui arrive, ce qui change, ce qui part et ce qui est refusé, avec la raison. Décochez, puis appliquez. Une sauvegarde du Space est faite avant."]]] },
 
@@ -194,9 +194,9 @@
       blocks: [["p", "Pas encore. « Outils et agents » garde la place : un outil peut être noté « Connexion prévue : API » ou « MCP ». La première version passe par copier et coller, pour que chaque changement soit relu par une personne. La connexion directe viendra avec la même relecture."]] },
 
     { q: "Pourquoi mes gains en argent sont-ils vides ?",
-      blocks: [["p", "Headframe n'invente pas de taux horaire. Sans lui, vous voyez des heures ; donnez-le dans « Réglages », ou par processus. Les gains face aux clients se notent à part, avec votre confiance : une idée à 50 % compte pour la moitié. Et une heure libérée ne vaut de l'argent que si elle sert à autre chose."]] },
+      blocks: [["p", "Forge n'invente pas de taux horaire. Sans lui, vous voyez des heures ; donnez-le dans « Réglages », ou par processus. Les gains face aux clients se notent à part, avec votre confiance : une idée à 50 % compte pour la moitié. Et une heure libérée ne vaut de l'argent que si elle sert à autre chose."]] },
 
-    { q: "Comment Headframe trouve-t-il où l'IA est la plus avantageuse ?",
+    { q: "Comment Forge trouve-t-il où l'IA est la plus avantageuse ?",
       blocks: [
         ["p", "Deux questions par étape : **combien vaut-elle** (temps, argent, employés, clients), et **le terrain s'y prête-t-il** ? Le terrain se note avec cinq réponses : le travail se répète, il est numérique, les données existent et sont permises, le résultat se vérifie, l'erreur se rattrape."],
         ["p", "Avantage = valeur × terrain. Un « non » aux données, à la vérification ou au rattrapage arrête tout : l'étape est « à préparer d'abord », quel que soit son score. C'est une méthode maison, inspirée des critères de Brynjolfsson et Mitchell (Science, 2017) ; elle aide à choisir, elle ne remplace pas une preuve de concept."]] },
@@ -209,19 +209,19 @@
     { q: "Estimé, mesuré, prouvé : quelle différence ?",
       blocks: [["list", [
         "**Estimé** : un espoir, écrit avant de changer.",
-        "**Mesuré** : une valeur que quelqu'un a notée dans Headframe.",
+        "**Mesuré** : une valeur que quelqu'un a notée dans Forge.",
         "**Prouvé** : la même étape mesurée avant et après dans Testing, cinq fois de chaque côté, puis conclue par une personne. Seul ce mot devrait servir à demander de l'argent."]],
         ["tip", "Commencez par mesurer « avant ». C'est la seule mesure qu'on ne peut pas reprendre plus tard."]] },
 
     { q: "Comment présenter la stratégie aux dirigeants ?",
-      blocks: [["p", "Headframe → Stratégie. Les diapositives se dessinent avec les données du Space : l'essentiel, où l'IA aide, ce qui change, les modèles et leurs coûts, les vagues, les risques, les preuves, la formation, les gains et la décision demandée. Une diapositive sans donnée ne s'affiche pas ; la page dit ce qui lui manque."],
+      blocks: [["p", "Forge → Stratégie. Les diapositives se dessinent avec les données du Space : l'essentiel, où l'IA aide, ce qui change, les modèles et leurs coûts, les vagues, les risques, les preuves, la formation, les gains et la décision demandée. Une diapositive sans donnée ne s'affiche pas ; la page dit ce qui lui manque."],
         ["p", "« Présenter » passe en plein écran (flèches, Échap). « PowerPoint (.pptx) » donne un fichier modifiable, avec de vrais tableaux. « Imprimer » fait une page par diapositive."]] },
 
     { q: "Comment réutiliser un processus réussi comme cadre (framework) ?",
       blocks: [["list", [
         "Dans le même Space : la fiche du processus → « Dupliquer ». Les étapes, les activités et les outils suivent ; les mesures, non.",
-        "Vers une autre équipe : ⚙ Admin → Spaces → « Enregistrer sous… », en cochant Headframe.",
-        "Vers un autre site : « ↔ IA » → « Tout Headframe » → fichier .json, à importer là-bas. Tout arrive comme nouveau ; les valeurs mesurées et la satisfaction restent chez vous."]]] },
+        "Vers une autre équipe : ⚙ Admin → Spaces → « Enregistrer sous… », en cochant Forge.",
+        "Vers un autre site : « ↔ IA » → « Tout Forge » → fichier .json, à importer là-bas. Tout arrive comme nouveau ; les valeurs mesurées et la satisfaction restent chez vous."]]] },
 
     { q: "CC, SC : comment une ligne du DFMEA devient-elle une caractéristique spéciale ?", newTag: "0.60.101-faq-classes",
       blocks: [
@@ -280,11 +280,11 @@
         ["p", "⚙ Admin → Plateforme → **Modules et fonctions** : un switch par partie optionnelle. Une partie désactivée disparaît des menus, de la recherche et du Dashboard, et ses routes répondent « désactivé » ; ses données restent intactes. La rallumer la remet telle qu'elle était."],
         ["p", "Dans Diamond : **Procédés**, **PFMEA**, **Plans de contrôle** et **Compétences**. Le PFMEA et les plans de contrôle demandent les Procédés ; couper les Procédés les coupe aussi."]] },
 
-    { q: "Pourquoi Headframe, Goldmine, Dynamite… ? Les noms de la mine",
+    { q: "Pourquoi Forge, Goldmine, Dynamite… ? Les noms de la mine",
       blocks: [
         ["p", "Transformer une entreprise, c'est exploiter un gisement : on prospecte, on dégage la roche, on extrait ce qui a de la valeur, on en vérifie la teneur. Chaque module porte le nom de son geste."],
         ["table", ["Module", "Dans la mine", "Dans l'entreprise"], [
-          ["Headframe", "Le chevalement : la tour au-dessus du puits, qui descend les équipes et remonte le minerai", "Le chantier où les processus, leurs outils et les façons de faire se rénovent, avec leurs gains et leurs risques"],
+          ["Forge", "L'atelier au pied de l'échafaudage : on y façonne et on y répare les outils des équipes", "L'atelier où les processus, leurs outils et les façons de faire se refont en co-intelligence, avec leurs gains et leurs risques"],
           ["Exploration", "La prospection : où creuser, dans quel ordre", "Le plan : phases, jalons, Gantt"],
           ["Goldmine", "Le filon d'or, trié pépite par pépite", "Besoins et requirements du client, tracés jusqu'à leur essai"],
           ["Diamond 💎", "Le diamant, à 1 000 m : la pierre la plus dure, taillée facette par facette", "Analyse fonctionnelle : arbre des fonctions, puis structure fonctionnelle, risques et DFMEA"],

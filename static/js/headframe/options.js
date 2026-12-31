@@ -1,4 +1,4 @@
-/* Headframe · « Modèles et coûts » (0.2.0, D-F-017, JP: « identifier les outils et modèles adéquats selon leur $$$, les infrastructures »):
+/* Forge · « Modèles et coûts » (0.2.0, D-F-017, JP: « identifier les outils et modèles adéquats selon leur $$$, les infrastructures »):
    a model and the place where it runs, side by side with what answers the same need. The money spent is drawn month after month, for a use
    that grows; the figures come from the server (modules/headframe/costs.py), a cost that is not known stays « — », never zero. */
 (function () {

@@ -5,10 +5,12 @@ wiki and the personal follow-up (RH, 0.50.10) -- one example test for the admini
 
 0.50.10 (D-B-128): every topic but the group headings has a default test (modules/training/quizzes/); ensure() puts
 it in an existing topic whose test is empty or still a previous default, never over a test edited by an administrator.
+0.5.0 (D-F-034): the topics and the tests stored when Forge had its former name take the new one, on the same condition.
 """
 import json
 
 from core import admin, db
+from core.address import address_of, former
 
 from . import quizzes
 
@@ -85,7 +87,7 @@ def _topics():
             "Le parcours d'accueil : une section par outil, chacune avec son exercice dans le Space DEMO.",
             "#/dynamite/DEMO", "Space DEMO")]
     for n, (chapter, title, exercise) in enumerate(STEPS, start=1):
-        out.append((TOPIC_CODES[chapter], "HL", title, "Exercice : " + exercise, "#/help/" + chapter,
+        out.append((TOPIC_CODES[chapter], "HL", title, "Exercice : " + exercise, "#/help/" + address_of(chapter),
                     "Help — chapitre {}".format(n)))
     out += [("KB", None, "Base de connaissances (BDC)", "Les pages de référence du wiki Dynamite.", "#/dynamite/DEMO",
              "Base de connaissances"),
@@ -116,18 +118,18 @@ def _topics():
             ("RH-02", "RH", "Évaluation de stage, profil professionnel et Mon équipe",
              "Accueil, Mi-stage, Évaluation finale ; ce que le gestionnaire et l'employé écrivent au profil ; « Mon équipe ».",
              "#/team", "Menu à votre nom → Mon équipe")]
-    out += [("HF", None, "Headframe — transformer un processus", "Avant / après, où l'IA aide, modèles et coûts, pilotes, risques, preuves et stratégie.", "#/headframe",
-             "Headframe"),
+    out += [("HF", None, "Forge — transformer un processus", "Avant / après, où l'IA aide, modèles et coûts, pilotes, risques, preuves et stratégie.", "#/forge",
+             "Forge"),
             ("HF-01", "HF", "Avant / après, priorités et vagues", "Qui agit et avec quoi, les heures, la valeur ÷ effort, une seule vague à la fois.",
-             "#/headframe", "Headframe → Avant / après, Priorités et vagues"),
+             "#/forge", "Forge → Avant / après, Priorités et vagues"),
             ("HF-02", "HF", "Projets pilotes et changement disruptif", "Les cinq questions, l'équipe à part et ses clôtures, les critères écrits d'avance.",
-             "#/headframe", "Headframe → Projets pilotes"),
+             "#/forge", "Forge → Projets pilotes"),
             ("HF-03", "HF", "Risques, essais et satisfaction", "Risques et DFMEA de processus, l'essai qui prouve, la satisfaction avant, pendant, après.",
-             "#/headframe", "Headframe → Risques, DFMEA, Satisfaction"),
+             "#/forge", "Forge → Risques, DFMEA, Satisfaction"),
             ("HF-04", "HF", "Où l'IA aide, modèles et infrastructures", "Le terrain d'une étape, ce qui peut sortir, l'avantage par fonction, web, API, serveur ou GPU, le coût sur trois ans.",
-             "#/headframe", "Headframe → Où l'IA aide, Modèles et coûts"),
+             "#/forge", "Forge → Où l'IA aide, Modèles et coûts"),
             ("HF-05", "HF", "Prouver un gain, présenter la stratégie", "Mesurer avant et après, les sept phases du chantier, les diapositives pour la direction.",
-             "#/headframe", "Headframe → Déploiement, Stratégie ; Testing → Mesures")]
+             "#/forge", "Forge → Déploiement, Stratégie ; Testing → Mesures")]
     out += [("DM", None, "Diamond — analyse fonctionnelle", "L'onglet Diamond : arbre fonctionnel, puis structure fonctionnelle, "
              "risques et DFMEA (0.60.11, D-O-023).", "#/diamond", "Diamond"),
             ("DM-01", "DM", "Arbre fonctionnel", "Fonction primaire, secondaires, tertiaires ; comment, pourquoi, quand ; chemin "
@@ -173,7 +175,8 @@ OLD_TEXTS = {"HF-05": "Mesurer avant et après, les sept portes du déploiement,
 
 
 QUIZ_SETTING = "training_default_quizzes"  # version of the default tests already handed out
-QUIZ_VERSION = "F0.4.0"  # 0.50.10: first tests; 0.60.01: generic tests; Framework 0.3.0: two tracks, what may leave the company; 0.4.0: the phases of the site
+QUIZ_VERSION = "F0.5.0"  # 0.50.10: first tests; 0.60.01: generic tests; Framework 0.3.0: two tracks, what may leave the company; 0.4.0: the phases of the
+# site; 0.5.0: the name of Forge
 
 
 def _fill_quizzes(conn, pid, now):
@@ -184,14 +187,18 @@ def _fill_quizzes(conn, pid, now):
         return
     conn.execute("INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET "
                  "value = excluded.value, updated_at = excluded.updated_at", (QUIZ_SETTING, QUIZ_VERSION, now))
-    texts = {code: content for code, _parent, _title, content, _ref, _label in _topics()}
-    for code, old in OLD_TEXTS.items():
-        conn.execute("UPDATE training_topics SET content = ?, updated_at = ? WHERE project_id = ? AND code = ? AND content = ?", (texts[code], now, pid, code, old))
+    for code, _parent, *texts in _topics():
+        for column, text in zip(("title", "content", "reference", "ref_label"), texts):
+            olds = {former(text), OLD_TEXTS.get(code)} if column == "content" else {former(text)}
+            for old in olds - {text, None}:
+                conn.execute("UPDATE training_topics SET {} = ?, updated_at = ? WHERE project_id = ? AND code = ? AND {} = ?".format(column, column),
+                             (text, now, pid, code, old))
     for row in conn.execute("SELECT id, code, quiz_md FROM training_topics WHERE project_id = ?", (pid,)).fetchall():
         text = quizzes.default(row["code"])
         current = (row["quiz_md"] or "").strip()
         if not text or current == text.strip() or (done and not current):
             continue
-        if current and current not in (q.strip() for q in UPGRADES.get(row["code"], ())):
+        olds = (text,) + tuple(UPGRADES.get(row["code"], ()))
+        if current and current not in {q.strip() for old in olds for q in (old, former(old))}:
             continue
         conn.execute("UPDATE training_topics SET quiz_md = ?, updated_at = ? WHERE id = ?", (text, now, row["id"]))

@@ -1,4 +1,4 @@
-/* Headframe · « Où l'IA aide » (0.2.0, D-F-016, JP: « évaluer dans quelle section du framework d'une entreprise l'utilisation de l'IA est
+/* Forge · « Où l'IA aide » (0.2.0, D-F-016, JP: « évaluer dans quelle section du framework d'une entreprise l'utilisation de l'IA est
    la plus avantageuse »): five answers per step say if the ground is good; crossed with the value of the step, they say where to start.
    The figures come from the server (modules/headframe/fit.py). A step keeps its place in the list while its answers are given. */
 (function () {

@@ -1,4 +1,4 @@
-/* Headframe · « Vue d'ensemble » (0.1.0; 0.4.0: the board at the gate of the building site): the scaffolding, the phases of the site in order
+/* Forge · « Vue d'ensemble » (0.1.0; 0.4.0: the board at the gate of the building site): the scaffolding, the phases of the site in order
    (rollout.js), six figures, and what to do next. */
 (function () {
   "use strict";
@@ -28,12 +28,12 @@
     return DA.spaces.startHere("Le premier processus", "Choisissez un processus de votre entreprise : celui qui fait le plus attendre un client. "
       + "Vous le découperez en étapes, puis vous direz qui fait quoi aujourd'hui et ce que l'IA pourrait y changer.",
       ui.editable ? [["Ajouter le premier processus", () => { location.hash = H.href(ui.ctx, "tree"); setTimeout(() => H.later && H.later("processes"), 0); }, true],
-        ["Le faire avec une IA", () => H.rtOpen(ui.ctx, null, "interview")], ["Importer un cadre", () => H.rtOpen(ui.ctx, "in")], ["Voir l'exemple dans DEMO", "#/headframe/DEMO/overview"]] : [["Voir l'exemple dans DEMO", "#/headframe/DEMO/overview"]]);
+        ["Le faire avec une IA", () => H.rtOpen(ui.ctx, null, "interview")], ["Importer un cadre", () => H.rtOpen(ui.ctx, "in")], ["Voir l'exemple dans DEMO", "#/forge/DEMO/overview"]] : [["Voir l'exemple dans DEMO", "#/forge/DEMO/overview"]]);
   }
 
   H.page("overview", {
     title: "Vue d'ensemble",
-    lead: "Le chantier où vos processus, vos outils et vos façons de faire se refont en co-intelligence, une phase après l'autre. Les processus sont l'échafaudage ; au milieu monte ce que vous construisez pour votre client.",
+    lead: "L'échafaudage, c'est votre entreprise en rénovation ; au milieu monte ce que vous construisez pour votre client. Forge est l'atelier à son pied : on y refait les processus, les outils et les façons de faire en co-intelligence, une phase après l'autre.",
     tables: ["settings"],
     actions: (ui) => [H.guarded(ui, el("button", { type: "button", class: "btn btn-small", onclick: () => ui.open("settings") }, "Réglages")),
       el("button", { type: "button", class: "btn btn-small", onclick: () => H.archives(ui) }, "Archives")],

@@ -39,7 +39,7 @@
 
   const goTo = (id) => document.getElementById("dbt-" + id).scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 
-  /* the path as the scaffold of Headframe: the first phase on the ground, two phases per floor (D-F-006) */
+  /* the path as the scaffold of Forge: the first phase on the ground, two phases per floor (D-F-006) */
   function scaffold() {
     const bays = DA.debuterContent.filter((p) => p.floor).map((p) => ({ code: p.id, area: p.kicker, name: p.title, note: p.floor, state: "active" })), levels = [];
     for (let i = 0; i < bays.length; i += 2) levels.push({ area: "", bays: bays.slice(i, i + 2) });

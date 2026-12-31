@@ -11,7 +11,7 @@ sys.path.insert(0, str(BASE_DIR))
 class MobileViewsTest(unittest.TestCase):
     def test_01_script(self):
         js = (BASE_DIR / "static" / "js" / "tools" / "mobile_views.js").read_text("utf-8")
-        for needed in ('headframe: "Headframe"', 'diamond: "Diamond"', '(max-width: 760px)', 'exploration:', 'tools:', '["goldmine", "testing", "timesheet"]', "data-label",
+        for needed in ('headframe: "Forge"', 'diamond: "Diamond"', '(max-width: 760px)', 'exploration:', 'tools:', '["goldmine", "testing", "timesheet"]', "data-label",
                        "DA.share({ direct: true })", ".dy-ai-btn", "0.60.27-dy-fab", "0.60.27-pc-only", "da-phone"):
             self.assertIn(needed, js, needed)
         self.assertNotIn("innerHTML", js)

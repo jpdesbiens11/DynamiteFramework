@@ -1,9 +1,12 @@
 """The module documentation in the DEMO library (0.60.45, D-O-054): a hub page « Documentation des modules » under the
 DEMO home and one child page per module, in the order of the descent into the mine. Generated at start-up through the
 Dynamite handlers (validated, versioned, journalled); a page edited by a person is left alone, the others follow the text
-of module_docs.py. The titles stay the same: they are how the pages are found again.
+of module_docs.py. The titles stay the same: they are how the pages are found again (a module that took a new name in 0.5.0 finds its
+page under the former one, and gives it the new one unless a person wrote in it: core/address.py).
 """
 import json
+
+from core.address import address_of, former
 
 from .headlamp import _doc, _h, _link, _p, _panel, _t, _table, project_id
 from .local_api import LocalApi
@@ -44,7 +47,7 @@ def page_body(module):
     fr = module["fr"]
     blocks = [
         _panel("info", _p(_t(fr["role"], "bold"), " {}. Ouvrir : ".format(where(module)),
-                          _link(module["name"], ROUTE.get(module["key"], "#/" + module["key"])), ".")),
+                          _link(module["name"], ROUTE.get(module["key"], "#/" + address_of(module["key"]))), ".")),
         _h(2, "Pourquoi ce module"), _p(fr["why"]),
         _h(2, "Le besoin couvert"), _p(fr["need"]),
         _h(2, "Pas à pas"), _ol([(_t(t + " — ", "bold"), _t(x)) for t, x in fr["steps"]]),
@@ -70,7 +73,7 @@ def hub_body():
                           "références de la plus à la moins pertinente.")),
         _table(["Module", "Profondeur", "À quoi il sert"], *rows),
         _panel("success", _p(_t("Un exemple complet dans ce Space :", "bold"), " une équipe fictive qui programme des solveurs de "
-                             "simulation et fait entrer l'IA dans ses processus. Commencez par ", _link("Headframe", "#/headframe/DEMO/overview"),
+                             "simulation et fait entrer l'IA dans ses processus. Commencez par ", _link("Forge", "#/forge/DEMO/overview"),
                              ".")),
         _h(2, "Les pages"), {"type": "children"})
 
@@ -88,7 +91,7 @@ def _put(ctx, api, base, pages, name, parent_id, doc):
         return api.post(base, {"title": name, "parent_id": parent_id, "body": doc})["id"]
     if _generated(ctx, page["id"]):
         full = api.get(base + "/{}".format(page["id"]))["page"]
-        if full.get("body") != json.loads(content.validate(doc)):
+        if full.get("title") != name or full.get("body") != json.loads(content.validate(doc)):
             api.put(base + "/{}".format(page["id"]), {"title": name, "body": doc, "base_version": full["version"], "note": GENERATED})
     return page["id"]
 
@@ -104,6 +107,8 @@ def ensure(ctx):
                             "AND v.version = p.current_version WHERE p.project_id = ? ORDER BY p.id", (pid,)).fetchall()
     home = next((r["id"] for r in rows if r["parent_id"] is None), None)
     pages = {r["title"]: {"id": r["id"]} for r in rows}
+    for name in map(title, MODULES):
+        pages.setdefault(name, pages.get(former(name)))
     hub = _put(ctx, api, base, pages, HUB, home, hub_body())
     found = {m["key"]: _put(ctx, api, base, pages, title(m), hub, page_body(m)) for m in MODULES}
     return {"hub": hub, "pages": found}
@@ -119,5 +124,5 @@ def ids(conn):
     by_title = {r["title"]: r["id"] for r in rows}
     if HUB not in by_title:
         return None
-    return {"hub": by_title[HUB], "modules": [{"key": m["key"], "name": m["name"], "role": m["fr"]["role"], "page": by_title.get(title(m))}
-                                              for m in MODULES]}
+    return {"hub": by_title[HUB], "modules": [{"key": m["key"], "name": m["name"], "role": m["fr"]["role"],
+                                               "page": by_title.get(title(m), by_title.get(former(title(m))))} for m in MODULES]}

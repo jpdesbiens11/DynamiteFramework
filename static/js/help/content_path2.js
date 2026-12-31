@@ -13,7 +13,7 @@
         ["steps", [
           "**Test Base** : filtrez (texte, Subject, standard, category **Standard** / **Industry Practice** / **Custom Test**, status, niveau, méthode, cité ou non par un requirement). « Exporter la sélection » n'envoie que les lignes affichées ; « Importer (CSV) » montre un aperçu avant d'écrire.",
           "La fiche d'un test : objectif, acceptance criteria, moyens, **source** (standard et section), **lieu**, **équipements**, **fonctions**, sa **procédure** (page du wiki TESTING) et **les requirements qui la citent** dans tous vos Spaces. « Nouveau Test » : l'identifiant suit le sujet (TST-CUS-23…), il démarre en Draft.",
-          "**Mesures (gains réels)** : la même étape chronométrée avant et après un changement, un point par fois. Quand il y en a assez, une personne conclut : prouvé, ou pas. Headframe lit le résultat et remplace l'estimation.",
+          "**Mesures (gains réels)** : la même étape chronométrée avant et après un changement, un point par fois. Quand il y en a assez, une personne conclut : prouvé, ou pas. Forge lit le résultat et remplace l'estimation.",
           "**Test Plans** (fournisseurs externes) : cochez des tests dans la Test Base, « Créer un plan de test avec la sélection », choisissez le fournisseur (liste Test Location). « Générer le plan (.docx) » reprend les procédures et les fiches ; le reste est marqué « À COMPLÉTER ». Cycle : Draft → Sent to Supplier → Results Received (« Joindre les résultats (PDF) », obligatoire) → Closed.",
           "**Exporter en Word (.docx)** : les tests affichés deviennent une spécification de tests au gabarit Word, regroupés par sujet, fonction ou lieu."]],
         ["h", "Les listes centrales"],
@@ -40,7 +40,7 @@
       blocks: [
         ["steps", [
           "Training → **Topics** : les sujets de formation — un par étape de ce guide (HL-01 à HL-15), la Base de connaissances (KB), "
-            + "les méthodes et outils de Tools (TL), Headframe (HF), Diamond (DM), les leçons que vos équipes écrivent dans Headframe → Formation (F), "
+            + "les méthodes et outils de Tools (TL), Forge (HF), Diamond (DM), les leçons que vos équipes écrivent dans Forge → Formation (F), "
             + "le suivi personnel (RH : objectifs, évaluation, profil, Mon équipe) — avec leur "
             + "contenu, leur référence (page wiki ou chapitre Help) et leur test. Vos topics de l'année y portent leur status.",
           "Training → **Mon plan** : choisissez l'année, « Ajouter un topic au plan… ». Chaque item avance To Do → In Progress → "

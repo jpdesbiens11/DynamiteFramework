@@ -1,4 +1,4 @@
-/* Headframe (0.1.0): pages, form, panel, tables. Tokens only. The colours of « who acts » are a validated set (docs/DECISIONS.md,
+/* Forge (0.1.0): pages, form, panel, tables. Tokens only. The colours of « who acts » are a validated set (docs/DECISIONS.md,
    D-F-010): always beside a word, never alone. */
 :root { --a-human: #257de0; --a-both: #f47230; --a-ai: #00b894; --a-auto: #f2a600; --a-none: var(--muted); }
 html[data-term] { --a-human: #338ced; --a-both: #e76624; --a-ai: #00a888; --a-auto: #d28e05; }

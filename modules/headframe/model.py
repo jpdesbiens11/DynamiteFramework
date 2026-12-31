@@ -1,4 +1,4 @@
-"""The whole Headframe of a Space, read once and figured out once (0.1.0): the screens, the « ↔ IA », Bob, the Dashboard and the
+"""The whole Forge of a Space, read once and figured out once (0.1.0): the screens, the « ↔ IA », Bob, the Dashboard and the
 spreadsheet export all read the same model, so a figure is the same everywhere."""
 import datetime as dt
 import json

@@ -1,4 +1,4 @@
-"""Headframe through its routes, on a real server: rights, waves, proof by tests, archives, « ↔ IA », frameworks from elsewhere."""
+"""Forge through its routes, on a real server: rights, waves, proof by tests, archives, « ↔ IA », frameworks from elsewhere."""
 import json
 from concurrent.futures import ThreadPoolExecutor
 

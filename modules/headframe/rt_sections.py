@@ -1,4 +1,4 @@
-"""What « ↔ IA » carries to an assistant and back (0.1.0): one Section per kind of artefact of Headframe. The engine (rt.py) writes
+"""What « ↔ IA » carries to an assistant and back (0.1.0): one Section per kind of artefact of Forge. The engine (rt.py) writes
 only through the routes of the screens: the checks, the numbers, the journal and the rules of the waves apply to an AI too."""
 from . import labels as L, model
 from .rt import Field, Section
@@ -124,7 +124,10 @@ SECTIONS = [
              "petits enjeux, critères à lui (The Innovator's Dilemma, Christensen).", [
                  Field("name"), _enum("kind", L.PILOT_KINDS), _enum("mode", L.PILOT_MODES),
                  Field("q1", kind="int"), Field("q2", kind="int"), Field("q3", kind="int"), Field("q4", kind="int"), Field("q5", kind="int"),
-                 Field("partner"), Field("hypothesis"), Field("team"), Field("sponsor"), Field("separate_team", kind="bool"),
+                 Field("partner"), Field("hypothesis"), Field("benefits", note="retombées attendues : pour les employés, les clients, en temps, en argent ; un montant se met dans les gains"),
+                 Field("tooling", note="mode d'implantation : logiciels, modèles d'IA, scripts ; ceux que l'entreprise a déjà d'abord"),
+                 Field("hardware", note="mode d'implantation : poste, serveur ou GPU ; déjà là, à louer ou à acheter"),
+                 Field("team"), Field("sponsor"), Field("separate_team", kind="bool"),
                  Field("pace", note="équipe à part : son rythme"), Field("borrows", note="ce qu'elle emprunte à l'entreprise : des gens, des essais, des références"),
                  Field("skips", note="ce qu'elle ne suit pas : les vagues, les marges, les habitudes"), Field("fences", note="ses clôtures : ce que même cette équipe ne fait pas"),
                  Field("budget", kind="num"), Field("start_date"), Field("end_date"), _enum("stage", L.STAGES), _enum("decision", L.DECISIONS),

@@ -1,8 +1,8 @@
-"""Headframe · « ↔ IA », the round trip of every page of Headframe with an AI assistant (from DynamiteAgile, D-F-004).
+"""Forge · « ↔ IA », the round trip of every page of Forge with an AI assistant (from DynamiteAgile, D-F-004).
 
 The team works as on a blackboard with post-its -- the AI is the blackboard -- and the real artefacts stay in the Space:
 
-  export   the page (or all of Headframe) leaves as one JSON document {section: [items]}: every item carries its code (P-1, E-4,
+  export   the page (or all of Forge) leaves as one JSON document {section: [items]}: every item carries its code (P-1, E-4,
            A-12…), its fields, and its links written as codes (« step »: « E-4 »). It goes inside a prompt (Claude, Gemini or
            another LLM) or as a .json file.
   import   the assistant gives the document back, sections complete. Item by item, against the Space:
@@ -84,7 +84,7 @@ def _compiled(text):
 
 
 class RoundTrip:
-    """The request seen by the sections: internal calls to Headframe's own routes, codes <-> ids."""
+    """The request seen by the sections: internal calls to Forge's own routes, codes <-> ids."""
 
     def __init__(self, ctx, pid, sections=None):
         self.ctx, self.pid = ctx, pid
@@ -92,7 +92,7 @@ class RoundTrip:
         self._records, self._codes, self.temp = {}, {}, {}
 
     def call(self, method, path, body=None):
-        """A route of Headframe (« /steps ») or, 0.60.144 (D-O-157), of any module (« /api/testing/tests?space=EQP »)."""
+        """A route of Forge (« /steps ») or, 0.60.144 (D-O-157), of any module (« /api/testing/tests?space=EQP »)."""
         from core import features
         if path.startswith("/api/"):
             from core import modules

@@ -16,7 +16,8 @@
   const current = () => (DA.session.prefs && DA.session.prefs.default_space) || "";
   /* 0.60.21: the Space one works in follows from tab to tab. Each address #/<module>/<KEY>/… of a Space-aware tab
      records KEY for this browser tab (sessionStorage: a new visit opens on the default Space again). */
-  const FOLLOW = /^#\/(dynamite|agile|headframe|goldmine|diamond|exploration|testing|codex)\/([A-Z][A-Z0-9]{1,9})(\/|$)/;
+  const FOLLOW = /^#\/(dynamite|agile|forge|goldmine|diamond|exploration|testing|codex)\/([A-Z][A-Z0-9]{1,9})(\/|$)/;
+  const at = (module) => "#/" + DA.addressOf(module);
   const WORK = "da.workSpace";
   // the common Spaces (sandbox, catalogues, wikis reached from Help or Tools) are visited, not worked in: never followed
   const SHARED = ["DEMO", "TOOLS", "TESTING", "TRAINING"];
@@ -85,8 +86,8 @@
           try {
             await save(box.checked ? p.key : "");
             toast(box.checked ? p.key + " devient votre Space par défaut." : "Plus de Space par défaut.", "success");
-            const opening = location.hash.replace(/\/$/, "") === "#/" + module;  // stay on the list, do not jump now
-            if (opening) location.replace("#/" + module + "/spaces"); else rerender();
+            const opening = location.hash.replace(/\/$/, "") === at(module);  // stay on the list, do not jump now
+            if (opening) location.replace(at(module) + "/spaces"); else rerender();
           } catch (err) { toast(err.message, "error"); box.checked = !box.checked; }
         });
         list.append(el("li", { class: "sp-item" + (p.key === active ? " active" : "") }, box,
@@ -96,7 +97,7 @@
         el("div", { class: "sp-title" }, "Spaces", el("span", { class: "muted sp-hint" }, " · ☑ = par défaut")), list,
         el("button", { type: "button", class: "link-btn sp-reset", disabled: !def, onclick: async () => {
           try { await save(""); toast("Space par défaut réinitialisé : chaque onglet s'ouvre sur la liste des Spaces.", "success");
-            if (location.hash === "#/" + module + "/spaces") rerender(); else location.replace("#/" + module + "/spaces"); }
+            if (location.hash === at(module) + "/spaces") rerender(); else location.replace(at(module) + "/spaces"); }
           catch (err) { toast(err.message, "error"); }
         } }, "↺ Réinitialiser le Space par défaut"));
     },
@@ -110,7 +111,7 @@
     },
 
     allLink(module) {
-      return el("a", { class: "sp-all", href: "#/" + module + "/spaces" }, "▤ Tous les Spaces");
+      return el("a", { class: "sp-all", href: at(module) + "/spaces" }, "▤ Tous les Spaces");
     },
 
     /* actions: [label, href | function, primary?] (null entries skipped) */

@@ -48,13 +48,19 @@ class Numbers:
         return "—" if v is None else self.num(v, 0) + ("%" if self.en else "\u00a0%")
 
 
+# small words that announce the next one: a sentence cut after them reads as a mistake (« … un poste, ou une… »)
+HANGING = re.compile(r"(?:[ ,;:.(]+(?:à|au|aux|avec|ce|dans|de|des|du|en|et|la|le|les|leur|leurs|ne|ou|où|par|pour|que|qui|sa|sans|se|ses|son|sous|sur|un|une|"
+                     r"a|an|and|for|in|of|on|or|the|to|with))+$", re.I)
+
+
 def _cut(text, limit=110):
-    """The text on one line, cut between two words when it is too long."""
+    """The text on one line, cut between two words when it is too long, and never after a word that announces another."""
     text = " ".join(str(text or "").split())
     if len(text) <= limit:
         return text
     head = text[:limit - 1]
-    return (head[:head.rfind(" ")] if " " in head[limit // 2:] and text[limit - 1] != " " else head).rstrip(" ,;:.") + "…"
+    head = head[:head.rfind(" ")] if " " in head[limit // 2:] and text[limit - 1] != " " else head
+    return HANGING.sub("", head.rstrip(" ,;:.(")).rstrip(" ,;:.(") + "…"
 
 
 def _tile(label, value, sub="", tone=""):
@@ -283,6 +289,25 @@ def learn(d, n):
             + [{"type": "tiles", "items": [_tile("Heures de formation", n.hours(sum(total)) if total else "—", "pour tous")] + _people(d, n)}]}
 
 
+def ideas(d, n):
+    """The proofs of concept that wait for their answer (0.5.0, D-F-035): what each should bring, and what it is set up with. Shown once one of
+    them says it; what the others have not written yet is said, never hidden."""
+    rows = sorted((p for p in d["pilots"] if p["stage"] != "done"), key=lambda p: ({"idea": 0, "ready": 1}.get(p["stage"], 2), p["number"]))
+    if not any(p["benefits"] or p["tooling"] or p["hardware"] for p in rows):
+        return False
+    few = len(rows) <= 3  # a full sentence while there is room for it
+    name, gain, means, team = (70, 170, 110, 90) if few else (48, 110, 60, 45)
+
+    def said(text, limit, empty="à écrire", sub=""):
+        return _cell(_cut(text, limit) or empty, tone="" if text else "bad", sub=_cut(sub, limit))
+    return {"key": "ideas", "title": "Les idées à prouver", "lead": "Ce que chacune rapporterait, et avec quoi on la met en place.",
+            "blocks": [{"type": "table", "head": ["Idée", "Retombées attendues", "Outils et matériel", "Équipe", "Budget"], "wide": [2.8, 4.2, 4, 2.1, 1.2], "rows": [
+                [_cell(_cut(p["name"], name), code=p["code"], sub=L.STAGES[p["stage"]]), said(p["benefits"], gain),
+                 said(p["tooling"] or p["hardware"], means, sub=p["hardware"] if p["tooling"] else ""), said(p["team"], team, "à nommer"),
+                 _cell(n.money(p["budget"]), num=True)] for p in rows[:ROWS]]}]
+            + _more(rows, ROWS)}
+
+
 def proof(d, n):
     if not d["pilots"]:
         return None
@@ -386,7 +411,7 @@ SLIDES = (("cover", cover, "", ""), ("essential", essential, "", ""),
           ("models", models, "Modèles et infrastructures : comparez au moins deux options.", "options"),
           ("deploy", deploy, "Déployer une vague à la fois : préparez la première vague.", "priorities"),
           ("risks", risks, "Les risques et leur preuve : notez ce qui peut mal tourner.", "risks"),
-          ("proof", proof, "Prouver avant de déployer : ajoutez une preuve de concept.", "pilots"),
+          ("ideas", ideas, "", ""), ("proof", proof, "Prouver avant de déployer : ajoutez une preuve de concept.", "pilots"),
           ("learn", learn, "Former les gens d'abord : dites qui doit apprendre quoi.", "training"),
           ("gains", gains, "Les gains : donnez les heures d'aujourd'hui et de la cible, ou un gain.", "gains"),
           ("decision", decision, "La décision demandée : écrivez-la en une ou deux phrases.", "strategy"))

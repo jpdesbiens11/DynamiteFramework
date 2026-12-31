@@ -21,9 +21,9 @@
     const has = (key) => available.some((m) => m.key === key);
     const icon = (key) => (DA.NAV && DA.NAV.items[key] ? DA.NAV.items[key][0] : "spaces");
     const out = [["Dashboard", "#/dashboard", "dashboard", "Onglet"], ["Accueil — mes Spaces", "#/home", "spaces", "Onglet"]];
-    available.forEach((m) => out.push([m.label, "#/" + m.key, icon(m.key === "codex" ? "tools" : m.key), "Onglet"]));
+    available.forEach((m) => out.push([m.label, "#/" + DA.addressOf(m.key), icon(m.key === "codex" ? "tools" : m.key), "Onglet"]));
     (s.projects || []).forEach((p) => SPACE_VIEWS.forEach(([key, label, suffix]) => {
-      if (has(key)) out.push([label + " · " + p.key + " — " + p.name, "#/" + key + "/" + p.key + suffix, icon(key), "Space"]);
+      if (has(key)) out.push([label + " · " + p.key + " — " + p.name, "#/" + DA.addressOf(key) + "/" + p.key + suffix, icon(key), "Space"]);
     }));
     out.push(["Paramètres", "#/settings", "admin", "Compte"], ["Mes objectifs", "#/objectives", "training", "Compte"],
       ["Liste Audit", "#/audit", "auditlist", "Outil"], ["Recherche avancée", "#/search/?adv=1", "search", "Outil"]);

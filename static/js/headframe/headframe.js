@@ -1,6 +1,6 @@
-/* « Headframe » (0.1.0, D-F-002; 0.4.0, D-F-033): the building site where the processes, the tools and the ways of working of a company are
+/* « Forge » (0.1.0, D-F-002; 0.4.0, D-F-033): the building site where the processes, the tools and the ways of working of a company are
    renovated in co-intelligence. Agile shell (Space picker, left panel):
-     #/headframe/KEY/<view>[/<CODE>]   a code opens its panel (E-4, R-2…): a link to share.
+     #/forge/KEY/<view>[/<CODE>]   a code opens its panel (E-4, R-2…): a link to share.
    This file: the shell, the page every view is drawn on, the numbers. The parts of a page (form, panel, advice, badges) are in
    parts.js; one file per page. A page is declared with H.page(view, spec):
      spec.title, spec.lead        what the page is for
@@ -32,7 +32,7 @@
   H.pageName = (view) => PAGES.find((p) => p.view === view).label;
 
   H.SHELL = {
-    module: "headframe", title: "Headframe", home: "overview", issueNav: "overview", noCreate: true, mark,
+    module: "headframe", title: "Forge", home: "overview", issueNav: "overview", noCreate: true, mark,
     headTools: (ctx) => [H.rtButton ? H.rtButton(ctx) : null],
     nav: [["overview", "Vue d'ensemble"]].concat(SITE.map(([group, name, items], i) => ({ group, label: (i + 1) + " · " + name, items }))),
   };
@@ -42,7 +42,7 @@
     pulses: "pulse", risks: "risks", fmea: "fmea", options: "options", trainings: "training" };
 
   H.base = (ctx) => "/api/headframe/p/" + ctx.pid;
-  H.href = (ctx, view, code) => "#/headframe/" + ctx.key + "/" + view + (code ? "/" + code : "");
+  H.href = (ctx, view, code) => "#/forge/" + ctx.key + "/" + view + (code ? "/" + code : "");
 
   /* ---------- numbers, as a person reads them ---------- */
   const locale = () => (DA.lang && DA.lang() === "en" ? "en-CA" : "fr-CA");
@@ -100,7 +100,7 @@
     const { spec, ctx, m } = ui;
     clear(holder);
     const at = PAGES.find((p) => p.view === ui.view);
-    holder.append(A.pageHead(ctx, [el("span", null, "Headframe"), at.phase ? el("span", null, at.phase) : null, el("span", null, at.label)].filter(Boolean), spec.actions ? spec.actions(ui) : []),
+    holder.append(A.pageHead(ctx, [el("span", null, "Forge"), at.phase ? el("span", null, at.phase) : null, el("span", null, at.label)].filter(Boolean), spec.actions ? spec.actions(ui) : []),
       el("div", { class: "page-head hf-intro" }, el("h1", null, spec.title), el("p", { class: "muted" }, spec.lead)));
     const mine = m.advice.filter((a) => a.page === ui.view);
     if (ui.view !== "overview" && mine.length) holder.append(H.advice(ui, mine));

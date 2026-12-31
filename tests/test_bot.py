@@ -85,15 +85,15 @@ class BotTest(unittest.TestCase):
         status, data = self.call("/api/bot/v1/search?q=solutions&space=SIMUL")
         self.assertEqual(status, 200)
         step = next(r for r in data["results"] if r["title"].startswith("E-1"))
-        self.assertIn("#/headframe/SIMUL/", step["url"])
+        self.assertIn("#/forge/SIMUL/", step["url"])
         status, data = self.call("/api/bot/v1/summary?space=SIMUL")
         self.assertEqual(status, 200)
         self.assertEqual(data["headframe"]["figures"]["open_high_risks"], 1)
         self.assertIn("R-1", json.dumps(data["headframe"], ensure_ascii=False))
-        status, data = self.call("/api/bot/v1/point?space=SIMUL&page=Headframe%20%C2%B7%20Risques&focus=Convergence&note=Ici")
-        self.assertEqual((status, data["url"].split("/", 3)[3]), (200, "?focus=Convergence&note=Ici#/headframe/SIMUL/risks"))
+        status, data = self.call("/api/bot/v1/point?space=SIMUL&page=Forge%20%C2%B7%20Risques&focus=Convergence&note=Ici")
+        self.assertEqual((status, data["url"].split("/", 3)[3]), (200, "?focus=Convergence&note=Ici#/forge/SIMUL/risks"))
         status, data = self.call("/api/bot/v1/pages?space=SIMUL")
-        self.assertTrue(any(p["url"].endswith("/#/headframe/SIMUL/tree") for p in data["pages"]))
+        self.assertTrue(any(p["url"].endswith("/#/forge/SIMUL/tree") for p in data["pages"]))
 
     def test_03_refusals(self):
         self.assertEqual(self.call("/api/bot/v1/summary?space=EQP")[0], 403)     # a Space the key does not open
@@ -113,7 +113,7 @@ class BotTest(unittest.TestCase):
             n = conn.execute("SELECT COUNT(*) FROM audit_log WHERE action = 'bot_read'").fetchone()[0]
         self.assertGreater(n, 0)
         hits = self.admin.get("/api/search?q=solutions&types=process")["results"]
-        self.assertTrue(any(h["title"].startswith("E-1") for h in hits))  # Headframe in the top-bar search too
+        self.assertTrue(any(h["title"].startswith("E-1") for h in hits))  # Forge in the top-bar search too
 
     def test_05_rate_and_revoke(self):
         token = self.admin.post("/api/admin/bot/tokens", {"name": "Bob — limite", "spaces": ["SIMUL"]})["token"]

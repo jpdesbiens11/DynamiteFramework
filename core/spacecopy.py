@@ -11,7 +11,7 @@ Parts and their tables:
                requirements, with their comments, history, labels, links, Change Management
   goldmine     requirements and needs (requirement tickets), agile_requirements, Q&A, Pugh matrices
   testing      the Test Base (testing_tests + history) of a Space, or the reference catalogue (copied lazily, D-B-097); the measures too,
-               when Headframe comes from the same Space: a measure of nothing says nothing
+               when Forge comes from the same Space: a measure of nothing says nothing
   exploration  the plan (Gantt)
   headframe    the processes, steps, activities, tools and agents, gains, waves, pilots, satisfaction, risks, process DFMEA,
                the options (models and costs) and the trainings with their lessons
@@ -31,7 +31,7 @@ from .errors import ApiError
 
 PARTS = ("dynamite", "agile", "goldmine", "headframe", "diamond", "testing", "exploration", "tools", "members")
 LABELS = {"dynamite": "Dynamite (wiki)", "agile": "Agile (tickets, Sprints, réglages)", "goldmine": "Goldmine (Requirements, needs, Q&A, Pugh)",
-          "headframe": "Headframe (processus, outils, pilotes, risques, gains)", "diamond": "Diamond (arbre, structure, briques, pièces, risques, DFMEA)",
+          "headframe": "Forge (processus, outils, pilotes, risques, gains)", "diamond": "Diamond (arbre, structure, briques, pièces, risques, DFMEA)",
           "testing": "Testing (Test Base, mesures)", "exploration": "Exploration (Gantt)", "tools": "Tools (idéation, Kepner-Tregoe)",
           "members": "Membres et droits"}
 INFRA = ("agile_settings", "agile_workflows", "agile_statuses", "agile_transitions", "agile_issue_types", "agile_labels",

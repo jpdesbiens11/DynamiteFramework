@@ -11,7 +11,7 @@ ACCESS = {"fr": {FREE: "gratuit", PAID: "payant", PREVIEW: "payant, aperçu grat
           "en": {FREE: "free", PAID: "paid", PREVIEW: "paid, free preview"}}
 
 REFS = {
-    # --- transformation of the processes (Headframe, 0.1.0): titles and publishers known, the pages were not opened from here
+    # --- transformation of the processes (Forge, 0.1.0): titles and publishers known, the pages were not opened from here
     "christensen": ("The Innovator's Dilemma", "Clayton M. Christensen, Harvard Business Review Press", "1997",
                     "https://www.hbs.edu/faculty/Pages/item.aspx?num=46", "EN", PAID,
                     "Pourquoi une bonne entreprise rate un changement disruptif, et pourquoi le confier à une petite équipe à part."),

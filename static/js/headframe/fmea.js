@@ -1,4 +1,4 @@
-/* Headframe · « DFMEA de processus » (0.1.0): for each activity, how it may fail, what the customer would see, S / O / D and the Action
+/* Forge · « DFMEA de processus » (0.1.0): for each activity, how it may fail, what the customer would see, S / O / D and the Action
    Priority, the action, and the test that proves it. The ratings and the AP table come from the server (fmea_ap.py). */
 (function () {
   "use strict";

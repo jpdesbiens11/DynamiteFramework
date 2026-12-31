@@ -189,7 +189,7 @@ class AiPackTest(unittest.TestCase):
         codes = self.reader.get("/api/xref?space=DEMO")["codes"]
         self.assertEqual("Test", codes["TST-PRO-01"][0])
         self.assertTrue(codes["PG-{}".format(self.root)][2].startswith("#/dynamite/DEMO/page/{}".format(self.root)))
-        self.assertTrue(any(c.startswith("E-") and v[2].startswith("#/headframe/DEMO/tree") for c, v in codes.items()))
+        self.assertTrue(any(c.startswith("E-") and v[2].startswith("#/forge/DEMO/tree") for c, v in codes.items()))
         one = self.reader.get("/api/xref?space=DEMO&code=TST-PRO-01")
         self.assertEqual("#/testing/DEMO/test/TST-PRO-01", one["href"])
         with self.assertRaises(ApiFailure) as caught:
@@ -232,7 +232,7 @@ class AiPackTest(unittest.TestCase):
             "pages/+PG5 Rapport thermique.docx": word,
             "pages/+PG5 Rapport thermique/Annexe.html": html,
             "pages/PG-{} Procédures/Note de banc.md".format(self.root): "# Note de banc\n\nUne note.\n",
-            "CB-4.1_croquis.png": png(),
+            "CB-40.1_croquis.png": png(),
             "reponse.txt": "Voici :\n```json\n" + json.dumps({"tests": [{"code": "TST-USA-88", "title": "Lecture de l'écran", "subject": "usab"}]})
                            + "\n```\n",
             "data/traductions_EN.json": {"Le banc doit tenir ; voir [[TST-PRO-01]].": "The bench must hold; see [[TST-PRO-01]].",
@@ -244,7 +244,7 @@ class AiPackTest(unittest.TestCase):
         self.assertEqual({"new"}, {e["kind"] for e in pages.values()}, pages)
         self.assertTrue(any("Rapport thermique" in k for k in pages) and any("Annexe A" in k for k in pages), pages)
         self.assertIn(("tests", "new"), {(e["section"], e["kind"]) for e in out["entries"]})
-        self.assertEqual(["refused"], [s["kind"] for s in out["sheets"]])  # no brick CB-4 here: said, never lost in silence
+        self.assertEqual(["refused"], [s["kind"] for s in out["sheets"]])  # no brick CB-40 here: said, never lost in silence
         self.assertIn("introuvable dans ce Space : créez-la", out["sheets"][0]["reason"])
         self.assertEqual(["new"], [t["kind"] for t in out["translations"]])
         # 0.60.145 (D-O-158): the package's English comes with the preview, so an English screen shows it in English

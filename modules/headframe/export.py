@@ -1,4 +1,4 @@
-"""CSV of Headframe for a spreadsheet (0.1.0): the before / after, the priorities, the gains, the risks and the process DFMEA.
+"""CSV of Forge for a spreadsheet (0.1.0): the before / after, the priorities, the gains, the risks and the process DFMEA.
 The way back is « ↔ IA » (JSON, with a preview); a CSV only leaves."""
 import csv
 import io

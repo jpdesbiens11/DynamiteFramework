@@ -1,16 +1,19 @@
-"""Fills Headframe of the DEMO Space with the fictitious simulation team of demo_framework_data.py (then demo_framework_ai.py and
-demo_framework_tracks.py), once, through the routes of the screens (LocalApi): every rule is checked and every write journalled, as for a person."""
+"""Fills Forge of the DEMO Space with the fictitious simulation team of demo_framework_data.py (then demo_framework_ai.py, demo_framework_tracks.py
+and demo_framework_ideas.py; Diamond with demo_framework_diamond.py), once, through the routes of the screens (LocalApi): every rule is checked and
+every write journalled, as for a person."""
 import copy
 import datetime as dt
 
 from core import db
 
-from . import demo_framework_ai, demo_framework_data as D, demo_framework_tracks
+from . import demo_framework_ai, demo_framework_data as D, demo_framework_diamond, demo_framework_ideas, demo_framework_tracks
 from .local_api import LocalApi
 
 SETTING = "demo_framework"
 SETTING_AI = "demo_framework_ai"  # 0.2.0: the second part, added to a DEMO of 0.1.0 as well
 SETTING_TRACKS = "demo_framework_tracks"  # 0.3.0: the third part, the same way
+SETTING_IDEAS = "demo_framework_ideas"  # 0.5.0: what each proof of concept should bring
+SETTING_DIAMOND = "demo_framework_diamond"  # 0.5.0: the same team seen in Diamond, by its functions
 
 
 def ensure(ctx):
@@ -18,8 +21,9 @@ def ensure(ctx):
     pid = project_id(ctx.conn)
     if pid is None:
         return False
-    parts = ((SETTING, fill), (SETTING_AI, demo_framework_ai.fill), (SETTING_TRACKS, demo_framework_tracks.fill))
-    done = {r["key"] for r in ctx.conn.execute("SELECT key FROM app_settings WHERE key IN (?, ?, ?)", tuple(key for key, _part in parts))}
+    parts = ((SETTING, fill), (SETTING_AI, demo_framework_ai.fill), (SETTING_TRACKS, demo_framework_tracks.fill), (SETTING_IDEAS, demo_framework_ideas.fill),
+             (SETTING_DIAMOND, demo_framework_diamond.fill))
+    done = {r["key"] for r in ctx.conn.execute("SELECT key FROM app_settings WHERE key IN ({})".format(", ".join("?" * len(parts))), tuple(key for key, _part in parts))}
     if len(done) == len(parts):
         return False
     if SETTING not in done and ctx.conn.execute("SELECT 1 FROM headframe_processes WHERE project_id = ?", (pid,)).fetchone():

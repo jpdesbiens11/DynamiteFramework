@@ -1,4 +1,4 @@
-/* Headframe · « Arbre des processus » (0.1.0): process -> steps -> activities, by function of the company. A line opens its panel;
+/* Forge · « Arbre des processus » (0.1.0): process -> steps -> activities, by function of the company. A line opens its panel;
    the field at the foot of a list adds the next one (Enter), so a process is typed without leaving the keyboard. */
 (function () {
   "use strict";

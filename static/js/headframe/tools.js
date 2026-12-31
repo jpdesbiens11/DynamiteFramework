@@ -1,4 +1,4 @@
-/* Headframe · « Outils et agents » (0.1.0): the software, assistants, agents and automations of the processes, where each one works,
+/* Forge · « Outils et agents » (0.1.0): the software, assistants, agents and automations of the processes, where each one works,
    its autonomy and its data rule. The direct connection (API, MCP) is a place kept for later (D-F-004): nothing connects today. */
 (function () {
   "use strict";

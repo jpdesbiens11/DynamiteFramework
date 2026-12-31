@@ -1,4 +1,4 @@
-/* Headframe · « Projets pilotes » (0.1.0): a demonstration, internal or with a customer. Five questions after The Innovator's Dilemma
+/* Forge · « Projets pilotes » (0.1.0): a demonstration, internal or with a customer. Five questions after The Innovator's Dilemma
    (C. M. Christensen) tell a disruptive change from an improvement: a disruptive one gets its own team, stakes and measures. */
 (function () {
   "use strict";
@@ -14,6 +14,24 @@
       el("td", null, state)), () => ui.open("criteria", c.id));
   }
 
+  /* 0.5.0 (D-F-035, JP: « les idées et leurs retombées anticipées et leur mode d'implantation (outil, HW, etc.) »): side by side, what the idea
+     should bring -- in words, then the gains that name it, with their amount -- and what it is set up with */
+  const about = (pairs) => el("dl", { class: "hf-facts" }, pairs.filter(([, v]) => v).flatMap(([k, v]) => [el("dt", null, k), el("dd", null, v)]));
+  function idea(ui, p) {
+    const m = ui.m, linked = m.gains.filter((g) => g.pilot_id === p.id), cost = (g) => g.kind === "investment" || g.kind === "recurring_cost";
+    const lines = (list) => (list.length ? el("ul", { class: "hf-plain" }, list.map((g) => el("li", null, el("a", { href: H.href(ui.ctx, "gains", g.code) }, g.code), " ", el("span", null, g.title), " ",
+      g.amount === null ? el("span", { class: "hf-missing" }, "à chiffrer") : [el("strong", null, H.money(m, g.amount)), " ", el("span", { class: "muted" }, g.kind === "investment" ? "une fois" : "par an")]))) : null);
+    const gains = linked.filter((g) => !cost(g));
+    const means = [["Outils et modèles", p.tooling], ["Matériel (HW)", p.hardware], ["Équipe", p.team], ["Budget", p.budget === null ? "" : H.money(m, p.budget)],
+      ["Coûts", lines(linked.filter(cost))], ["Dates", p.start_date || p.end_date ? H.date(p.start_date) + " → " + H.date(p.end_date) : ""]];
+    return el("div", { class: "hf-idea" },
+      el("section", null, el("h3", { "data-new": "F0.5.0-idea" }, "Retombées attendues"),
+        p.benefits ? el("p", { class: "hf-text" }, p.benefits) : gains.length ? null : el("p", { class: "hf-missing" }, "À écrire : ce que l'idée rapporterait, et à qui."),
+        lines(gains)),
+      el("section", null, el("h3", { "data-new": "F0.5.0-idea" }, "Mode d'implantation"),
+        means.some(([, v]) => v) ? about(means) : el("p", { class: "hf-missing" }, "À écrire : avec quels outils, quel matériel et qui.")));
+  }
+
   const mode = (m, p) => (p.mode_now ? DA.badge(m.labels.pilot_modes[p.mode_now], p.mode_now === "disruptive" ? "danger" : "info") : el("span", { class: "muted" }, el("span", null, "Disruptif ?"), " ", String(p.answered), " réponses sur 5"));
 
   /* 0.3.0 (D-F-027, JP: « il faut appliquer le modèle The Innovator's Dilemma »): each rule of the book, kept or not */
@@ -22,13 +40,14 @@
     r.kept ? null : el("span", { class: "hf-missing" }, "à faire"))));
 
   function card(ui, p) {
-    const m = ui.m, step = m.steps.find((e) => e.id === p.step_id);
-    const facts = [["Avec", p.partner], ["Équipe", p.team], ["Protégé par", p.sponsor], ["Budget", p.budget === null ? "" : H.money(m, p.budget)], ["Dates", p.start_date || p.end_date ? H.date(p.start_date) + " → " + H.date(p.end_date) : ""],
-      ["Rythme", p.pace], ["Emprunte", p.borrows], ["Ne suit pas", p.skips], ["Clôtures", p.fences]].filter(([, v]) => v);
+    const m = ui.m, step = m.steps.find((e) => e.id === p.step_id), process = step ? null : m.processes.find((x) => x.id === p.process_id);
+    const place = step || process;
     return el("article", { class: "hf-pilot" + (ui.sel && ui.sel.table === "pilots" && ui.sel.id === p.id ? " hf-sel" : "") },
       el("header", null, H.code(p), el("strong", null, p.name), DA.badge(m.labels.stages[p.stage], TONE[p.stage]), el("span", { class: "hf-fact" }, m.labels.pilot_kinds[p.kind]), mode(m, p)),
       p.hypothesis ? el("p", null, el("span", { class: "muted" }, "On veut vérifier : "), p.hypothesis) : null,
-      el("dl", { class: "hf-facts" }, facts.flatMap(([k, v]) => [el("dt", null, k), el("dd", null, v)]), step ? [el("dt", null, "Étape"), el("dd", null, el("a", { href: H.href(ui.ctx, "tree", step.code) }, step.code), " ", step.name)] : null),
+      idea(ui, p),
+      about([["Avec", p.partner], ["Protégé par", p.sponsor], ["Rythme", p.pace], ["Emprunte", p.borrows], ["Ne suit pas", p.skips], ["Clôtures", p.fences],
+        [step ? "Étape" : "Processus", place ? [el("a", { href: H.href(ui.ctx, "tree", place.code) }, place.code), " ", place.name] : ""]]),
       p.criteria.length ? H.table(["Critère", "Avant", "Cible", "Mesuré", ""], p.criteria.map((c) => criterion(ui, c))) : el("p", { class: "hf-missing" }, "Aucun critère : écrivez-les avant de démarrer."),
       p.rules.length ? el("details", { class: "hf-dilemma", open: kept(p) < p.rules.length && p.stage !== "done" }, el("summary", { "data-new": "F0.3.0-dilemma" }, el("span", null, "The Innovator's Dilemma, appliqué"), " · ", el("span", null, kept(p) + " règles tenues sur " + p.rules.length)), rules(p.rules)) : null,
       p.decision ? el("p", { class: "hf-note" }, el("strong", null, "Décision : ", m.labels.decisions[p.decision]), p.learned ? " · " + p.learned : "") : p.learned ? el("p", { class: "hf-note" }, p.learned) : null,
@@ -43,7 +62,7 @@
 
   H.page("pilots", {
     title: "Projets pilotes",
-    lead: "Avant de changer l'entreprise, une démonstration courte : chez vous, ou avec un client qui accepte d'essayer. Ses critères s'écrivent d'avance.",
+    lead: "Une idée proposée devient une preuve de concept : une démonstration courte, chez vous ou avec un client qui accepte d'essayer. On écrit d'avance ce qu'elle rapporterait, comment on la met en place et ce qui tranchera.",
     tables: ["pilots", "criteria"],
     actions: (ui) => [H.guarded(ui, el("button", { type: "button", class: "btn btn-primary btn-small", onclick: () => ui.open("pilots") }, H.NEW.pilots))],
     draw(ui) {

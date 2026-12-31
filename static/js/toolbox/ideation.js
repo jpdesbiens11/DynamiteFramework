@@ -89,7 +89,7 @@
     const open = s.status !== "closed";
     return [A.pageHead(ctx, [el("a", { href: A.href(ctx, "ideation") }, "Idéation"), el("span", null, s.title)], [
       el("a", { class: "btn", href: base(ctx) + "/" + s.id + "/export.csv", download: "" }, "Exporter (CSV)"),
-      ...(DA.tools.ideationAi ? DA.tools.ideationAi.buttons(ctx, state) : []),  // 0.60.112 (D-O-125): the AI's groups, towards Headframe or Diamond
+      ...(DA.tools.ideationAi ? DA.tools.ideationAi.buttons(ctx, state) : []),  // 0.60.112 (D-O-125): the AI's groups, towards Forge or Diamond
       A.canEdit(ctx) ? el("button", { type: "button", class: "btn", onclick: () => I.act(state, "patch", "", { status: open ? "closed" : "open" }) },
         open ? "Clore la séance" : "Rouvrir") : null]),
     s.prompt ? el("p", { class: "tl-prompt" }, s.prompt) : null];

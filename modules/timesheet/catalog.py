@@ -1,7 +1,7 @@
 """Timesheet catalogs (D-B-023; product development process since 0.60.01): time codes and week statuses.
 
 One default set of time codes, « pdp »: first the six steps of a transformation wave (T-01 … T-06, 0.1.0, D-F-012: the hours
-spent changing a process of Headframe), then the steps of the product development process (PDP) taught in the design
+spent changing a process of Forge), then the steps of the product development process (PDP) taught in the design
 course, grouped by phase -- since 0.60.09 (D-O-021) A. Discovery, B. Concept, C. Design, D. Validation et lancement, each a
 Build-Measure-Learn loop with its MVP. The code gives the phase and the number of the step (A-01 … D-21; the course figure numbers 1 to 15 and
 19 to 21), plus « D-FAB » for the drawings and the making of the prototype, which the figure shows without a number.

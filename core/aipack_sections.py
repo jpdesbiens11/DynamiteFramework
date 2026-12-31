@@ -1,6 +1,6 @@
-"""Paquet IA d'un Space (0.60.144, D-O-157): the sections outside Headframe and Diamond -- the Test Base, the requirements, the tickets.
+"""Paquet IA d'un Space (0.60.144, D-O-157): the sections outside Forge and Diamond -- the Test Base, the requirements, the tickets.
 
-They plug into the round-trip engine of Headframe (modules/headframe/rt.py, Section / Field) and write only through the routes of
+They plug into the round-trip engine of Forge (modules/headframe/rt.py, Section / Field) and write only through the routes of
 their own module (Testing, Goldmine, Agile): the checks, numbering, history and journal of each screen apply to what an AI gives
 back, exactly as when a person types it.
 

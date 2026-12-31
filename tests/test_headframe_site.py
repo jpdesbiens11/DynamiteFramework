@@ -1,4 +1,4 @@
-"""0.4.0 (D-F-033): Headframe is a building site, and its phases are said once. The menu, « Débuter », the guide, the module sheet, the slides and the
+"""0.4.0 (D-F-033): Forge is a building site, and its phases are said once. The menu, « Débuter », the guide, the module sheet, the slides and the
 advice all follow labels.SITE; Diamond, which studies what exists, opens the survey."""
 import json
 import re

@@ -10,6 +10,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 
 from core import auth, db, modules, router  # noqa: E402
+from core.address import key_of  # noqa: E402
 from core.config import load_config  # noqa: E402
 from tools.api_client import ApiFailure, Client  # noqa: E402
 
@@ -63,7 +64,7 @@ class DebuterScreenTest(unittest.TestCase):
     def test_04_links_lead_somewhere(self):
         """Every button of the page opens a module, a core view or an Admin section that exists."""
         content = (JS / "tools" / "debuter_content.js").read_text("utf-8")
-        targets = set(re.findall(r'"#/([a-z]+)', content))
+        targets = {key_of(word) for word in re.findall(r'"#/([a-z]+)', content)}
         known = {m["key"] for m in modules.MODULE_MANIFEST} | {"admin", "home", "settings", "dashboard", "help"}
         self.assertEqual(targets - known, set())
         admin_js = (JS / "admin.js").read_text("utf-8")

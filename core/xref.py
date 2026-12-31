@@ -4,15 +4,15 @@ Every artefact of a Space has a code that stays: a page PG-7, a test TST-PRO-02,
 a step E-7, an activity A-12, a tool O-3, a risk R-3, a DFMEA row D-18, a function F12 of Diamond, a brick CB-4, a concept sheet
 CB-4.2… Any free text may cite one between double brackets, [[TST-PRO-02]] or [[E-7|l'étape « Vérifier »]]: the screens turn it into
 a link (static/js/tools/xref.js), the pages of Dynamite store it as a link to #/xref/<KEY>/<CODE>.
-Headframe and Diamond number their own artefacts, so P-1, R-3, D-7 or S-2 may name one of each (0.4.0, D-F-032): on a page of Diamond
-the code is Diamond's, everywhere else Headframe's; the other one is cited with its module, [[diamond:R-3]] or [[headframe:R-3]],
-and stands in the index under « diamond:R-3 ». This file finds what a code names:
+Forge and Diamond number their own artefacts, so P-1, R-3, D-7 or S-2 may name one of each (0.4.0, D-F-032): on a page of Diamond
+the code is Diamond's, everywhere else Forge's; the other one is cited with its module, [[diamond:R-3]] or [[forge:R-3]],
+and stands in the index under the key of its module, « diamond:R-3 » (core/address.py). This file finds what a code names:
   GET /api/xref?space=KEY            {codes: {CODE: [kind, label, href, focus]}} -- the index of the Space (the reader's rights)
   GET /api/xref?space=KEY&code=P-2   the one artefact (404 when the code names nothing)
-  ?from=diamond | headframe          the module whose codes come first (default headframe)
+  ?from=diamond | forge              the module whose codes come first (default forge)
 href is the address of the screen; focus, when set, is the text the pointer frames once the screen is drawn (DA.pointTo).
 """
-from . import permissions
+from . import address, permissions
 from .errors import ApiError
 
 KINDS = {"pages": "Page", "tests": "Test", "requirements": "Requirement", "tickets": "Ticket"}
@@ -53,7 +53,7 @@ def index(ctx, pid, key, first="headframe"):
 
 
 def _artefacts(ctx, pid, key, module, taken):
-    """The artefacts of Headframe or of Diamond: what each of their « ↔ IA » sections holds."""
+    """The artefacts of Forge or of Diamond: what each of their « ↔ IA » sections holds."""
     from importlib import import_module
     rt = import_module("modules.{}.rt".format(module))
     trip = rt.RoundTrip(ctx, pid)
@@ -67,7 +67,7 @@ def _artefacts(ctx, pid, key, module, taken):
                 continue
             page = sec.pages[0]
             whole = page == "chars"  # a characteristic of Diamond has its own address: nothing to frame
-            href = "#/{}/{}/{}".format(module, key, page) + ("/" + code if whole else "")
+            href = "#/{}/{}/{}".format(address.address_of(module), key, page) + ("/" + code if whole else "")
             name = "{}:{}".format(module, code) if code in taken else code
             out[name] = [sec.label, rt._label(sec, None, rec), href, "" if whole else code]
     return out
@@ -75,9 +75,13 @@ def _artefacts(ctx, pid, key, module, taken):
 
 def api_index(ctx):
     project = _space(ctx, ctx.query.get("space"))
-    first = ctx.query.get("from") if ctx.query.get("from") in MODULES else MODULES[0]
+    first = address.key_of(ctx.query.get("from"))
+    first = first if first in MODULES else MODULES[0]
     codes = index(ctx, project["id"], project["key"], first)
     code = str(ctx.query.get("code") or "").strip()
+    module, cut, rest = code.partition(":")
+    module = address.key_of(module)  # « forge:R-3 » is « headframe:R-3 » in the index, and « R-3 » when this module comes first
+    code = rest if cut and module == first else module + cut + rest
     if code:
         hit = codes.get(code) or next((v for c, v in codes.items() if c.upper() == code.upper()), None)
         if not hit:

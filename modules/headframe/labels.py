@@ -1,4 +1,4 @@
-"""The words of Headframe: every list of values, its French label, and the prefix of the codes. One place for the server, the
+"""The words of Forge: every list of values, its French label, and the prefix of the codes. One place for the server, the
 screens (they receive them with the model) and the « ↔ IA » prompts."""
 
 CODES = {"processes": "P", "steps": "E", "activities": "A", "tools": "O", "waves": "V", "pilots": "PP", "criteria": "K",
@@ -28,6 +28,7 @@ GAIN_KINDS = {"client_revenue": "Nouveau revenu client", "client_kept": "Contrat
               "client_value": "Valeur créée chez le client"}
 GAIN_SIGNS = {"client_revenue": 1, "client_kept": 1, "client_price": 1, "cost_avoided": 1, "recurring_cost": -1,
               "investment": 0, "client_value": 0}  # 0: shown apart, never in the yearly balance
+COST_KINDS = ("recurring_cost", "investment")  # what an idea costs, not what it brings (0.5.0)
 AUDIENCES = {"employees": "Employés", "customers": "Clients"}
 PHASES = {"before": "Avant", "during": "Pendant", "after": "Après"}
 RISK_CATEGORIES = {"qualite": "Qualité du résultat", "donnees": "Données et confidentialité", "humain": "Adoption et compétences",

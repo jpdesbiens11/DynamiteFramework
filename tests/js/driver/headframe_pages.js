@@ -1,4 +1,4 @@
-/* 0.4.0 (D-F-033): every page of Headframe is drawn with models of the server, without a browser. The screen is a stub that accepts anything, so only
+/* 0.4.0 (D-F-033): every page of Forge is drawn with models of the server, without a browser. The screen is a stub that accepts anything, so only
    the code of the pages can fail: a list read with another shape, a field that an empty Space does not have.
      node tests/js/driver/headframe_pages.js FILE   (run by tests/test_headframe_site.py)   FILE: {scripts: [paths], spaces: [{key, model, deck}]}; prints {failures, pages, walk} */
 const fs = require("fs"), vm = require("vm"), path = require("path");

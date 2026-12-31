@@ -1,4 +1,4 @@
-/* Headframe · the parts every page shares (0.1.0): advice, badges, the form of an artefact and its panel. A form is drawn from
+/* Forge · the parts every page shares (0.1.0): advice, badges, the form of an artefact and its panel. A form is drawn from
    m.fields -- the definition that checks what it sends (modules/headframe/tables.py) -- and from LAYOUT below, which only says the
    order. What is typed and not saved yet stays in ui.draft when the page is drawn again. */
 (function () {
@@ -19,9 +19,9 @@
     tools: [[null, [["name"], ["kind", "status"], ["vendor"], ["use"]]], ["Règles d'usage", [["autonomy"], ["data_rule"], ["connection"]]],
       ["Coût", [["annual_cost", "setup_cost"]]], ["Suivi", [["owner_id"], ["notes"]], true]],
     waves: [[null, [["name"], ["goal"], ["start_date", "end_date"]]]],
-    pilots: [[null, [["name"], ["kind", "stage"], ["partner"], ["process_id"], ["step_id"], ["hypothesis"]]],
+    pilots: [[null, [["name"], ["kind", "stage"], ["partner"], ["process_id"], ["step_id"], ["hypothesis"], ["benefits"]]],
       ["Est-ce un changement disruptif ?", [["q1"], ["q2"], ["q3"], ["q4"], ["q5"], ["mode"]]],
-      ["L'équipe et ses moyens", [["team"], ["separate_team"], ["sponsor"], ["budget"], ["start_date", "end_date"], ["owner_id"]]],
+      ["Mode d'implantation", [["tooling"], ["hardware"], ["team"], ["separate_team"], ["sponsor"], ["budget"], ["start_date", "end_date"], ["owner_id"]]],
       ["L'équipe à part n'attend pas les vagues", [["pace"], ["borrows"], ["skips"], ["fences"]]],
       ["La suite", [["learned"], ["decision"]]]],
     criteria: [[null, [["name"], ["pilot_id"], ["unit", "direction"], ["baseline", "target", "measured"]]]],
@@ -66,7 +66,9 @@
     trained: "Celles qui font l'étape seules, sans aide.", title: "",
     leaves: "Un morceau ne sort que s'il ne sert à rien seul : ni équation, ni plan d'ensemble, ni client.", pace: "Une version montrée au client chaque semaine, par exemple.",
     borrows: "Des gens, des essais passés, vos produits comme référence.", skips: "Les vagues, les marges et les habitudes du reste de l'entreprise.",
-    fences: "Ce que même cette équipe ne fait pas : donner les données d'un client, livrer un résultat non prouvé…" };
+    fences: "Ce que même cette équipe ne fait pas : donner les données d'un client, livrer un résultat non prouvé…",
+    benefits: "Pour les employés, pour les clients, en temps, en argent. Un montant se note dans « Gains », lié à ce projet pilote.",
+    tooling: "Logiciels, modèles d'IA, scripts : d'abord ceux que l'entreprise a déjà.", hardware: "Poste, serveur ou GPU : déjà là, à louer ou à acheter." };
   const SCALE = { employee_effect: "effects", customer_effect: "effects", effort: "efforts" };
   const FIT = /^fit_/;
   const WORDS = { probability: ["Rare", "Peu probable", "Possible", "Probable", "Presque certain"], impact: ["Négligeable", "Faible", "Modéré", "Grave", "Critique"] };

@@ -13,7 +13,7 @@ from core.objectives import relation
 
 from . import catalog, circle, quiz
 
-# 0.2.0 (D-F-018): a topic that a training of Headframe points to is a lesson of its Space, never a topic of the catalogue (DEMO holds both)
+# 0.2.0 (D-F-018): a topic that a training of Forge points to is a lesson of its Space, never a topic of the catalogue (DEMO holds both)
 LESSONS = "SELECT topic_id FROM headframe_trainings WHERE topic_id IS NOT NULL"
 TOPIC_FIELDS = {"title": 200, "content": 6000, "reference": 400, "ref_label": 200, "code": 20}
 
@@ -59,8 +59,8 @@ def api_topics(ctx):
 
 
 def _lessons(conn, user):
-    """0.2.0 (D-F-018): the lessons of the trainings of Headframe, Space by Space -- those of the Spaces this person sees. They are
-    written in Headframe → Formation; here they are read, added to a plan, and tested."""
+    """0.2.0 (D-F-018): the lessons of the trainings of Forge, Space by Space -- those of the Spaces this person sees. They are
+    written in Forge → Formation; here they are read, added to a plan, and tested."""
     spaces = {p["id"]: p for p in permissions.visible_projects(conn, user)}
     if not spaces:
         return []

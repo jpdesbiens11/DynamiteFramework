@@ -14,7 +14,7 @@ QUIZZES = {
     "KB-01": kb.KB_01, "KB-02": kb.KB_02, "KB-03": kb.KB_03,
     "TL-01": tl.TL_01, "TL-02": tl.TL_02, "TL-03": tl.TL_03, "TL-06": tl.TL_06,
     "RH-01": rh.RH_01, "RH-02": rh.RH_02,
-    "HL-15": hf.HL_15, "HF-01": hf.HF_01, "HF-02": hf.HF_02, "HF-03": hf.HF_03,  # Headframe
+    "HL-15": hf.HL_15, "HF-01": hf.HF_01, "HF-02": hf.HF_02, "HF-03": hf.HF_03,  # Forge
     "HF-04": hf_b.HF_04, "HF-05": hf_b.HF_05,
     "DM-01": dm.DM_01, "DM-02": dm.DM_02, "DM-03": dm.DM_03, "DM-04": dm.DM_04, "DM-05": dm.DM_05,  # Diamond, back in 0.4.0
 }

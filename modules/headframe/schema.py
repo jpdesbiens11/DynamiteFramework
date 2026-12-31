@@ -1,4 +1,4 @@
-"""Tables of Headframe (0.1.0, D-F-002). Every table holds project_id, so that access, backups and « Copier un Space » follow
+"""Tables of Forge (0.1.0, D-F-002). Every table holds project_id, so that access, backups and « Copier un Space » follow
 the Space; every number (P-1, E-4…) is given once and never reused, an archived row keeps it.
 
   process -> step -> activity        the tree: a process of the company, its steps, what is done in each one and by whom
@@ -10,7 +10,7 @@ the Space; every number (P-1, E-4…) is given once and never reused, an archive
   risk, fmea, risk_tests             what may go wrong, and the tests of Testing that prove it is under control
   option                             0.2.0: a model, the place where it runs (web, API, VPS, GPU rented or bought) and what it costs
   training                           0.2.0: what the people of a changed step learn; its content and its test live in Training
-The measures that prove a gain live in Testing (testing_measures, 0.2.0): Headframe reads them, never copies them.
+The measures that prove a gain live in Testing (testing_measures, 0.2.0): Forge reads them, never copies them.
 """
 
 AUDIT = ("created_by INTEGER REFERENCES users(id) ON DELETE SET NULL, created_at TEXT NOT NULL, "
@@ -201,7 +201,15 @@ ALTER TABLE headframe_pilots ADD COLUMN fences TEXT NOT NULL DEFAULT '';
 ALTER TABLE headframe_steps ADD COLUMN leaves TEXT NOT NULL DEFAULT '';
 """
 
-MIGRATIONS = [(1, V1), (2, V2), (3, V3)]
+# 0.5.0 (D-F-035, JP: « les idées et leurs retombées anticipées et leur mode d'implantation (outil, HW, etc.) »): what a proof of concept should
+# bring, and what it is set up with; its people, its budget and its dates were already there
+V4 = """
+ALTER TABLE headframe_pilots ADD COLUMN benefits TEXT NOT NULL DEFAULT '';
+ALTER TABLE headframe_pilots ADD COLUMN tooling TEXT NOT NULL DEFAULT '';
+ALTER TABLE headframe_pilots ADD COLUMN hardware TEXT NOT NULL DEFAULT '';
+"""
+
+MIGRATIONS = [(1, V1), (2, V2), (3, V3), (4, V4)]
 
 # parents before children: the order in which « Copier un Space » copies them
 TABLES = ("headframe_settings", "headframe_processes", "headframe_waves", "headframe_steps", "headframe_activities",

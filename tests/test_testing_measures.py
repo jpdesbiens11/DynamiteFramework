@@ -1,4 +1,4 @@
-"""« Mesures » of Testing (0.2.0, D-F-019): the arithmetic, then the routes, and what Headframe and Verification read of a concluded measure."""
+"""« Mesures » of Testing (0.2.0, D-F-019): the arithmetic, then the routes, and what Forge and Verification read of a concluded measure."""
 import unittest
 
 from modules.testing import measures

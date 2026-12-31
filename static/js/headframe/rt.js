@@ -1,5 +1,5 @@
-/* Headframe · « ↔ IA » (from DynamiteAgile's round trip, D-F-004): the exchange of every page with an AI assistant, top right.
-   « Vers l'IA »            the page (or all of Headframe) as one JSON document inside a prompt -- Révision, Entrevue guidée or
+/* Forge · « ↔ IA » (from DynamiteAgile's round trip, D-F-004): the exchange of every page with an AI assistant, top right.
+   « Vers l'IA »            the page (or all of Forge) as one JSON document inside a prompt -- Révision, Entrevue guidée or
                             Atelier -- copied, or as a .json file.
    « Importer la réponse »  the answer pasted or chosen: the server rehearses it and shows, section by section, what comes in, what
                             changes, what leaves and what is refused with its reason; the team unticks what it does not want, then
@@ -27,7 +27,7 @@
     try { await navigator.clipboard.writeText(text); return true; } catch (err) { return false; }
   }
 
-  /* The scope: the sections of this page, ticked; the others below, unticked; « Tout Headframe » ticks them all. */
+  /* The scope: the sections of this page, ticked; the others below, unticked; « Tout Forge » ticks them all. */
   function scopePicker(all, view) {
     const mine = all.filter((s) => s.pages.includes(view));
     const boxes = all.map((s) => {
@@ -39,7 +39,7 @@
     const page = () => boxes.forEach(([s, b]) => { b.checked = mine.includes(s); });
     const head = el("div", { class: "hf-rt-scope-head" },
       mine.length ? el("button", { type: "button", class: "btn btn-small", onclick: page }, "Cette page") : null,
-      el("button", { type: "button", class: "btn btn-small", onclick: () => setAll(true) }, "Tout Headframe"),
+      el("button", { type: "button", class: "btn btn-small", onclick: () => setAll(true) }, "Tout Forge"),
       el("button", { type: "button", class: "btn btn-small", onclick: () => setAll(false) }, "Aucune"));
     return { all: () => setAll(true), node: el("fieldset", { class: "hf-rt-scope" }, el("legend", null, "Ce qui part vers l'IA"), head,
       el("div", { class: "hf-rt-secs" }, boxes.map(([, , l]) => l))),
@@ -168,7 +168,7 @@
         toast(a.new + " ajout(s), " + a.update + " modification(s), " + a.remove + " retrait(s). Sauvegarde : " + res.backup, "success");
         cache = null;
         close();
-        window.dispatchEvent(new HashChangeEvent("hashchange"));  // every page of Headframe reads the Space again
+        window.dispatchEvent(new HashChangeEvent("hashchange"));  // every page of Forge reads the Space again
       } catch (err) { apply.disabled = false; toast(err.message, "error"); }
     });
     return el("div", { class: "hf-rt-pane" },
@@ -193,7 +193,7 @@
     };
     tabs.append(el("button", { type: "button", role: "tab", "data-tab": "out", class: "btn btn-small", onclick: () => show("out") }, "1 · Vers l'IA"),
       editable ? el("button", { type: "button", role: "tab", "data-tab": "in", class: "btn btn-small", onclick: () => show("in") }, "2 · Importer la réponse") : null);
-    close = modal("↔ IA · aller-retour de Headframe", el("div", { class: "form hf-ai-dialog hf-rt" }, tabs, body));
+    close = modal("↔ IA · aller-retour de Forge", el("div", { class: "form hf-ai-dialog hf-rt" }, tabs, body));
     const m = body.closest(".modal");
     if (m) m.classList.add("hf-cls-modal");
     show(tab === "in" && editable ? "in" : "out");
@@ -205,7 +205,7 @@
       + "vous relisez chaque changement", onclick: () => open(ctx) }, "↔ IA");
   };
   D.rtOpen = open;
-  /** From Tools → Idéation (#/headframe/KEY/tree/idea-12): the panel opens with the post-its of that session. */
+  /** From Tools → Idéation (#/forge/KEY/tree/idea-12): the panel opens with the post-its of that session. */
   D.rtFromIdeation = function (ctx) {
     const hit = /^idea-(\d+)$/.exec(ctx.arg || "");
     if (!hit || ctx.ideation) return;

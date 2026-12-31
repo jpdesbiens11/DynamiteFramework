@@ -1,8 +1,8 @@
-"""Default quizzes of the Headframe topics, second part (0.2.0, D-F-016 to D-F-020). Answers in the screens' own texts and in the Help."""
+"""Default quizzes of the Forge topics, second part (0.2.0, D-F-016 to D-F-020). Answers in the screens' own texts and in the Help."""
 
 HF_04_V1 = """# Quiz : Où l'IA aide, modèles et infrastructures
 pass: 80
-## Une étape vaut beaucoup, mais personne ne peut vérifier le résultat de l'IA. Que dit Headframe ?
+## Une étape vaut beaucoup, mais personne ne peut vérifier le résultat de l'IA. Que dit Forge ?
 - [ ] Commencer par elle, puisqu'elle vaut le plus
 - [x] À préparer d'abord : il faut un moyen de vérifier
 - [ ] La confier à un agent autonome
@@ -65,7 +65,7 @@ HF_05 = """# Quiz : Prouver un gain, présenter la stratégie
 pass: 80
 ## Que veut dire « prouvé » ?
 - [ ] Estimé par une personne d'expérience
-- [ ] Noté une fois dans Headframe
+- [ ] Noté une fois dans Forge
 - [x] Mesuré avant et après dans Testing, puis conclu par une personne
 ## Quand faut-il mesurer « avant » ?
 - [x] Avant de changer l'étape
@@ -90,11 +90,11 @@ pass: 80
 - [ ] Le relevé de l'existant, avec les heures d'aujourd'hui
 - [ ] La réception, avec la mesure « après »
 > On juge une seule pièce avant de refaire les autres.
-## Une leçon ajoutée à une formation de Headframe se lit et se teste…
+## Une leçon ajoutée à une formation de Forge se lit et se teste…
 - [ ] Par courriel
 - [x] Dans Training, avec un test corrigé par le serveur
 - [ ] Dans un document Word
-## Moins de trois personnes ont commencé une leçon. Headframe…
+## Moins de trois personnes ont commencé une leçon. Forge…
 - [ ] Affiche leurs noms
 - [x] Cache leur nombre
 - [ ] Bloque la vague

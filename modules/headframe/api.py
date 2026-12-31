@@ -1,4 +1,4 @@
-"""Routes of Headframe (0.1.0): one read (the whole model), the same create / update / archive / restore / move for every table,
+"""Routes of Forge (0.1.0): one read (the whole model), the same create / update / archive / restore / move for every table,
 and the few writes that have a rule of their own (waves.py, proof.py, follow.py). A write answers with the new model, so the screen
 never shows a figure that the server did not work out."""
 from core import audit, db, validate

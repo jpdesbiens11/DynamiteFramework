@@ -1,5 +1,5 @@
 /* « Testing » · « Mesures » (0.2.0, D-F-019, JP: « mesurer les gains réels avec la partie Testing »): the same work timed before and after
-   a change, run by run; then a person concludes. The arithmetic is on the server (modules/testing/measures.py), Headframe reads the
+   a change, run by run; then a person concludes. The arithmetic is on the server (modules/testing/measures.py), Forge reads the
    result: a gain is « prouvé » only from here.
      #/testing/KEY/measures         the list
      #/testing/KEY/measures/ME-n    one measure: what is missing, the runs on one scale, the runs one by one, the conclusion */
@@ -51,14 +51,14 @@
   /* ---------- the list ---------- */
   async function start(data) {
     const kinds = Object.entries(data.kinds).filter(([k]) => data.targets[k].length);
-    if (!kinds.length) { toast("Rien à mesurer encore. Correctif : décrivez d'abord un processus dans Headframe.", "error"); return; }
+    if (!kinds.length) { toast("Rien à mesurer encore. Correctif : décrivez d'abord un processus dans Forge.", "error"); return; }
     const kind = el("select", null, kinds.map(([k, label]) => el("option", { value: k }, label)));
     const target = el("select", null);
     const fill = () => { clear(target); data.targets[kind.value].forEach(([id, name]) => target.append(el("option", { value: String(id) }, name))); };
     kind.addEventListener("change", fill);
     fill();
     let close = () => {};
-    const form = el("form", { class: "form" }, el("p", { class: "muted" }, "L'unité, la promesse et l'essai viennent de Headframe. Tout se change ensuite."), field("Ce qui se mesure", kind), field("Lequel", target),
+    const form = el("form", { class: "form" }, el("p", { class: "muted" }, "L'unité, la promesse et l'essai viennent de Forge. Tout se change ensuite."), field("Ce qui se mesure", kind), field("Lequel", target),
       el("div", { class: "form-actions" }, el("button", { type: "submit", class: "btn btn-primary" }, "Commencer la mesure")));
     form.addEventListener("submit", async (ev) => {
       ev.preventDefault();
@@ -77,7 +77,7 @@
     main.append(T.head("Mesures", "Une estimation est un espoir. Un gain est prouvé quand le même travail est mesuré avant et après, puis qu'une personne conclut.", [add]));
     if (!data.measures.length) {
       main.append(DA.spaces.startHere("La première mesure", "Prenez une étape que vous allez changer, et chronométrez-la avant : après le changement, il sera trop tard pour savoir d'où vous partiez.",
-        data.can_edit ? [["Nouvelle mesure", () => start(data), true], ["Voir Headframe", "#/headframe/" + T.space + "/overview"]] : []));
+        data.can_edit ? [["Nouvelle mesure", () => start(data), true], ["Voir Forge", "#/forge/" + T.space + "/overview"]] : []));
       return;
     }
     const waiting = data.measures.filter((m) => m.state === "open").length;
@@ -155,7 +155,7 @@
     const f = m.figures, tile = (label, value, sub) => el("div", { class: "tm-tile" }, el("span", { class: "muted" }, label), el("strong", null, value), sub ? el("span", { class: "muted" }, sub) : null);
     if (!m.compare) return el("div", { class: "tm-tiles" }, tile("Mesuré", withUnit(f.after.mean, m.unit), f.after.n + " fois"), tile("À atteindre", withUnit(m.goal, m.unit), m.share < 100 && !down(m) ? "à " + m.share + " % près" : null));
     return el("div", { class: "tm-tiles" }, tile("Avant, en moyenne", withUnit(f.before.mean, m.unit), f.before.n + " fois"), tile("Après, en moyenne", withUnit(f.after.mean, m.unit), f.after.n + " fois"),
-      tile("Écart", change(m), f.percent === null ? null : num(Math.abs(f.percent), 0) + " %"), tile("Promis", m.goal === null ? "—" : withUnit(m.goal, m.unit), f.reach === null ? "aucune estimation dans Headframe" : "atteint à " + f.reach + " %"));
+      tile("Écart", change(m), f.percent === null ? null : num(Math.abs(f.percent), 0) + " %"), tile("Promis", m.goal === null ? "—" : withUnit(m.goal, m.unit), f.reach === null ? "aucune estimation dans Forge" : "atteint à " + f.reach + " %"));
   }
 
   function adder(m, data, go) {
@@ -194,7 +194,7 @@
       need: text("need", { inputmode: "numeric" }), goal: text("goal", { inputmode: "decimal" }), share: text("share", { inputmode: "numeric" }), test_id: pick(m.test_id, [["", "—"]].concat(data.tests.concat(m.test_id && !data.tests.includes(m.test_id) ? [m.test_id] : []).map((t) => [t, t]))),
       notes: el("textarea", { rows: 2, maxlength: 2000 }, m.notes) };
     const form = el("form", { class: "form tm-settings" }, field("Titre", f.title), el("div", { class: "tm-pair" }, field("Unité", f.unit), field("Le mieux, c'est", f.direction), field("Comment on mesure", f.compare)),
-      el("div", { class: "tm-pair" }, field("Valeurs, de chaque côté", f.need, "Cinq : le hasard d'un jour pèse moins."), field(m.compare ? "Changement promis" : "Valeur à atteindre", f.goal, "Repris de Headframe. Vide : tout écart dans le bon sens compte."), field("Part de la promesse qui suffit (%)", f.share, "70 % est un choix maison.")),
+      el("div", { class: "tm-pair" }, field("Valeurs, de chaque côté", f.need, "Cinq : le hasard d'un jour pèse moins."), field(m.compare ? "Changement promis" : "Valeur à atteindre", f.goal, "Repris de Forge. Vide : tout écart dans le bon sens compte."), field("Part de la promesse qui suffit (%)", f.share, "70 % est un choix maison.")),
       field("Essai de la Test Base", f.test_id), field("Notes", f.notes), open ? el("div", { class: "form-actions" }, el("button", { type: "submit", class: "btn btn-small btn-primary" }, "Enregistrer")) : null);
     if (!open) form.querySelectorAll("input, select, textarea").forEach((n) => { n.disabled = true; });
     form.addEventListener("submit", (ev) => {
@@ -215,7 +215,7 @@
     if (!data.can_edit) return null;
     const text = el("textarea", { rows: 3, maxlength: 1000, placeholder: "Ce que les mesures montrent, et ce qui a pu les fausser" }), ready = f.verdict !== "todo";
     return el("section", null, el("h2", null, "Conclusion"), f.overlap ? el("p", { class: "hf-warn" }, "Les deux séries se chevauchent : quelques valeurs de plus rendraient l'écart plus sûr.") : null, field("En une phrase ou deux", text),
-      el("button", { type: "button", class: "btn btn-primary", disabled: !ready, onclick: () => post({ state: "closed", conclusion: text.value }, "Conclue. Headframe lit le résultat.") }, !ready ? "Conclure" : f.verdict === "failed" ? "Conclure : sous la promesse" : "Conclure : prouvé"),
+      el("button", { type: "button", class: "btn btn-primary", disabled: !ready, onclick: () => post({ state: "closed", conclusion: text.value }, "Conclue. Forge lit le résultat.") }, !ready ? "Conclure" : f.verdict === "failed" ? "Conclure : sous la promesse" : "Conclure : prouvé"),
       ready ? null : el("p", { class: "muted" }, "Le bouton s'ouvre quand toutes les valeurs demandées sont là."));
   }
 
@@ -228,7 +228,7 @@
     const undo = T.measureUndo && T.measureUndo.code === m.code && open ? T.measureUndo.sample : null;
     main.append(el("p", { class: "tg-crumbs" }, el("a", { href: href() }, "Mesures"), " / ", el("span", null, m.code)),
       T.head(m.title, null, [stateBadge(m)]),
-      el("p", { class: "tm-facts" }, el("span", null, data.kinds[m.kind]), m.href ? el("a", { href: m.href }, "Voir dans Headframe") : el("span", { class: "muted" }, "n'est plus dans Headframe"), m.test_id ? el("a", { class: "ag-key", href: T.href("test/" + m.test_id) }, m.test_id) : null),
+      el("p", { class: "tm-facts" }, el("span", null, data.kinds[m.kind]), m.href ? el("a", { href: m.href }, "Voir dans Forge") : el("span", { class: "muted" }, "n'est plus dans Forge"), m.test_id ? el("a", { class: "ag-key", href: T.href("test/" + m.test_id) }, m.test_id) : null),
       ...[guide(m, data), patience(m), figures(m), plot(m, data)].filter(Boolean));
     if (open) main.append(el("section", null, el("h2", null, "Ajouter une valeur"), adder(m, data, go)));
     main.append(el("section", null, el("h2", null, "Les valeurs, une par une"), undo ? el("p", { class: "tm-guide" }, el("span", null, "Valeur du " + undo.date + " retirée."), " ", el("button", { type: "button", class: "btn btn-small", onclick: () => go(() => api.post(T.api("/api/testing/measures/" + m.code + "/samples"),

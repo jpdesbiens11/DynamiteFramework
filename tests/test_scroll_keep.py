@@ -1,4 +1,4 @@
-"""0.60.23: a redraw keeps the page where the person was looking (Headframe redraws, the router in the same tab and Space)."""
+"""0.60.23: a redraw keeps the page where the person was looking (Forge redraws, the router in the same tab and Space)."""
 import sys
 import unittest
 from pathlib import Path
@@ -14,7 +14,7 @@ class ScrollKeepTest(unittest.TestCase):
         self.assertIn('<script src="/js/tools/scrollkeep.js" defer></script>', (BASE_DIR / "static" / "index.html").read_text("utf-8"))
         self.assertIn("DA.keepScroll(() => draw(holder, ui))", js("headframe/headframe.js"))
         self.assertIn("DA.placeHold(location.hash)", js("app.js"))
-        self.assertIn("DEPTH = { headframe: 3 }", js("tools/scrollkeep.js"))  # 0.2.0: another page of Headframe opens at the top
+        self.assertIn("DEPTH = { forge: 3 }", js("tools/scrollkeep.js"))  # 0.2.0: another page of Forge opens at the top
 
 
 if __name__ == "__main__":

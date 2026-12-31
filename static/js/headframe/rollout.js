@@ -1,4 +1,4 @@
-/* Headframe · « Déploiement » (0.2.0, D-F-019, JP: « gérer les preuves de concepts et le déploiement »; 0.4.0, D-F-033): where each step of a
+/* Forge · « Déploiement » (0.2.0, D-F-019, JP: « gérer les preuves de concepts et le déploiement »; 0.4.0, D-F-033): where each step of a
    process stands on the building site, from the survey to the handover. Seven phases; the server reads their state on the other pages
    (modules/headframe/rollout.py), nothing is typed here: a cell is a link to the place that settles it. H.site is the same path in one line,
    for « Vue d'ensemble ». */

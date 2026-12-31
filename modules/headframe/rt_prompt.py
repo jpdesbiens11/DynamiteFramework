@@ -1,4 +1,4 @@
-"""Headframe · « ↔ IA »: the prompt that carries the page (or all of Headframe) to an AI assistant.
+"""Forge · « ↔ IA »: the prompt that carries the page (or all of Forge) to an AI assistant.
 
 Four modes, the same answer format (one ```json block, the sections complete):
   review     the assistant reads the artefacts and returns them corrected and completed, in one go;
@@ -82,7 +82,7 @@ def build(rt, keys, mode, goal="", board=None):
         "4. Un champ omis garde sa valeur ; une valeur vide l'efface. Les champs [lecture seule] sont ignorés.",
         "5. Les valeurs à choix : exactement une des valeurs données. Pas de champ inventé.",
         "6. Après le bloc, une courte liste de ce que vous avez changé et pourquoi (pour la revue de l'équipe).",
-        "L'équipe colle votre réponse dans Headframe (« ↔ IA » → « Importer la réponse ») : elle voit chaque ajout, modification et "
+        "L'équipe colle votre réponse dans Forge (« ↔ IA » → « Importer la réponse ») : elle voit chaque ajout, modification et "
         "retrait, décoche ce qu'elle refuse, puis applique — une sauvegarde du Space est prise avant.",
         "DOCUMENT ACTUEL",
         "```json\n" + json.dumps(doc, ensure_ascii=False, indent=1) + "\n```",

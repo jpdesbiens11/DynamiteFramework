@@ -50,9 +50,9 @@ def api_track(ctx):
         raise ApiError(409, "{} est déjà suivi dans Agile : {}. Correctif : ouvrez ce ticket.".format(row["code"], row["ticket"]["key"]))
     title, text, who, when, priority = _body(dict(data, labels=L.ACTORS), table.key, row)
     key = ctx.conn.execute("SELECT key FROM projects WHERE id = ?", (pid,)).fetchone()["key"]
-    link = "/?focus={}#/headframe/{}/{}".format(quote(row["code"], safe=""), key, table.page)
+    link = "/?focus={}#/forge/{}/{}".format(quote(row["code"], safe=""), key, table.page)
     body = {"type_id": _task_type(ctx.conn, pid), "priority": priority, "title": "{} · {}".format(row["code"], " ".join(title.split()))[:255],
-            "description": "{}\n\nDans Headframe : {}".format(text.strip(), link)[:20000]}
+            "description": "{}\n\nDans Forge : {}".format(text.strip(), link)[:20000]}
     if who:
         body["assignee_id"] = who
     if when:

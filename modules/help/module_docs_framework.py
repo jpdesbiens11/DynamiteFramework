@@ -1,13 +1,13 @@
-"""Documentation of Headframe, the first module (0.1.0, D-F-002): same shape as module_docs.py. Its pages stand in the order of the building
+"""Documentation of Forge, the first module (0.1.0, D-F-002): same shape as module_docs.py. Its pages stand in the order of the building
 site (0.4.0, D-F-033: SITE in modules/headframe/labels.py)."""
 
 
 def entry(_m, _part):
-    return _m("headframe", "Headframe", -60, ["christensen", "brynjolfsson", "wsjf", "iso31000", "aiag", "nist_rmf"], fr={
-        "role": "Le chantier où les processus, les outils et les façons de faire de l'entreprise se rénovent en co-intelligence.",
-        "why": "Le chevalement est la charpente au-dessus de la mine : il tient le puits et remonte ce qu'on y trouve. Les autres modules "
+    return _m("headframe", "Forge", -60, ["christensen", "brynjolfsson", "wsjf", "iso31000", "aiag", "nist_rmf"], fr={
+        "role": "L'atelier où les processus, les outils et les façons de faire de l'entreprise se refont en co-intelligence.",
+        "why": "La forge est l'atelier au pied de l'échafaudage : l'entreprise se rénove, et c'est là qu'on refait ses outils. Les autres modules "
                "servent un produit ; celui-ci tient le niveau au-dessus, les processus de l'entreprise. Diamond étudie ce qui existe, "
-               "Headframe construit la version améliorée, une phase après l'autre, comme un chantier. Une équipe qui ajoute un outil "
+               "Forge fabrique la version améliorée, dans l'ordre des phases d'un chantier. Une équipe qui ajoute un outil "
                "IA sans regarder son processus déplace le travail au lieu de l'alléger.",
         "need": "Savoir où l'IA aide vraiment, dans quel ordre la déployer, ce que les clients et les employés y gagnent, et prouver par "
                 "un essai que les nouveaux risques sont contrôlés.",
@@ -20,7 +20,8 @@ def entry(_m, _part):
                   ("3 · Priorités et vagues", "Échéancier : le classement valeur ÷ effort ; une seule vague en cours, une fonction à la fois ; à côté, les équipes à part."),
                   ("3 · Stratégie", "Les diapositives pour la direction, tirées des mêmes données : à l'écran, sur papier, en PowerPoint."),
                   ("4 · Risques et DFMEA de processus", "Sécurité : ce qui peut mal tourner ; contrôlé seulement quand l'essai a réussi."),
-                  ("5 · Projets pilotes", "Pièce témoin : cinq questions disent si le changement est disruptif ; alors une équipe à part, avec son rythme et ses clôtures."),
+                  ("5 · Projets pilotes", "Pièce témoin : chaque idée dit d'avance ce qu'elle rapporterait et son mode d'implantation (outils, matériel, équipe) ; cinq "
+                                          "questions disent si le changement est disruptif : alors une équipe à part, avec son rythme et ses clôtures."),
                   ("6 · Formation", "Travaux : un geste nouveau, une leçon d'une page et son test, à passer dans Training."),
                   ("6 · Déploiement", "Où en est chaque étape dans les sept phases, du relevé à la réception."),
                   ("7 · Gains", "Réception : temps et argent, estimé, mesuré, prouvé ; la valeur chez le client à part."),
@@ -30,10 +31,10 @@ def entry(_m, _part):
                  "Un projet pilote interne ou avec un client, avec ses critères écrits d'avance.",
                  "La première vague : quelques étapes d'une seule fonction, risques et essais prêts.",
                  "Heures prouvées dans Testing, satisfaction reprise, stratégie présentée ; la vague se termine, la suivante se choisit."]}, en={
-        "role": "The building site where the processes, the tools and the ways of working of the company are renovated in co-intelligence.",
-        "why": "The headframe is the structure above the mine: it holds the shaft and lifts what is found below. The other modules serve a "
-               "product; this one holds the level above, the processes of the company. Diamond studies what exists, Headframe builds the "
-               "improved version, one phase after the other, like a building site. A team that adds an AI tool without looking at its "
+        "role": "The workshop where the processes, the tools and the ways of working of the company are remade in co-intelligence.",
+        "why": "The forge is the workshop at the foot of the scaffolding: the company is being renovated, and its tools are remade there. The other "
+               "modules serve a product; this one holds the level above, the processes of the company. Diamond studies what exists, Forge makes "
+               "the improved version, in the order of the phases of a building site. A team that adds an AI tool without looking at its "
                "process moves the work instead of lightening it.",
         "need": "Knowing where AI really helps, in which order to deploy it, what customers and employees gain, and proving with a test "
                 "that the new risks are under control.",
@@ -46,7 +47,8 @@ def entry(_m, _part):
                   ("3 · Priorities and waves", "Schedule: the value ÷ effort ranking; a single wave under way, one function at a time; beside them, the teams apart."),
                   ("3 · Strategy", "The slides for the management, from the same data: on screen, on paper, in PowerPoint."),
                   ("4 · Risks and process DFMEA", "Safety: what can go wrong; under control only once the test has passed."),
-                  ("5 · Pilot projects", "Mock-up: five questions tell whether the change is disruptive; then a team apart, with its pace and its fences."),
+                  ("5 · Pilot projects", "Mock-up: each idea says beforehand what it would bring and how it is set up (tools, hardware, team); five "
+                                         "questions tell whether the change is disruptive: then a team apart, with its pace and its fences."),
                   ("6 · Training", "Construction: a new gesture, a one-page lesson and its test, taken in Training."),
                   ("6 · Rollout", "Where each step stands in the seven phases, from the survey to the handover."),
                   ("7 · Gains", "Handover: time and money, estimated, measured, proven; the value for the customer on its own."),

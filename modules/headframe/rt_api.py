@@ -1,4 +1,4 @@
-"""Headframe · « ↔ IA »: the routes of the round trip -- the sections, the prompt, the .json, the answer read, previewed and
+"""Forge · « ↔ IA »: the routes of the round trip -- the sections, the prompt, the .json, the answer read, previewed and
 applied. The engine is rt.py."""
 import json
 import re

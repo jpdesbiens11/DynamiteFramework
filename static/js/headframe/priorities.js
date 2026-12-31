@@ -1,4 +1,4 @@
-/* Headframe · « Priorités et vagues » (0.1.0, JP: work by functional priority, according to the possible gains, not all at once).
+/* Forge · « Priorités et vagues » (0.1.0, JP: work by functional priority, according to the possible gains, not all at once).
    First the functions of the company, best first; then the steps; then the waves, one under way at a time. */
 (function () {
   "use strict";

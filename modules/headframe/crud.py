@@ -1,4 +1,4 @@
-"""One way to read, check and write the rows of Headframe (0.1.0): a Table says its fields, and every route behaves the same --
+"""One way to read, check and write the rows of Forge (0.1.0): a Table says its fields, and every route behaves the same --
 the same checks, the same words in a refusal (the value, then the « Correctif »), the same journal line, a number never reused.
 
     TABLES["risks"] -> Table(name, title, label, fields)      fields: {name: Col}
