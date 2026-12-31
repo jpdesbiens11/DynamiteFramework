@@ -52,6 +52,7 @@ Un code est donné une fois et jamais réutilisé ; un élément archivé garde 
 | `model.py` | tout le modèle d'un Space en une lecture (`GET /api/headframe/p/<id>`) |
 | `scaffold.py`, `advice.py`, `advice_ai.py` | l'échafaudage de la vue d'ensemble, le guide en direct |
 | `fit.py`, `costs.py`, `reality.py`, `rollout.py` | où l'IA aide, le coût d'une option, estimé / mesuré / prouvé, les sept portes |
+| `keeps.py` | ce qui peut sortir de l'entreprise à chaque étape, et ce qui le contredit |
 | `options.py`, `learn.py` | retenir une option, écrire une leçon et l'ajouter à son plan |
 | `deck.py`, `strategy.py`, `pptx.py` | les diapositives en blocs, leur route, le fichier PowerPoint |
 | `waves.py`, `proof.py`, `follow.py`, `api.py` | les vagues, les essais liés, le suivi, les écritures |
@@ -73,7 +74,12 @@ Un code est donné une fois et jamais réutilisé ; un élément archivé garde 
   réussi, sauf raison écrite de 15 caractères ou plus.
 - **Risque** : score = probabilité × impact ; « Élevé » à partir de 10, « Critique » à partir de 15, et les deux demandent un essai. DFMEA : S, O, D de 1 à 10 et Action Priority. Contrôlé = tous
   les essais liés sont réussis.
-- **Pilote** : cinq questions ; trois oui ou plus proposent « disruptif ». La personne décide.
+- **Pilote** : cinq questions ; trois oui ou plus proposent « disruptif ». La personne décide. Disruptif, il a sept règles : une règle est
+  tenue quand ses champs sont remplis (`compute.dilemma`). Avec une équipe à part, il n'attend pas les vagues tant qu'il n'est pas terminé.
+- **Ce qui peut sortir** : un outil IA envoie les données dehors quand son option retenue le fait ; sans option retenue, quand toutes ses
+  options comparées le font. « Où vont les données » le dit ; laissé vide, c'est l'endroit où tourne le modèle. « Rien » a deux raisons :
+  les experts le gardent, ou cela appartient au client. Avec un tel outil, les deux bloquent la porte « Outil » ; avec une activité faite
+  par l'IA seule, seulement la première.
 - **Satisfaction** : baisse d'un point ou plus = avertissement de ralentir ; moins de cinq réponses = rappel sur l'anonymat.
 - **Terrain** : cinq réponses de 0 à 2 (répétition, numérique, données, vérifiable, rattrapable), ramenées sur 100 ; rien avant la
   cinquième. Un 0 aux trois dernières donne « À préparer ». 70 et plus : bon terrain ; 40 et plus : avec prudence. **Avantage** =
@@ -96,7 +102,8 @@ son résultat.
 
 ### La présentation
 
-`deck.py` rend des blocs (`tiles`, `bars`, `shares`, `table`, `list`, `scaffold`…) déjà écrits dans la langue demandée.
+`deck.py` rend des blocs (`tiles`, `bars`, `shares`, `table`, `list`, `columns`, `scaffold`…) déjà écrits dans la langue demandée. Une
+diapositive sans donnée est nommée avec la page où la remplir ; celle dont l'entreprise n'a pas besoin ne l'est pas.
 `static/js/headframe/strategy.js` et `pptx.py` dessinent les mêmes. En anglais, l'écran renvoie les mots qu'il affiche avec la
 demande du fichier : le dictionnaire reste à un seul endroit.
 

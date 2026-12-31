@@ -59,6 +59,10 @@ nom est écrit au bout de la ligne. Au-delà de quatre, une option est grise :
 | Page claire | `#257de0` | `#f47230` | `#00b894` | `#a02f9e` |
 | Terminal | `#338ced` | `#e76624` | `#00a888` | `#b83aa8` |
 
+**Deux voies** : ce qui existe est un escalier, une marche par vague, la première au sol. Une équipe à part est derrière une **clôture** :
+un trait tireté de la couleur d'avertissement, le même dans « Priorités et vagues », à l'écran, sur papier et dans le PowerPoint. Une règle
+du livre porte « ✓ » quand elle est tenue, « ○ » et « à faire » sinon.
+
 **Les portes** (« Déploiement ») se lisent sans la couleur : ✓ fait, … en cours, ○ à faire, ✕ bloqué, – sans objet. La prochaine à
 passer est encadrée.
 

@@ -1,6 +1,6 @@
 """« Conseils » about the AI itself (0.2.0): where it helps, what it costs, who learns, what is proven, what is shown to the management.
 Same lines as advice.py (which calls build() with its own `say`), same rule: what is missing, and one click to the place."""
-from . import costs, labels as L
+from . import costs, keeps, labels as L
 
 
 def _codes(rows, limit=5):
@@ -13,6 +13,7 @@ def build(d, say):
     waves = {w["id"]: w for w in d["waves"]}
     _fit(d, say, with_ai)
     _options(d, say)
+    _leaves(d, say)
     _trainings(d, say, waves)
     _proof(d, say, waves)
     s = d["settings"]
@@ -66,6 +67,19 @@ def _options(d, say):
     unproved = [o for o in options if o["status"] == "chosen" and o["real"] is None and o["tool_id"] in talks]
     if unproved:
         say("do", "options", "{} : retenue, mais jamais essayée sur vos cas. Mesurez ses bonnes réponses dans Testing.".format(_codes(unproved)), unproved[0]["code"])
+
+
+def _leaves(d, say):
+    """0.3.0 (D-F-028): an AI outside the company gets what the step allows, no more."""
+    for leak, text in (("alone", "{} : les experts gardent cette étape, mais une IA la ferait seule. Remettez-y une personne."),
+                       ("outside", "{} : rien ne doit sortir, mais un outil envoie les données dehors. Choisissez une option qui reste dans l'entreprise."),
+                       ("undecided", "{} : une IA externe y aide. Dites ce qui peut sortir : rien, des morceaux, ou ce que permet la règle de l'outil.")):
+        rows = [e for e in d["steps"] if e["leak"] == leak]
+        if rows:
+            say("do" if leak == "undecided" else "stop", "fit", text.format(_codes(rows)), rows[0]["code"])
+    cut = [e for e in d["steps"] if e["leaves"] == "pieces" and e["outside"]]
+    if cut and not any(t["test_id"] == keeps.PROOF for r in d["risks"] + d["fmea"] for t in r["tests"]):
+        say("do", "risks", "{} : des morceaux sortent. Notez le risque qu'on les remette ensemble, et liez-y l'essai {}.".format(_codes(cut), keeps.PROOF))
 
 
 def _trainings(d, say, waves):

@@ -136,6 +136,12 @@ def pilot_mode(p):
     return {"yes": yes, "answered": yes + no, "proposed": proposed, "mode_now": p["mode"] or proposed}
 
 
+def dilemma(p):
+    """What The Innovator's Dilemma asks of a disruptive pilot (0.3.0, D-F-027): [{text, kept}]. A rule is kept once its fields are filled."""
+    told = dict(p, budget=p["budget"] is not None)  # a budget of 0 is a limit too
+    return [{"text": text, "kept": all(told[k] for k in fields)} for fields, text in L.DILEMMA]
+
+
 def criterion_met(c):
     if c["measured"] is None or c["target"] is None:
         return None

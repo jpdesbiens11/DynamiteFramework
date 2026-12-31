@@ -5,7 +5,7 @@ import re
 import unittest
 import zipfile
 
-from modules.headframe import costs, deck, fit, pptx, reality, scaffold
+from modules.headframe import costs, deck, fit, keeps, pptx, reality, scaffold
 
 
 def answers(repeat, digital, data, check, error):
@@ -27,6 +27,11 @@ class GroundTest(unittest.TestCase):
                                              ((1, 1, 1, 1, 1), 50, "careful", "assistant"), ((0, 0, 1, 1, 1), 30, "low", "human")):
             g = fit.ground(answers(*values))
             self.assertEqual((g["score"], g["verdict"], g["help"]), (score, verdict, form), values)
+
+    def test_what_the_experts_keep_is_never_done_alone(self):
+        """0.3.0 (D-F-028): the ground may be ready for an agent; the expertise stays with the people."""
+        ready = answers(2, 2, 2, 2, 1)
+        self.assertEqual([fit.ground(dict(ready, leaves=k))["help"] for k in ("", "pieces", "rule", "client", "nothing")], ["agent"] * 4 + ["assistant"])
 
     def test_the_advantage_is_value_times_ground(self):
         steps = [dict(answers(2, 2, 2, 2, 0), id=1, value=40), dict(answers(1, 2, 2, 2, 1), id=2, value=20), dict(answers(None, 2, 2, 2, 2), id=3, value=30)]
@@ -54,6 +59,38 @@ class GroundTest(unittest.TestCase):
         steps += [step(n, "Support", 25) for n in range(7, 15)]
         fit.advantages(steps)
         self.assertEqual(marks(), before)
+
+
+class KeepsTest(unittest.TestCase):
+    """0.3.0 (D-F-028): what leaves the company, and what contradicts the choice."""
+
+    def data(self, leaves, places, actor="both", kind="assistant"):
+        return {"steps": [{"id": 1, "leaves": leaves}], "tools": [{"id": 7, "code": "O-1", "kind": kind, "status": "idea"}], "activities": [{"step_id": 1, "actor_after": actor, "tools_after": [7]}],
+                "options": [{"tool_id": 7, "status": status, "data_place": place if place in ("vendor", "rented", "inside") else "", "place": place} for status, place in places]}
+
+    def leak(self, *args, **more):
+        d = self.data(*args, **more)
+        keeps.attach(d)
+        return d["steps"][0]["outside"], d["steps"][0]["leak"]
+
+    def test_the_option_kept_decides_then_all_those_compared(self):
+        out, inside, rented = ("idea", "vendor"), ("idea", "inside"), ("chosen", "rented")
+        self.assertEqual(self.leak("", [out]), (["O-1"], "undecided"))
+        self.assertEqual(self.leak("", [out, inside]), ([], ""))  # one option keeps the data here: nothing is decided against it
+        self.assertEqual(self.leak("", [out, inside, rented]), (["O-1"], "undecided"))
+        self.assertEqual(self.leak("", [out, ("chosen", "inside")]), ([], ""))
+        self.assertEqual(self.leak("", [("dropped", "vendor")]), ([], ""))
+        self.assertEqual(self.leak("", []), ([], ""))  # no option: nothing is known, nothing is said
+        self.assertEqual([self.leak("", [("idea", place)])[1] for place in ("web", "api", "vps", "gpu_rent", "gpu_local", "pc")], ["undecided"] * 4 + ["", ""])  # not typed: the place says it
+        self.assertEqual(self.leak("", [out], kind="script"), ([], ""))  # an ordinary tool follows its own rule
+
+    def test_what_contradicts_the_choice(self):
+        out = [("idea", "vendor")]
+        self.assertEqual([self.leak(k, out)[1] for k in ("nothing", "client", "pieces", "rule")], ["outside", "outside", "", ""])
+        self.assertEqual(self.leak("nothing", [("idea", "inside")]), ([], ""))
+        self.assertEqual(self.leak("nothing", [("idea", "inside")], actor="ai"), ([], "alone"))
+        self.assertEqual(self.leak("client", [("idea", "inside")], actor="ai"), ([], ""))  # inside, with what belongs to the client: the experts keep nothing there
+        self.assertEqual(self.leak("pieces", out, actor="ai"), (["O-1"], ""))
 
 
 FIELDS = ("seats seat_month requests_month tokens_in tokens_out price_in price_out fixed_month hour_price hours_month purchase life_years power_w power_price "
@@ -185,6 +222,23 @@ class SlideNumbersTest(unittest.TestCase):
         self.assertLess(size(full), size(light))
         for line in ("1. Garder les équations.", "2. Mesurer avant.", "3. Libérer cinq personnes."):
             self.assertIn("<a:t>{}</a:t>".format(line), decision)  # one paragraph per request
+
+    def test_two_tracks_written_at_length_hold_on_their_page(self):
+        """0.3.0 (D-F-027): each wave stands one step higher than the one before it, and the fence goes around the whole team."""
+        words = "Des mots écrits au long par une équipe qui ne compte pas ses phrases. " * 4
+        pilot = {"apart": True, "stage": "running", "kind": "external", "number": 3, "code": "PP-3", "name": words, "mode_now": "disruptive"}
+        pilot.update(dict.fromkeys(("partner", "team", "sponsor", "pace", "borrows", "skips", "fences"), words))
+        waves = [{"code": "V-{}".format(n), "name": words, "status": status, "position": n, "number": n} for n, status in ((3, "planned"), (1, "done"), (4, "planned"), (2, "active"), (5, "planned"), (6, "planned"))]
+        slide = deck._tidy(deck.tracks({"pilots": [pilot, dict(pilot, number=1, code="PP-1")], "waves": waves}, deck.Numbers("fr", "CAD")))
+        with zipfile.ZipFile(io.BytesIO(pptx.build([slide]))) as z:
+            xml = z.read("ppt/slides/slide1.xml").decode("utf-8")
+        shape = lambda name: [tuple(int(v) for v in found) for found in re.findall(r'name="{}[^"]*"/>.*?<a:off x="(\d+)" y="(\d+)"/><a:ext cx="(\d+)" cy="(\d+)"/>'.format(name), xml)]
+        steps, (fence,) = shape("Marche"), shape("Clôture")
+        self.assertEqual(len(steps), 5)
+        self.assertEqual(steps, sorted(steps, key=lambda s: (s[0], -s[1])))  # to the right and up
+        self.assertEqual(sorted({s[1] for s in steps}, reverse=True), [s[1] for s in steps])
+        self.assertLessEqual(max(y + h for _x, y, _w, h in steps + [fence]), pptx.BOTTOM)
+        self.assertEqual([i["tone"] for i in slide["blocks"][0]["columns"][0]["items"]], ["good", "now", "", "", ""])
 
     def test_nothing_is_left_out_in_silence(self):
         """0.2.1: a slide showed three gains out of five and five checks out of ten, and nothing said so."""

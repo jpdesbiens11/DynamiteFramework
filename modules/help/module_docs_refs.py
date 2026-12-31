@@ -15,6 +15,9 @@ REFS = {
     "christensen": ("The Innovator's Dilemma", "Clayton M. Christensen, Harvard Business Review Press", "1997",
                     "https://www.hbs.edu/faculty/Pages/item.aspx?num=46", "EN", PAID,
                     "Pourquoi une bonne entreprise rate un changement disruptif, et pourquoi le confier à une petite équipe à part."),
+    "ambidextrous": ("The Ambidextrous Organization", "C. A. O'Reilly III, M. L. Tushman, Harvard Business Review", "2004",  # 0.3.0: seen in search results of 2026-12-30
+                     "https://hbr.org/2004/04/the-ambidextrous-organization", "EN", PREVIEW,
+                     "Améliorer l'existant et bâtir la suite en même temps : une équipe à part, mais tenue par la direction."),
     "wsjf": ("Weighted Shortest Job First (WSJF)", "Scaled Agile Framework", "", "https://framework.scaledagile.com/wsjf", "EN", FREE,
              "Le principe du classement : la valeur divisée par la taille du travail."),
     "nist_rmf": ("AI Risk Management Framework (AI RMF 1.0)", "NIST", "2023", "https://www.nist.gov/itl/ai-risk-management-framework",

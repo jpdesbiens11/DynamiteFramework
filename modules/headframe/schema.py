@@ -192,7 +192,16 @@ CREATE TABLE headframe_trainings (
 );
 """.replace("{head}", HEAD).replace("{audit}", AUDIT)
 
-MIGRATIONS = [(1, V1), (2, V2)]
+# 0.3.0 (D-F-027, D-F-028): the team apart beside the waves, and what may leave the company at a step
+V3 = """
+ALTER TABLE headframe_pilots ADD COLUMN pace TEXT NOT NULL DEFAULT '';
+ALTER TABLE headframe_pilots ADD COLUMN borrows TEXT NOT NULL DEFAULT '';
+ALTER TABLE headframe_pilots ADD COLUMN skips TEXT NOT NULL DEFAULT '';
+ALTER TABLE headframe_pilots ADD COLUMN fences TEXT NOT NULL DEFAULT '';
+ALTER TABLE headframe_steps ADD COLUMN leaves TEXT NOT NULL DEFAULT '';
+"""
+
+MIGRATIONS = [(1, V1), (2, V2), (3, V3)]
 
 # parents before children: the order in which « Copier un Space » copies them
 TABLES = ("headframe_settings", "headframe_processes", "headframe_waves", "headframe_steps", "headframe_activities",

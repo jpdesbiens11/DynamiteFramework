@@ -24,7 +24,7 @@ MODES = {
                  "personne écrit « GÉNÈRE ».",
     "survey": "Survol de l'entreprise, pour trouver où l'IA rapporte le plus. Posez UNE question à la fois : (1) les fonctions de l'entreprise, puis un à "
               "trois processus par fonction et leurs étapes, sans détailler les activités ; (2) pour chaque étape, combien de fois par an, combien "
-              "d'heures si quelqu'un le sait, et les cinq questions fit_… ; (3) classez les étapes et dites pourquoi, en deux lignes chacune ; (4) pour les trois "
+              "d'heures si quelqu'un le sait, les cinq questions fit_…, et ce qui peut sortir de l'entreprise (leaves) ; (3) classez les étapes et dites pourquoi, en deux lignes chacune ; (4) pour les trois "
               "premières seulement : qui ferait quoi dans la cible, le contrôle humain, l'outil, deux ou trois options (web, API, VPS, GPU loué, "
               "GPU local, poste déjà là) avec la page et la date de leur prix, ce que les gens doivent apprendre, le pilote qui le prouverait et son "
               "critère ; (5) le message et la décision pour la direction. Ne rendez le document que lorsque la personne écrit « GÉNÈRE ».",
@@ -36,7 +36,9 @@ MODES = {
                 "traduisez les groupes retenus en éléments des sections envoyées et rendez le document JSON selon les règles ci-dessous.",
 }
 METHOD = ("Règles du métier : une seule fonction et une seule vague à la fois, la plus rentable d'abord ; un changement disruptif commence par un "
-          "projet pilote petit et protégé ; dès qu'une IA participe, une personne garde un contrôle écrit ; un risque n'est contrôlé que "
+          "projet pilote petit et protégé ; une équipe à part n'attend pas les vagues, mais elle a ses clôtures ; ce qui fait l'expertise de "
+          "l'entreprise n'en sort pas (leaves), et un morceau ne sort que s'il ne sert à rien seul ; dès qu'une IA participe, une personne garde un "
+          "contrôle écrit ; un risque n'est contrôlé que "
           "lorsqu'un essai l'a prouvé ; un gain est une estimation tant que Testing ne l'a pas prouvé, avant et après ; la satisfaction des employés et "
           "des clients se mesure avant, pendant et après. N'inventez jamais un chiffre, ni un prix : laissez le champ vide et posez la question.")
 

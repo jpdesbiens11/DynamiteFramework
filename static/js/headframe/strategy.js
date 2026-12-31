@@ -31,16 +31,29 @@
     },
     more: (b) => el("p", { class: "muted" }, "et " + b.count + " autre(s)"),
     list: (b) => el("div", null, b.title ? el("h4", null, b.title) : null, el("ul", { class: "hf-s-list" }, b.items.map((i) => el("li", null, i.label ? el("span", { class: "muted" }, i.label) : null, el("span", null, i.code ? [el("span", { class: "hf-code" }, i.code), " "] : null, el("span", null, i.text)))))),
+    /* 0.3.0 (D-F-027): columns side by side. « stairs »: the first line on the ground, each next one a step higher; « fence »: a place apart */
+    columns: (b) => el("div", { class: "hf-s-columns" }, b.columns.map((c) => el("section", { class: c.shape ? "hf-s-" + c.shape : "" }, el("h4", null, el("span", null, c.title), c.count === null ? null : el("span", { class: "hf-s-count" }, String(c.count))),
+      c.lead ? el("p", { class: "muted" }, c.lead) : null, el("ul", { class: "hf-s-lines" }, c.items.map((i, k) => {
+        const line = el("li", { class: i.tone ? "hf-tone-" + i.tone : "" }, i.label ? el("span", { class: "muted" }, i.label) : null, el("span", null, i.code ? [el("span", { class: "hf-code" }, i.code), " "] : null, el("span", null, i.text)), i.sub ? el("span", { class: "muted" }, i.sub) : null);
+        if (c.shape === "stairs") line.style.marginLeft = k * Math.min(9, 45 / c.items.length) + "%";
+        return line;
+      })), c.more ? el("p", { class: "muted" }, "et " + c.more + " autre(s)") : null))),
     scaffold: (b) => DA.scaffold(b.scaffold, { small: true }),
   };
 
   H.bars = DRAW.bars;  // « Gains » draws the same three bars
 
-  /* 0.2.1 (D-F-025): a slide too full for its page gets smaller letters, as in the PowerPoint file; on a narrow screen a slide has no page */
+  /* 0.2.1 (D-F-025): a slide too full for its page gets smaller letters, as in the PowerPoint file; on a narrow screen a slide has no page.
+     0.3.0: on the cover, a long message gets smaller letters, and the scaffold keeps the room its names need. */
   function fitPage(node) {
     const inside = node.firstElementChild, page = Math.ceil(node.clientWidth * 9 / 16) + 1;
     if (!page || getComputedStyle(inside).minHeight === "0px") return;
     let k = 1;
+    if (node.classList.contains("hf-slide-cover")) {
+      const body = inside.querySelector(".hf-s-body"), low = (x) => x.getBoundingClientRect().bottom;
+      while (k > .55 && low(body.lastElementChild) > low(body) + 1) { k -= .05; inside.style.setProperty("--title", k.toFixed(2)); }
+      return;
+    }
     for (let turn = 0; turn < 5 && inside.offsetHeight > page; turn += 1) { k *= page / inside.offsetHeight - .01; inside.style.setProperty("--fit", k.toFixed(3)); }
   }
 

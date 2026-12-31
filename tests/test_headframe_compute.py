@@ -128,6 +128,14 @@ class PeopleTest(unittest.TestCase):
         self.assertEqual(C.pilot_mode(dict(p, mode="sustaining"))["mode_now"], "sustaining")
         self.assertEqual(C.pilot_mode(dict(p, q2=None, q3=None))["proposed"], "")
 
+    def test_a_disruptive_pilot_says_which_rules_of_the_book_it_keeps(self):
+        """0.3.0 (D-F-027): a rule is kept once its fields are filled; the resources AND the habits left behind make one rule; 0 $ is a limit too."""
+        p = {"separate_team": 1, "partner": "Une petite écurie", "criteria": [], "budget": 0, "sponsor": "", "borrows": "Un expert", "skips": "", "fences": ""}
+        kept = lambda p: [r["kept"] for r in C.dilemma(p)]
+        self.assertEqual(kept(p), [True, True, False, True, False, False, False])
+        self.assertEqual(kept(dict(p, criteria=[1], sponsor="Direction", skips="Les vagues", fences="Aucune donnée d'un client")), [True] * 7)
+        self.assertEqual(kept(dict(p, budget=None))[3], False)
+
     def test_criterion(self):
         self.assertIsNone(C.criterion_met({"measured": None, "target": 2, "direction": "down"}))
         self.assertTrue(C.criterion_met({"measured": 2, "target": 2, "direction": "down"}))

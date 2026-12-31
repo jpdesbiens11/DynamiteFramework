@@ -29,8 +29,10 @@ def _fit(e):
     return _gate("ok", "{} · {}\u00a0%".format(L.FIT_VERDICTS[g["verdict"]], g["score"]), e["code"])
 
 
-def _tool(tools, options):
+def _tool(e, tools, options):
     """New tools of the target. A tool is settled when it is in use, or when one option was kept for it."""
+    if e["leak"] in ("alone", "outside"):
+        return dict(_gate("stop", L.LEAKS[e["leak"]], e["code"]), page="fit")  # 0.3.0 (D-F-028)
     if not tools:
         return _gate("skip", "Aucun nouvel outil dans la cible")
     chosen = {o["tool_id"] for o in options if o["status"] == "chosen"}
@@ -116,7 +118,7 @@ def build(data):
         new = [tools[t] for t in dict.fromkeys(t for a in acts for t in a["tools_after"]) if t not in used]
         uses_ai = any(a["actor_after"] in ("both", "ai") for a in acts)
         changed = any(a["actor_after"] != a["actor_before"] or set(a["tools_after"]) - set(a["tools_before"]) for a in acts)
-        gates = {"fit": _fit(e), "tool": _known(e, acts, _tool(new, data["options"])),
+        gates = {"fit": _fit(e), "tool": _known(e, acts, _tool(e, new, data["options"])),
                  "pilot": _known(e, acts, _pilot(_of(e, data["pilots"]), uses_ai)),
                  "risk": _risk(_of(e, data["risks"] + data["fmea"])), "people": _known(e, acts, _people(_of(e, data["trainings"]), changed)),
                  "wave": _wave(e, waves), "gain": _gain(e, procs[e["process_id"]], acts)}

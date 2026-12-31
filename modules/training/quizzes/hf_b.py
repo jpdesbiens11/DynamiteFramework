@@ -1,6 +1,6 @@
 """Default quizzes of the Headframe topics, second part (0.2.0, D-F-016 to D-F-020). Answers in the screens' own texts and in the Help."""
 
-HF_04 = """# Quiz : Où l'IA aide, modèles et infrastructures
+HF_04_V1 = """# Quiz : Où l'IA aide, modèles et infrastructures
 pass: 80
 ## Une étape vaut beaucoup, mais personne ne peut vérifier le résultat de l'IA. Que dit Headframe ?
 - [ ] Commencer par elle, puisqu'elle vaut le plus
@@ -47,6 +47,18 @@ pass: 80
 - [x] Ses bonnes réponses sur vos cas, dont vous connaissez la solution
 - [ ] Le nombre de ses paramètres
 > Un classement public ne dit rien de vos solveurs, de vos rapports ou de vos clients.
+"""
+
+HF_04 = HF_04_V1 + """## Qu'est-ce qui protège l'expertise quand un morceau de travail sort de l'entreprise ?
+- [ ] Sa petite taille
+- [x] Ce qu'il ne contient pas : ni équation, ni plan d'ensemble, ni client
+- [ ] Des noms de fichiers neutres
+> Cinq lignes peuvent donner une équation : un morceau se juge à ce qu'il révèle.
+## Dix morceaux sont partis chez le même fournisseur. Comment les juger ?
+- [ ] Un par un, au moment de l'envoi
+- [x] Ensemble : remis en place, ils peuvent livrer la méthode
+- [ ] Au nombre de lignes
+> L'essai TST-PRO-14 le vérifie : on les remet ensemble, et quelqu'un cherche la méthode.
 """
 
 HF_05 = """# Quiz : Prouver un gain, présenter la stratégie

@@ -13,7 +13,8 @@ test of this base (« Test Procedure »).
 D-B-097 (0.50.0): one Test Base per Space. The tests of the Space TESTING are the reference catalogue; a Space gets
 its own copy of it (same IDs, then edited on its own) the first time its base is needed -- Testing opened on that
 Space, a requirement citing a test, a Space copied from another one. A copied catalogue test nobody edited keeps
-following the code like the reference. Central lists and the procedure pages (wiki TESTING) stay shared.
+following the code like the reference, and a test new in the catalogue reaches every copy (Framework 0.3.0). Central
+lists and the procedure pages (wiki TESTING) stay shared.
 """
 import re
 
@@ -200,6 +201,16 @@ def _seed_tests(ctx, pid):
                      tuple(values[f] for f in FIELDS) + (pid, values["test_id"]) + tuple(values[f] for f in FIELDS))
 
 
+def complete_bases(conn, ref, user_id=None):
+    """Framework 0.3.0 (D-F-028): the guide names a catalogue test born after a Space took its copy, so that Space gets it too. A test
+    is never deleted, only « Obsolete »: nothing that somebody put aside comes back."""
+    now = db.utc_now()
+    conn.execute("INSERT INTO testing_tests (project_id, {}, created_by, created_at, updated_by, updated_at) SELECT s.project_id, {}, ?, ?, ?, ? "
+                 "FROM (SELECT DISTINCT project_id FROM testing_tests WHERE project_id != ?) s JOIN testing_tests c ON c.project_id = ? AND c.origin = 'catalog' "
+                 "WHERE NOT EXISTS (SELECT 1 FROM testing_tests t WHERE t.project_id = s.project_id AND t.test_id = c.test_id)".format(
+                     ", ".join(COPY_COLS), ", ".join("c." + c for c in COPY_COLS)), (user_id, now, user_id, now, ref, ref))
+
+
 def give_bases(conn):
     """D-B-097, first start-up of 0.50.0: every Space whose requirements cite tests gets its own copy of the base."""
     rows = conn.execute("SELECT DISTINCT i.project_id FROM agile_requirements r JOIN agile_issues i ON i.id = r.issue_id "
@@ -335,6 +346,7 @@ def ensure(ctx):
     from . import legacy
     legacy.upgrade(ctx.conn)  # D-B-085: statuses and default list labels in English
     _seed_tests(ctx, pid)
+    complete_bases(ctx.conn, pid, ctx.user["id"])
     give_bases(ctx.conn)
     _ensure_pages(ctx, pid)
     ctx.conn.execute("INSERT OR IGNORE INTO memberships (user_id, project_id, role) "
