@@ -1,4 +1,4 @@
-"""Headframe · « ↔ IA » without duplicates.
+"""Forge · « ↔ IA » without duplicates.
 
 An assistant often loses the codes on the way: it gives back an existing step, tool or risk without its code (or with a « +… »
 temporary code), and the import used to read it as a removal (the code absent from the answer) plus a creation (an item without a

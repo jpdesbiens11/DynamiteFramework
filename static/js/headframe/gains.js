@@ -1,4 +1,4 @@
-/* Headframe · « Gains » (0.1.0, JP: « en plus du temps sauvé, les gains monétaires face à des clients »): what the change brings in a year,
+/* Forge · « Gains » (0.1.0, JP: « en plus du temps sauvé, les gains monétaires face à des clients »): what the change brings in a year,
    estimated and measured apart; what the customer earns is shown on its own, never added to the company's balance. */
 (function () {
   "use strict";

@@ -1,5 +1,5 @@
 """Diamond inside Dynamite Framework (0.4.0, D-F-032): the module came back from DynamiteAgile 0.60.147 as it was -- its own tests
-are the test_diamond_*.py files. Here, what is new around it: its codes beside those of Headframe, the package of the AI with
+are the test_diamond_*.py files. Here, what is new around it: its codes beside those of Forge, the package of the AI with
 both modules, a Space of DynamiteAgile that comes in with its Diamond, a copy that takes the bricks, the sheets and their files,
 the skills of the plan, the search and Bob, and an installation of 0.3.2 that receives it.
 
@@ -62,14 +62,14 @@ class DiamondHereTest(ServerCase):
             self.assertIn('["{}"'.format(page), js, page)
 
     def test_02_one_code_two_modules(self):
-        """R-1 may name a process risk of Headframe and a project risk of Diamond: each is reached, from both sides."""
+        """R-1 may name a process risk of Forge and a project risk of Diamond: each is reached, from both sides."""
         step = self.c.post("/api/headframe/p/{}/processes".format(self.pid), {"name": "Monter le Rover"})["created"]
         self.c.post("/api/headframe/p/{}/risks".format(self.pid), {"title": "Risque de processus", "process_id": step, "probability": 2, "impact": 2})
         code = lambda q: self.c.get("/api/xref?space=ROVER&code=" + q)  # noqa: E731
-        self.assertEqual(code("R-1")["href"], "#/headframe/ROVER/risks")
+        self.assertEqual(code("R-1")["href"], "#/forge/ROVER/risks")
         self.assertEqual(code("diamond:R-1")["href"], "#/diamond/ROVER/prisk")
         self.assertEqual(code("R-1&from=diamond")["href"], "#/diamond/ROVER/prisk")
-        self.assertEqual(code("headframe:R-1&from=diamond")["href"], "#/headframe/ROVER/risks")
+        self.assertEqual(code("headframe:R-1&from=diamond")["href"], "#/forge/ROVER/risks")
         self.assertEqual(code("F1")["href"], "#/diamond/ROVER/ftree")  # a code of one module only keeps its plain form
         self.assertEqual(code("CB-1")["href"], "#/diamond/ROVER/concepts")
 

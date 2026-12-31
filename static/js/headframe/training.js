@@ -1,4 +1,4 @@
-/* Headframe · « Formation » (0.2.0, D-F-018, JP: « aider les gens à se former »): who must learn what for a step to change, and the lesson
+/* Forge · « Formation » (0.2.0, D-F-018, JP: « aider les gens à se former »): who must learn what for a step to change, and the lesson
    itself. The lesson and its test live in Training, for the whole Space; a person adds it to their own plan. Here, how many people can do
    the step alone, never who. */
 (function () {

@@ -1,4 +1,4 @@
-/* 0.60.27 (D-O-036): what a phone is for. The big screens (Headframe, Diamond, Exploration's Gantt, Tools) stay on the computer: on a
+/* 0.60.27 (D-O-036): what a phone is for. The big screens (Forge, Diamond, Exploration's Gantt, Tools) stay on the computer: on a
    phone (under 760 px: a tablet or half a computer screen shows them, 0.4.0) they show a short note and a link back. Goldmine, Testing and the Timesheet become a list of cards, one item
    under the other (each table row a card, with its column names), the long filters folded behind « Filtres ». Dynamite
    gets a bar at the bottom of the screen: « + Page », « ✨ Page avec l'IA » and « Partager » (share.js: the phone's share sheet,
@@ -7,7 +7,7 @@
   "use strict";
 
   const { el } = DA;
-  const PC_ONLY = { headframe: "Headframe", diamond: "Diamond", exploration: "Exploration (Gantt)", tools: "Tools" };
+  const PC_ONLY = { headframe: "Forge", diamond: "Diamond", exploration: "Exploration (Gantt)", tools: "Tools" };
   const CARDS = ["goldmine", "testing", "timesheet"];
   let wantAi = false;
 

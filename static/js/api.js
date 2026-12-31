@@ -255,6 +255,17 @@
     if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 3000 }); else setTimeout(run, 1200);
   }
 
+  /* The word an address shows for a module, when it is not its key (0.5.0, D-F-034): Forge keeps the key « headframe » of its files and
+     routes. An address written before (#/headframe/…) opens the same page: the router (app.js) shows it the new way (movedAddress).
+     Same table on the server: core/address.py. */
+  const ADDRESS = { __proto__: null, headframe: "forge" };
+  const addressOf = (key) => ADDRESS[key] || key;
+  const keyOf = (word) => Object.keys(ADDRESS).find((key) => ADDRESS[key] === word) || word;
+  function movedAddress(hash) {
+    const [, word, rest] = /^#\/?([^/?]*)(.*)$/.exec(hash || "") || [];
+    return word && ADDRESS[word] ? "#/" + ADDRESS[word] + rest : "";
+  }
+
   window.DA = {
     api: {
       get: (url) => request("GET", url),
@@ -268,6 +279,6 @@
     setCsrf(token) { state.csrf = token; },
     onUnauthorized: null,
     ApiError, unreachable, el, clear, field, badge, roleBadge, table, toast, modal, formatDate, initials,
-    registerModule, loadModuleAssets, prefetchModuleAssets, views,
+    registerModule, loadModuleAssets, prefetchModuleAssets, views, addressOf, keyOf, movedAddress,
   };
 })();

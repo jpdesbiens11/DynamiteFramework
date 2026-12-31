@@ -423,7 +423,7 @@ class DemoSecondPartTest(HeadframeCase):
         self.assertTrue(m["totals"]["proven_year"] > 0)
         self.assertEqual({r["control"] for r in m["risks"]} >= {"passed"}, True)
         deck = self.admin("GET", "/api/headframe/p/1/strategy")[1]
-        self.assertEqual((len(deck["slides"]), deck["missing"]), (13, []))
+        self.assertEqual((len(deck["slides"]), deck["missing"]), (14, []))
         self.assertEqual([len([r for r in p["rules"] if not r["kept"]]) for p in m["pilots"] if p["apart"]], [0, 0])  # 0.3.0: both teams apart keep the seven rules
         self.assertEqual([e["code"] for e in m["steps"] if e["leak"]], [])
 

@@ -1,8 +1,8 @@
 """« Formation » (0.2.0, D-F-018, JP: « aider les gens à se former »): who must learn what for a step to change, and the lesson itself.
 
-A training of Headframe says who, how, when and for which step; its content and its test are a topic of Training that belongs to the
+A training of Forge says who, how, when and for which step; its content and its test are a topic of Training that belongs to the
 Space (so it travels with the backup and with « Copier un Space »). A person adds it to their own plan and passes the test there;
-Headframe shows how many people passed, never who: a plan is between a person and their manager.
+Forge shows how many people passed, never who: a plan is between a person and their manager.
 """
 from core import audit, db, permissions
 from core.errors import ApiError

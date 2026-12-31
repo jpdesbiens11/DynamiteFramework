@@ -1,4 +1,4 @@
-"""Headframe: the arithmetic (modules/headframe/compute.py, fmea_ap.py), without a database."""
+"""Forge: the arithmetic (modules/headframe/compute.py, fmea_ap.py), without a database."""
 import unittest
 
 from modules.headframe import compute as C

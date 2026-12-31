@@ -6,8 +6,11 @@ DEMO exercise of each step, and the one-time update of an existing DEMO Space.
   a training plan that already holds HL-09 « Timesheet » keeps it); new chapters get the next codes.
 - sync(): an existing DEMO gets one ticket per new chapter, its step tickets renumbered to the new order (keys
   and statuses kept), and its wiki home rebuilt -- only if nobody has edited it. Idempotent, journalled (LocalApi).
+  0.5.0: the texts written when Forge had its former name take the new one, the same way (core/address.py).
 """
 import re
+
+from core.address import FORMER, address_of, former, key_of
 
 from .local_api import LocalApi
 
@@ -21,8 +24,8 @@ STEPS = [
      "Messages → Reçus. Mentionnez un collègue, puis retrouvez le message dans Messages → Envoyés."),
     ("projets", "Spaces, rôles et droits",
      "Sur l'Accueil, repérez votre rôle dans DEMO (Editor) et dans vos Spaces. Qui est l'Assignee de ce ticket ?"),
-    ("headframe", "Headframe : les processus de l'entreprise",
-     "Headframe → DEMO : lisez la Vue d'ensemble et ses conseils, ouvrez Avant / après, puis dupliquez un processus, changez-y une "
+    ("headframe", "Forge : les processus de l'entreprise",
+     "Forge → DEMO : lisez la Vue d'ensemble et ses conseils, ouvrez Avant / après, puis dupliquez un processus, changez-y une "
      "activité (qui, avec quel outil, combien d'heures) et archivez votre copie. Finissez par « Où l'IA aide », « Modèles et coûts » "
      "(essayez « × 5 ») et « Stratégie » → Présenter."),
     ("goldmine", "Goldmine : un requirement",
@@ -64,7 +67,7 @@ TOPIC_CODES = {"bienvenue": "HL-01", "projets": "HL-02", "dynamite": "HL-03", "g
                "recherche-audit": "HL-10", "administration": "HL-11", "dashboard": "HL-12", "testing": "HL-13",
                "training": "HL-14", "headframe": "HL-15"}
 WEEKS = [("S1", "Semaine 1", "Découvrir : Help, réglages, Dashboard, Spaces", "Étapes 1 à 3.", "J0"),
-         ("S2", "Semaine 2", "Processus, requirements et plan : Headframe, Goldmine, Exploration", "Étapes 4 à 6.", "S1"),
+         ("S2", "Semaine 2", "Processus, requirements et plan : Forge, Goldmine, Exploration", "Étapes 4 à 6.", "S1"),
          ("S3", "Semaine 3", "Exécuter et documenter : Agile, Change Management, Dynamite, Testing", "Étapes 7 à 10.", "S2"),
          ("S4", "Semaine 4", "Outils et suivi : Tools, Training, Timesheet, Recherche, Admin", "Étapes 11 à 15.", "S3")]
 SYSTEM_NOTES = ("Parcours DEMO", "Titre marqué [Sandbox]", "Parcours DEMO — tour du site 0.47.0", "Space renommé DEMO",
@@ -78,7 +81,7 @@ def number(chapter):
 
 def ticket_fields(n, chapter, title, exercise):
     return {"title": "Étape {} — {}".format(n, title),
-            "description": "{}\n\nAide : Help → chapitre {} (#/help/{}).".format(exercise, n, chapter)}
+            "description": "{}\n\nAide : Help → chapitre {} (#/help/{}).".format(exercise, n, address_of(chapter))}
 
 
 def step_tickets(conn, pid):
@@ -88,7 +91,7 @@ def step_tickets(conn, pid):
                           (pid,)).fetchall():
         found = CHAPTER.search(r["description"] or "")
         if found:
-            out.setdefault(found.group(1), dict(r, key="DEMO-{}".format(r["number"])))
+            out.setdefault(key_of(found.group(1)), dict(r, key="DEMO-{}".format(r["number"])))
     return out
 
 
@@ -117,7 +120,18 @@ def sync(ctx, pid, hub_builder):
     if epic and epic["description"] != wanted:
         api.patch(base + "/issues/{}".format(epic["number"]), {"description": wanted})
     _refresh_hub(ctx, api, pid, have, hub_builder)
+    _rename(ctx, api, pid)
     return changed
+
+
+def _rename(ctx, api, pid):
+    """The description of DEMO and its four weeks, still as an earlier version wrote them: under the new name of the module (0.5.0, D-F-034)."""
+    from .headlamp import DESCRIPTION
+    ctx.conn.execute("UPDATE projects SET description = ? WHERE id = ? AND description = ?", (DESCRIPTION, pid, former(DESCRIPTION)))
+    for code, _phase, title, _text, _pred in WEEKS:
+        for row in ctx.conn.execute("SELECT id FROM exploration_tasks WHERE project_id = ? AND code = ? AND title = ? AND title <> ?",
+                                    (pid, code, former(title), title)).fetchall():
+            api.patch("/api/exploration/p/{}/tasks/{}".format(pid, row["id"]), {"title": title})
 
 
 def _refresh_hub(ctx, api, pid, tickets, hub_builder):
@@ -130,7 +144,8 @@ def _refresh_hub(ctx, api, pid, tickets, hub_builder):
     ordered = [tickets[chapter] for chapter, _t, _e in STEPS if chapter in tickets]
     from .headlamp import HUB_MARK  # 0.60.55 (D-O-064): a hub written before the demo changed is refreshed once
     body = home["body"] or ""
-    if len(ordered) != len(STEPS) or ("Le parcours en {} étapes".format(len(STEPS)) in body and HUB_MARK in body):
+    if len(ordered) != len(STEPS) or ("Le parcours en {} étapes".format(len(STEPS)) in body and HUB_MARK in body
+                                      and not any(name in body for name in FORMER.values())):
         return False
     page = api.get(base + "/{}".format(home["id"]))["page"]
     api.put(base + "/{}".format(home["id"]), {"title": page["title"], "body": hub_builder(ordered),

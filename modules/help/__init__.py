@@ -14,7 +14,7 @@ MIGRATIONS = []
 def on_startup(ctx):
     """Core hook (lot v0.7): DEMO exists from the first launch."""
     headlamp.ensure(ctx)
-    from . import demo_framework  # the fictitious simulation team, the complete example of Headframe (once)
+    from . import demo_framework  # the fictitious simulation team, the complete example of Forge (once)
     demo_framework.ensure(ctx)
     gtd.ensure(ctx)  # D-B-033 / D-B-040: « Base de connaissances (BDC) », also for an existing DEMO
     from modules.diamond import competency_bdc  # 0.60.116 (D-O-129): the catalogue of the competencies and their BDC pages

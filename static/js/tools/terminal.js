@@ -8,7 +8,7 @@
   const on = () => document.documentElement.hasAttribute("data-term");
   const reduce = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const COMMANDS = {  // what the prompt « types » on each screen
-    dashboard: "status --all --mine", home: "ls ~/spaces", goldmine: "goldmine ls --needs --requirements",
+    dashboard: "status --all --mine", home: "ls ~/spaces", forge: "forge status --site", goldmine: "goldmine ls --needs --requirements",
     exploration: "gantt --plan", agile: "agile board --sprint current", dynamite: "wiki open", testing: "testbase ls --standards",
     tools: "tools --list", training: "training plan --year", timesheet: "timesheet week --submit", help: "man dynamite",
     admin: "sudo admin", search: "grep -r", settings: "config --user", objectives: "objectives ls", audit: "audit ls",
@@ -57,7 +57,7 @@
         ["dim", "serveur de l'équipe · aucune ressource externe"],
         ["ok", "[  OK  ] VPN link · session " + (session.user ? session.user.username : "")],
         ["ok", "[  OK  ] CSRF token · audit_log"],
-      ].concat(mods.map((m) => ["ok", "[  OK  ] mount /" + m.key + "  (" + m.label + ")"]))
+      ].concat(mods.map((m) => ["ok", "[  OK  ] mount /" + DA.addressOf(m.key) + "  (" + m.label + ")"]))
         .concat([["ok", "[  OK  ] " + (session.projects || []).length + " Space(s) accessible(s)"],
           ["warn", "[ INFO ] Ctrl+K : palette de commandes"], ["hi", "ready_"]]);
       let i = 0, timer = null, done = false;

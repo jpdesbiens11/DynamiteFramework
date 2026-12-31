@@ -82,10 +82,12 @@ ICONS = {
     "diamond": [(("poly", [(7, 4.5), (17, 4.5), (21, 9.5), (12, 21), (3, 9.5)], True), "f:ice"),
                 (("line", 3, 9.5, 21, 9.5), "s"), (("poly", [(7, 4.5), (9.5, 9.5), (12, 4.5), (14.5, 9.5), (17, 4.5)], False), "s"),
                 (("line", 9.5, 9.5, 12, 21), "s"), (("line", 14.5, 9.5, 12, 21), "s")],
-    # 0.1.0 (D-F-002): « Headframe » -- the tower over the shaft: the sheave wheel, two inclined legs, the cable, the ground
-    "headframe": [(("poly", [(10.4, 8.6), (13.6, 8.6), (19, 20.5), (5, 20.5)], True), "f:lime"), (("ellipse", 12, 5.6, 3.4, 3.4), "f:yellow"),
-                  (("line", 10.4, 8.4, 5, 20.5), "s"), (("line", 13.6, 8.4, 19, 20.5), "s"), (("line", 8.2, 13.4, 15.8, 13.4), "s"),
-                  (("line", 12, 9, 12, 17), "s"), (("line", 3, 20.5, 21, 20.5), "s")],
+    # 0.5.0 (D-F-034): « Forge » -- the anvil: its horn to the left, the face where the work is struck, the waist and the foot; three
+    # sparks above. The key keeps the former name of the module, like its files (core/address.py)
+    "headframe": [(("poly", [(2.4, 9.4), (7.4, 8.4), (20.8, 8.4), (20.8, 11.6), (16.4, 12.8), (15, 15), (16.6, 17.4), (18.8, 18), (18.8, 20.8),
+                             (6.4, 20.8), (6.4, 18), (8.6, 17.4), (10.2, 15), (8.8, 12.8), (5.4, 12)], True), "f:lime"),
+                  (("line", 7.6, 11.4, 20.2, 11.4), "s"), (("line", 13.6, 5.8, 13.6, 2.6), "s"), (("line", 10.6, 6, 8.8, 3.8), "s"),
+                  (("line", 16.6, 6, 18.4, 3.8), "s")],
     "debuter": [(bolt(12.5, 3, 2.1), "f:yellow")],  # 0.60.08: « Débuter », same spark as « bolt »
     "plus": [(("line", 12, 5, 12, 19), "s"), (("line", 5, 12, 19, 12), "s")],
     "spaces": [(("rect", 3.5, 3.5, 7.5, 7.5), "f:yellow"), (("rect", 13, 3.5, 7.5, 7.5), "s"),

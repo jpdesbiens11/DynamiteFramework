@@ -1,9 +1,9 @@
 """Estimated, measured, proven (0.2.0, D-F-019): three words that are never mixed.
 
-  estimé   typed in Headframe: a hope;
+  estimé   typed in Forge: a hope;
   mesuré   typed too, after a real run: a figure somebody noted;
   prouvé   read in Testing (modules/testing/measures.py): the runs are there, before and after, and a person has concluded.
-Each artefact that can be measured gets « proof » (its measure in Testing, or None) and, where Headframe has a « measured » field,
+Each artefact that can be measured gets « proof » (its measure in Testing, or None) and, where Forge has a « measured » field,
 « real »: the proven value when there is one, else the value typed. Nothing is copied: reopen the measure, and the proof is gone.
 """
 from . import labels as L

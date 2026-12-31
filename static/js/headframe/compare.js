@@ -1,4 +1,4 @@
-/* Headframe · « Avant / après » (0.1.0): one process, activity by activity -- who does it today and with what, who will in the
+/* Forge · « Avant / après » (0.1.0): one process, activity by activity -- who does it today and with what, who will in the
    target, the hours of each. The two bars read the same scale: the hours of one run, by who does the work. */
 (function () {
   "use strict";

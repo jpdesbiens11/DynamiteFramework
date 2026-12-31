@@ -1,4 +1,4 @@
-"""What Headframe says to the core (0.1.0): the search of the top bar, « Changements », the Dashboard, Bob le mineur."""
+"""What Forge says to the core (0.1.0): the search of the top bar, « Changements », the Dashboard, Bob le mineur."""
 from urllib.parse import quote
 
 from . import labels as L, model
@@ -6,7 +6,7 @@ from .tables import T
 
 SEARCHED = {"processes": ("name", ("purpose", "area", "customer", "notes")), "steps": ("name", ("description", "notes")),
             "activities": ("name", ("checkpoint", "notes")), "tools": ("name", ("use", "vendor", "data_rule", "notes")),
-            "pilots": ("name", ("hypothesis", "partner", "team", "learned")), "gains": ("title", ("customer", "evidence", "notes")),
+            "pilots": ("name", ("hypothesis", "partner", "team", "learned", "benefits", "tooling", "hardware")), "gains": ("title", ("customer", "evidence", "notes")),
             "risks": ("title", ("cause", "consequence", "action", "notes")), "fmea": ("failure_mode", ("effect", "cause", "action", "notes")),
             "waves": ("name", ("goal",)), "options": ("name", ("model", "provider", "notes", "source")),
             "trainings": ("title", ("skill", "audience", "notes"))}
@@ -21,7 +21,7 @@ def search(conn, projects, q):
         for r in conn.execute("SELECT * FROM {} WHERE archived = 0 AND project_id IN ({})".format(table.name, marks), ids):
             space, code = projects[r["project_id"]], "{}-{}".format(table.prefix, r["number"])
             h = q.hit("process", q.score(code, r[title], tuple(r[o] for o in others)), space, "{} {}".format(code, r[title]),
-                      "#/headframe/{}/{}".format(space, table.page), r[others[0]], r["updated_at"], extra=table.one)
+                      "#/forge/{}/{}".format(space, table.page), r[others[0]], r["updated_at"], extra=table.one)
             if h:
                 hits.append(dict(h, focus=code))
     return hits
@@ -34,14 +34,14 @@ def change_link(conn, entry, row, key):
         return None
     table = T.get(kind[len("headframe_"):])
     if table is None:
-        return {"tab": "headframe", "code": "", "href": "#/headframe/{}/overview".format(key)}
+        return {"tab": "headframe", "code": "", "href": "#/forge/{}/overview".format(key)}
     code = "{}-{}".format(table.prefix, row["number"]) if row and row.get("number") is not None else entry["_details"].get("code", "")
-    href = "#/headframe/{}/{}".format(key, table.page)
+    href = "#/forge/{}/{}".format(key, table.page)
     return {"tab": "headframe", "code": code, "href": "/?focus={}{}".format(quote(code, safe=""), href) if code else href}
 
 
 def dashboard(conn, user, projects):
-    """« Mes actions Headframe »: the open actions of the risks and of the DFMEA given to the person, late first."""
+    """« Mes actions Forge »: the open actions of the risks and of the DFMEA given to the person, late first."""
     items = []
     for pid, key in projects.items():
         if not conn.execute("SELECT 1 FROM headframe_risks WHERE project_id = ? AND owner_id = ? UNION SELECT 1 FROM headframe_fmea WHERE project_id = ? "
@@ -53,7 +53,7 @@ def dashboard(conn, user, projects):
                 if r["owner_id"] != user["id"] or r["action_status"] == "done":
                     continue
                 item = {"title": "{} · {}".format(r["code"], r["action"] or r[title])[:160], "project": key, "due": r["due_date"], "late": r["late"],
-                        "href": "/?focus={}#/headframe/{}/{}".format(r["code"], key, name), "status": L.ACTION_STATUSES[r["action_status"]],
+                        "href": "/?focus={}#/forge/{}/{}".format(r["code"], key, name), "status": L.ACTION_STATUSES[r["action_status"]],
                         "meta": " · ".join(x for x in (r[title][:80], L.CONTROL[r["control"]]) if x)}
                 if not r["ticket"]:
                     item["action"] = {"method": "PATCH", "url": "/api/headframe/p/{}/{}/{}".format(pid, name, r["id"]), "field": "action_status",
@@ -61,9 +61,9 @@ def dashboard(conn, user, projects):
                 items.append(item)
     items.sort(key=lambda i: (not i["late"], i["due"] or "9999", i["project"]))
     late = sum(1 for i in items if i["late"])
-    return [{"key": "headframe_actions", "title": "Mes actions Headframe (risques et DFMEA)", "items": items, "total": len(items),
-             "list_href": "#/headframe/{key}/risks", "mine": True, "empty": "Aucune action de risque ne vous est confiée.",
-             "kpi": {"label": "Actions Headframe", "value": len(items), "tone": "danger" if late else "neutral",
+    return [{"key": "headframe_actions", "title": "Mes actions Forge (risques et DFMEA)", "items": items, "total": len(items),
+             "list_href": "#/forge/{key}/risks", "mine": True, "empty": "Aucune action de risque ne vous est confiée.",
+             "kpi": {"label": "Actions Forge", "value": len(items), "tone": "danger" if late else "neutral",
                      "note": "{} en retard".format(late) if late else ""}}]
 
 
@@ -72,7 +72,7 @@ def bot_summary(conn, pid, key, link):
     d = model.build(conn, pid)
 
     def to(page, focus="", note=""):
-        return link("#/headframe/{}/{}".format(key, page), focus, note)
+        return link("#/forge/{}/{}".format(key, page), focus, note)
 
     active = next((w for w in d["waves"] if w["status"] == "active"), None)
     steps = {e["id"]: e for e in d["steps"]}

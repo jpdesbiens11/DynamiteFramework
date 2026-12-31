@@ -1,4 +1,4 @@
-"""A Space comes back whole: DEMO (every module, Headframe first) saved as .zip, deleted, then restored under its own key -- every
+"""A Space comes back whole: DEMO (every module, Forge first) saved as .zip, deleted, then restored under its own key -- every
 table identical, row for row (ids and links aside), and every link kept. A table tied to a Space by something else than a foreign key
 would be missed by the backup: the first test says which. « Enregistrer sous… » copies the processes into another Space."""
 import json

@@ -1,5 +1,5 @@
 """0.60.112 (D-O-125): the digital brainstorm -- the AI proposes the groups of an Idéation board (modules/toolbox/ideation_ai.py,
-static/js/toolbox/ideation_ai.js), the board goes to Headframe's « ↔ IA » as source material, and the Atelier prompt keeps a live
+static/js/toolbox/ideation_ai.js), the board goes to Forge's « ↔ IA » as source material, and the Atelier prompt keeps a live
 board in colours. On a session of DEMO.
 
     python -m unittest tests.test_ideation_ai -v

@@ -12,7 +12,7 @@ up for everyone within seconds. Then « IA : proposer des groupes »:
              refused  an unknown code, a post-it in two groups, a name too long;
            the team unticks what it refuses, then applies: the labels change, the new post-its are added, journalled.
 
-The board then goes to Headframe or to Diamond with « ↔ IA » (the session's post-its as source material: rt_prompt, D-O-124).
+The board then goes to Forge or to Diamond with « ↔ IA » (the session's post-its as source material: rt_prompt, D-O-124).
 """
 import json
 import re
@@ -43,7 +43,7 @@ def _ideas(conn, sid):
 
 
 def board(conn, pid, sid):
-    """{title, text} of a session's post-its, by group -- read by the « ↔ IA » prompts of Headframe and Diamond; None when it is not in this Space."""
+    """{title, text} of a session's post-its, by group -- read by the « ↔ IA » prompts of Forge and Diamond; None when it is not in this Space."""
     row = conn.execute("SELECT * FROM tools_ideation WHERE id = ? AND project_id = ?", (sid, pid)).fetchone()
     if row is None:
         return None

@@ -1,4 +1,4 @@
-"""Headframe · a framework from elsewhere (0.1.0, D-F-011): the .json of « ↔ IA » exported from another Space, or from another
+"""Forge · a framework from elsewhere (0.1.0, D-F-011): the .json of « ↔ IA » exported from another Space, or from another
 company, comes into this one as new artefacts. Its codes (P-1, E-4…) mean nothing here: they become temporary codes (« +P-1 »), the
 links follow, and the round trip creates everything with the numbers of this Space. What was MEASURED elsewhere stays there: a
 framework is a way of working, not somebody else's results."""
@@ -14,7 +14,7 @@ def stamp(conn, pid):
 
 
 def is_foreign(rt, doc):
-    """A file stamped by another Space, or any document with codes in a Space whose Headframe is still empty."""
+    """A file stamped by another Space, or any document with codes in a Space whose Forge is still empty."""
     mark = doc.get("_framework")
     here = stamp(rt.ctx.conn, rt.pid)["space"]
     if isinstance(mark, dict) and mark.get("space"):

@@ -19,12 +19,12 @@ Dans tout texte libre (objectif d'un essai, rationale d'un requirement, cellule 
 artéfact du Space par son code entre doubles crochets : `[[P-2]]` (processus), `[[E-7]]` (étape), `[[A-12]]` (activité), `[[O-3]]`
 (outil ou agent), `[[R-3]]` (risque), `[[D-18]]` (ligne de DFMEA), `[[F12]]` (fonction de Diamond), `[[CB-4]]` (brique technologique),
 `[[TST-PRO-02]]`, `[[{key}-14]]`, `[[PG-7]]`. Pour un autre texte affiché : `[[TST-PRO-02|l'essai de relecture]]`. La plateforme en fait un
-lien cliquable vers la fiche. Headframe et Diamond numérotent chacun leurs éléments : quand les deux ont le même code (P-1, R-3, D-7…),
+lien cliquable vers la fiche. Forge et Diamond numérotent chacun leurs éléments : quand les deux ont le même code (P-1, R-3, D-7…),
 celui de Diamond se cite avec son module, `[[diamond:R-3]]`, comme dans `codes.json`.
 Un élément nouveau de votre réponse se cite par son code temporaire : `[[+A1]]`, `[[+PG2]]` (le lien prend
 son vrai code à l'import). `codes.json` liste tous les codes du Space, même ceux qui ne sont pas dans le paquet.
 Semez ces liens généreusement : chaque essai cité par une page, chaque risque et chaque failure mode relié aux essais qui vérifient qu'il est
-contrôlé (`tests` dans Headframe, `test` dans Diamond, et `[[TST-…]]` dans le texte), chaque requirement vers ses essais (`test_ref`) et
+contrôlé (`tests` dans Forge, `test` dans Diamond, et `[[TST-…]]` dans le texte), chaque requirement vers ses essais (`test_ref`) et
 l'étape de processus ou la fonction qu'il sert."""
 
 MARKDOWN = """**Pages (Markdown)**

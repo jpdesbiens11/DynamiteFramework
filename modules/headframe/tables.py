@@ -1,4 +1,4 @@
-"""The fields of every table of Headframe: label, kind, limits (crud.Col). A field that is not here cannot be written."""
+"""The fields of every table of Forge: label, kind, limits (crud.Col). A field that is not here cannot be written."""
 from . import labels as L
 from .crud import Col, Table
 
@@ -49,6 +49,7 @@ T = {t.key: t for t in (
         "q1": Col("Question 1", "int", lo=0, hi=1), "q2": Col("Question 2", "int", lo=0, hi=1), "q3": Col("Question 3", "int", lo=0, hi=1),
         "q4": Col("Question 4", "int", lo=0, hi=1), "q5": Col("Question 5", "int", lo=0, hi=1),
         "partner": Col("Client ou partenaire", limit=200), "hypothesis": Col("Hypothèse à vérifier", "long", 1000),
+        "benefits": Col("Retombées attendues", "long", 1000), "tooling": Col("Outils et modèles", "long", 600), "hardware": Col("Matériel (HW)", "long", 400),
         "team": Col("Équipe", limit=400), "sponsor": Col("Direction qui protège le pilote", limit=200),
         "separate_team": Col("Équipe à part", "bool"), "budget": Col("Budget", **MONEY),
         "pace": Col("Son rythme", limit=300), "borrows": Col("Ce qu'elle emprunte à l'entreprise", "long", 400),

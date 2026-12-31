@@ -6,7 +6,7 @@ Created once at start-up, through the same API handlers a user would call
 - Agile: epic « Parcours DEMO » + one ticket per step (Étape 1 … 15, modules/help/tour.py);
 - Dynamite: the home page becomes the hub of the path; child pages hold the
   exercises (first page, AI import) and a syntax cheat sheet;
-- Headframe: the fictitious simulation team (demo_framework.py);
+- Forge: the fictitious simulation team (demo_framework.py);
 - Exploration: a four-week onboarding plan;
 - Generator: an example reference (the user guide);
 - Timesheet: closed (the time sheet exercise uses the team Space and a time code of the PDP).
@@ -14,6 +14,7 @@ Every active user becomes an editor at creation; later accounts join from
 the Help screen (« Rejoindre DEMO »).
 """
 from core import audit, db, permissions
+from core.address import address_of
 from core.errors import ApiError
 
 from .local_api import LocalApi
@@ -22,7 +23,7 @@ KEY = "DEMO"
 NAME = "DÉMO — une équipe fictive de simulation numérique, bac à sable et formation"
 HOME_TITLE = "DÉMO — Bienvenue"
 DESCRIPTION = ("Un exemple complet et fictif : une équipe qui programme des solveurs (thermique, vibration, CFD) fait entrer l'IA dans ses "
-               "processus. Headframe montre l'avant et l'après, la vague en cours, les pilotes, les gains, la satisfaction et les risques "
+               "processus. Forge montre l'avant et l'après, la vague en cours, les pilotes, les gains, la satisfaction et les risques "
                "avec leurs essais. Avec le parcours guidé de chaque outil et la bibliothèque de référence. Un bac à sable : rien ici ne "
                "touche aux vrais Spaces.")
 HUB_MARK = "La démo est une entreprise fictive."
@@ -130,15 +131,15 @@ def _agile(api, pid):
 
 def build_hub(tickets):
     """Wiki home of DEMO: the path table (one row per step, in the order of the tour) and the first tickets."""
-    rows = [[str(n), title, _link("Chapitre {}".format(n), "#/help/" + chapter), tickets[n - 1]["key"]]
+    rows = [[str(n), title, _link("Chapitre {}".format(n), "#/help/" + address_of(chapter)), tickets[n - 1]["key"]]
             for n, (chapter, title, _ex) in enumerate(STEPS, start=1)]
     return _doc(
         _panel("success", _p(_t(HUB_MARK, "bold"), " Une équipe qui programme des logiciels de simulation (éléments finis et CFD) "
                              "veut que l'IA l'aide sans perdre la confiance de ses clients. Commencez dans ",
-                             _link("Headframe", "#/headframe/{}/overview".format(KEY)), " : l'échafaudage de ses processus, puis l'",
-                             _link("avant / après", "#/headframe/{}/compare".format(KEY)), ", les ",
-                             _link("priorités", "#/headframe/{}/priorities".format(KEY)), " et les ",
-                             _link("risques", "#/headframe/{}/risks".format(KEY)), " avec leurs essais dans Testing. Tous les noms et "
+                             _link("Forge", "#/forge/{}/overview".format(KEY)), " : l'échafaudage de ses processus, puis l'",
+                             _link("avant / après", "#/forge/{}/compare".format(KEY)), ", les ",
+                             _link("priorités", "#/forge/{}/priorities".format(KEY)), " et les ",
+                             _link("risques", "#/forge/{}/risks".format(KEY)), " avec leurs essais dans Testing. Tous les noms et "
                              "tous les chiffres sont inventés.")),
         _panel("info", _p(_t("Un bac à sable.", "bold"), " Suivez aussi le parcours guidé, étape par étape, avec le guide ",
                           _link("Help", "#/help"), " ouvert à côté : rien ici ne touche aux vrais Spaces. Un administrateur "

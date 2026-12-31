@@ -1,4 +1,4 @@
-/* Headframe (0.2.0): where an AI helps, the options and their costs, the training, the rollout, the slides. Tokens only; every colour is
+/* Forge (0.2.0): where an AI helps, the options and their costs, the training, the rollout, the slides. Tokens only; every colour is
    beside a word or a sign. The colours of the lines are a validated set, with their direct labels (docs/DECISIONS.md, D-F-017). */
 :root { --o-1: #257de0; --o-2: #f47230; --o-3: #00b894; --o-4: #a02f9e; }
 html[data-term] { --o-1: #338ced; --o-2: #e76624; --o-3: #00a888; --o-4: #b83aa8; }

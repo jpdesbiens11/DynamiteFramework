@@ -16,7 +16,7 @@ not changes and stay out. Read state is personal (core/changes_api.py: the last 
 import json
 import re
 
-from . import audit, modules
+from . import address, audit, modules
 
 MIGRATIONS = [
     (21, """
@@ -162,7 +162,7 @@ class Resolver:
         code = got.get("code") or (_code(row, tab) if row else "") or str(details.get("code") or details.get("key") or "")
         if entry["object_type"] in ("project", "projects") and not title:
             title = "Space {}".format(key) if not tab else "{} · réglages du Space".format(tabs().get(tab, tab))
-        href = got.get("href") or ("#/{}/{}".format(tab, key) if tab else "#/dashboard")
+        href = got.get("href") or ("#/{}/{}".format(address.address_of(tab), key) if tab else "#/dashboard")
         return {"project_id": pid, "space": key, "tab": tab, "tab_label": tabs().get(tab, "Space"), "code": code,
                 "title": str(title)[:160], "href": href, "gone": row is None and entry["object_type"] not in ("project", "projects")}
 

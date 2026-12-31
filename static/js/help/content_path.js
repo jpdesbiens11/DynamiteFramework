@@ -1,5 +1,5 @@
 /* Help - the chronological path (D-B-024), « tour du site » 0.47.0 (D-B-092): the chapters follow the top bar
-   (Dashboard, Accueil | Headframe, Goldmine, Diamond, Exploration, Agile, Dynamite, Testing | Tools, Training, Timesheet) and the order a
+   (Dashboard, Accueil | Forge, Goldmine, Diamond, Exploration, Agile, Dynamite, Testing | Tools, Training, Timesheet) and the order a
    product is developed. Each chapter ends with its DEMO exercise (ticket found by chapter id, modules/help/tour.py).
    Content only (data), rendered by help.js with textContent -- never HTML.
    Blocks: ["p", text] ["h", text] ["steps", [..]] ["list", [..]] ["tip", text] ["warn", text]
@@ -20,7 +20,7 @@
         ["table", ["Groupe", "Onglet", "À quoi il sert"], [
           ["Vous", "Dashboard", "Tout ce qui vous attend, dans tous vos Spaces, et vos Messages (@mentions)"],
           ["Vous", "Accueil", "Vos Spaces, votre rôle dans chacun, « Qui contacter ? »"],
-          ["Comprendre → construire → vérifier", "Headframe", "Le chantier : rénover les processus, les outils et les façons de faire en co-intelligence, en sept phases, du relevé à la réception"],
+          ["Comprendre → construire → vérifier", "Forge", "L'atelier du chantier : refaire les processus, les outils et les façons de faire en co-intelligence, en sept phases, du relevé à la réception"],
           ["", "Goldmine", "Needs des stakeholders et requirements d'ingénierie, traçabilité jusqu'au test"],
           ["", "Diamond", "Arbre et structure des fonctions, concepts et briques technologiques, risques et DFMEA, procédés de fabrication, coûts"],
           ["", "Exploration", "Plan sur plusieurs mois (Gantt)"],
@@ -81,13 +81,13 @@
         ["list", [
           "Un ticket se modifie seulement par **son responsable** (l'assigné) ou un administrateur ; les autres le lisent et le commentent.",
           "Un ticket sans responsable se prend avec « Prendre le ticket ».",
-          "Un Space par entreprise, par équipe ou par produit, autonome de Headframe à Timesheet. Un seul Space commun : **DEMO**, le bac à sable et la bibliothèque de référence (catalogue d'essais, méthodes de Tools, formation, codes de temps).",
+          "Un Space par entreprise, par équipe ou par produit, autonome de Forge à Timesheet. Un seul Space commun : **DEMO**, le bac à sable et la bibliothèque de référence (catalogue d'essais, méthodes de Tools, formation, codes de temps).",
           "Un Space qui vous manque ? Demandez l'accès à un administrateur."]]] },
 
-    { id: "headframe", isNew: true, title: "Headframe : le chantier des processus", tool: "Headframe",
-      summary: "Rénover les processus, les outils et les façons de faire en co-intelligence, en sept phases, du relevé à la réception.",
+    { id: "headframe", isNew: true, title: "Forge : l'atelier du chantier", tool: "Forge",
+      summary: "Refaire les processus, les outils et les façons de faire en co-intelligence, en sept phases, du relevé à la réception.",
       blocks: [
-        ["p", "**Headframe** (premier onglet du travail) est un chantier de rénovation : une personne et une IA y refont ensemble les processus, les outils et les façons de faire de l'entreprise. **Diamond** étudie ce qui existe ; Headframe construit la version améliorée. Le menu suit les phases du chantier, dans l'ordre :"],
+        ["p", "**Forge** (premier onglet du travail) est l'atelier du chantier : l'entreprise se rénove, et une personne et une IA refont ici, ensemble, ses processus, ses outils et ses façons de faire. **Diamond** étudie ce qui existe ; Forge fabrique la version améliorée. Le menu suit les phases du chantier, dans l'ordre :"],
         ["table", ["Phase", "Pages", "La question"], [
           ["1. Relevé de l'existant", "Étude dans Diamond · Arbre des processus", "Comment travaille-t-on aujourd'hui, et en combien d'heures ?"],
           ["2. Plans", "Où l'IA aide · Avant / après · Outils et agents", "Dans quelle fonction l'IA est-elle la plus avantageuse ? Qui agira demain, avec quoi ? Qu'est-ce qui peut sortir ?"],
@@ -108,7 +108,7 @@
           "Priorités et vagues : donnez un effort aux étapes, puis « Proposer une vague ».",
           "Stratégie : écrivez le message et la décision demandée ; le reste vient de vos données.",
           "Risques et DFMEA : chaque risque élevé reçoit une action et un essai.",
-          "Projets pilotes : une seule étape d'abord, avec ses critères de réussite écrits d'avance.",
+          "Projets pilotes : une seule étape d'abord. Écrivez d'avance ce que l'idée rapporterait, son mode d'implantation et ses critères de réussite.",
           "Formation, puis Déploiement : une leçon par geste nouveau, et chaque étape suivie jusqu'à la réception.",
           "Gains et Satisfaction : mesurez de nouveau, concluez, puis choisissez la vague suivante."]],
         ["tip", "Le bandeau de conseils de chaque page dit ce qui manque ; « Y aller » ouvre l'endroit. Une estimation reste une estimation jusqu'à ce qu'une mesure la remplace."],

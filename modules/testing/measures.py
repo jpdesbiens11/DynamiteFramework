@@ -1,21 +1,21 @@
 """« Mesures » of Testing (0.2.0, D-F-019, JP: « mesurer les gains réels avec la partie Testing »): the same work timed before and after
-a change, run by run, and a person who concludes. Headframe reads the result: a gain is « prouvé » only from here.
+a change, run by run, and a person who concludes. Forge reads the result: a gain is « prouvé » only from here.
 
   ME-n    what is measured (the hours of a process, of a step or of an activity, its lead time, a criterion of a pilot, an amount of
           money, the right answers of a model), the test of the Test Base it answers to, how many runs on each side;
   sample  one run: before or after, its date, its value;
-  goal    before / after: the CHANGE that was promised (the estimate of Headframe); one side only: the value to reach (the amount of a
+  goal    before / after: the CHANGE that was promised (the estimate of Forge); one side only: the value to reach (the amount of a
           gain is already a change, so it is measured on one side);
   figures plain means and ranges. « Passed » when the change reaches `share` % of the promise, or simply goes the right way when
           nothing was promised. Ranges that overlap are said: a few runs do not make a certainty;
-  close   the verdict counts (Verification, Headframe) once a person has concluded; reopening takes it back.
+  close   the verdict counts (Verification, Forge) once a person has concluded; reopening takes it back.
 """
 from core import audit, db, permissions
 from core.errors import ApiError
 
 from . import catalog
 
-# kind: (table of Headframe, column, label, unit, better when, default test, runs asked for, before / after or one side, % of the promise)
+# kind: (table of Forge, column, label, unit, better when, default test, runs asked for, before / after or one side, % of the promise)
 SHARE = 70  # the figure of TST-PRO-05, a home choice to confirm
 KINDS = {"process": ("processes", "process_id", "Heures d'un processus", "h", "down", "TST-PRO-05", 5, 1, SHARE),
          "lead": ("processes", "process_id", "Délai d'un processus", "jours", "down", "TST-PRO-05", 5, 1, SHARE),
@@ -28,7 +28,7 @@ SIDES = {"before": "Avant", "after": "Après"}
 MAX_SAMPLES = 400
 
 MIGRATION = """
-    -- 0.2.0 (D-F-019): the real gain, run by run. One column per kind of artefact of Headframe, so that backups follow the links.
+    -- 0.2.0 (D-F-019): the real gain, run by run. One column per kind of artefact of Forge, so that backups follow the links.
     CREATE TABLE testing_measures (
         id           INTEGER PRIMARY KEY,
         project_id   INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
@@ -129,7 +129,7 @@ def rows(conn, pid):
 
 
 def by_target(conn, pid):
-    """{(kind, id of the artefact): its measure}: the last one concluded, else the last one open. What Headframe reads."""
+    """{(kind, id of the artefact): its measure}: the last one concluded, else the last one open. What Forge reads."""
     out = {}
     for m in rows(conn, pid):
         key = (m["kind"], m["target_id"])
@@ -180,11 +180,11 @@ def _currency(key):
 
 
 def _target(data, kind, target_id):
-    """(the artefact, its title) in the model of Headframe."""
+    """(the artefact, its title) in the model of Forge."""
     table, _col, what = KINDS[kind][:3]
     item = next((r for r in data[table] if r["id"] == target_id), None)
     if item is None:
-        raise ApiError(400, "« {} » : élément introuvable dans Headframe. Correctif : choisissez-le dans la liste.".format(what))
+        raise ApiError(400, "« {} » : élément introuvable dans Forge. Correctif : choisissez-le dans la liste.".format(what))
     return item, "{} · {}".format(item["code"], item.get("name") or item.get("title"))
 
 
@@ -250,11 +250,11 @@ def _log(ctx, action, m, details=None):
 
 
 def api_list(ctx):
-    """GET /measures?space=KEY: the measures, and what Headframe holds that can be measured."""
+    """GET /measures?space=KEY: the measures, and what Forge holds that can be measured."""
     pid, key = _space(ctx)
     data = _headframe(ctx.conn, pid)
     names = {kind: {r["id"]: "{} · {}".format(r["code"], r.get("name") or r.get("title")) for r in data[spec[0]]} for kind, spec in KINDS.items()}
-    links = {kind: {r["id"]: "#/headframe/{}/{}/{}".format(key, _page(spec[0]), r["code"]) for r in data[spec[0]]} for kind, spec in KINDS.items()}
+    links = {kind: {r["id"]: "#/forge/{}/{}/{}".format(key, _page(spec[0]), r["code"]) for r in data[spec[0]]} for kind, spec in KINDS.items()}
     often = _per_year(data)
     out = [dict({k: v for k, v in m.items() if k not in ("project_id", "created_by")}, target=names[m["kind"]].get(m["target_id"], ""),
                 href=links[m["kind"]].get(m["target_id"], ""), per_year=often.get((m["kind"], m["target_id"]))) for m in rows(ctx.conn, pid)]
@@ -279,7 +279,7 @@ def _page(table):
 
 
 def api_create(ctx):
-    """POST /measures {kind, target}: ready to receive its first run; the estimate, the unit and the test come from Headframe."""
+    """POST /measures {kind, target}: ready to receive its first run; the estimate, the unit and the test come from Forge."""
     pid, _key = _space(ctx, "editor")
     kind = str(ctx.body.get("kind") or "")
     if kind not in KINDS:

@@ -1,4 +1,4 @@
-/* Headframe · « Satisfaction » (0.1.0, JP: « la clé de la réussite »): the employees and the customers, before, during and after the change.
+/* Forge · « Satisfaction » (0.1.0, JP: « la clé de la réussite »): the employees and the customers, before, during and after the change.
    One line per audience on one scale (0 to 10); the start of the waves is marked, so a fall is read beside what caused it. */
 (function () {
   "use strict";

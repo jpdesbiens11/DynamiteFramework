@@ -45,9 +45,9 @@
   };
   DA.holdScroll = snapshot;
   /* the router: a new address in the same tab and the same Space (a selection, a redraw) keeps the page where it was;
-     another tab or another Space opens at the top as before. 0.2.0: the pages of Headframe are long and answer different
+     another tab or another Space opens at the top as before. 0.2.0: the pages of Forge are long and answer different
      questions, so another page of its left panel opens at the top too; the panel itself stays where it was. */
-  const DEPTH = { headframe: 3 };
+  const DEPTH = { forge: 3 };
   let last = { space: "", place: "" };
   DA.placeHold = function (hash) {
     const parts = String(hash || "").replace(/^#\/?/, "").split("/"), was = last;

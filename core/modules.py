@@ -41,7 +41,7 @@ from modules import diamond  # noqa: E402  0.60.11, D-O-023; brought back whole 
 
 MODULE_MANIFEST = [
     # D-F-002: the processes of the company and their tools -- what Dynamite Framework is about, so the first tab
-    {"key": "headframe", "label": "Headframe", "phase": "0.1", "module": headframe,
+    {"key": "headframe", "label": "Forge", "phase": "0.1", "module": headframe,
      "scripts": ["/js/headframe/headframe.js", "/js/headframe/parts.js", "/js/headframe/overview.js", "/js/headframe/tree.js",
                  "/js/headframe/compare.js", "/js/headframe/tools.js", "/js/headframe/priorities.js", "/js/headframe/pilots.js",
                  "/js/headframe/risks.js", "/js/headframe/fmea.js", "/js/headframe/gains.js", "/js/headframe/pulse.js",

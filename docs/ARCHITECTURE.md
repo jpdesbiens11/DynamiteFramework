@@ -30,8 +30,8 @@ module expose ce dont il a besoin, et le noyau appelle ce qu'il trouve :
 
 Diamond est celui de DynamiteAgile 0.60.147 : ses 167 fichiers n'ont changé que le nom du produit (D-F-032). Une correction faite
 là-bas se reporte donc fichier par fichier. Ce qui l'entoure est dans le noyau : `core/xref.py` (les codes cités), `core/spacecopy.py`,
-`core/datapack.py` et `core/aipack_diamond.py`. Headframe et Diamond numérotent chacun leurs éléments : quand les deux ont un R-3,
-`[[diamond:R-3]]` ou `[[headframe:R-3]]` dit lequel. Sans précision, une page de Diamond parle du sien, et les autres de celui de Headframe.
+`core/datapack.py` et `core/aipack_diamond.py`. Forge et Diamond numérotent chacun leurs éléments : quand les deux ont un R-3,
+`[[diamond:R-3]]` ou `[[forge:R-3]]` dit lequel. Sans précision, une page de Diamond parle du sien, et les autres de celui de Forge.
 
 Toute table d'un Space porte `project_id` ou une clé étrangère qui y mène : c'est ce qui donne les droits, la sauvegarde et la
 copie. `tests/test_space_roundtrip.py` trouve une table oubliée.
@@ -39,11 +39,17 @@ copie. `tests/test_space_roundtrip.py` trouve une table oubliée.
 Une écriture qui lit puis écrit dans la même transaction (essai à blanc, import) commence par `db.begin_write(conn)` : deux
 personnes qui importent au même moment attendent leur tour au lieu de recevoir une erreur.
 
-## Headframe
+## Forge
+
+**Un nom et une clé** (D-F-034). Le module s'appelait Headframe jusqu'à 0.4.0, et sa clé reste `headframe` : dossiers, tables, routes
+`/api/headframe`, droits, préférences, sauvegardes, paquets. Ce qu'une personne lit et tape passe par `core/address.py`, et par la même
+table dans `static/js/api.js` : l'adresse `#/forge/DEMO/…` et le lien `[[forge:R-3]]`. Une adresse d'avant ouvre la même page. Un texte de
+départ gardé en base (fiche d'un module, visite guidée, test de Training) prend le nouveau nom si personne ne l'a modifié ;
+`tests/test_forge_name.py` le vérifie.
 
 ```
 processus (P-1) → étape (E-1) → activité (A-1) → outils (O-1), « avant » et « après »
-étape → vague (V-1) ; pilote (PP-1) → critères (K-1) ; gains (G-1) ; satisfaction (S-1)
+étape → vague (V-1) ; pilote (PP-1) → critères (K-1) ; gain (G-1) → étape ou pilote ; satisfaction (S-1)
 risque (R-1), DFMEA (D-1) → essais de Testing
 outil → options (M-1) ; formation (F-1) → étape, outil, topic de Training
 mesure de Testing (ME-1) → processus, étape, activité, critère, gain ou option
@@ -87,6 +93,8 @@ Un code est donné une fois et jamais réutilisé ; un élément archivé garde 
   les essais liés sont réussis.
 - **Pilote** : cinq questions ; trois oui ou plus proposent « disruptif ». La personne décide. Disruptif, il a sept règles : une règle est
   tenue quand ses champs sont remplis (`compute.dilemma`). Avec une équipe à part, il n'attend pas les vagues tant qu'il n'est pas terminé.
+  Ses retombées attendues s'écrivent en mots ; un montant est un gain relié au pilote, et un coût relié (`labels.COST_KINDS`) se lit sous
+  « Mode d'implantation », jamais parmi les retombées (D-F-035).
 - **Ce qui peut sortir** : un outil IA envoie les données dehors quand son option retenue le fait ; sans option retenue, quand toutes ses
   options comparées le font. « Où vont les données » le dit ; laissé vide, c'est l'endroit où tourne le modèle. « Rien » a deux raisons :
   les experts le gardent, ou cela appartient au client. Avec un tel outil, les deux bloquent la phase « Plans » ; avec une activité faite
@@ -118,7 +126,7 @@ Un code est donné une fois et jamais réutilisé ; un élément archivé garde 
 ### Testing → Mesures
 
 `modules/testing/measures.py` garde une mesure et ses valeurs, une par une. Avant / après compare le **changement** à celui que
-Headframe promet ; un seul côté compare la valeur à un objectif. La personne conclut quand le nombre demandé est là (cinq de chaque
+Forge promet ; un seul côté compare la valeur à un objectif. La personne conclut quand le nombre demandé est là (cinq de chaque
 côté pour des heures) ; conclure « sous la promesse » demande une phrase d'explication. Un risque lié à l'essai d'une mesure suit
 son résultat.
 

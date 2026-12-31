@@ -8,7 +8,7 @@ et les clients.
 
 ![Vue d'ensemble : les processus sont l'échafaudage, ce qui monte au milieu est ce qu'on construit pour le client](docs/img/vue_ensemble.jpg)
 
-*Les captures de Headframe montrent le Space DEMO : une équipe fictive qui programme des logiciels de simulation numérique
+*Les captures montrent le Space DEMO : une équipe fictive qui programme des logiciels de simulation numérique
 (thermique, vibration, CFD). Tous les noms et tous les chiffres sont inventés.*
 
 ## À quoi ça sert
@@ -20,10 +20,13 @@ et l'échafaudage tient pendant qu'on travaille.
 Deux outils se partagent ce travail :
 
 - **Diamond** étudie la situation actuelle : les fonctions, ce qui circule entre elles, les concepts qui les réalisent, leurs risques.
-- **Headframe** est le **chantier de rénovation** : les processus, les outils et les façons de faire s'y refont en co-intelligence.
+- **Forge** est l'**atelier au pied de l'échafaudage** : les processus, les outils et les façons de faire s'y refont en co-intelligence.
   Ses pages suivent les sept phases d'un chantier de construction, dans l'ordre.
 
-| Phase du chantier | La question | Page de Headframe |
+Le but n'est pas de remplacer les experts, mais de leur donner un **jetpack** : ils décident et ils signent, l'outil enlève ce qui les
+ralentit.
+
+| Phase du chantier | La question | Page de Forge |
 |---|---|---|
 | **1 · Relevé de l'existant** | De quelles fonctions a-t-on besoin, avec quels outils et quels risques ? | Étude dans Diamond |
 | | Comment travaille-t-on, étape par étape ? | Arbre des processus (processus → étapes → activités → outils) |
@@ -35,7 +38,7 @@ Deux outils se partagent ce travail :
 | | Par quoi commencer ? | Priorités et vagues : la valeur sur l'effort, **une vague à la fois** |
 | | Que présenter à la direction, et quelle décision lui demander ? | Stratégie : des diapositives calculées, en plein écran ou en PowerPoint |
 | **4 · Sécurité du chantier** | Qu'est-ce qui peut mal tourner, et est-ce contrôlé ? | Analyse de risques et DFMEA de processus, **prouvés par des essais** |
-| **5 · Pièce témoin** | La nouvelle façon de faire tient-elle sur un vrai cas ? Et si la technologie est trop disruptive ? | Projets pilotes, chez vous ou avec un client ; au besoin une équipe à part, à toute vitesse, derrière ses clôtures |
+| **5 · Pièce témoin** | La nouvelle façon de faire tient-elle sur un vrai cas ? Et si la technologie est trop disruptive ? | Projets pilotes, chez vous ou avec un client : ce que chaque idée rapporterait, ses outils, son matériel, son équipe ; au besoin une équipe à part, à toute vitesse, derrière ses clôtures |
 | **6 · Travaux** | Qui doit apprendre quoi ? | Formation : une leçon d'une page et son test, par geste nouveau |
 | | Où en est chaque étape ? | Déploiement : les sept phases, que personne ne coche à la main |
 | **7 · Réception** | Combien de temps, combien d'argent, pour nous et face aux clients ? | Gains : estimés, mesurés, puis **prouvés dans Testing**, avant et après |
@@ -43,13 +46,15 @@ Deux outils se partagent ce travail :
 
 Une fois la vague reçue, on choisit la suivante, et le chantier continue.
 
-![Diamond : la structure fonctionnelle de son exemple, une lampe de bureau](docs/img/diamond.jpg)
+![Diamond : les fonctions de l'équipe de DEMO et ce qui circule entre elles](docs/img/diamond.jpg)
 
 ![Où l'IA aide : les fonctions de l'entreprise classées, et la carte valeur × terrain des étapes](docs/img/ou_ia_aide.jpg)
 
 ![Modèles et coûts : le même outil par le web, par API, sur un GPU acheté ou loué, mois après mois](docs/img/modeles_couts.jpg)
 
 ![Stratégie : la présentation à la direction, calculée avec les données du Space](docs/img/strategie.jpg)
+
+![Projets pilotes : ce que l'idée rapporterait, et avec quoi on la met en place](docs/img/pilotes.jpg)
 
 ![Deux voies en même temps : les vagues, marche par marche, et l'équipe à part derrière sa clôture](docs/img/deux_voies.jpg)
 
@@ -88,7 +93,7 @@ Sous Windows, `Lancer_dev_local.bat` fait la même chose. Pour un serveur : [dep
 
 ## Travailler avec une IA
 
-Chaque page de Headframe a son bouton **↔ IA** : un prompt part avec les données de la page, l'assistant de votre choix
+Chaque page de Forge a son bouton **↔ IA** : un prompt part avec les données de la page, l'assistant de votre choix
 répond en JSON, et la réponse revient avec un aperçu ligne par ligne. Rien n'est écrit avant votre accord, et une sauvegarde
 du Space est prise juste avant. Le même fichier `.json` sert de **cadre** : exportez les processus d'un Space, importez-les
 dans un autre, ils arrivent comme nouveaux et sans les mesures de l'équipe d'origine.
@@ -121,8 +126,9 @@ priority, one wave at a time; a disruptive technology goes to a small team apart
 fences of its own; each step says what may leave the company; a high risk counts as controlled only once its test has passed.
 
 **Diamond** studies the current situation: functions, what flows between them, the concepts that carry them out, their risks.
-**Headframe** is the renovation site, and its pages follow the seven phases of a building site, in order: survey, plans, budget and
-schedule, site safety, mock-up, construction, handover. It says **where in the company AI helps most** (the value of a step × how
+**Forge** is the workshop at the foot of the scaffolding, where processes and tools are remade, and its pages follow the seven phases of a
+building site, in order: survey, plans, budget and schedule, site safety, mock-up, construction, handover. The aim is a jetpack for the
+experts, not a replacement: they decide and sign, the tool takes away what slows them down. Forge says **where in the company AI helps most** (the value of a step × how
 well the work suits an AI), compares the models and where to run them (web, API, server, bought or rented GPU) over three years,
 prepares the training of the people, shows the phase where each step stands, proves the gains with before / after measurements, and
 writes the presentation for the management, as slides or as an editable PowerPoint file. It ships no price: you type each one with

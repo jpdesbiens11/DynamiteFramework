@@ -205,7 +205,7 @@
       if (key === "home") return navLink(t("nav.home"), "#/home", active === "home", "home");
       const m = modules.find((x) => x.key === key);
       if (!m) return null;
-      return m.available ? navLink(m.label, "#/" + m.key, active === m.key, m.key) : navSoon(m.label, m.phase);
+      return m.available ? navLink(m.label, "#/" + DA.addressOf(m.key), active === m.key, m.key) : navSoon(m.label, m.phase);
     };
     const groups = (DA.NAV ? DA.NAV.groups : [["dashboard", "home"], modules.map((m) => m.key)]).map((g) => g.slice());
     const listed = new Set(groups.flat());
@@ -284,7 +284,7 @@
         .map((tool) => withIcon(tool(active)))),
       /* Help next to the account, where people look for it (D-B-087; core lot v0.8: its own non-shrinking group). */
       el("nav", { class: "tabs-end", "aria-label": "Aide" },
-        session.modules.filter((m) => m.placement === "end" && m.available).map((m) => navLink(m.label, "#/" + m.key, active === m.key, m.key))),
+        session.modules.filter((m) => m.placement === "end" && m.available).map((m) => navLink(m.label, "#/" + DA.addressOf(m.key), active === m.key, m.key))),
       el("div", { class: "user-area" }, trigger, menu),
       /* Core lot v0.18 (D-A-039): administration functions only (accounts, Spaces, rights, backups, set-up), at the
          far right, for administrators only -- never mixed with the personal « User » tab. */
@@ -435,6 +435,8 @@
 
   /* ---------------- Router ---------------- */
   async function route() {  // 0.60.23: same tab and Space (#/module/KEY): the page stays where it was (scrollkeep.js)
+    const moved = DA.movedAddress(location.hash);
+    if (moved) { location.replace(moved); return; }  // 0.5.0 (D-F-034): the new address calls the router again
     const hold = DA.placeHold(location.hash);
     try { await routeTo(); } finally {
       DA.releaseScroll(hold);
@@ -448,6 +450,7 @@
     const prefs = session.prefs || {};  // 0.60.08: « Débuter » until it is closed, then the chosen landing page (D-B-032)
     const start = "#/" + (prefs.debuter_done === false ? "debuter" : (prefs.landing || "dashboard"));
     const parts = (location.hash && location.hash !== "#/" ? location.hash : start).replace(/^#\/?/, "").split("/");
+    parts[0] = DA.keyOf(parts[0]);
     if (parts[0] === "user") { location.replace("#/settings"); return; }  // D-B-078
     if (parts[0] === "admin" && session.user.is_admin) {
       await DA.admin.render(renderShell("admin"), parts[1] || "users", parts[2]);  // D-B-105: part of a section

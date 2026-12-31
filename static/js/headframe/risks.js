@@ -1,4 +1,4 @@
-/* Headframe · « Analyse de risques » (0.1.0, from DynamiteAgile's project risks): what may go wrong in a function of the company, and
+/* Forge · « Analyse de risques » (0.1.0, from DynamiteAgile's project risks): what may go wrong in a function of the company, and
    the test that proves it is under control. H.proof is the same block for the process DFMEA: the state is read in Testing. */
 (function () {
   "use strict";

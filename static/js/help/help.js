@@ -9,7 +9,9 @@
   const HELP = DA.help;
   HELP.path.forEach((c, i) => { c.step = i + 1; });  // 0.47.0: the number is the position in the tour
   const HL = "DEMO";
+  const at = (chapter) => "#/help/" + DA.addressOf(chapter.id);  // the chapter of Forge: #/help/forge (0.5.0, D-F-034)
   const TRY = {  // where to practise each chapter in DEMO
+    headframe: ["#/forge/" + HL + "/overview", "Ouvrir Forge · DEMO"],
     bienvenue: ["#/dynamite/" + HL, "Ouvrir la page d'accueil DEMO"],
     dashboard: ["#/dashboard", "Ouvrir le Dashboard"],
     testing: ["#/testing", "Ouvrir la Test Base"],
@@ -72,7 +74,7 @@
         headlampCard(),
         el("nav", { class: "ag-nav hp-nav", "aria-label": "Chapitres de l'aide" },
           el("a", { class: "ag-nav-item" + (active === "home" ? " active" : ""), href: "#/help" }, "Vue d'ensemble"),
-          HELP.path.map((c) => el("a", { class: "ag-nav-item" + (active === c.id ? " active" : ""), href: "#/help/" + c.id,
+          HELP.path.map((c) => el("a", { class: "ag-nav-item" + (active === c.id ? " active" : ""), href: at(c),
             "aria-current": active === c.id ? "page" : null, "data-new": c.isNew ? "0.47.0-help-" + c.id : null },
           el("span", { class: "hp-num" + (marks[c.id] ? " hp-num-done" : "") }, marks[c.id] ? "✓" : String(c.step)), c.title)),
           el("a", { class: "ag-nav-item" + (active === "faq" ? " active" : ""), href: "#/help/faq" }, el("span", { class: "hp-num" }, "?"), "FAQ"))),
@@ -99,7 +101,7 @@
     clear(main);
     main.classList.add("ag-main");
     try { headlamp = await api.get("/api/help/headlamp"); } catch (err) { headlamp = null; }
-    const id = parts[0] || "home";
+    const id = DA.keyOf(parts[0] || "home");
     if (id === "faq") return faqView(layout(main, "faq"));
     if (id === "chercher") return searchView(layout(main, ""), decodeURIComponent(parts[1] || ""));
     const chapter = HELP.path.find((c) => c.id === id);
@@ -112,7 +114,7 @@
     page.append(el("div", { class: "page-head" }, el("h1", null, "Help — guide de la plateforme"),
       el("p", { class: "muted" }, "Suivez les chapitres dans l'ordre : c'est l'ordre dans lequel un projet se met en place. "
         + "Chaque chapitre a son exercice dans le Space d'apprentissage DEMO.")),
-    el("div", { class: "hp-cards" }, HELP.path.map((c) => el("a", { class: "hp-card" + (done()[c.id] ? " hp-card-done" : ""), href: "#/help/" + c.id,
+    el("div", { class: "hp-cards" }, HELP.path.map((c) => el("a", { class: "hp-card" + (done()[c.id] ? " hp-card-done" : ""), href: at(c),
       "data-new": c.isNew ? "0.47.0-help-" + c.id : null },  // D-A-049: chapters added by the tour of the site
       el("span", { class: "hp-card-step" }, "Étape " + c.step + " · " + c.tool), el("strong", null, c.title),
       el("span", { class: "muted" }, c.summary)))),
@@ -155,8 +157,8 @@
         el("a", { class: "btn", href }, label)),
       el("label", { class: "check hp-done" }, box, "J'ai terminé cette étape"),
       el("div", { class: "hp-pager" },
-        prev ? el("a", { class: "btn", href: "#/help/" + prev.id }, "← " + prev.title) : el("span"),
-        next ? el("a", { class: "btn btn-primary", href: "#/help/" + next.id }, next.title + " →")
+        prev ? el("a", { class: "btn", href: at(prev) }, "← " + prev.title) : el("span"),
+        next ? el("a", { class: "btn btn-primary", href: at(next) }, next.title + " →")
           : el("a", { class: "btn btn-primary", href: "#/help/faq" }, "FAQ →")));
   }
 
@@ -176,7 +178,7 @@
     page.append(el("div", { class: "page-head" }, el("h1", null, "Aide : « " + query + " »"),
       el("p", { class: "muted" }, (chapters.length + faqs.length) + " résultat(s)")),
     el("ul", { class: "hp-results" },
-      chapters.map((c) => el("li", null, el("a", { href: "#/help/" + c.id }, "Étape " + c.step + " — " + c.title), el("span", { class: "muted" }, " · " + c.summary))),
+      chapters.map((c) => el("li", null, el("a", { href: at(c) }, "Étape " + c.step + " — " + c.title), el("span", { class: "muted" }, " · " + c.summary))),
       faqs.map((f) => el("li", null, el("a", { href: "#/help/faq" }, "FAQ — " + f.q)))));
   }
 

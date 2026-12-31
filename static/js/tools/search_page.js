@@ -96,7 +96,7 @@
         el("div", { class: "ts-page-row" }, quick, el("button", { type: "button", class: "btn btn-primary", onclick: () => run(quick.value, opts) }, "Rechercher")),
         scopeLine(query, opts),
         el("p", { class: "muted" }, "Pages et commentaires Dynamite, tickets et commentaires, requirements et "
-          + "needs, tests Testing, processus, outils, pilotes et risques de Headframe, fonctions, risques et DFMEA de Diamond, PR / bugs / ECN, questions client, tasks Exploration, "
+          + "needs, tests Testing, processus, outils, pilotes et risques de Forge, fonctions, risques et DFMEA de Diamond, PR / bugs / ECN, questions client, tasks Exploration, "
           + "idées et analyses Tools, références Generator, personnes et observations Audit."))), details, holder);
 
     let data;

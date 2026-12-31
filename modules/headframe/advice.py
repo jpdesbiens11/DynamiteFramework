@@ -1,4 +1,4 @@
-"""« Conseils » of Headframe (0.1.0): what is missing or does not hold, said live, each line with the page where it is fixed.
+"""« Conseils » of Forge (0.1.0): what is missing or does not hold, said live, each line with the page where it is fixed.
 
   stop   must be settled before going on;   do   the next thing to do;   tip   worth a look;   ok   it holds.
 Within a level, the lines stand in the order of the building site (labels.SITE, 0.4.0, D-F-033): survey, plans, budget, safety, sample room,
@@ -103,6 +103,8 @@ def build(d, today):
             say("stop", "pilots", "{} n'a aucun critère de succès : on ne saura pas s'il a réussi.".format(p["code"]), p["code"])
         if p["kind"] == "external" and not p["partner"]:
             say("do", "pilots", "{} est externe : avec quel client ?".format(p["code"]), p["code"])
+        if p["stage"] != "done" and not p["benefits"] and not any(g["pilot_id"] == p["id"] and g["kind"] not in L.COST_KINDS for g in d["gains"]):
+            say("tip", "pilots", "{} ne dit pas ce qu'il rapporterait : écrivez ses retombées attendues.".format(p["code"]), p["code"])  # 0.5.0
 
     # risks and their proof
     if d["steps"] and not d["risks"] and not d["fmea"]:

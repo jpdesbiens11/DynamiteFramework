@@ -26,9 +26,11 @@ DynamiteAgile. Le seul thème à page sombre est **Terminal**, d'où `html[data-
 
 ![Le thème Terminal](img/terminal.jpg)
 
-## Headframe
+## Forge
 
 Sa couleur est le jaune-vert d'une veste de chantier (`--hl-lime`) ; le bleu glace (`--hl-ice`) est à Diamond, comme dans DynamiteAgile.
+Son dessin est une enclume et ses étincelles : l'atelier. L'échafaudage garde le sien, en haut de « Vue d'ensemble » : c'est l'entreprise
+qu'on rénove, et la seule des deux images qui montre des données (D-F-006, D-F-034).
 
 **Le chantier** (D-F-033) se lit partout dans le même ordre : sept phases, numérotées de 1 à 7.
 
@@ -95,5 +97,5 @@ fixe. On modifie ce script, jamais les fichiers produits ; un test refait le des
 
 La barre du haut se resserre par paliers et tout reste atteignable dès 1080 px (D-F-013). Au dernier palier (`tabs-icons`), même
 l'onglet ouvert n'a plus que son icône, et son nom s'affiche au survol. En dessous de 1080 px, le menu de gauche passe au-dessus de la
-page. En dessous de 760 px, c'est la vue téléphone : Goldmine, Testing, Dynamite et la feuille de temps y marchent ; Headframe et Diamond
+page. En dessous de 760 px, c'est la vue téléphone : Goldmine, Testing, Dynamite et la feuille de temps y marchent ; Forge et Diamond
 demandent un ordinateur, comme les autres écrans à schémas et à tableaux larges.

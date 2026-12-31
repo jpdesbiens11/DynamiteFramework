@@ -1,4 +1,4 @@
-"""The arithmetic of Headframe, without a database (0.1.0): plain dictionaries in, figures out -- so that every rule can be read
+"""The arithmetic of Forge, without a database (0.1.0): plain dictionaries in, figures out -- so that every rule can be read
 and tested on its own (tests/test_headframe_compute.py).
 
   hours      one run of a process: before - target, over the activities whose two values are known (« known » of « total »);

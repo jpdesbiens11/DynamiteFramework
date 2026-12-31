@@ -1,4 +1,4 @@
-/* Headframe · « Stratégie » (0.2.0, D-F-020, JP: « afin de présenter la stratégie aux dirigeants »): the slides for the management, drawn from
+/* Forge · « Stratégie » (0.2.0, D-F-020, JP: « afin de présenter la stratégie aux dirigeants »): the slides for the management, drawn from
    the Space. The server says what each slide holds (modules/headframe/deck.py) and draws the same blocks in PowerPoint: here they are read,
    presented full screen, printed. Only the audience, the message and the decision are typed; a slide without data is not shown, and the
    list above says what is missing. */

@@ -88,7 +88,7 @@
   }
 
   /* Route inside the current shell: Agile or Goldmine (D-B-011). */
-  function href(ctx, rest) { return "#/" + (ctx.module || "agile") + "/" + ctx.key + "/" + rest; }
+  function href(ctx, rest) { return "#/" + DA.addressOf(ctx.module || "agile") + "/" + ctx.key + "/" + rest; }
 
   function issueLink(ctx, issue, text) {
     return el("a", { class: "ag-key", href: href(ctx, "issue/" + issue.number) }, text || issue.key);
@@ -156,7 +156,7 @@
     const shell = ctx.shell;
     const picker = el("select", {
       class: "ag-project-picker", "aria-label": "Space",
-      onchange: (ev) => { location.hash = "#/" + shell.module + "/" + ev.target.value + "/" + active; },
+      onchange: (ev) => { location.hash = "#/" + DA.addressOf(shell.module) + "/" + ev.target.value + "/" + active; },
     }, options(DA.session.projects.map((p) => [p.key, p.key + " · " + p.name]), ctx.key));
     return el("aside", { class: "ag-sidebar ag-shell-" + shell.module },
       el("div", { class: "ag-sidebar-mark" }, shell.mark()),
@@ -204,7 +204,7 @@
      in the left panel (D-B-013), like Dynamite. */
   function projectPicker(main, shell) {
     const page = el("section", { class: "ag-page" });
-    const go = (key) => "#/" + shell.module + "/" + key + "/" + shell.home;
+    const go = (key) => "#/" + DA.addressOf(shell.module) + "/" + key + "/" + shell.home;
     main.append(el("div", { class: "ag-layout" },
       el("aside", { class: "ag-sidebar ag-shell-" + shell.module }, el("div", { class: "ag-sidebar-mark" }, shell.mark()),
         DA.spaces.sidebar(shell.module, go)),  // D-B-098: second way in, and the default Space
@@ -217,7 +217,7 @@
       return;
     }
     page.append(el("div", { class: "project-list" }, DA.session.projects.map((p) =>
-      el("a", { class: "project ag-project-card", href: "#/" + shell.module + "/" + p.key + "/" + shell.home },
+      el("a", { class: "project ag-project-card", href: go(p.key) },
         el("div", { class: "project-top" }, el("span", { class: "key" }, p.key), DA.roleBadge(p.role)),
         el("h2", null, p.name),
         el("p", { class: "muted" }, p.description || "Aucune description.")))));
@@ -247,7 +247,7 @@
     const key = (parts[0] || "").toUpperCase();
     const project = DA.session.projects.find((p) => p.key === key);
     if (!project) {
-      if (DA.spaces.enter(shell.module, parts, (k) => "#/" + shell.module + "/" + k + "/" + shell.home)) return;
+      if (DA.spaces.enter(shell.module, parts, (k) => "#/" + DA.addressOf(shell.module) + "/" + k + "/" + shell.home)) return;
       projectPicker(main, shell);
       return;
     }

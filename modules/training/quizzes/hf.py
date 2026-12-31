@@ -1,6 +1,6 @@
-"""Default quizzes of the Headframe topics (0.1.0). Answers in the screens' own texts and in docs/DECISIONS.md."""
+"""Default quizzes of the Forge topics (0.1.0). Answers in the screens' own texts and in docs/DECISIONS.md."""
 
-HL_15 = """# Quiz : Headframe — les processus de l'entreprise
+HL_15 = """# Quiz : Forge — les processus de l'entreprise
 pass: 80
 ## Que contient une étape d'un processus ?
 - [x] Des activités, chacune avec qui la fait, avec quels outils et en combien d'heures
@@ -30,7 +30,7 @@ pass: 80
 - [ ] L'organigramme
 - [ ] Le plan des tâches
 > Les processus sont l'échafaudage ; ils servent ce qui monte au milieu.
-## Peut-on utiliser Headframe pour une entreprise qui ne fait que du software ?
+## Peut-on utiliser Forge pour une entreprise qui ne fait que du software ?
 - [x] Oui : chaque processus dit s'il touche le software, la mécanique, le hardware ou les trois
 - [ ] Non, il faut une pièce mécanique
 - [ ] Oui, mais sans le DFMEA

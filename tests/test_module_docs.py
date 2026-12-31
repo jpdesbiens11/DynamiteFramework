@@ -76,7 +76,7 @@ class ModuleDocsHeadLampTest(unittest.TestCase):
         self.assertEqual(len(docs["modules"]), len(MODULES))
         self.assertTrue(all(m["page"] for m in docs["modules"]))
         page = self.admin.get("/api/dynamite/p/{}/pages/{}".format(status["project"]["id"], docs["modules"][1]["page"]))["page"]
-        self.assertEqual(page["title"], "Module — Headframe")
+        self.assertEqual(page["title"], "Module — Forge")
         text = str(page["body"])
         for part in ("Pourquoi ce module", "De MVP 0 à MVP x", REFS["aiag"][3]):
             self.assertIn(part, text)
@@ -93,7 +93,7 @@ class ModuleDocsHeadLampTest(unittest.TestCase):
         startup.run(self.data_dir, self.cfg)  # the next start-up leaves a person's edit alone and creates nothing twice
         self.assertIn("Notes de l'équipe", str(self.admin.get(url)["page"]["body"]))
         titles = [p["title"] for p in self.admin.get("/api/dynamite/p/{}/pages".format(status["project"]["id"]))["pages"]]
-        self.assertEqual(titles.count("Module — Headframe"), 1)
+        self.assertEqual(titles.count("Module — Forge"), 1)
 
 
 if __name__ == "__main__":

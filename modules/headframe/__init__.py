@@ -1,9 +1,13 @@
-"""Headframe (0.1.0, D-F-002): the processes of a company and how they change -- the first tab of Dynamite Framework.
+"""Forge (0.1.0, D-F-002): the processes of a company and how they change -- the first tab of Dynamite Framework.
 
-The headframe is the structure that stands above the mine and lifts what was found: here, the level above the product (Goldmine,
-Testing, Agile…). It holds the tree process -> step -> activity -> tools, the before / after of each activity with who does it (a
-person, a person with an AI, an AI), the gains in time and money, the satisfaction of employees and customers, the pilots, the waves
-(one at a time), and the risks with the tests that prove them under control.
+The forge is the workshop at the foot of the scaffolding: the company is being renovated, and its processes, its tools and its ways of
+working are remade there, one level above the product (Goldmine, Testing, Agile…). It holds the tree process -> step -> activity ->
+tools, the before / after of each activity with who does it (a person, a person with an AI, an AI), the gains in time and money, the
+satisfaction of employees and customers, the pilots, the waves (one at a time), and the risks with the tests that prove them under
+control.
+
+The key of the module stays « headframe », its first name: tables, routes, rights, backups and packages already sent hold it. A person
+reads and types « Forge » (0.5.0, D-F-034, core/address.py).
 
   schema.py tables.py labels.py crud.py     what is kept, checked and named
   compute.py fmea_ap.py model.py            the figures (compute.py: pure functions)

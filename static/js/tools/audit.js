@@ -16,7 +16,7 @@
   const canCapture = () => !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && window.isSecureContext);
 
   function toolOfPage() {
-    const key = (location.hash.replace(/^#\/?/, "").split("/")[0] || "home");
+    const key = DA.keyOf(location.hash.replace(/^#\/?/, "").split("/")[0] || "home");
     const mod = (DA.session.modules || []).find((m) => m.key === key);
     return mod ? mod.label : ({ home: "Accueil", admin: "Admin", search: "Recherche", audit: "Audit" }[key] || key);
   }

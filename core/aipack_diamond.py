@@ -1,16 +1,16 @@
-"""« Paquet IA » of a Space (0.4.0, D-F-032): Diamond's sections, carried by the package beside those of Headframe.
+"""« Paquet IA » of a Space (0.4.0, D-F-032): Diamond's sections, carried by the package beside those of Forge.
 
 Each of the two modules has its own « ↔ IA » (modules/headframe/rt.py and modules/diamond/rt.py: one engine, two sets of pages). The
-package runs on Headframe's. A section of Diamond joins it as a copy: its paths are Diamond's routes, and its functions receive the
+package runs on Forge's. A section of Diamond joins it as a copy: its paths are Diamond's routes, and its functions receive the
 trip as Diamond knows it (Inside), where « /functions » is a route of Diamond and « risks » are the project risks of Diamond -- the
-package calls them « project_risks », since « risks » are Headframe's there. Diamond's own files do not know about it.
+package calls them « project_risks », since « risks » are Forge's there. Diamond's own files do not know about it.
 """
 from modules.diamond import rt as diamond
 from modules.diamond import rt_dup
 from modules.headframe.rt import Field, Section
 
 RENAMED = {"risks": "project_risks"}  # {key in Diamond: key in the package}
-AFTER = 100  # Diamond's sections come after Headframe's (9 to 22) and before the pages (900)
+AFTER = 100  # Diamond's sections come after Forge's (9 to 22) and before the pages (900)
 BASE = "/api/diamond/p/{}"
 
 
