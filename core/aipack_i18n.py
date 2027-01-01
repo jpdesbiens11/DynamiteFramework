@@ -32,12 +32,12 @@ def export(ctx, pid, z, mode):
     """Writes the dictionary (and the texts to translate); returns {pairs, todo} for the manifest."""
     if mode == "none":
         return {"pairs": 0, "todo": 0}
-    pairs = space_i18n.pairs_for(ctx.conn, [pid])
+    pairs = space_i18n.readable_pairs(ctx.conn, ctx.user, [pid])
     z.writestr(FILE, json.dumps(pairs, ensure_ascii=False, indent=1, sort_keys=True))
     todo = []
     if mode == "all":
         have = set(pairs) | space_i18n._static_known()
-        todo = sorted(t for t in space_i18n.space_texts(ctx.conn, pid) if t not in have)[:space_i18n.MAX_EXPORT]
+        todo = sorted(t for t in space_i18n.space_texts(ctx.conn, pid, ctx.user) if t not in have)[:space_i18n.MAX_EXPORT]
         z.writestr(TODO, json.dumps(todo, ensure_ascii=False, indent=1))
     return {"pairs": len(pairs), "todo": len(todo)}
 
