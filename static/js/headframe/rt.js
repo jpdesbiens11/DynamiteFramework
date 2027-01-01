@@ -135,6 +135,7 @@
     const result = el("div");
     const apply = el("button", { type: "button", class: "btn btn-primary", disabled: true }, "Appliquer la sélection");
     let boxes = [], run = 0, reading = null;
+    let seen = null;  // the preview on screen: « Appliquer » writes that one, or nothing (FGB-3)
     const skip = () => boxes.filter(([, b]) => !b.checked).map(([e]) => e.id);
     async function check() {
       if (reading === text.value) return;  // leaving the text to click « Vérifier » asks twice for the same reading
@@ -150,6 +151,7 @@
         const res = await api.post(D.base(ctx) + "/rt/import", { file: text.value, mode: "preview" });
         if (mine !== run) return;
         DA.clear(result);
+        seen = res.seen;
         result.append(preview(res, boxes));
         apply.disabled = !boxes.length;
       } catch (err) { if (mine === run) { DA.clear(result); result.append(el("p", { class: "form-error", role: "alert" }, err.message)); } }
@@ -165,11 +167,15 @@
       try {
         // ticked by hand: a removal of a truncated section, a probable duplicate (0.60.135, D-O-148)
         const confirm = boxes.filter(([e, b]) => b.checked && !e.default).map(([e]) => e.id);
-        const res = await api.post(D.base(ctx) + "/rt/import", { file: text.value, mode: "apply", skip: skip(), confirm });
+        const res = await api.post(D.base(ctx) + "/rt/import", { file: text.value, mode: "apply", skip: skip(), confirm, seen });
         const a = res.applied;
         toast(a.new + " ajout(s), " + a.update + " modification(s), " + a.remove + " retrait(s). Sauvegarde : " + res.backup, "success");
         cache = null;
         close();
+        if (res.refused) {  // FGB-4: a line that cited an unticked one is not written, and it is said
+          DA.modal("Lignes non écrites", el("div", { class: "form" }, el("p", { class: "form-error" }, res.refused + " ligne(s) n'ont pas été écrites, souvent parce qu'elles citent une ligne décochée."),
+            el("ul", null, res.reasons.map((r) => el("li", null, r)))));
+        }
         window.dispatchEvent(new HashChangeEvent("hashchange"));  // every page of Forge reads the Space again
       } catch (err) { apply.disabled = false; toast(err.message, "error"); }
     });

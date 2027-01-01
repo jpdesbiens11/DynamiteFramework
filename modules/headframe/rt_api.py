@@ -1,5 +1,6 @@
 """Forge · « ↔ IA »: the routes of the round trip -- the sections, the prompt, the .json, the answer read, previewed and
 applied. The engine is rt.py."""
+import hashlib
 import json
 import re
 from collections import Counter
@@ -89,6 +90,8 @@ def api_import(ctx):
                         "leur auteur.")
     entries, warnings = plan(rt, doc, removals=not foreign, foreign=foreign)
     warnings = notes + warnings
+    seen = hashlib.sha256(json.dumps([{k: v for k, v in e.items() if not k.startswith("_")} for e in entries], sort_keys=True, default=str,
+                                     ensure_ascii=False).encode()).hexdigest()  # before the rehearsal, which changes the lines
     counts = Counter(e["kind"] for e in entries)
     public = [{k: v for k, v in e.items() if not k.startswith("_")} for e in entries]
     summary = {k: counts.get(k, 0) for k in KINDS}
@@ -98,7 +101,9 @@ def api_import(ctx):
         counts = Counter(e["kind"] for e in entries)
         summary = {k: counts.get(k, 0) for k in KINDS}
         public = [{k: v for k, v in e.items() if not k.startswith("_")} for e in entries]
-        return {"mode": "preview", "entries": public, "counts": summary, "warnings": warnings, "labels": labels}
+        return {"mode": "preview", "entries": public, "counts": summary, "warnings": warnings, "labels": labels, "seen": seen}
+    if ctx.body.get("seen") not in (None, seen):  # FGB-3
+        raise ApiError(409, "Ce Space a changé depuis l'aperçu : rien n'est appliqué. Correctif : refaites l'aperçu, puis relisez-le.")
     skip = {str(x) for x in ctx.body.get("skip") or []}
     forced = {str(x) for x in ctx.body.get("confirm") or []}  # lines unticked by default that the person ticked herself:
     # the removals of a truncated section, and (0.60.135, D-O-148) the probable duplicates of an AI
@@ -113,4 +118,5 @@ def api_import(ctx):
         audit.log_action(ctx.conn, ctx.user["id"], "headframe_rt_import", "project", pid,
                          dict(done, refused=counts.get("refused", 0), sections=sorted(labels), backup=saved), ctx.ip)
     return {"mode": "apply", "applied": {k: done.get(k, 0) for k in ("new", "update", "remove")},
-            "refused": counts.get("refused", 0), "backup": saved}
+            "refused": counts.get("refused", 0), "backup": saved,
+            "reasons": ["{} : {}".format(e["label"], e["reason"]) for e in entries if e["kind"] == "refused"][:20]}

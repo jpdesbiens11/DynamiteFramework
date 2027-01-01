@@ -305,7 +305,7 @@ def plan(rt, doc, removals=True, updates=True, foreign=False):
                                 .format(sec.label, len(seen), len(current)))
             for i, c in enumerate(gone, start=1):
                 rec = current[c]
-                entries.append(_entry(dict(section=key, n=len(items) + i, id="{}:-{}".format(key, i), code=c), "remove", _label(sec, None, rec),
+                entries.append(_entry(dict(section=key, n=len(items) + i, id="{}:-{}".format(key, c), code=c), "remove", _label(sec, None, rec),
                                       reason="Absent de la réponse : " + ("archivé." if sec.removes == "archive" else "supprimé."),
                                       item_id=rec["id"], default=not short))
     return entries, warnings

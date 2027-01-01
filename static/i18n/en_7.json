@@ -2593,5 +2593,7 @@
 "Les vacances prises sur ce Space reviendraient dans la banque de chacun. Correctif : laissez-le archivé.": "Vacation taken on this Space would go back to the bank of each person. Fix: leave it archived.",
 "Mots de passe de l'essai remplacés": "Trial passwords replaced",
 "Se reconnecter": "Sign in again",
-"Ticket d'un Space que vous n'avez pas": "Ticket of a Space you do not have"
+"Ticket d'un Space que vous n'avez pas": "Ticket of a Space you do not have",
+"Lignes non écrites": "Lines not written",
+"$# ligne(s) n'ont pas été écrites, souvent parce qu'elles citent une ligne décochée.": "$# line(s) were not written, often because they cite an unticked line."
 }
