@@ -2,7 +2,9 @@
 
 An account has another number on another site: the manifest names the accounts and the weeks the rows point to, and a restore
 links by sign-in name. The same site recognises its own accounts by number and creation time, even renamed since. A person who
-has no account here gets nothing linked: never someone else. Backups made before 0.5.1 have no names and link by number."""
+has no account here gets nothing linked: never someone else. Backups made before 0.5.1 have no names and link by number,
+only to an account or a week that already existed the day of the backup."""
+from . import db
 from .errors import ApiError
 
 
@@ -50,7 +52,7 @@ class Links:
 
     def __init__(self, conn, manifest):
         self.conn, self.people, self.weeks = conn, manifest.get("users"), manifest.get("weeks") or {}
-        self._users = {}
+        self._users, self.day = {}, str(manifest.get("created_at") or "9999")
 
     def user(self, number):
         if number not in self._users:
@@ -59,18 +61,23 @@ class Links:
 
     def _find(self, number):
         if self.people is None:
-            row = self.conn.execute("SELECT id FROM users WHERE id = ?", (number,)).fetchone()
+            row = self.conn.execute("SELECT id FROM users WHERE id = ? AND created_at <= ?", (number, self.day)).fetchone()
         else:
             name, created = self.people.get(str(number)) or (None, None)
             row = (self.conn.execute("SELECT id FROM users WHERE id = ? AND created_at = ?", (number, created)).fetchone()
                    or self.conn.execute("SELECT id FROM users WHERE username = ?", (name,)).fetchone())
         return row[0] if row else None
 
-    def week(self, number):
+    def week(self, number, create=False):
+        """create: the person is here but never opened that week: it is opened as a draft, so that their hours are not lost."""
         if self.people is None:
-            row = self.conn.execute("SELECT id FROM timesheet_weeks WHERE id = ?", (number,)).fetchone()
+            row = self.conn.execute("SELECT id FROM timesheet_weeks WHERE id = ? AND created_at <= ?", (number, self.day)).fetchone()
         else:
             owner, start = self.weeks.get(str(number)) or (None, None)
             row = self.conn.execute("SELECT id FROM timesheet_weeks WHERE user_id = ? AND week_start = ?",
                                     (self.user(owner) if owner else None, start)).fetchone()
+            if row is None and create and owner and self.user(owner):
+                now = db.utc_now()
+                return self.conn.execute("INSERT INTO timesheet_weeks (user_id, week_start, created_at, updated_at) VALUES (?, ?, ?, ?)",
+                                         (self.user(owner), start, now, now)).lastrowid
         return row[0] if row else None

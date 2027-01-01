@@ -308,7 +308,7 @@ def restore(ctx, data, key=None, name=None, skip_conflicts=False):
                     elif parent == "users":
                         new[col] = links.user(value)
                     elif parent == "timesheet_weeks":  # a week belongs to a person, outside any Space
-                        new[col] = links.week(value)
+                        new[col] = links.week(value, create=row.get("id") not in personal.get(t, ()))
                     elif parent in present or parent == "projects":
                         exists = ctx.conn.execute('SELECT 1 FROM "{}" WHERE "{}" = ?'.format(parent, pcol), (value,)).fetchone()
                         new[col] = value if exists else None

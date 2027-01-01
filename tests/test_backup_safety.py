@@ -67,6 +67,27 @@ class BackupSafetyCase(ServerCase):
             self.assertIsNone(conn.execute("SELECT assignee_id FROM agile_issues WHERE project_id = ?", (done["project"]["id"],)).fetchone()[0])
             self.assertEqual(conn.execute("SELECT COUNT(*) FROM timesheet_entries WHERE project_id = ?", (done["project"]["id"],)).fetchone()[0], 0)
 
+    def test_hours_follow_their_owner_who_never_opened_that_week(self):
+        def elsewhere(manifest, data):  # Anne has an account there, under another number, and no week of May
+            manifest["users"] = {"901": ["anne", "2001-01-01"]}
+            manifest["weeks"] = {"902": [901, "2026-05-04"]}
+            (data.get("tables") or data)["projects"][0]["created_at"] = "1999-01-01T00:00:00Z"
+            for row in (data.get("tables") or data)["timesheet_entries"]:
+                row.update(id=904, week_id=902, work_date="2026-05-04", created_at="2001-01-01T00:00:00Z")
+        done = self.restore(self.rebuilt(elsewhere), "MAI")
+        with db.connect() as conn:
+            row = conn.execute("SELECT w.user_id, w.status, e.hours FROM timesheet_entries e JOIN timesheet_weeks w ON w.id = e.week_id WHERE e.project_id = ?",
+                               (done["project"]["id"],)).fetchone()
+        self.assertEqual(tuple(row), (self.anne.uid, "draft", 3))
+
+    def test_an_old_backup_never_links_to_a_later_account(self):
+        def old(manifest, _data):
+            del manifest["users"], manifest["weeks"]
+            manifest["created_at"] = "2020-01-01T00:00:00Z"
+        done = self.restore(self.rebuilt(old), "VIE")
+        with db.connect() as conn:
+            self.assertIsNone(conn.execute("SELECT assignee_id FROM agile_issues WHERE project_id = ?", (done["project"]["id"],)).fetchone()[0])
+
     def test_a_newer_backup_is_refused_and_losses_are_counted(self):
         self.assertIn("migrations", self.refused(self.rebuilt(lambda m, d: m["migrations"].append(["agile", 9999])), "NEU"))
 
