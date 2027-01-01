@@ -4,15 +4,16 @@ Export: one Funding Space per sheet (or all of them, one sheet each) -- key, lab
 (Code, Label, Claimable, Active). The same layout comes back in.
 Import, reviewed space by space before anything is written: each sheet is « new » (key empty or unknown), « no
 change », or the list of changes found (label, active, lines added, line labels, Claimable, Active). The administrator
-accepts or refuses each Funding Space; only the accepted ones are applied, in one transaction. Rules kept from
-budget.py: a code never changes and never moves to another space; nothing is deleted (a line absent from the file
-stays as it is); a space used by a Space is not deactivated. Every problem names the cell value and the fix.
+accepts or refuses each Funding Space; only the accepted ones are applied, in one transaction, after a restore point of
+the site (core/restorepoints.py, DAT-10). Rules kept from budget.py: a code never changes and never moves to another
+space; nothing is deleted (a line absent from the file stays as it is); a space used by a Space is not deactivated.
+Every problem names the cell value and the fix.
 """
 import json
 import re
 from pathlib import Path
 
-from core import audit, db, permissions, validate
+from core import audit, db, permissions, restorepoints, validate
 from core.errors import ApiError
 from core.files import RawFile
 from modules.exploration import xlsx
@@ -214,19 +215,21 @@ def api_apply(ctx):
     fresh = [_compare(ctx.conn, dict(it, problems=[p for p in it["problems"] if "cellule" in p or "ligne" in p]), sets, taken)
              for it in items]  # compared again: the database may have changed since the review
     pid = budget._company_id(ctx.conn)
-    done, refused = [], []
-    for it in fresh:
-        if it["sheet"] not in accepted or it["status"] == "same":
-            refused.append(it["sheet"])
-            continue
+    chosen = [it for it in fresh if it["sheet"] in accepted and it["status"] != "same"]
+    refused = [it["sheet"] for it in fresh if it["sheet"] not in accepted or it["status"] == "same"]
+    for it in chosen:
         if it["problems"]:
             raise ApiError(409, "« {} » a des problèmes : {} Rien n'a été écrit.".format(it["sheet"], " | ".join(it["problems"][:5])))
+    # DAT-10: a point of the site, not a backup of DEMO: these codes serve every Space, and DEMO is never restored beside itself (D-F-048)
+    point = restorepoints.before(ctx, "avant-import")["name"] if chosen else ""
+    done = []
+    for it in chosen:
         _apply_one(ctx, it, pid)
         done.append({"sheet": it["sheet"], "label": it["label"], "changes": len(it["changes"])})
     path.unlink()
     audit.log_action(ctx.conn, ctx.user["id"], "timesheet_budget_import", "timesheet", None,
-                     {"applied": [d["label"] for d in done], "refused": refused}, ctx.ip)
-    return {"applied": done, "refused": refused}
+                     {"applied": [d["label"] for d in done], "refused": refused, "point": point}, ctx.ip)
+    return {"applied": done, "refused": refused, "point": point}
 
 
 api_import.accepts_binary = True

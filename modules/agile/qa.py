@@ -145,6 +145,7 @@ def _event(conn, qa_id, kind, text, user_id, name, when, stamp_text):
 
 def create(conn, issue, direction, question, user_id, name="", owner_id=None, due_date=None, blocking=False, when=None):
     project_id = issue["project_id"]
+    db.begin_write(conn)  # CON-4: two questions asked together never get the same reference
     seq = conn.execute("SELECT COALESCE(MAX(q.seq), 0) + 1 FROM goldmine_qa q JOIN agile_issues i ON i.id = q.issue_id "
                        "WHERE i.project_id = ? AND q.direction = ?", (project_id, direction)).fetchone()[0]
     moment = when or dt.datetime.now()

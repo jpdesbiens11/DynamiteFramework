@@ -61,9 +61,11 @@
     purpose.value = p.purpose || "";
     const docno = el("input", { type: "text", maxlength: 40, value: p.docno || "", placeholder: p.code });
     const rev = el("input", { type: "text", maxlength: 10, value: p.rev || "A" });
+    const changed = DA.edits(() => Object.assign({ title: title.value, purpose: purpose.value, docno: docno.value, rev: rev.value },
+      draft ? { location: loc.value } : {}), p);
     const save = el("button", { type: "button", class: "btn btn-small", onclick: async () => {
-      const body = { title: title.value, purpose: purpose.value, docno: docno.value, rev: rev.value };
-      if (draft) body.location = loc.value;
+      const body = changed();
+      if (!body) { toast("Aucun changement.", "success"); return; }
       try { await api.patch(T.api("/api/testing/plans/" + code), body); toast("Plan enregistré.", "success"); reload(); } catch (err) { toast(err.message, "error"); }
     } }, "Enregistrer");
     const move = (to) => async () => {
@@ -100,6 +102,6 @@
         el("td", null, el("a", { class: "ag-key", href: T.href("test/" + t.test_id) }, t.test_id)), el("td", null, t.title),
         el("td", null, (t.standard + " · " + t.section).replace(/ · $/, "")), el("td", null, t.method),
         el("td", null, t.has_procedure ? "Wiki" : el("span", { class: "tp-todo" }, "À rédiger")), el("td", null, T.statusBadge(t.status))))),
-      p.status === "draft" || p.status === "cancelled" ? null : T.execution(p, code, reload));  // 0.60.90 (D-O-096)
+      p.status === "draft" || p.status === "cancelled" ? "" : T.execution(p, code, reload));  // 0.60.90 (D-O-096)
   };
 })();

@@ -42,6 +42,25 @@ DEFAULTS = {
 }
 
 
+def wrong_type(key, value):
+    """None, or why this value is refused: « dev_mode=False » is a text, which Python takes for true (INS-5)."""
+    default = DEFAULTS.get(key)
+    if key not in DEFAULTS or value is None:
+        return None
+    if isinstance(default, bool):
+        good, expected = isinstance(value, bool), "true ou false, en minuscules et sans guillemets"
+    elif isinstance(default, int):
+        good, expected = isinstance(value, (int, float)) and not isinstance(value, bool), "un nombre, sans guillemets"
+    elif isinstance(default, list):
+        good, expected = isinstance(value, list), 'une liste, ex. ["10.0.0.0/8"]'
+    else:
+        good, expected = isinstance(value, str), "un texte"
+    if good:
+        return None
+    return "Réglage {} = {} refusé : {} attendu. Correctif : écrivez par exemple {}={}.".format(
+        key, json.dumps(value, ensure_ascii=False), expected, key, json.dumps(False if isinstance(default, bool) else default, ensure_ascii=False))
+
+
 def load_config(data_dir):
     """Return the merged configuration dict. Unknown keys are ignored."""
     cfg_path = Path(data_dir) / "config.json"
@@ -57,5 +76,8 @@ def load_config(data_dir):
             raise ValueError("the file must contain a JSON object")
     except (OSError, ValueError) as exc:
         raise SystemExit("Invalid configuration file {}: {}".format(cfg_path, exc))
+    problems = [p for p in (wrong_type(k, v) for k, v in user_cfg.items()) if p]
+    if problems:
+        raise SystemExit("{} : {}".format(cfg_path, " ".join(problems)))
     cfg.update({key: value for key, value in user_cfg.items() if key in DEFAULTS})
     return cfg

@@ -32,6 +32,8 @@ TEXT = {
                     "Chaque heure est rattachée à une semaine {} et porte la justification saisie par l'employé.",
            "attest_text": "Je certifie que les heures ci-dessus proviennent des feuilles de temps des employés, telles "
                           "qu'approuvées par leur gestionnaire.",
+           "attest_not": "Cette sélection contient des heures qui ne sont pas approuvées : elle ne vaut pas attestation. Pour "
+                         "un document à signer, refaites le rapport avec « Approuvées seulement ».",
            "prepared": "Préparé par", "approved": "Approuvé par", "sign": "Signature et date", "item": "Élément",
            "value": "Valeur", "role": "Rôle", "name": "Nom"},
     "en": {"scope": "Purpose and Scope", "recipient": "Recipient", "ref": "Reference (programme / contract)",
@@ -45,6 +47,8 @@ TEXT = {
                     "for {}. Every hour belongs to a {} week and carries the justification entered by the employee.",
            "attest_text": "I certify that the hours above come from the employees' time sheets, as approved by their "
                           "manager.",
+           "attest_not": "This selection contains hours that are not approved: it is not a certification. For a document to "
+                         "sign, run the report again with approved hours only.",
            "prepared": "Prepared by", "approved": "Approved by", "sign": "Signature and date", "item": "Item",
            "value": "Value", "role": "Role", "name": "Name"},
 }
@@ -109,8 +113,10 @@ def body(conn, rows, names, sel, lang):
                 d.table([T["date"], T["employee"], "Space", T["hours"], T["just"]], [
                     [r["work_date"], r["display_name"], r["key"], _hours(r["hours"]), r["description"] or "—"]
                     for r in sorted(items, key=lambda x: (x["work_date"], x["display_name"]))], [1250, 1900, 900, 800, 4550])]
-    out += [d.heading(1, T["attest"]), d.para(T["attest_text"]),
-            d.table([T["role"], T["name"], T["sign"]], [[T["prepared"], sel["prepared"], ""], [T["approved"], "", ""]], [2400, 3500, 3500])]
+    out += [d.heading(1, T["attest"]), d.para(T["attest_text" if sel["status"] == "approved" else "attest_not"])]
+    if sel["status"] != "approved":
+        return out + _glossary(conn, lang, "Definitions and Conventions" if lang == "en" else "Définitions et conventions")
+    out += [d.table([T["role"], T["name"], T["sign"]], [[T["prepared"], sel["prepared"], ""], [T["approved"], "", ""]], [2400, 3500, 3500])]
     return out + _glossary(conn, lang, "Definitions and Conventions" if lang == "en" else "Définitions et conventions")
 
 

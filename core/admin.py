@@ -5,7 +5,7 @@ rejected non-administrators before these functions run.
 """
 import re
 
-from . import audit, auth, db, mail, prefs, validate
+from . import audit, auth, db, mail, prefs, space_ids, validate
 from .errors import ApiError
 from .permissions import VALID_ROLES
 
@@ -159,8 +159,8 @@ def create_project_record(ctx, key, name, description="", provision=True):
                             "tickets ({}-1, {}-2…) restent uniques. Correctif : choisissez une autre clé.".format(key, key, key))
 
     cursor = ctx.conn.execute(
-        "INSERT INTO projects (key, name, description, created_at) VALUES (?, ?, ?, ?)",
-        (key, name, description, db.utc_now()))
+        "INSERT INTO projects (id, key, name, description, created_at) VALUES (?, ?, ?, ?, ?)",
+        (space_ids.next_id(ctx.conn), key, name, description, db.utc_now()))
     audit.log_action(ctx.conn, ctx.user["id"], "project_created", "project", cursor.lastrowid,
                      {"key": key, "name": name}, ctx.ip)
     # Core lot v0.5 (D-B-012): every module prepares the project in the same

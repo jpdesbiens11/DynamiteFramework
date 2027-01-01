@@ -73,7 +73,7 @@
       el("td", null, b.local), el("td", null, b.by + (b.initials ? " (" + b.initials + ")" : "")),
       el("td", { "data-tip": "Brut : " + mb(b.bytes_raw) }, mb(b.bytes)),
       el("td", null, el("code", { "data-tip": b.sha256 }, short(b.sha256))),
-      el("td", null, b.spaces.length + " Spaces · " + b.rows.toLocaleString("fr-CA") + " lignes"),
+      el("td", null, b.space_count + " Spaces · " + b.rows.toLocaleString("fr-CA") + " lignes"),
       el("td", { class: "bl-actions" },
         b.label === data.view ? el("span", { class: "badge badge-ok" }, "✓ Vous y êtes")
           : el("button", { type: "button", class: "btn btn-small", onclick: () => setView(b.label) }, "Consulter"),

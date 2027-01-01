@@ -250,9 +250,9 @@ def problems(rows, conn=None):
         if conn is not None:
             if e["project_id"] not in codes:
                 set_key = settings(conn, e["project_id"])["task_set"]
-                codes[e["project_id"]] = (set_key, budget.allowed(conn, set_key))
-            set_key, allowed = codes[e["project_id"]]
-            if e["task_key"] not in allowed:
+                codes[e["project_id"]] = (set_key, budget.allowed(conn, set_key), budget.allowed(conn, set_key, inactive=True))
+            set_key, allowed, known = codes[e["project_id"]]
+            if e["task_key"] not in known:  # AGI-16: a line turned off takes no new hours, those already entered are good
                 out.append("{} · {} ({} h) : le code {} n'est pas dans le Funding Space actuel de {}. Correctif : choisissez "
                            "un code de la liste ({}).".format(e["day_label"], e["project_key"], e["hours"], e["task_key"],
                                                               e["project_key"], ", ".join(allowed[:4]) + (" …" if len(allowed) > 4 else "")))

@@ -78,3 +78,18 @@ class ServerCase(unittest.TestCase):
         status, answer = cls.admin("POST", "/api/admin/projects", {"key": key, "name": name})
         assert status == 200, answer
         return answer["project"]["id"]
+
+    @classmethod
+    def person(cls, username, roles=None):
+        """A signed-in account with {project_id: "reader" | "editor"}; client.uid is its number."""
+        status, answer = cls.admin("POST", "/api/admin/users", {"username": username, "display_name": username.title()})
+        assert status == 200, answer
+        client = Client(cls.port)
+        client.uid = answer["user"]["id"]
+        for pid, role in (roles or {}).items():
+            cls.admin("PUT", "/api/admin/projects/%d/members/%d" % (pid, client.uid), {"role": role})
+        client.login(username, answer["temp_password"])
+        status, answer = client("POST", "/api/me/password", {"old_password": answer["temp_password"], "new_password": PASSWORD})
+        assert status == 200, answer
+        client.login(username, PASSWORD)
+        return client

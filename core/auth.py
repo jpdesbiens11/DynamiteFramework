@@ -333,7 +333,7 @@ def mark_dev_passwords(conn):
 
 
 def retire_dev_passwords(conn, data_dir, known=("admin",)):
-    """0.60.97 (D-O-104): outside development mode, no active account keeps a password of development mode -- admin /
+    """0.60.97 (D-O-104): outside development mode, no account, even deactivated, keeps a password of development mode -- admin /
     admin of a trial (install.sh --essai) that later went online, or the shared temporary password of the accounts not
     yet activated. Each one gets a random temporary password, to change at first login: admin's goes to
     INITIAL_ADMIN_PASSWORD.txt (0600) and is returned for the console; the others are given again by an administrator.
@@ -341,7 +341,7 @@ def retire_dev_passwords(conn, data_dir, known=("admin",)):
     development mode, or when admin still had a known password. -> (retired usernames, admin's new password or None)."""
     known = [p for p in dict.fromkeys(known) if p]
     flagged = conn.execute("SELECT 1 FROM app_settings WHERE key = ?", (DEV_PASSWORDS_FLAG,)).fetchone() is not None
-    rows = conn.execute("SELECT id, username, password_hash FROM users WHERE is_active = 1 AND "
+    rows = conn.execute("SELECT id, username, password_hash FROM users WHERE "
                         "(username = ? OR must_change_password = 1) ORDER BY id", (INITIAL_ADMIN_USERNAME,)).fetchall()
     admin = next((r for r in rows if r["username"] == INITIAL_ADMIN_USERNAME), None)
     admin_known = admin is not None and any(verify_password(p, admin["password_hash"]) for p in known)

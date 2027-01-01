@@ -12,7 +12,7 @@ without it. Tests and supplier are changed in Draft only.
 import json
 import re
 
-from core import audit, db, permissions, uploads, validate
+from core import audit, db, edits, permissions, uploads, validate
 from core.errors import ApiError
 from core.files import RawFile
 
@@ -124,8 +124,11 @@ def api_get(ctx):
 
 
 def api_update(ctx):
+    was = edits.take(ctx)
     pid = _pid(ctx, "editor")
     row = _row(ctx, pid)
+    edits.check(ctx.conn, was, ctx.body, _public(ctx.conn, row), {"title": "Titre", "purpose": "Objet de la campagne", "docno": "No de document",
+                                                                  "rev": "Révision", "location": "Fournisseur", "tests": "Tests"}, row["updated_by"])
     changes = {}
     for key, limit in (("title", 200), ("purpose", 4000), ("docno", 40), ("rev", 10)):
         if key in ctx.body:

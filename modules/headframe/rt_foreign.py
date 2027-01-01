@@ -6,6 +6,8 @@ from .rt_dup import norm
 
 MEASURED = ("hours_measured", "lead_measured", "measured", "quality", "trained")
 THEIRS = {"trainings": ("status", "date"), "challenges": ("force", "notes")}  # how far another team is, how strong the wind blows there: here it is judged again
+# FGB-5: in a file stamped by another Space, what that team did and decided, and its rates
+DECIDED = {"pilots": ("stage", "decision", "learned", "start_date", "end_date"), "tools": ("status",), "processes": ("hourly_rate",)}
 LEFT_OUT = {"pulses": "Satisfaction : les mesures d'une autre équipe ne sont pas reprises. Prenez votre mesure de départ."}
 
 
@@ -39,7 +41,9 @@ def adopt(rt, doc):
         if key in rt.sections and isinstance(items, list) and not rt.sections[key].single:
             codes = [str(i.get("code") or "").strip() for i in items if isinstance(i, dict)]
             renamed[key] = {c: "+" + c for c in codes if c and not c.startswith("+")}
-    tests = None
+    mark = doc.get("_framework")
+    stamped = isinstance(mark, dict) and bool(mark.get("space"))
+    tests, lost, unknown = None, set(), {}
     if "settings" in rt.sections and isinstance(doc.get("settings"), list):
         out["settings"] = _settings(rt, doc["settings"], warnings)
     for key, items in doc.items():
@@ -63,20 +67,37 @@ def adopt(rt, doc):
                 f = fields.get(name)
                 if name == "code":
                     value = renamed[key].get(str(value or "").strip(), value)
-                elif name in MEASURED or name in THEIRS.get(key, ()):
+                elif name in MEASURED or name in THEIRS.get(key, ()) or (stamped and name in DECIDED.get(key, ())):
                     continue
                 elif name == "tests" and isinstance(value, list):
                     tests = known_tests(rt) if tests is None else tests
+                    if stamped:  # FGB-2: TST-PRO-15 of another Space is another test, unless both come from the catalogue
+                        tests = {t for t in tests if t in _catalogue(rt)}
+                    lost |= {str(t) for t in value if t not in tests}
                     value = [t for t in value if t in tests]
                 elif f is not None and f.ref:
                     names = renamed.get(f.ref, {})
                     if isinstance(value, list):
-                        value = [names.get(str(v).strip(), v) for v in value]
+                        codes = [str(v).strip() for v in value]
+                        unknown.setdefault(f.ref, set()).update(c for c in codes if c and c not in names and not c.startswith("+"))
+                        value = [names.get(c, c) for c in codes if c in names or c.startswith("+")]  # FGB-1: O-4 there is not O-4 here
                     elif value:
                         value = names.get(str(value).strip(), "" if f.ref not in renamed else value)
                 new[name] = value
             out[key].append(new)
+    for ref, codes in unknown.items():
+        if codes:
+            warnings.append("{} cité(s) mais absent(s) du fichier, liens laissés de côté : {}. Correctif : exportez aussi cette section, ou reliez-les ici.".format(
+                rt.sections[ref].label, ", ".join(sorted(codes)[:12])))
+    if lost:
+        warnings.append("Essais propres à l'autre Space, non repris : {}. Correctif : recréez-les ici, puis liez-les aux risques.".format(", ".join(sorted(lost)[:12])))
     return out, warnings
+
+
+def _catalogue(rt):
+    from modules.testing import catalog
+    here = {r[0] for r in rt.ctx.conn.execute("SELECT test_id FROM testing_tests WHERE project_id = ? AND origin = 'catalog'", (rt.pid,))}
+    return here or set(catalog.known_tests(rt.ctx.conn, None))
 
 
 def _settings(rt, items, warnings):

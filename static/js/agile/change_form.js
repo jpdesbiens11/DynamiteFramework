@@ -57,9 +57,10 @@
       if (long.includes(name)) f.classList.add("gm-wide");
       return f;
     });
+    const changed = DA.edits(() => Object.fromEntries(names.map((n) => [n, inputs[n].type === "checkbox" ? inputs[n].checked : inputs[n].value])), v);
     const save = el("button", { type: "button", class: "btn btn-primary btn-small", onclick: async () => {
-      const body = {};
-      names.forEach((n) => { body[n] = inputs[n].type === "checkbox" ? inputs[n].checked : inputs[n].value; });
+      const body = changed();
+      if (!body) { toast("Aucun changement.", "success"); return; }
       save.disabled = true;
       try {
         const res = await api.put(issueUrl(ctx, issue) + "/change", body);
@@ -108,7 +109,7 @@
       el("button", { type: "button", class: "btn btn-small", onclick: () => { items.push(blank()); draw(); } }, "+ Ajouter un article"),
       el("button", { type: "button", class: "btn btn-primary btn-small", onclick: async () => {
         try {
-          const res = await api.put(issueUrl(ctx, issue) + "/change/items", { items });
+          const res = await api.put(issueUrl(ctx, issue) + "/change/items", { items, was: { items: issue.change_items || [] } });
           toast(res.changed ? "Articles enregistrés." : "Aucun changement.", "success");
           reload();
         } catch (err) { toast(err.message, "error"); }

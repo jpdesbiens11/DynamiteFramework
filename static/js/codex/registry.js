@@ -67,11 +67,13 @@
     const system = el("input", { type: "text", value: ref.system_code, maxlength: 20, placeholder: "ex. CHAUF" });
     const revision = el("input", { type: "number", value: ref.revision, min: ref.revision, max: 99 });
     let close = null;
+    const changed = DA.edits(() => ({ title: title.value, system_code: system.value, revision: Number(revision.value) }), ref);
     async function save(ev) {
       ev.preventDefault();
+      const body = changed();
+      if (!body) { close(); return; }
       try {
-        await api.patch(CX.base(ctx) + "/refs/" + ref.id,
-          { title: title.value, system_code: system.value, revision: Number(revision.value) });
+        await api.patch(CX.base(ctx) + "/refs/" + ref.id, body);
         close();
         toast("Référence " + ref.reference + " mise à jour.", "success");
         reload();

@@ -10,7 +10,7 @@ result other than Passed, and at least one evidence file behind every result exc
 """
 import json
 
-from core import db, validate
+from core import db, edits, validate
 from core.errors import ApiError
 
 RESULTS = {"passed": "Passed", "derogation": "Passed with derogation", "failed": "Failed", "abandoned": "Abandoned"}
@@ -95,8 +95,10 @@ def api_bundle_create(ctx):
 
 
 def api_bundle_update(ctx):
+    was = edits.take(ctx)
     pid, row = _open_plan(ctx)
     b = _bundle(ctx, row)
+    edits.check(ctx.conn, was, ctx.body, b, {"proto": "Prototype testé", "serial": "Numéro de série", "note": "Note"})
     changes = {k: validate.text(ctx.body, k, lim, required=(k == "proto")) for k, lim in (("proto", 80), ("serial", 80), ("note", 2000))
                if k in ctx.body}
     if changes.get("proto") and ctx.conn.execute("SELECT 1 FROM testing_bundles WHERE plan_id = ? AND proto = ? COLLATE NOCASE AND id <> ?",
@@ -121,16 +123,21 @@ def api_bundle_delete(ctx):
 
 
 def api_result(ctx):
+    """PUT: only the fields received change; a result, a note or an evidence typed by someone else stays (CON-1)."""
+    was = edits.take(ctx)
     pid, row = _open_plan(ctx)
     b = _bundle(ctx, row)
     test_id = str(ctx.params["tid"]).upper()
     if test_id not in json.loads(row["tests"] or "[]"):
         raise ApiError(404, "Le test {} n'est pas dans le plan {}.".format(test_id, row["code"]))
-    result = str(ctx.body.get("result") or "")
+    had = ctx.conn.execute("SELECT * FROM testing_results WHERE bundle_id = ? AND test_id = ?", (b["id"], test_id)).fetchone()
+    had = dict(had, evidence=json.loads(had["evidence"] or "[]")) if had else {"result": "", "note": "", "evidence": [], "updated_by": None}
+    edits.check(ctx.conn, was, ctx.body, had, {"result": "Résultat", "note": "Justification", "evidence": "Preuves"}, had["updated_by"])
+    result = str(ctx.body.get("result", had["result"]) or "")
     if result and result not in RESULTS:
         raise ApiError(400, "Résultat « {} » inconnu. Correctif : {}.".format(result, ", ".join(RESULTS)))
-    note = validate.text(ctx.body, "note", 4000, required=False)
-    ids = ctx.body.get("evidence") or []
+    note = validate.text(ctx.body, "note", 4000, required=False) if "note" in ctx.body else had["note"]
+    ids = (ctx.body.get("evidence") or []) if "evidence" in ctx.body else had["evidence"]
     if not isinstance(ids, list) or not all(isinstance(i, int) for i in ids):
         raise ApiError(400, "« evidence » doit être une liste d'identifiants de preuves.")
     known = {e["id"] for e in ctx.conn.execute("SELECT id FROM testing_evidence WHERE plan_id = ?", (row["id"],))}

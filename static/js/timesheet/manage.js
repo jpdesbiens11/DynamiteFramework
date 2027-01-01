@@ -66,15 +66,16 @@
     w.entries.forEach((e) => { byProject[e.project_key] = (byProject[e.project_key] || 0) + e.hours; });
     async function decide(action, note) {
       try {
-        await api.post("/api/timesheet/weeks/" + w.id + "/decision", { action, note: note || "" });
+        await api.post("/api/timesheet/weeks/" + w.id + "/decision", { action, note: note || "", submitted_at: w.submitted_at });
         toast({ approve: "Feuille approuvée.", return: "Feuille renvoyée.", reopen: "Feuille rouverte." }[action], "success");
         redraw();
-      } catch (err) { toast(err.message, "error"); }
+        return true;
+      } catch (err) { toast(err.message, "error"); return false; }
     }
     function returnDialog() {
       const note = el("textarea", { rows: 3, maxlength: 500, required: true, placeholder: "Ce qu'il faut corriger…" });
       let close = null;
-      const form = el("form", { class: "form", onsubmit: (ev) => { ev.preventDefault(); close(); decide("return", note.value); } },
+      const form = el("form", { class: "form", onsubmit: async (ev) => { ev.preventDefault(); if (await decide("return", note.value)) close(); } },
         field("Note pour " + w.display_name, note),
         el("div", { class: "form-actions" }, el("button", { type: "button", class: "btn", onclick: () => close() }, "Annuler"),
           el("button", { type: "submit", class: "btn btn-danger" }, "Renvoyer")));
@@ -91,7 +92,7 @@
         !readOnly && ["submitted", "approved"].includes(w.status) ? el("button", { type: "button", class: "btn btn-small", onclick: returnDialog }, "Renvoyer…") : null,
         !readOnly && w.status === "approved" ? el("button", { type: "button", class: "btn btn-small", onclick: () => decide("reopen") }, "Rouvrir") : null),
       w.note ? el("p", { class: "tt-small muted" }, "Note : " + w.note) : null,
-      TS.leaveBanner(w.leave, true),
+      w.leave ? TS.leaveBanner(w.leave, true) : null,
       DA.table(["Jour", "Space", "Budget Line", "Heures", "Description"], w.entries.map((e) => el("tr", null,
         el("td", null, e.day_label), el("td", null, e.project_key), el("td", null, e.task_label),
         el("td", { class: "tt-num" }, fmtH(e.hours)),

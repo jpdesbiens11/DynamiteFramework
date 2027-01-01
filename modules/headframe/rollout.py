@@ -111,6 +111,9 @@ def _risk(mine):
     naked = [r for r in mine if r["high"] and r["control"] != "passed"]
     if naked:
         return check("doing" if all(r["control"] == "todo" for r in naked) else "todo", "{} à prouver par un essai".format(_codes(naked)), naked)
+    unrated = [r for r in mine if r.get("ap", "-") == ""]  # FGA-4: a row of the DFMEA nobody has rated
+    if unrated:
+        return check("todo", "{} à coter (gravité, occurrence, détection)".format(_codes(unrated)), unrated)
     return check("ok", "{} risque(s), aucun élevé sans preuve".format(len(mine)), mine)
 
 

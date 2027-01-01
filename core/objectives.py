@@ -92,6 +92,17 @@ def _open_year(conn, user_id, year):
         raise ApiError(409, "Année {} archivée : lecture seule. Correctif : travaillez dans l'année suivante.".format(year))
 
 
+AGREED = ("title", "description", "target_level", "expectation")  # progress and status still move all year
+
+
+def _not_agreed(conn, user_id, year):
+    """HON-4: once both signed « Début d'année », what was agreed does not change behind a signature."""
+    from . import reviews
+    if reviews.agreed(conn, user_id, year):
+        raise ApiError(409, "Les objectifs de {} sont signés par les deux : ils ne changent plus. Correctif : le gestionnaire rouvre "
+                            "« Début d'année », puis vous signez de nouveau tous les deux.".format(year))
+
+
 def _log(ctx, action, target_id, details=None):
     audit.log_action(ctx.conn, ctx.user["id"], action, "objectives", target_id, details, ctx.ip)
 
@@ -169,6 +180,7 @@ def api_create(ctx):
     rel = relation(ctx.conn, ctx.user, target)
     year = _year(ctx)
     _open_year(ctx.conn, target, year)
+    _not_agreed(ctx.conn, target, year)
     kind = ctx.body.get("kind", "annual")
     if kind not in KINDS:
         raise ApiError(400, "Type d'objectif inconnu.")
@@ -198,6 +210,8 @@ def api_update(ctx):
         raise ApiError(403, "Champ(s) {} réservé(s) à {}.".format(", ".join(refused), "votre gestionnaire" if rel == "self"
                                                                   else "l'employé"))
     changes = _clean(ctx.body, allowed)
+    if any(k in changes and changes[k] != row[k] for k in AGREED):
+        _not_agreed(ctx.conn, row["user_id"], row["year"])
     if not changes:
         raise ApiError(400, "Aucune modification demandée.")
     ctx.conn.execute("UPDATE objectives SET {}, updated_at = ? WHERE id = ?".format(", ".join(k + " = ?" for k in changes)),

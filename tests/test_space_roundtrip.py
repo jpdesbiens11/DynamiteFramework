@@ -2,10 +2,11 @@
 table identical, row for row (ids and links aside), and every link kept. A table tied to a Space by something else than a foreign key
 would be missed by the backup: the first test says which. « Enregistrer sous… » copies the processes into another Space."""
 import json
+from unittest import mock
 
 from core import backup, db
 from tests.server import ServerCase
-from tools.api_client import Client
+from tools.api_client import ApiFailure, Client
 
 HOOKED = {"datum_id", "decision_concept_id", "decision_alt_id"}  # ids renumbered by the modules' on_restore hooks
 
@@ -73,7 +74,11 @@ class SpaceRoundTripTest(ServerCase):
         self.assertEqual(status, 200)
         with db.connect() as conn:
             conn.execute("UPDATE projects SET is_archived = 1 WHERE id = 1")
-        self.raw.post("/api/admin/projects/1/delete", {"confirm_key": "DEMO"})
+        with self.assertRaises(ApiFailure) as refused:  # DAT-5: DEMO carries the library of the whole platform
+            self.raw.post("/api/admin/projects/1/delete", {"confirm_key": "DEMO"})
+        self.assertIn("Cacher pour tous", str(refused.exception))
+        with mock.patch("modules.help.reference.is_reference", return_value=False):  # the richest Space is the best round trip
+            self.raw.post("/api/admin/projects/1/delete", {"confirm_key": "DEMO"})
         done = self.raw.upload("/api/admin/restore", data, "application/zip", "demo.zip")
         self.assertEqual((done["project"]["key"], done["skipped"]), ("DEMO", {}))
         after = fingerprint("DEMO")

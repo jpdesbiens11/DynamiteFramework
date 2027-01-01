@@ -11,7 +11,7 @@ import datetime as dt
 import re
 import unicodedata
 
-from core import audit, db, permissions, validate
+from core import audit, db, edits, permissions, validate
 from core.errors import ApiError
 
 from . import countries, critical, fields, nonhr
@@ -192,7 +192,9 @@ def api_set_start(ctx):
 def api_settings(ctx):
     """0.60.137 (D-O-150): settings of the « Synthèse » panel -- average hourly rate, hours per week of a task without
     its own effort, schedule and cost contingencies, currency. Administrators of the Space."""
+    was = edits.take(ctx)
     project_id, _ = access(ctx, "admin")
+    edits.check(ctx.conn, was, ctx.body, critical.read_settings(ctx.conn, project_id))
     values = critical.clean_settings(ctx.body)
     if not values:
         raise ApiError(400, "Aucun réglage reçu.")
@@ -373,10 +375,21 @@ def insert(ctx, project_id, values, position):
         (project_id, position) + tuple(values.get(c) for c in cols) + (ctx.user["id"], db.utc_now())).lastrowid
 
 
+LABELS = {"code": "ID", "phase": "Phase", "title": "Task", "description": "Description", "owner_id": "Owner", "assignee_id": "Owner",
+          "duration_weeks": "Duration", "start_date": "Start No Earlier Than", "predecessors": "Predecessors", "status": "Status",
+          "progress": "Progress", "note": "Note de suivi", "country": "Pays responsable", "skill": "Skill", "effort_hours": "Effort",
+          "kind": "Type de task", "burst_weeks": "Commande", "lead_weeks": "Délai fournisseur", "receipt_weeks": "Réception", "costs": "Coûts non-RH"}
+
+
 def api_update(ctx):
+    was = edits.take(ctx)
     project_id, role = access(ctx)
     conn = ctx.conn
     row = _task(ctx, project_id)
+    before = [dict(row)]
+    nonhr.attach(conn, project_id, before)
+    before = before[0]["costs"]
+    edits.check(conn, was, ctx.body, dict(row, costs=before), LABELS, row["updated_by"])
     admin = role == "admin"
     owner = role == "editor" and row["owner_id"] == ctx.user["id"]
     wanted = set(ctx.body) - {"position"}
@@ -400,8 +413,6 @@ def api_update(ctx):
         move(conn, project_id, row, validate.int_param({"p": ctx.body["position"]}, "p"))
     if "costs" in ctx.body:  # 0.60.140 (D-O-153): non-HR cost lines, all at once (administrators: not a follow-up field)
         lines = nonhr.clean(ctx.body["costs"])
-        before = [dict(category=r["category"], label=r["label"], amount=r["amount"]) for r in conn.execute(
-            "SELECT category, label, amount FROM exploration_costs WHERE task_id = ? ORDER BY position, id", (row["id"],))]
         if lines != before:
             nonhr.replace(conn, project_id, row["id"], lines)
             changes["costs"] = None  # journalled below, not a column

@@ -96,6 +96,9 @@
     el("div", { class: "danger-box" }, el("strong", null, "Action irréversible. "), "Toutes les données du Space " + project.key + " (" + project.name
       + ") seront supprimées : pages, tickets, requirements, changements, plan, références, pièces jointes et heures saisies sur ce Space. "
       + "Une sauvegarde complète est créée automatiquement juste avant (Admin → Update et sauvegardes → Données) et permet de le restaurer."),
+    impact.leave.hours || impact.leave.approved_weeks ? el("p", { class: "form-error" }, el("span", null, "Absences saisies ici : " + impact.leave.hours + " h."), " ",
+      el("span", null, "Semaines approuvées qui perdent des heures : " + impact.leave.approved_weeks + "."), " ",
+      el("span", null, "Les vacances prises sur ce Space reviendraient dans la banque de chacun. Correctif : laissez-le archivé.")) : null,
     DA.table(["Données", "Lignes"], rows),
     field("Pour confirmer, tapez la clé du Space : " + project.key, confirm),
     el("div", { class: "form-actions" }, el("button", { type: "button", class: "btn", onclick: () => close() }, "Annuler"), go));
@@ -140,14 +143,16 @@
     try { data = await api.get("/api/admin/users/" + user.id + "/prefs"); } catch (err) { toast(err.message, "error"); return; }
     const p = data.prefs;
     const manager = el("select", null, el("option", { value: "" }, "— personne —"),
-      users.filter((u) => u.is_active && u.id !== user.id).map((u) => el("option", { value: u.id, selected: u.id === p.manager_id }, u.display_name)));
+      users.filter((u) => u.is_active && u.id !== user.id).map((u) => el("option", { value: u.id, selected: u.id === p.manager_id }, u.display_name)),
+      users.filter((u) => !u.is_active && u.id === p.manager_id).map((u) => el("option", { value: u.id, selected: true }, u.display_name + " (compte désactivé)")));
     const bank = el("input", { type: "number", min: 0, max: 2000, step: 0.5, value: p.vacation_bank_hours == null ? "" : p.vacation_bank_hours });
     const since = el("input", { type: "date", value: p.vacation_bank_date || "" });
     let close = null;
     const form = el("form", { class: "form", onsubmit: async (ev) => {
       ev.preventDefault();
       try {
-        await api.put("/api/admin/users/" + user.id + "/prefs", { manager_id: manager.value || null,
+        const keeps = Number(manager.value || 0) === Number(p.manager_id || 0);  // JSB-5: an approver who left is not erased by another field
+        await api.put("/api/admin/users/" + user.id + "/prefs", { ...(keeps ? {} : { manager_id: manager.value || null }),
           vacation_bank_hours: bank.value === "" ? null : bank.value, vacation_bank_date: since.value || null });
         close(); toast("Feuille de temps de " + user.display_name + " corrigée (journalisé).", "success");
       } catch (err) { toast(err.message, "error"); }
@@ -179,13 +184,13 @@
           if (!file.files[0]) { toast("Choisissez le fichier .zip.", "error"); return; }
           try {
             const res = await api.upload("/api/admin/restore?key=" + encodeURIComponent(key.value.trim()), file.files[0]);
-            toast("Space " + res.project.key + " restauré.", "success"); reload();
+            toast("Space " + res.project.key + " restauré" + DA.personalNote(DA.personalKept(res)) + ".", "success"); reload();
           } catch (err) { toast(err.message, "error"); }
         } }, "Restaurer"))));
     const rows = data.backups.map((b) => el("tr", null,
       el("td", null, el("span", { class: "key" }, (b.project || {}).key || "?"), " ", (b.project || {}).name || ""),
       el("td", null, formatDate(b.created_at)), el("td", null, b.created_by || "—"),
-      el("td", null, b.reason === "avant-suppression" ? DA.badge("Avant suppression", "warn") : DA.badge("Manuelle", "neutral")),
+      el("td", null, b.reason === "avant-suppression" ? DA.badge("Avant suppression", "warn") : b.reason === "avant-import" ? DA.badge("Avant import", "neutral") : DA.badge("Manuelle", "neutral")),
       el("td", { class: "num" }, String(b.rows)), el("td", { class: "num" }, size(b.size)),
       el("td", null, el("div", { class: "actions" },
         el("a", { class: "btn btn-small", href: "/api/admin/backups/" + encodeURIComponent(b.name), download: "" }, "Télécharger"),
@@ -196,7 +201,7 @@
           catch (err) { toast(err.message, "error"); }
         } }, "Supprimer")))));
     body.append(el("h2", null, "Sauvegardes conservées sur le serveur"),
-      el("p", { class: "muted" }, "Dossier data/backups/ : à inclure dans la sauvegarde du serveur. Chaque suppression de Space en crée une."),
+      el("p", { class: "muted" }, "Dossier data/backups/ : à inclure dans la sauvegarde du serveur. Chaque suppression de Space en crée une ; chaque import aussi, les 5 dernières de chaque Space sont gardées."),
       DA.table(["Space", "Créée le", "Par", "Type", "Lignes", "Taille", "Actions"], rows));
   }
 
@@ -209,7 +214,7 @@
       ev.preventDefault();
       try {
         const res = await api.post("/api/admin/backups/" + encodeURIComponent(b.name) + "/restore", { key: key.value.trim(), name: name.value.trim() });
-        close(); toast("Space " + res.project.key + " restauré (" + Object.values(res.counts).reduce((a, n) => a + n, 0) + " lignes).", "success"); reload();
+        close(); toast("Space " + res.project.key + " restauré (" + Object.values(res.counts).reduce((a, n) => a + n, 0) + " lignes" + DA.personalNote(DA.personalKept(res)) + ").", "success"); reload();
       } catch (err) { toast(err.message, "error"); }
     } },
     el("p", null, "Restaure « " + b.name + " » dans un nouveau Space. La clé doit être libre."),

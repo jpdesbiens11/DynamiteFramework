@@ -145,6 +145,9 @@ def build(d, today):
     if naked:
         page = "risks" if naked[0]["code"].startswith("R-") else "fmea"
         say("stop", page, "{} : risque élevé sans essai. Un risque n'est contrôlé que lorsqu'un essai le prouve.".format(_codes(naked)), naked[0]["code"])
+    unrated = [r for r in d["fmea"] if not r["ap"]]
+    if unrated:  # FGA-4: unknown is not « low »
+        say("do", "fmea", "{} : jamais coté. Donnez la gravité, l'occurrence et la détection pour savoir si le risque est élevé.".format(_codes(unrated)), unrated[0]["code"])
     failed = [r for r in d["risks"] + d["fmea"] if r["control"] == "failed"]
     if failed:
         page = "risks" if failed[0]["code"].startswith("R-") else "fmea"

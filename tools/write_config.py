@@ -11,6 +11,8 @@ import sys
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(BASE))
+from core import config  # noqa: E402
 
 
 def main(argv=None):
@@ -25,9 +27,13 @@ def main(argv=None):
         if not sep or not key.strip():
             raise SystemExit("Réglage « {} » illisible. Correctif : écrivez clé=valeur, ex. port=443.".format(item))
         try:
-            cfg[key.strip()] = json.loads(raw)
+            value = json.loads(raw)
         except ValueError:
-            cfg[key.strip()] = raw
+            value = raw
+        problem = config.wrong_type(key.strip(), value)
+        if problem:
+            raise SystemExit(problem)
+        cfg[key.strip()] = value
     args.data_dir.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(cfg, indent=2, ensure_ascii=False), encoding="utf-8")
     print("{} : {}".format(path, ", ".join(sorted(k.partition("=")[0] for k in args.settings))))

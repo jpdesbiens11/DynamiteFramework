@@ -15,7 +15,7 @@ import zlib
 from xml.etree import ElementTree as ET
 
 from . import uploads
-from .aipack_tree import Tree
+from .aipack_tree import MAX_COLS, Tree
 from .errors import ApiError
 
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
@@ -218,7 +218,7 @@ class _Doc:
                 cells.append(self.tree.take())
                 self.tree.inline = keep
                 span = tc.find(W + "tcPr/" + W + "gridSpan")
-                cells += [[] for _ in range(int(span.get(W + "val", "1")) - 1 if span is not None and span.get(W + "val", "1").isdigit() else 0)]
+                cells += [[] for _ in range(min(int(span.get(W + "val", "1")[:6]), MAX_COLS) - 1 if span is not None and span.get(W + "val", "1").isdigit() else 0)]
             rows.append(cells)
         self.tree.table(rows)
 
@@ -226,7 +226,7 @@ class _Doc:
 def read(data, key, folder):
     try:
         return _read(data, key, folder)
-    except (zipfile.BadZipFile, zlib.error, EOFError, OSError, RuntimeError, NotImplementedError, ValueError, KeyError):
+    except (zipfile.BadZipFile, zlib.error, EOFError, OSError, RuntimeError, NotImplementedError, ValueError, KeyError, MemoryError):
         raise ApiError(415, "Document Word illisible. Correctif : enregistrez-le en .docx (Word 2007 et plus), ou en .md.")
 
 

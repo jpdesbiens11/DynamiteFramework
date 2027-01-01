@@ -197,10 +197,12 @@
       el("div", { class: "tm-pair" }, field("Valeurs, de chaque côté", f.need, "Cinq : le hasard d'un jour pèse moins."), field(m.compare ? "Changement promis" : "Valeur à atteindre", f.goal, "Repris de Forge. Vide : tout écart dans le bon sens compte."), field("Part de la promesse qui suffit (%)", f.share, "70 % est un choix maison.")),
       field("Essai de la Test Base", f.test_id), field("Notes", f.notes), open ? el("div", { class: "form-actions" }, el("button", { type: "submit", class: "btn btn-small btn-primary" }, "Enregistrer")) : null);
     if (!open) form.querySelectorAll("input, select, textarea").forEach((n) => { n.disabled = true; });
+    const changed = DA.edits(() => Object.fromEntries(Object.entries(f).map(([key, node]) => [key,
+      ["need", "goal", "share"].includes(key) ? read(node.value) : key === "compare" ? Number(node.value) : node.value])), m);
     form.addEventListener("submit", (ev) => {
       ev.preventDefault();
-      const body = {};
-      Object.entries(f).forEach(([key, node]) => { body[key] = ["need", "goal", "share"].includes(key) ? read(node.value) : key === "compare" ? Number(node.value) : node.value; });
+      const body = changed();
+      if (!body) { toast("Aucun changement.", "success"); return; }
       go(() => api.patch(T.api("/api/testing/measures/" + m.code), body), "Enregistré.");
     });
     return el("details", { class: "hf-group tm-more" }, el("summary", null, "Réglages de la mesure"), form);

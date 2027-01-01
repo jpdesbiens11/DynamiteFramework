@@ -36,7 +36,31 @@ def tickets(conn, ids):
     return {r["id"]: dict(r, key="{}-{}".format(r["space"], r["number"]), href="#/agile/{}/issue/{}".format(r["space"], r["number"])) for r in rows}
 
 
-def _tests(conn, pid):
+def _about(data, kind, target):
+    """[(step or None, process)] a measure speaks of; empty when nothing says where: a model that no activity uses, a pilot that names no step,
+    an artefact gone since. Such a measure proves the risks that name no place, and no other (FGA-2)."""
+    from modules.testing.measures import KINDS
+    if kind in ("process", "lead"):
+        return [(None, target)]
+    steps = {e["id"]: e["process_id"] for e in data["steps"]}
+    item = next((r for r in data[KINDS[kind][0]] if r["id"] == target), {})
+    if kind == "option":
+        ids = [a["step_id"] for a in data["activities"] if item.get("tool_id") in a["tools_before"] + a["tools_after"]]
+    elif kind == "step":
+        ids = [target]
+    else:  # an activity and a gain name their step; a criterion, and a gain that names none, take the step of their pilot
+        ids = [item.get("step_id") or next((p["step_id"] for p in data["pilots"] if p["id"] == item.get("pilot_id")), None)]
+    return [(i, steps[i]) for i in ids if i in steps]
+
+
+def _proves(places, step_id, process_id):
+    """A measure proves a risk of what it measured, not of the whole Space: every measure of hours shares one default test (FGA-2)."""
+    if not (step_id or process_id):
+        return True
+    return any(s == step_id or (s is None and p == process_id) if step_id else p == process_id for s, p in places)
+
+
+def _tests(conn, pid, data):
     """{("risk" | "fmea", id): [{test_id, title, verdict}]}; the verdict is the one of Testing, never a copy."""
     from modules.testing import verification
     links = [dict(r) for r in conn.execute(
@@ -44,13 +68,22 @@ def _tests(conn, pid):
         "WHERE l.project_id = ? ORDER BY t.test_id", (pid,))]
     if not links:
         return {}
-    verdicts = verification.verdicts(verification.executions(conn, pid))
+    runs = verification.executions(conn, pid)
+    places = {r["measured"]: _about(data, *r["measured"]) for r in runs if r.get("measured")}
+    acts, steps = {a["id"]: a["step_id"] for a in data["activities"]}, {e["id"]: e["process_id"] for e in data["steps"]}
+    where = {("risk", r["id"]): (r["step_id"], r["process_id"]) for r in data["risks"]}
+    where.update({("fmea", d["id"]): (acts[d["activity_id"]], steps[acts[d["activity_id"]]]) for d in data["fmea"]})
+    known = {}
     out = {}
     for link in links:
         key = ("risk", link["risk_id"]) if link["risk_id"] else ("fmea", link["fmea_id"])
-        verdict = verdicts.get(link["test_id"], "not_run")
+        spot = where.get(key, (None, None))
+        if spot not in known:
+            known[spot] = verification.verdicts([r for r in runs if not r.get("measured") or _proves(places[r["measured"]], *spot)])
+        verdict = known[spot].get(link["test_id"], "not_run")
+        away = [r["plan"] for r in runs if verdict == "not_run" and r["test_id"] == link["test_id"] and r.get("measured")]  # Testing says « passed », here it is to do: why
         out.setdefault(key, []).append({"test_id": link["test_id"], "title": link["title"], "status": link["status"], "verdict": verdict,
-                                        "verdict_label": verification.TEST_LABELS[verdict]})
+                                        "verdict_label": verification.TEST_LABELS[verdict], "elsewhere": away})
     return out
 
 
@@ -132,7 +165,7 @@ def build(conn, pid, today=None):
         p["hours_year"] = round(sum(e["hours_year"] or 0 for e in mine), 2) if any(e["hours_year"] is not None for e in mine) else None
 
     # ---- risks and DFMEA
-    tests = _tests(conn, pid)
+    tests = _tests(conn, pid, data)
     _action(data["risks"], found, today)
     _action(data["fmea"], found, today)
     for r in data["risks"]:
@@ -223,7 +256,9 @@ def totals(data):
     priced = any(t["annual_cost"] is not None for t in tools)
     tool_cost = round(sum(e["tool_cost_year"] for e in data["steps"]), 2) if priced else None
     paid = [g["measured"] if g["measured"] is not None else g["amount"] for g in gains if g["kind"] == "investment"]
-    spent = [v for v in [t["setup_cost"] for t in tools] + paid if v is not None]
+    before, after = ({i for a in data["activities"] for i in a[k]} for k in ("tools_before", "tools_after"))
+    new = [t for t in tools if t["id"] in after - before]  # FGA-10: what the target adds, as tool_shares counts it
+    spent = [v for v in [t["setup_cost"] for t in new] + paid if v is not None]
     invest = round(sum(spent), 2) if spent else None
     time_money = total(data["steps"], "time_money_year")
     known = [g for g in gains if g["value"] is not None]  # a gain without an amount waits for one

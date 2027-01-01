@@ -118,13 +118,15 @@ class Writer:
                     line, used = word, width(word, font, size)
                 else:
                     line, used = line + token, used + w
-                while used > max_w and len(line) > 1:  # one word wider than the column: cut it
-                    cut = len(line)
-                    while cut > 1 and width(line[:cut], font, size) > max_w:
-                        cut -= 1
-                    out.append(line[:cut])
-                    line = line[cut:]
-                    used = width(line, font, size)
+                if used > max_w and len(line) > 1:  # one word wider than the column: cut it, each letter measured once (FUZ-3)
+                    start, used = 0, 0.0
+                    for i, letter in enumerate(line):
+                        w = width(letter, font, size)
+                        if used + w > max_w and i > start:
+                            out.append(line[start:i])
+                            start, used = i, 0.0
+                        used += w
+                    line = line[start:]
             out.append(line)
         return out
 

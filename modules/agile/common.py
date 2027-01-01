@@ -58,6 +58,19 @@ def get_issue(conn, project_id, number):
     return row
 
 
+def hide_foreign(conn, user, project_id, links):
+    """A ticket of a Space the person cannot open gives its key, never its title nor its status (IDR-2), as in Dynamite (D-A-036)."""
+    here, seen = project_key(conn, project_id), {}
+    for link in links:
+        key = link["project_key"]
+        if key != here and key not in seen:
+            row = conn.execute("SELECT id FROM projects WHERE key = ?", (key,)).fetchone()
+            seen[key] = bool(row and permissions.project_role(conn, user, row["id"]))
+        if key != here and not seen[key]:
+            link.update(title="Ticket d'un Space que vous n'avez pas", status_name="", status_category="", hidden=True)
+    return links
+
+
 KEY_RE = re.compile(r"^([A-Z][A-Z0-9]{1,9})-(\d+)$")
 
 
@@ -132,7 +145,7 @@ def opt_date(body, name):
     value = body.get(name)
     if value in (None, ""):
         return None
-    if not is_real_date(value):
+    if not is_real_date(value) or str(value) < "1900":  # JSA-11: 0007-02-02, a date being typed
         raise ApiError(400, "Date « {} » invalide pour {}. Correctif : une date réelle au format "
                             "aaaa-mm-jj.".format(value, name))
     return value

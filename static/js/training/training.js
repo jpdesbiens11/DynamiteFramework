@@ -173,13 +173,16 @@
         + r.notes.join(" ");
     };
     f.quiz_md.addEventListener("change", runCheck);
+    const read = () => ({ code: f.code.value, title: f.title.value, parent_id: f.parent_id.value ? Number(f.parent_id.value) : null,
+      content: f.content.value, reference: f.reference.value, ref_label: f.ref_label.value, quiz_md: f.quiz_md.value, active: f.active.checked });
+    const changed = DA.edits(read, t.id ? t : null);
     const error = el("p", { class: "form-error", role: "alert" });
     let close = null;
     const form = el("form", { class: "ag-form", onsubmit: async (ev) => {
       ev.preventDefault();
-      const body = { code: f.code.value, title: f.title.value, parent_id: f.parent_id.value ? Number(f.parent_id.value) : null,
-        content: f.content.value, reference: f.reference.value, ref_label: f.ref_label.value, quiz_md: f.quiz_md.value, active: f.active.checked };
+      const body = t.id ? changed() : read();
       try {
+        if (!body) { close(); return; }
         if (t.id) await api.patch("/api/training/topics/" + t.id, body); else await api.post("/api/training/topics", body);
         close(); toast("Topic enregistré.", "success"); reload();
       } catch (err) { error.textContent = err.message; }

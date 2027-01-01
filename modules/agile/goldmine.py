@@ -9,7 +9,7 @@ so the screen can say what is missing rather than just show data
 """
 import re
 
-from core import db, validate
+from core import db, edits, validate
 from core.errors import ApiError
 
 from . import common as c
@@ -239,10 +239,13 @@ def fields_of(conn, issue_id):
 
 
 def api_update_fields(ctx):
+    was = edits.take(ctx)
     project_id, role = c.access(ctx, "editor")
     row = _requirement_issue(ctx, project_id, c.issue_number(ctx))
     c.require_edit(ctx, role, row)
     current = fields_of(ctx.conn, row["id"])
+    last = ctx.conn.execute("SELECT user_id FROM agile_history WHERE issue_id = ? ORDER BY id DESC LIMIT 1", (row["id"],)).fetchone()
+    edits.check(ctx.conn, was, ctx.body, current, FIELD_LABELS, last["user_id"] if last else None)
     changes = {k: v for k, v in _clean(ctx.body, current).items() if current.get(k) != v}
     if not changes:
         return {"ok": True, "changed": []}

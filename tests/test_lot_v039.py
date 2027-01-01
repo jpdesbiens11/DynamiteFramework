@@ -226,6 +226,9 @@ class SiteMoveTest(_Site):
         self.assertFalse(any(n.startswith("files/") and "config.json" in n for n in names))
         with db.connect() as conn:  # what happens after the export is gone once the package is back
             conn.execute("UPDATE projects SET name = 'Renommé après' WHERE key = 'MOV'")
+        self.assertIn("Space MOV", self.fails(409, self.admin.upload, "/api/site/upload", data, "application/zip", "site.zip"))  # DAT-8
+        with db.connect() as conn:
+            conn.execute("DELETE FROM projects WHERE key = 'MOV'")
         token = self.admin.upload("/api/site/upload", data, "application/zip", "s.zip")["token"]
         summary = self.admin.post("/api/site/open", {"token": token, "passphrase": PASS})
         titles = [s["title"] for s in summary["steps"]]

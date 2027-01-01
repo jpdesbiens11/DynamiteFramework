@@ -22,7 +22,7 @@ import sqlite3
 import zipfile
 from pathlib import Path
 
-from . import APP_VERSION, audit, db, modules, uploads, validate
+from . import APP_VERSION, audit, backup_links, db, modules, personal_rows, space_ids, uploads, validate
 from .errors import ApiError
 from .files import RawFile
 
@@ -43,7 +43,7 @@ FORMAT_VERSION = 1
 SKIP = {"users", "sessions", "audit_log", "schema_migrations", "meta", "ui_audits", "user_prefs", "app_settings",
         "timesheet_weeks", "change_seen", "change_acks"}  # 0.60.120: the read state of « Changements » is personal
 NAME_RE = re.compile(r"^[A-Z0-9]{2,10}_\d{8}-\d{6}(_[a-z-]+)?\.zip$")
-MAX_UPLOAD = 500 * 1024 * 1024
+KEEP_IMPORTS = 5  # « avant-import » backups kept for each Space (DAT-12); the others are never removed on their own
 
 
 # --------------------------------------------------------------------------
@@ -119,6 +119,7 @@ def build(ctx, project_id, reason=""):
                 "reason": reason, "project": {k: project[k] for k in ("id", "key", "name", "description")},
                 "counts": {t: len(rs) for t, rs in rows.items()}, "sha256": hashlib.sha256(data).hexdigest(),
                 "migrations": [list(r) for r in ctx.conn.execute("SELECT module, version FROM schema_migrations")]}
+    manifest.update(backup_links.describe(ctx.conn, info, rows))
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("manifest.json", json.dumps(manifest, ensure_ascii=False, indent=2))
@@ -142,6 +143,9 @@ def before_import(ctx, pid):
     returns its file name."""
     name, data, _manifest = build(ctx, pid, reason="avant-import")
     (_backup_dir(ctx) / name).write_bytes(data)
+    older = sorted(_backup_dir(ctx).glob(name.split("_")[0] + "_*_avant-import.zip"), key=lambda p: p.name, reverse=True)
+    for path in older[KEEP_IMPORTS:]:
+        path.unlink(missing_ok=True)
     return name
 
 
@@ -168,14 +172,28 @@ def api_impact(ctx):
     _info, rows = collect(ctx.conn, project_id)
     project = rows["projects"][0]
     return {"project": {k: project[k] for k in ("id", "key", "name", "is_archived")},
-            "counts": {t: len(rs) for t, rs in rows.items() if t != "projects" and rs}}
+            "counts": {t: len(rs) for t, rs in rows.items() if t != "projects" and rs}, "leave": _leave(ctx.conn, project_id)}
+
+
+def _leave(conn, project_id):
+    """AGI-17: the absences typed on this Space (they come off each person's bank) and the approved weeks that lose hours."""
+    from modules.timesheet.leave import HEALTH, VACATION
+    hours = conn.execute("SELECT COALESCE(SUM(hours), 0) FROM timesheet_entries WHERE project_id = ? AND task_key IN (?, ?)",
+                         (project_id, VACATION, HEALTH)).fetchone()[0]
+    weeks = conn.execute("SELECT COUNT(DISTINCT w.id) FROM timesheet_weeks w JOIN timesheet_entries e ON e.week_id = w.id "
+                         "WHERE e.project_id = ? AND w.status = 'approved'", (project_id,)).fetchone()[0]
+    return {"hours": round(hours, 2), "approved_weeks": weeks}
 
 
 # --------------------------------------------------------------------------
 # Delete (archived projects only, key typed, backup first)
 # --------------------------------------------------------------------------
 def api_delete(ctx):
+    from modules.help import reference
     project_id = _project_id(ctx)
+    if reference.is_reference(ctx.conn, project_id):  # DAT-5
+        raise ApiError(409, "Ce Space porte la bibliothèque de toute la plateforme (formations, Test Base, listes, compétences, codes de "
+                            "temps) : le supprimer la retirerait à tout le monde. Correctif : ⚙ Admin → Spaces → « Cacher pour tous ».")
     info, rows = collect(ctx.conn, project_id)
     project = rows["projects"][0]
     if not project["is_archived"]:
@@ -197,6 +215,7 @@ def api_delete(ctx):
             chunk = ids[i:i + 500]
             ctx.conn.execute('DELETE FROM "{}" WHERE rowid IN ({})'.format(t, ",".join("?" * len(chunk))), chunk)
     ctx.conn.execute("DELETE FROM projects WHERE id = ?", (project_id,))
+    space_ids.retire(ctx.conn, project_id, ctx.user["id"])
     ctx.conn.execute("INSERT OR REPLACE INTO retired_project_keys (key, name, retired_at, backup) VALUES (?, ?, ?, ?)",
                      (project["key"], project["name"], db.utc_now(), name))
     folder = Path(ctx.data_dir) / "attachments" / str(project_id)
@@ -227,9 +246,17 @@ def _read(data):
 
 def restore(ctx, data, key=None, name=None, skip_conflicts=False):
     """Restore a backup as a NEW project. skip_conflicts (restore points, D-B-104): a row that would break a uniqueness
-    rule of the whole platform (e.g. a Generator number still in service) is left out and counted in « skipped »."""
+    rule of the whole platform (e.g. a Generator number still in service) is left out and counted in « skipped »; so are, always,
+    the hours and the lessons of the people while the original Space is still here (core/personal_rows.py)."""
     from .admin import PROJECT_KEY_RE
     z, manifest, tables = _read(data)
+    from . import datapack
+    missing = datapack.newer_schema(ctx.conn, manifest)
+    if missing:  # DAT-13
+        raise ApiError(409, "Sauvegarde faite par la version {} : ce site ({}) n'a pas encore les migrations {}, et perdrait ce qu'elles "
+                            "gardent. Correctif : mettez d'abord le Framework à jour, puis restaurez.".format(
+                                manifest.get("app_version"), APP_VERSION, ", ".join(missing[:6])))
+    backup_links.check_tables(ctx.conn, _tables(ctx.conn), tables)
     old = tables["projects"][0]
     key = (key or old["key"]).strip().upper()
     if not PROJECT_KEY_RE.match(key):
@@ -243,23 +270,31 @@ def restore(ctx, data, key=None, name=None, skip_conflicts=False):
     # the Space itself coming back under its own key keeps its ticket counter: nothing is reused
     ctx.conn.execute("DELETE FROM retired_project_keys WHERE key = ?", (key,))
     new_pid = ctx.conn.execute(
-        "INSERT INTO projects (key, name, description, next_ticket_number, is_archived, created_at) VALUES (?, ?, ?, ?, 0, ?)",
-        (key, (name or old["name"])[:100], old.get("description", ""), old.get("next_ticket_number", 1), db.utc_now())).lastrowid
+        "INSERT INTO projects (id, key, name, description, next_ticket_number, is_archived, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)",
+        (space_ids.next_id(ctx.conn), key, (name or old["name"])[:100], old.get("description", ""), old.get("next_ticket_number", 1), db.utc_now())).lastrowid
     info = _tables(ctx.conn)
     present = [t for t in tables if t in info]
     maps = {"projects": {old["id"]: new_pid}}
-    users = {r[0] for r in ctx.conn.execute("SELECT id FROM users")}
+    links = backup_links.Links(ctx.conn, manifest)
     later = []
-    counts, skipped = {}, {}
+    counts = {}
+    skipped = {t: len(tables[t]) for t in tables if t not in info and t != "projects" and tables[t]}  # a table this version does not have
+    personal = personal_rows.still_here(ctx.conn, tables, links)
     try:
         for t in _order(info, present):
             meta = info[t]
             cols = meta["cols"]
             pk_id = "id" in cols and cols["id"]["pk"] == 1 and sum(1 for c in cols.values() if c["pk"]) == 1
             maps.setdefault(t, {})
+            for col in sorted({k for row in tables[t] for k, v in row.items() if k not in cols and v not in (None, "")}):
+                skipped[t + "." + col] = sum(1 for row in tables[t] if row.get(col) not in (None, ""))  # a column it does not have
             for row in tables[t]:
                 new = {k: v for k, v in row.items() if k in cols}
                 old_id = new.pop("id", None) if pk_id else None
+                if old_id in personal.get(t, ()):  # hours and lessons of a person: never twice in the same week or plan
+                    skipped[t] = skipped.get(t, 0) + 1
+                    maps[t][old_id] = None
+                    continue
                 self_refs = {}
                 for col, parent, pcol in meta["fks"]:
                     value = new.get(col)
@@ -271,7 +306,9 @@ def restore(ctx, data, key=None, name=None, skip_conflicts=False):
                     elif parent in maps and value in maps[parent]:
                         new[col] = maps[parent][value]
                     elif parent == "users":
-                        new[col] = value if value in users else None
+                        new[col] = links.user(value)
+                    elif parent == "timesheet_weeks":  # a week belongs to a person, outside any Space
+                        new[col] = links.week(value, create=row.get("id") not in personal.get(t, ()))
                     elif parent in present or parent == "projects":
                         exists = ctx.conn.execute('SELECT 1 FROM "{}" WHERE "{}" = ?'.format(parent, pcol), (value,)).fetchone()
                         new[col] = value if exists else None
@@ -279,6 +316,7 @@ def restore(ctx, data, key=None, name=None, skip_conflicts=False):
                        for c in new):
                     if pk_id:
                         maps[t][old_id] = None  # its children lose the link instead of pointing at another row
+                    skipped[t] = skipped.get(t, 0) + 1
                     continue  # a link to something outside the backup that no longer exists
                 names = list(new)
                 try:
@@ -298,8 +336,8 @@ def restore(ctx, data, key=None, name=None, skip_conflicts=False):
                 counts[t] = counts.get(t, 0) + 1
     except sqlite3.IntegrityError as exc:
         raise ApiError(409, "Restauration impossible : conflit dans la table {} ({}). Correctif : un élément unique sur "
-                            "toute la plateforme (ex. numéro Generator) existe encore ; restaurez après suppression du "
-                            "projet d'origine.".format(t, exc))
+                            "toute la plateforme (ex. numéro Generator) existe encore. Supprimez d'abord le Space "
+                            "d'origine. DEMO ne se supprime pas : récupérez-le d'un point, ⚙ Admin → Update et sauvegardes → « ↺ Restaurer ».".format(t, exc))
     for t, new_id, refs in later:
         sets = {c: maps[t].get(v) for c, v in refs.items()}
         ctx.conn.execute('UPDATE "{}" SET {} WHERE rowid = ?'.format(t, ", ".join('"{}" = ?'.format(c) for c in sets)),
@@ -325,6 +363,9 @@ def api_restore_upload(ctx):
     if not data:
         raise ApiError(400, "Aucun fichier reçu. Correctif : choisissez le .zip de sauvegarde.")
     return restore(ctx, data, ctx.query.get("key"), ctx.query.get("name"))
+
+
+api_restore_upload.transfer = True  # DAT-11: a Space with its evidence files is larger than an ordinary upload (max_transfer_mb)
 
 
 def _stored(ctx):

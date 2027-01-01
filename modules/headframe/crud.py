@@ -139,6 +139,10 @@ def _one(conn, pid, col, value):
 
 def clean(conn, pid, table, body, partial):
     out = {}
+    if table.key == "risks":  # FGA-5: « — » is never written as 3 x 3 = 9, « Moyen »
+        empty = [table.cols[k].label for k in ("probability", "impact") if k in body and body[k] in (None, "")]
+        if empty:
+            raise ApiError(400, "{} à choisir : un risque sans cote n'est ni faible ni moyen. Correctif : donnez une valeur de 1 à 5.".format(" et ".join(empty)))
     for name, col in table.cols.items():
         if name in body:
             out[name] = _one(conn, pid, col, body[name])

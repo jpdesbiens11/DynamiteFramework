@@ -23,7 +23,7 @@ everything without writing.
 import unicodedata
 from pathlib import Path
 
-from . import audit, auth, db
+from . import audit, auth, db, permissions
 from .errors import ApiError
 from .files import RawFile
 
@@ -268,7 +268,9 @@ def api_default(ctx):
 
 
 def api_directory(ctx):
-    """Who to ask (all signed-in users): active accounts with a job title."""
+    """Who to ask (every team account; a guest gets nobody, IDR-7): active accounts with a job title."""
+    if permissions.is_guest(ctx.user):
+        return {"people": []}
     rows = ctx.conn.execute("SELECT display_name, title, study_profile, expertise, route_when FROM users "
                             "WHERE is_active = 1 AND title != '' ORDER BY display_name").fetchall()
     return {"people": db.rows(rows)}

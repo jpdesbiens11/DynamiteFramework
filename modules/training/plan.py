@@ -7,7 +7,7 @@ after the employee passed the topic's test (when it has one) and the manager wro
 """
 import datetime as dt
 
-from core import audit, db, permissions, validate
+from core import audit, db, edits, permissions, validate
 from core.errors import ApiError
 from core.objectives import relation
 
@@ -126,10 +126,12 @@ def api_create_topic(ctx):
 def api_update_topic(ctx):
     if not _can_manage_topics(ctx.conn, ctx.user):
         raise ApiError(403, "Réservé aux administrateurs et aux Admin du Space TRAINING.")
+    was = edits.take(ctx)
     tid = validate.int_param(ctx.params, "tid")
     row = ctx.conn.execute("SELECT * FROM training_topics WHERE id = ?", (tid,)).fetchone()
     if row is None:
         raise ApiError(404, "Topic introuvable.")
+    edits.check(ctx.conn, was, ctx.body, row, {"title": "Titre", "content": "Contenu", "quiz_md": "Test", "reference": "Référence"})
     values = _topic_values(ctx.conn, ctx.body, row)
     if values:
         values["updated_at"] = db.utc_now()
@@ -301,6 +303,7 @@ def api_delete(ctx):
         raise ApiError(409, "Seul un item « To Do » se retire du plan par l'employé. Correctif : demandez à votre gestionnaire.")
     ctx.conn.execute("DELETE FROM training_attempts WHERE item_id = ?", (row["id"],))
     ctx.conn.execute("DELETE FROM training_items WHERE id = ?", (row["id"],))
+    ctx.conn.execute("DELETE FROM review_items WHERE item_type = 'training' AND item_id = ?", (row["id"],))  # DAT-16
     _log(ctx, "training_item_removed", row["id"], {"user": row["user_id"]})
     return {"ok": True}
 

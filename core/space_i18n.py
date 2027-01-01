@@ -18,7 +18,7 @@ import json
 import re
 from pathlib import Path
 
-from . import audit, backup, db, permissions, validate
+from . import audit, backup, db, i18n_private, permissions, validate
 from .errors import ApiError
 from .files import RawFile
 
@@ -75,10 +75,23 @@ def pairs_for(conn, project_ids):
     return {r["fr"]: r["en"] for r in rows}
 
 
+def readable_pairs(conn, user, project_ids):
+    """pairs_for, without the texts this person may not read on screen (AIP-1): a translation quotes its French. A pair whose
+    French is no longer in the Space may come from a private text edited since: only those who manage the Space still get it."""
+    out = {}
+    for pid in project_ids:
+        pairs = pairs_for(conn, [pid])
+        if pairs:
+            shown, hidden = _texts(conn, pid, user)
+            manager = permissions.is_project_manager(conn, user, pid)
+            out.update({fr: en for fr, en in pairs.items() if fr in shown or (manager and fr not in hidden)})
+    return out
+
+
 def api_all(ctx):
     """The pairs of every Space the person can open, for the display dictionary of the browser (asked only in EN)."""
     ids = [p["id"] for p in permissions.visible_projects(ctx.conn, ctx.user)]
-    return {"pairs": pairs_for(ctx.conn, ids)}
+    return {"pairs": readable_pairs(ctx.conn, ctx.user, ids)}
 
 
 def _pid(ctx, minimum="reader"):
@@ -102,30 +115,36 @@ def _static_known():
     return known
 
 
-def space_texts(conn, pid):
-    """The French texts of a Space as the screens show them: every text column of every row of the Space
-    (backup.collect follows the foreign keys), and the JSON ones (wiki pages, Storyline…) value by value."""
-    found = set()
+def space_texts(conn, pid, user):
+    """The French texts of a Space that this person can read on screen."""
+    return _texts(conn, pid, user)[0]
 
-    def add(value):
+
+def _texts(conn, pid, user):
+    """(shown, hidden) French texts of a Space as the screens show them: every text column of every row of the Space
+    (backup.collect follows the foreign keys), and the JSON ones (wiki pages, Storyline…) value by value."""
+    shown, hidden = set(), set()
+    is_hidden = i18n_private.hidden_row(conn, user, pid)
+
+    def add(value, private=False):
         value = norm(value)
         if 2 <= len(value) <= MAX_TEXT and LETTERS.search(value) and not IDENT.match(value):
-            found.add(value)
+            (hidden if private else shown).add(value)
             head, sep, tail = value.partition(" · ")  # a screen may show « group · item » in two pieces (Budget Lines)
             if sep and head and tail and len(value) <= 200:
-                add(head)
-                add(tail)
+                add(head, private)
+                add(tail, private)
 
-    def walk(obj):
+    def walk(obj, private):
         if isinstance(obj, dict):
             for k, v in obj.items():
                 if isinstance(v, str) and k not in SKIP_JSON_KEYS:
-                    add(v)
+                    add(v, private)
                 elif not isinstance(v, str):
-                    walk(v)
+                    walk(v, private)
         elif isinstance(obj, list):
             for v in obj:
-                walk(v)
+                walk(v, private)
 
     from . import modules  # a module may add texts the Space shows but keeps elsewhere (its Budget Lines: Timesheet)
     for entry in modules.MODULE_MANIFEST:
@@ -141,34 +160,37 @@ def space_texts(conn, pid):
             for col, value in row.items():
                 if col in SKIP_COLUMN or col.startswith("__") or col.endswith("_id") or not isinstance(value, str):
                     continue
+                private = is_hidden(table, row, col)
                 if value[:1] in "{[":
                     try:
-                        walk(json.loads(value))
+                        walk(json.loads(value), private)
                         continue
                     except ValueError:
                         pass
-                add(value)
-    return found
+                add(value, private)
+    return shown, hidden
 
 
 def api_get(ctx):
     pid = _pid(ctx)
     rows = ctx.conn.execute("SELECT fr, en, updated_at FROM space_i18n WHERE project_id = ? ORDER BY fr", (pid,)).fetchall()
-    return {"pairs": [dict(r) for r in rows], "count": len(rows)}
+    readable = readable_pairs(ctx.conn, ctx.user, [pid])
+    rows = [dict(r) for r in rows if r["fr"] in readable]
+    return {"pairs": rows, "count": len(rows)}
 
 
 def api_texts(ctx):
     """The French texts of the Space that nothing translates yet, and the instructions for the AI (« Copier pour l'IA »)."""
     pid = _pid(ctx, "editor")
     have = set(pairs_for(ctx.conn, [pid])) | _static_known()
-    texts = sorted(t for t in space_texts(ctx.conn, pid) if t not in have)
+    texts = sorted(t for t in space_texts(ctx.conn, pid, ctx.user) if t not in have)
     return {"texts": texts[:MAX_EXPORT], "total": len(texts), "translated": len(pairs_for(ctx.conn, [pid])), "prompt": PROMPT}
 
 
 def api_export(ctx):
     pid = _pid(ctx)
     key = ctx.conn.execute("SELECT key FROM projects WHERE id = ?", (pid,)).fetchone()["key"]
-    data = json.dumps(pairs_for(ctx.conn, [pid]), ensure_ascii=False, indent=1, sort_keys=True).encode("utf-8")
+    data = json.dumps(readable_pairs(ctx.conn, ctx.user, [pid]), ensure_ascii=False, indent=1, sort_keys=True).encode("utf-8")
     return RawFile(data, "{}_traduction_EN.json".format(key), "application/json; charset=utf-8", export=False)
 
 

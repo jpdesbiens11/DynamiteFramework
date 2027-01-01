@@ -16,7 +16,7 @@ not changes and stay out. Read state is personal (core/changes_api.py: the last 
 import json
 import re
 
-from . import address, audit, modules
+from . import address, audit, i18n_private, modules
 
 MIGRATIONS = [
     (21, """
@@ -167,8 +167,11 @@ class Resolver:
                 "title": str(title)[:160], "href": href, "gone": row is None and entry["object_type"] not in ("project", "projects")}
 
 
-def scan(conn, keys, since=None, limit=SCAN):
-    """The audit entries of these Spaces (keys: project id -> key) since a time, newest first, described."""
+def scan(conn, keys, since=None, limit=SCAN, user=None):
+    """The audit entries of these Spaces (keys: project id -> key) since a time, newest first, described. With `user`, without the
+    process side of Diamond in the Spaces where that person may not open it (IDR-4)."""
+    from modules.diamond import process
+    closed = {pid for pid in keys if user is not None and not process.allowed(conn, user, pid)}
     sql = ("SELECT a.id, a.ts, a.user_id, a.action, a.object_type, a.object_id, a.details, a.initials, a.source, a.project_id, "
            "u.display_name, u.username FROM audit_log a LEFT JOIN users u ON u.id = a.user_id")
     where, args = [], []
@@ -193,7 +196,7 @@ def scan(conn, keys, since=None, limit=SCAN):
             continue
         entry["_details"] = _details(entry["details"])
         where = res.describe(entry)
-        if not where:
+        if not where or (where["project_id"] in closed and entry["object_type"] in i18n_private.PROCESS):
             continue
         who = entry["initials"] or initials.get(entry["user_id"]) or (entry["username"] or "?")[:3].upper()
         out.append(dict(where, id=entry["id"], ts=entry["ts"], user_id=entry["user_id"], initials=who,

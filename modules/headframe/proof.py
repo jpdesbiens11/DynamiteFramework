@@ -3,7 +3,7 @@
 A risk (R-n) or a row of the process DFMEA (D-n) names tests of the Test Base of its Space. Their verdict is read in Testing, from
 the results of the Test Plans, never typed here: « Contrôlé » only when every linked test has passed.
 """
-from core import audit
+from core import audit, db
 from core.errors import ApiError
 
 from . import crud
@@ -34,10 +34,18 @@ def link(conn, pid, key, item_id, codes):
 
 
 def api_link(ctx):
-    """PUT /<risks|fmea>/<id>/tests {tests: [codes]}"""
+    """PUT /<risks|fmea>/<id>/tests {add: code} or {remove: code} (the screens: nobody else's link is touched, FGA-14), or
+    {tests: [codes]}, the whole list."""
+    db.begin_write(ctx.conn)
     pid = crud.access(ctx, "editor")
     table, item = _source(ctx, pid)
-    codes = link(ctx.conn, pid, table.key, item["id"], ctx.body.get("tests") if isinstance(ctx.body.get("tests"), list) else [])
+    codes = ctx.body.get("tests") if isinstance(ctx.body.get("tests"), list) else []
+    if "add" in ctx.body or "remove" in ctx.body:
+        gone = str(ctx.body.get("remove") or "").strip().upper()
+        codes = [r[0] for r in ctx.conn.execute("SELECT t.test_id FROM headframe_risk_tests l JOIN testing_tests t ON t.id = l.test_row_id "
+                                                "WHERE l.project_id = ? AND l.{} = ? ORDER BY l.id".format(COLUMN[table.key]), (pid, item["id"])) if r[0] != gone]
+        codes += [str(ctx.body["add"])] if ctx.body.get("add") else []
+    codes = link(ctx.conn, pid, table.key, item["id"], codes)
     audit.log_action(ctx.conn, ctx.user["id"], table.name + "_tests", table.name, item["id"],
                      {"code": crud.code(table.key, item["number"]), "tests": codes}, ctx.ip)
     return answer(ctx, pid)

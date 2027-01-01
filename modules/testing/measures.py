@@ -10,7 +10,7 @@ a change, run by run, and a person who concludes. Forge reads the result: a gain
           nothing was promised. Ranges that overlap are said: a few runs do not make a certainty;
   close   the verdict counts (Verification, Forge) once a person has concluded; reopening takes it back.
 """
-from core import audit, db, permissions
+from core import audit, db, edits, permissions
 from core.errors import ApiError
 
 from . import catalog
@@ -133,6 +133,8 @@ def by_target(conn, pid):
     out = {}
     for m in rows(conn, pid):
         key = (m["kind"], m["target_id"])
+        if KINDS.get(m["kind"], ("",) * 4)[3] in ("h", "jours") and m["unit"] != KINDS[m["kind"]][3]:
+            continue  # FGA-13: minutes are not read as hours; such a measure dates from before the unit was fixed
         if m["target_id"] and (key not in out or m["state"] == "closed" or out[key]["state"] == "open"):
             f = m["figures"]
             out[key] = {"code": m["code"], "state": m["state"], "verdict": m["verdict"] or f["verdict"], "before": f["before"]["mean"], "after": f["after"]["mean"],
@@ -148,7 +150,8 @@ def executions(conn, pid, labels, test_id=None):
     except Exception:  # before the migration (tests of old lots)
         return []
     return [{"test_id": m["test_id"], "result": m["verdict"], "note": m["conclusion"], "at": m["closed_at"], "proto": m["title"][:80], "serial": "",
-             "plan": m["code"], "plan_status": "closed", "result_label": labels[m["verdict"]]} for m in found]
+             "plan": m["code"], "plan_status": "closed", "result_label": labels[m["verdict"]],
+             "measured": (m["kind"], m["target_id"])} for m in found]
 
 
 # ---------------------------------------------------------------- the routes
@@ -215,6 +218,10 @@ def _number(value, label, whole=False, lo=None, hi=None, empty=True):
 
 def _fields(ctx, pid, body, current=None):
     out = {}
+    fixed = KINDS.get((current or {}).get("kind"), ("",) * 4)[3]
+    if fixed in ("h", "jours") and "unit" in body and str(body["unit"] or "").strip() not in (fixed, current["unit"]):
+        raise ApiError(400, "Unité « {} » refusée : Forge lit cette mesure en {}. Correctif : gardez « {} » et convertissez vos valeurs (30 min = 0,5 h).".format(
+            str(body["unit"])[:20], "heures" if fixed == "h" else "jours", fixed))
     for name, limit in (("title", 200), ("unit", 30), ("notes", 2000)):
         if name in body:
             text = " ".join(str(body[name] or "").split()) if name != "notes" else str(body[name] or "").strip()
@@ -240,8 +247,9 @@ def _fields(ctx, pid, body, current=None):
         if test and test not in catalog.known_tests(ctx.conn, pid):
             raise ApiError(400, "Essai « {} » absent de la Test Base de ce Space. Correctif : choisissez-le dans la liste.".format(test[:40]))
         out["test_id"] = test
-    if out.get("compare", (current or {}).get("compare", 1)) and (out.get("goal") or 0) < 0:
-        raise ApiError(400, "Changement promis {} : un nombre positif est attendu. Correctif : dites de combien la situation doit s'améliorer.".format(out["goal"]))
+    goal = out.get("goal", (current or {}).get("goal"))  # the screen sends only what changed (CON-1)
+    if out.get("compare", (current or {}).get("compare", 1)) and (goal or 0) < 0:
+        raise ApiError(400, "Changement promis {} : un nombre positif est attendu. Correctif : dites de combien la situation doit s'améliorer.".format(goal))
     return out
 
 
@@ -306,9 +314,13 @@ def api_create(ctx):
 
 
 def api_update(ctx):
+    was = edits.take(ctx)
     pid, _key = _space(ctx, "editor")
     m = _one(ctx, pid)
     _open(m)
+    edits.check(ctx.conn, was, ctx.body, m, {"title": "Titre", "unit": "Unité", "direction": "Le mieux, c'est", "compare": "Comment on mesure",
+                                             "need": "Valeurs, de chaque côté", "goal": "Changement promis", "share": "Part de la promesse",
+                                             "test_id": "Essai de la Test Base", "notes": "Notes"})
     values = _fields(ctx, pid, ctx.body, m)
     if values:
         ctx.conn.execute("UPDATE testing_measures SET {}, updated_at = ? WHERE id = ?".format(", ".join(k + " = ?" for k in values)), list(values.values()) + [db.utc_now(), m["id"]])

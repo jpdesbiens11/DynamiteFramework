@@ -19,7 +19,7 @@ workbook is archived (qa_register.py).
 import re
 import unicodedata
 
-from core import uploads
+from core import backup, uploads
 from core.errors import ApiError
 from modules.exploration import xlsx
 
@@ -136,8 +136,12 @@ def _rows(sheet_rows):
 def plan_import(conn, project_id, sheets):
     key = c.project_key(conn, project_id)
     issues = {"{}-{}".format(key, r["number"]): r for r in _requirements(conn, project_id)}
-    items = {q["ref"]: q for q in qa.list_project(conn, project_id)}
-    history = qa.events(conn, [q["id"] for q in items.values()])
+    all_items, items, twice = qa.list_project(conn, project_id), {}, set()
+    for q in all_items:
+        if q["ref"] in items:
+            twice.add(q["ref"])
+        items[q["ref"]] = q
+    history = qa.events(conn, [q["id"] for q in all_items])
     plan = []
 
     def add(line, ref, action, message, **op):
@@ -160,6 +164,12 @@ def plan_import(conn, project_id, sheets):
         if q is None:
             add(line, ref, "refused", "Référence inconnue. Correctif : ne modifiez pas la colonne « Réf. ».")
             continue
+        if ref in twice:  # CON-4: numbered before 0.6.1
+            same = [x for x in all_items if x["ref"] == ref and v["Question"] and x["question"] == v["Question"]]
+            if len(same) != 1:
+                add(line, ref, "refused", "Deux questions portent cette référence. Correctif : saisissez la réponse dans Goldmine, sur la bonne question.")
+                continue
+            q = same[0]
         changed = False
         answer = v["Réponse"]
         if answer and answer != q["answer"]:
@@ -234,6 +244,7 @@ def api_import(ctx):
         summary[op["action"]] = summary.get(op["action"], 0) + 1
     archived = None
     if not dry:
+        backup.before_import(ctx, project_id)  # DAT-10
         apply_plan(ctx, project_id, plan)
         archived = archive(ctx, project_id, "import_QR", upload.data)
         c.log(ctx, "goldmine_qa_import", "project", project_id, dict(summary, archive=archived))

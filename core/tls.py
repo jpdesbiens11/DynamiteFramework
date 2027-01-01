@@ -26,6 +26,8 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from . import intake
+
 log = logging.getLogger("dynamite_framework.tls")
 
 MIGRATIONS = [
@@ -168,7 +170,12 @@ def cert_info(path):
 
 
 # --------------------------------------------------------------------------- plain-HTTP listener: redirect only
+class _RedirectServer(intake.ConnectionCap, ThreadingHTTPServer):
+    daemon_threads = True
+
+
 class _RedirectHandler(BaseHTTPRequestHandler):
+    timeout = intake.TIMEOUT
     server_version = "DynamiteFramework"
     sys_version = ""
 
@@ -204,8 +211,7 @@ def start_redirect(cfg):
     port = int(cfg.get("http_redirect_port") or 0)
     if not port:
         return None
-    server = ThreadingHTTPServer((cfg["host"], port), _RedirectHandler)
-    server.daemon_threads = True
+    server = _RedirectServer((cfg["host"], port), _RedirectHandler)
     server.https_port = int(cfg["port"])
     server.public_name = str(cfg.get("public_name") or "")
     threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.5}, daemon=True).start()

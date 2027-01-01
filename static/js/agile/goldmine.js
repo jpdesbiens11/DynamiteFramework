@@ -386,10 +386,13 @@
     function edit() {
       clear(box);
       const c = controls(r);
+      const changed = DA.edits(c.values, r);
       const error = el("p", { class: "form-error", role: "alert" });
       box.append(el("h2", null, "Fiche requirement"), el("form", { class: "ag-form", onsubmit: async (ev) => {
         ev.preventDefault();
-        try { await api.put(base(ctx) + "/issues/" + issue.number + "/requirement", c.values()); reload(); }
+        const body = changed();
+        if (!body) { show(); return; }
+        try { await api.put(base(ctx) + "/issues/" + issue.number + "/requirement", body); reload(); }
         catch (err) { error.textContent = err.message; }
       } }, c.layout(), error, el("div", { class: "form-actions" },
         el("button", { type: "button", class: "btn", onclick: show }, "Annuler"),

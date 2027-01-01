@@ -81,11 +81,11 @@ def leave(conn, struct=None):
     return [t for s in struct.values() for t in s["tasks"] if t["key"] in NOT_CLAIMABLE and t["active"]]
 
 
-def allowed(conn, set_key):
-    """Active codes a range of a Space with this set may use (its set, plus the leave codes)."""
+def allowed(conn, set_key, inactive=False):
+    """Active codes a range of a Space with this set may use (its set, plus the leave codes). inactive: also those turned off since."""
     struct = structure(conn)
     s = struct.get(set_key) or struct.get(catalog.DEFAULT_SET) or {"tasks": []}
-    codes = [t["key"] for t in s["tasks"] if t["active"]]
+    codes = [t["key"] for t in s["tasks"] if t["active"] or inactive]
     return codes + [t["key"] for t in leave(conn, struct) if t["key"] not in codes]
 
 

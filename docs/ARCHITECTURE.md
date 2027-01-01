@@ -41,6 +41,13 @@ copie. `tests/test_space_roundtrip.py` trouve une table oubliée.
 Une écriture qui lit puis écrit dans la même transaction (essai à blanc, import) commence par `db.begin_write(conn)` : deux
 personnes qui importent au même moment attendent leur tour au lieu de recevoir une erreur.
 
+**Deux personnes sur la même fiche** (D-F-040). Un formulaire qui modifie passe par `DA.edits` (`static/js/api.js`) : il n'envoie que les
+champs changés et, sous `was`, ce qu'ils contenaient à l'ouverture. Le serveur les compare avec `core/edits.py` (`take`, puis `check`) et
+répond 409 si un collègue a changé l'un d'eux.
+
+**Ce que la traduction du contenu peut montrer.** `core/i18n_private.py` nomme les tables dont les textes restent à une personne ou à
+Procédés ; `tests/test_i18n_private.py` échoue quand une table nouvelle n'a pas encore sa place.
+
 ## Forge
 
 **Un nom et une clé** (D-F-034). Le module s'appelait Headframe jusqu'à 0.4.0, et sa clé reste `headframe` : dossiers, tables, routes
@@ -150,7 +157,8 @@ Un code est donné une fois et jamais réutilisé ; un élément archivé garde 
 `modules/testing/measures.py` garde une mesure et ses valeurs, une par une. Avant / après compare le **changement** à celui que
 Forge promet ; un seul côté compare la valeur à un objectif. La personne conclut quand le nombre demandé est là (cinq de chaque
 côté pour des heures) ; conclure « sous la promesse » demande une phrase d'explication. Un risque lié à l'essai d'une mesure suit
-son résultat.
+son résultat si la mesure parle de son étape ou de son processus (`_about` et `_proves`, `modules/headframe/model.py`, D-F-047) ; sinon sa fiche
+nomme la mesure faite ailleurs.
 
 ### La présentation
 

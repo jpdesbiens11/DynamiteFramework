@@ -76,14 +76,20 @@ def _scaled(value, best):
     return max(0.0, value / best) if best and best > 0 and value is not None else 0.0
 
 
+def _money_share(value, best, worst):
+    """-1 to 1: a step that loses money goes down by as much (FGA-12). Measured against the best gain, or the worst loss when nothing gains."""
+    scale = best if best > 0 else -worst
+    return max(-1.0, min(1.0, value / scale)) if scale > 0 and value is not None else 0.0
+
+
 def rank(steps, weights):
     """steps: [{id, hours_year, money_year, employee_effect, customer_effect, effort}] -> {id: {value, priority, parts}}."""
     total = float(sum(weights.values())) or 1.0
     best_h = max([s["hours_year"] or 0 for s in steps] or [0])
-    best_m = max([s["money_year"] or 0 for s in steps] or [0])
+    best_m, worst_m = (f([s["money_year"] or 0 for s in steps] or [0]) for f in (max, min))
     out = {}
     for s in steps:
-        parts = {"time": weights["time"] * _scaled(s["hours_year"], best_h), "money": weights["money"] * _scaled(s["money_year"], best_m),
+        parts = {"time": weights["time"] * _scaled(s["hours_year"], best_h), "money": weights["money"] * _money_share(s["money_year"], best_m, worst_m),
                  "employees": weights["employees"] * (s["employee_effect"] or 0) / 2.0,
                  "customers": weights["customers"] * (s["customer_effect"] or 0) / 2.0}
         parts = {k: round(100 * v / total, 1) for k, v in parts.items()}

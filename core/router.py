@@ -15,7 +15,7 @@ from http import cookies
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from . import access_rules, admin, aipack, auth, changes_api, contact, features, guest, mail, password_reset, backup, bot, bot_admin, update_online, proxy, static_cache, baseline_view, baselines, dashboard, datapack, db, devshare, members, mentions, modules, objectives, platform_config, prefs, profile, restorepoints, reviews, team, search, session_api, sitemove, space_i18n, spacecard, spacecopy, stamp, tls, ui_audit, update, xref
+from . import access_rules, admin, aipack, auth, changes_api, contact, features, guest, intake, mail, password_reset, backup, bot, bot_admin, update_online, proxy, static_cache, baseline_view, baselines, dashboard, datapack, db, devshare, members, mentions, modules, objectives, platform_config, prefs, profile, restorepoints, reviews, team, search, session_api, sitemove, space_i18n, spacecard, spacecopy, stamp, tls, ui_audit, update, xref
 from .errors import ApiError
 
 # D-B-058: no write without the person's 3-letter traceability key, except to set it (and privacy events).
@@ -29,6 +29,7 @@ from .uploads import Upload
 log = logging.getLogger("dynamite_framework.http")
 
 MAX_JSON_BYTES = 2 * 1024 * 1024
+MAX_DRAIN = 200 * 1024 * 1024  # of a refused upload, read and thrown away so the browser gets the reason
 BODY_METHODS = ("POST", "PUT", "PATCH")
 
 # Explicit types: on Windows, mimetypes reads the registry and can return
@@ -145,6 +146,7 @@ class RequestContext:
 
 
 class AppHandler(BaseHTTPRequestHandler):
+    timeout = intake.TIMEOUT
     server_version = "DynamiteFramework"
     sys_version = ""
 
@@ -192,7 +194,7 @@ class AppHandler(BaseHTTPRequestHandler):
         """(visitor ip, secure): the socket's, or what a trusted reverse proxy says (0.60.17, core/proxy.py)."""
         if getattr(self, "_peer_cache", None) is None:
             self._peer_cache = proxy.client(getattr(self.server, "app_config", {}) or {}, self.client_address[0],
-                                            self.headers or {}, getattr(self.server, "use_tls", False))
+                                            getattr(self, "headers", None) or {}, getattr(self.server, "use_tls", False))
         return self._peer_cache
 
     # ------------------------------------------------------------------
@@ -215,8 +217,8 @@ class AppHandler(BaseHTTPRequestHandler):
                 raise ApiError(405, "Méthode non permise.")
         except ApiError as exc:
             self._send_json(exc.status, {"error": exc.message})
-        except (BrokenPipeError, ConnectionResetError):
-            pass  # Browser closed the connection; nothing to answer
+        except (BrokenPipeError, ConnectionResetError, TimeoutError):
+            self.close_connection = True  # Browser closed the connection; nothing to answer
         except Exception:
             log.exception("Unhandled error on %s %s", method, self.path)
             self._send_json(500, {"error": "Erreur interne du serveur. Consultez le journal."})
@@ -227,14 +229,16 @@ class AppHandler(BaseHTTPRequestHandler):
         _, _, handler, access = route
         if getattr(handler, "cors", False):
             self._cors = contact.cors_headers(self.server.data_dir, self.headers.get("Origin"))
+        token = self._session_token()
+        transport = tls.peer(getattr(self, "connection", None))  # the demo bridge has no socket
         upload = None
         if method in BODY_METHODS and getattr(handler, "accepts_binary", False):
+            self._before_upload(method, parts.path, access, token, transport)
             body, upload = {}, self._read_upload(handler)
         else:
             body = self._read_json() if method in BODY_METHODS else {}
+            intake.received(self)
         query = {key: values[-1] for key, values in parse_qs(parts.query).items()}
-        token = self._session_token()
-        transport = tls.peer(getattr(self, "connection", None))  # the demo bridge has no socket
         try:  # D-B-104: the first request of the day takes the daily restore point (state at the end of the day before)
             restorepoints.daily(getattr(self.server, "data_dir", None), getattr(self.server, "app_config", None))
         except Exception:  # never blocks the request
@@ -252,24 +256,7 @@ class AppHandler(BaseHTTPRequestHandler):
                 result = handler(ctx)
                 self._send_json(200, result)
                 return
-            session = auth.get_session(conn, token)
-            if (session is not None and session["client_cert"] and self.server.app_config.get("tls_bind_session", True)
-                    and session["client_cert"] != transport.get("client_cert")):
-                log.warning("Session refused: presented from another client certificate (%s).", self.client_address[0])
-                session = None  # D-B-090: a cookie taken from one computer does not open the session on another
-            if access != "public":
-                if session is None:
-                    raise ApiError(401, "Authentification requise.")
-                if method != "GET":
-                    self._check_csrf(session)
-                if session["must_change_password"] and access != "pending_ok":
-                    raise ApiError(403, "Vous devez d'abord changer votre mot de passe.")
-                if access == "admin" and not session["is_admin"]:
-                    raise ApiError(403, "Réservé aux administrateurs.")
-                guest.guard(session, method, parts.path)  # 0.60.63 (D-O-072): a guest reads, never writes
-                if (method != "GET" and access != "pending_ok" and self.server.app_config.get("require_initials", True)
-                        and not INITIALS_FREE.fullmatch(parts.path) and not prefs.ensure_initials(conn, session["id"])):  # 0.60.19
-                    raise ApiError(428, INITIALS_MESSAGE)
+            session = self._authorize(conn, method, parts.path, access, token, transport)
             ctx = RequestContext(conn, session, token, body, params, query,
                                  self._peer()[0], self._peer()[1],
                                  self.server.app_config, self.server.data_dir)
@@ -283,7 +270,7 @@ class AppHandler(BaseHTTPRequestHandler):
             try:
                 if work is not None:
                     ctx.conn = work
-                result = handler(ctx)
+                result = guest.scrub(session, handler(ctx))
             finally:
                 if work is not None:
                     work.rollback()
@@ -295,6 +282,40 @@ class AppHandler(BaseHTTPRequestHandler):
             self._send_raw(result, ctx.cookies_out)
         else:
             self._send_json(200, result if result is not None else {"ok": True}, ctx.cookies_out)
+
+    def _authorize(self, conn, method, path, access, token, transport):
+        """The session, once the route's access, the CSRF token and the person's account allow this request."""
+        session = auth.get_session(conn, token)
+        if (session is not None and session["client_cert"] and self.server.app_config.get("tls_bind_session", True)
+                and session["client_cert"] != transport.get("client_cert")):
+            log.warning("Session refused: presented from another client certificate (%s).", self.client_address[0])
+            session = None  # D-B-090: a cookie taken from one computer does not open the session on another
+        if access != "public":
+            if session is None:
+                raise ApiError(401, "Authentification requise.")
+            if method != "GET":
+                self._check_csrf(session)
+            if session["must_change_password"] and access != "pending_ok":
+                raise ApiError(403, "Vous devez d'abord changer votre mot de passe.")
+            if access == "admin" and not session["is_admin"]:
+                raise ApiError(403, "Réservé aux administrateurs.")
+            guest.guard(session, method, path)  # 0.60.63 (D-O-072): a guest reads, never writes
+            if (method != "GET" and access != "pending_ok" and self.server.app_config.get("require_initials", True)
+                    and not INITIALS_FREE.fullmatch(path) and not prefs.ensure_initials(conn, session["id"])):  # 0.60.19
+                raise ApiError(428, INITIALS_MESSAGE)
+        return session
+
+    def _before_upload(self, method, path, access, token, transport):
+        """A file enters memory only once we know who sends it; a refused one is read by pieces and thrown away."""
+        try:
+            with db.connect() as conn:
+                features.guard(conn, path)
+                self._authorize(conn, method, path, access, token, transport)
+        except ApiError:
+            self.close_connection = True
+            intake.drain(self.rfile, min(intake.length(self.headers), MAX_DRAIN))
+            raise
+        intake.received(self)
 
     def _match(self, method, path):
         path_exists = False
@@ -309,17 +330,14 @@ class AppHandler(BaseHTTPRequestHandler):
         raise ApiError(404, "Ressource introuvable.")
 
     def _read_json(self):
-        try:
-            length = int(self.headers.get("Content-Length") or 0)
-        except ValueError:
-            raise ApiError(400, "En-tête Content-Length invalide.")
+        length = intake.length(self.headers)
         if length > MAX_JSON_BYTES:
             raise ApiError(413, "Requête trop volumineuse.")
         if length == 0:
             return {}
         if not self.headers.get("Content-Type", "").startswith("application/json"):
             raise ApiError(415, "Contenu JSON attendu.")
-        raw = self.rfile.read(length)
+        raw = intake.read(self.rfile, length)
         try:
             data = json.loads(raw.decode("utf-8"))
         except (UnicodeDecodeError, ValueError):
@@ -331,25 +349,17 @@ class AppHandler(BaseHTTPRequestHandler):
     def _read_upload(self, handler=None):
         """Raw body of a file upload (core lot v0.4). The file name travels
         URL-encoded in X-File-Name; the type is decided later from the bytes."""
-        try:
-            length = int(self.headers.get("Content-Length") or 0)
-        except ValueError:
-            raise ApiError(400, "En-tête Content-Length invalide.")
+        length = intake.length(self.headers)
         setting = getattr(handler, "limit_setting", None) or (  # core lot v0.36: a route with its own cap (uploads.large_body)
             "max_transfer_mb" if getattr(handler, "transfer", False) else "max_upload_mb")  # D-B-094: packages of a site
         limit = int(self.server.app_config.get(setting, 50)) * 1024 * 1024
         if length > limit:
             # Drain (bounded) so the browser reads our 413 instead of a reset.
             self.close_connection = True
-            remaining = min(length, 4 * limit)
-            while remaining > 0:
-                chunk = self.rfile.read(min(65536, remaining))
-                if not chunk:
-                    break
-                remaining -= len(chunk)
+            intake.drain(self.rfile, min(length, 4 * limit))
             raise ApiError(413, "Fichier de plus de {} Mo. Correctif : réduisez-le, ou demandez à "
                                 "l'administrateur d'augmenter « {} » (data/config.json).".format(limit // 1048576, setting))
-        data = self.rfile.read(length) if length else b""
+        data = intake.read(self.rfile, length)
         name = unquote(self.headers.get("X-File-Name", ""))[:255]
         return Upload(data, self.headers.get("Content-Type", ""), name)
 
@@ -416,7 +426,7 @@ class AppHandler(BaseHTTPRequestHandler):
             self._send_security_headers()
         self.end_headers()
         if not self.head_only and data:
-            self.wfile.write(data)
+            intake.write(self.wfile, data)
 
     def _send_raw(self, raw, cookies_out=()):
         """Send a handler-built file (see RawFile) instead of JSON -- used
@@ -432,8 +442,8 @@ class AppHandler(BaseHTTPRequestHandler):
             self._send_security_headers()
             self.end_headers()
             if not self.head_only:
-                self.wfile.write(raw.data)
-        except (BrokenPipeError, ConnectionResetError):
+                intake.write(self.wfile, raw.data)
+        except (BrokenPipeError, ConnectionResetError, TimeoutError):
             pass
 
     def _send_json(self, status, payload, cookies_out=()):
@@ -448,8 +458,8 @@ class AppHandler(BaseHTTPRequestHandler):
             self._send_security_headers()
             self.end_headers()
             if not self.head_only:
-                self.wfile.write(data)
-        except (BrokenPipeError, ConnectionResetError):
+                intake.write(self.wfile, data)
+        except (BrokenPipeError, ConnectionResetError, TimeoutError):
             pass
 
     def _send_security_headers(self):
@@ -463,7 +473,7 @@ class AppHandler(BaseHTTPRequestHandler):
             self.send_header(name, value)
 
 
-class AppServer(ThreadingHTTPServer):
+class AppServer(intake.ConnectionCap, ThreadingHTTPServer):
     daemon_threads = True
     # On Windows, SO_REUSEADDR lets a second server silently share the port.
     allow_reuse_address = os.name != "nt"
