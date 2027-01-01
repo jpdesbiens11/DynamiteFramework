@@ -154,6 +154,10 @@ def _assignee(conn, project_id, row, existing):
     wanted = value.casefold()
     found = next((m for m in members if m["display_name"].casefold() == wanted
                   or m["username"].casefold() == wanted), None)
+    if existing and existing["assignee_id"]:  # AGI-18: the person who already has the ticket, even gone from the Space since
+        mine = conn.execute("SELECT id, display_name, username FROM users WHERE id = ?", (existing["assignee_id"],)).fetchone()
+        if mine and wanted in (mine["display_name"].casefold(), mine["username"].casefold()):
+            return mine["id"]
     if found is None:
         raise RowError("Assigné « {} » introuvable parmi les membres du projet.".format(value),
                        "Noms acceptés : {}. Une personne s'ajoute au projet dans Admin → "
@@ -162,7 +166,8 @@ def _assignee(conn, project_id, row, existing):
     return found["id"]
 
 
-def _named_ref(conn, project_id, row, column, table, label, where_hint):
+def _named_ref(conn, project_id, row, column, table, label, where_hint, kept=None):
+    """`kept`: what the ticket already has, a closed sprint for example: a file that changes nothing is accepted (AGI-18)."""
     value = _cell(row, column)
     if not value:
         return None
@@ -170,6 +175,10 @@ def _named_ref(conn, project_id, row, column, table, label, where_hint):
     rows = conn.execute("SELECT id, name FROM {} WHERE project_id = ?{} ORDER BY id".format(table, extra),
                         (project_id,)).fetchall()
     found = _by_name(rows, value)
+    if kept:
+        mine = conn.execute("SELECT id, name FROM {} WHERE id = ?".format(table), (kept,)).fetchone()
+        if mine and _by_name([mine], value):
+            return kept
     if found is None:
         raise RowError("{} « {} » introuvable.".format(label, value),
                        "{} existants : {}. Créez-le d'abord dans {}, ou videz la cellule.".format(
@@ -365,9 +374,9 @@ def validate_row(ctx, project_id, prefix, row, role):
     check("priority", _priority, row, existing)
     check("assignee_id", _assignee, conn, project_id, row, existing)
     check("sprint_id", _named_ref, conn, project_id, row, "sprint", "agile_sprints", "Sprint",
-          "Agile → Backlog → Créer un sprint")
+          "Agile → Backlog → Créer un sprint", existing["sprint_id"] if existing else None)
     check("version_id", _named_ref, conn, project_id, row, "version", "agile_versions", "Version",
-          "Agile → Paramètres → Versions")
+          "Agile → Paramètres → Versions", existing["version_id"] if existing else None)
     check("points", _points, row)
     check("due_date", _due_date, row)
     check("labels", _labels, row)

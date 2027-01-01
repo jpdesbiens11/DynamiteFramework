@@ -145,7 +145,7 @@ def opt_date(body, name):
     value = body.get(name)
     if value in (None, ""):
         return None
-    if not is_real_date(value):
+    if not is_real_date(value) or str(value) < "1900":  # JSA-11: 0007-02-02, a date being typed
         raise ApiError(400, "Date « {} » invalide pour {}. Correctif : une date réelle au format "
                             "aaaa-mm-jj.".format(value, name))
     return value
