@@ -21,25 +21,27 @@
   const SITE = [
     ["survey", "Relevé de l'existant", [["", "Étude dans Diamond", "#/diamond/{KEY}/ftree"], ["tree", "Arbre des processus"]]],
     ["plans", "Plans", [["fit", "Où l'IA aide"], ["compare", "Avant / après"], ["tools", "Outils et agents"]]],
-    ["budget", "Budget et échéancier", [["options", "Modèles et coûts"], ["priorities", "Priorités et vagues"], ["strategy", "Stratégie"]]],
+    ["budget", "Budget et échéancier", [["options", "Modèles et coûts"], ["branches", "Comparer les branches"], ["priorities", "Priorités et vagues"], ["strategy", "Stratégie"]]],
     ["safety", "Sécurité du chantier", [["risks", "Analyse de risques"], ["fmea", "DFMEA de processus"]]],
     ["sample", "Pièce témoin", [["pilots", "Projets pilotes"]]],
     ["works", "Travaux", [["training", "Formation"], ["rollout", "Déploiement"]]],
     ["handover", "Réception", [["gains", "Gains"], ["pulse", "Satisfaction"]]],
   ];
-  const PAGES = [{ view: "overview", label: "Vue d'ensemble", phase: "" }].concat(SITE.flatMap(([, name, items], i) => items.filter(([view]) => view)
+  /* before the phases: the whole site, then why it exists (0.6.0, D-F-039); BEFORE in labels.py */
+  const BEFORE = [["overview", "Vue d'ensemble"], ["challenges", "Défis"]];
+  const PAGES = BEFORE.map(([view, label]) => ({ view, label, phase: "" })).concat(SITE.flatMap(([, name, items], i) => items.filter(([view]) => view)
     .map(([view, label]) => ({ view, label, phase: (i + 1) + " · " + name }))));
   H.pageName = (view) => PAGES.find((p) => p.view === view).label;
 
   H.SHELL = {
     module: "headframe", title: "Forge", home: "overview", issueNav: "overview", noCreate: true, mark,
     headTools: (ctx) => [H.rtButton ? H.rtButton(ctx) : null],
-    nav: [["overview", "Vue d'ensemble"]].concat(SITE.map(([group, name, items], i) => ({ group, label: (i + 1) + " · " + name, items }))),
+    nav: BEFORE.concat(SITE.map(([group, name, items], i) => ({ group, label: (i + 1) + " · " + name, items, mark: () => H.picto(group, "s") }))),
   };
   const PREFIX = { P: "processes", E: "steps", A: "activities", O: "tools", V: "waves", PP: "pilots", K: "criteria", G: "gains", S: "pulses", R: "risks", D: "fmea",
-    M: "options", F: "trainings" };
+    M: "options", F: "trainings", CH: "challenges", Q: "facts" };
   H.PAGE = { processes: "tree", steps: "tree", activities: "compare", tools: "tools", waves: "priorities", pilots: "pilots", criteria: "pilots", gains: "gains",
-    pulses: "pulse", risks: "risks", fmea: "fmea", options: "options", trainings: "training" };
+    pulses: "pulse", risks: "risks", fmea: "fmea", options: "options", trainings: "training", challenges: "challenges", facts: "challenges" };
 
   H.base = (ctx) => "/api/headframe/p/" + ctx.pid;
   H.href = (ctx, view, code) => "#/forge/" + ctx.key + "/" + view + (code ? "/" + code : "");
@@ -101,21 +103,21 @@
     clear(holder);
     const at = PAGES.find((p) => p.view === ui.view);
     holder.append(A.pageHead(ctx, [el("span", null, "Forge"), at.phase ? el("span", null, at.phase) : null, el("span", null, at.label)].filter(Boolean), spec.actions ? spec.actions(ui) : []),
-      el("div", { class: "page-head hf-intro" }, el("h1", null, spec.title), el("p", { class: "muted" }, spec.lead)));
+      el("div", { class: "page-head hf-intro" }, H.picto(H.drawn("pages", ui.view), "xl"), el("div", null, el("h1", null, spec.title), el("p", { class: "muted" }, spec.lead))));
     const mine = m.advice.filter((a) => a.page === ui.view);
     if (ui.view !== "overview" && mine.length) holder.append(H.advice(ui, mine));
     const main = el("div", { class: "hf-main" }, spec.draw(ui));
     const panel = ui.sel ? H.panel(ui) : null;
     holder.append(panel ? el("div", { class: "hf-work" }, main, panel) : main);
-    if (at.phase) holder.append(walk(ctx, PAGES.indexOf(at)));
+    if (ui.view !== "overview") holder.append(walk(ctx, PAGES.indexOf(at)));
     if (panel && !ui.sel.id && !ui.sel.seen) { ui.sel.seen = true; const first = panel.querySelector("input, select, textarea"); if (first) first.focus(); }
   }
 
   /* the foot of a page: the page before and the page after, in the order of the site. After the handover, the next wave. */
   function walk(ctx, i) {
     const here = PAGES[i], last = i === PAGES.length - 1, next = last ? PAGES.find((p) => p.view === "priorities") : PAGES[i + 1];
-    const side = (p, cls, word) => el("a", { class: "hf-walk-" + cls, href: H.href(ctx, p.view) }, el("span", { class: "muted" }, word),
-      p.phase && p.phase !== here.phase ? el("span", { class: "hf-walk-phase" }, p.phase) : null, el("strong", null, p.label));
+    const side = (p, cls, word) => el("a", { class: "hf-walk-" + cls, href: H.href(ctx, p.view) }, H.picto(H.drawn("pages", p.view), "l"), el("span", { class: "hf-walk-words" }, el("span", { class: "muted" }, word),
+      p.phase && p.phase !== here.phase ? el("span", { class: "hf-walk-phase" }, p.phase) : null, el("strong", null, p.label)));
     return el("nav", { class: "hf-walk", "aria-label": "Dans l'ordre du chantier" }, side(PAGES[i - 1], "back", "Précédent"), side(next, "next", last ? "La vague suivante" : "Suivant"));
   }
 

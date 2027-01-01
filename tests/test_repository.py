@@ -74,7 +74,7 @@ class RepositoryTest(unittest.TestCase):
     def test_licence_and_guides(self):
         self.assertIn("MIT License", (BASE_DIR / "LICENSE").read_text("utf-8"))
         for name in ("README.md", "CLAUDE.md", "SECURITY.md", "docs/ARCHITECTURE.md", "docs/DESIGN.md", "docs/ETAT.md", "docs/DECISIONS.md",
-                     "docs/CODESPACE.md"):
+                     "docs/CODESPACE.md", "docs/ORDINATEUR.md"):
             text = (BASE_DIR / name).read_text("utf-8")
             self.assertGreater(len(text), 1000, name)
             for link in re.findall(r"\]\((?!https?:|#|mailto:)([^)#]+)", text):

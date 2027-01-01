@@ -1,4 +1,6 @@
 """Forge through its routes, on a real server: rights, waves, proof by tests, archives, « ↔ IA », frameworks from elsewhere."""
+import csv
+import io
 import json
 from concurrent.futures import ThreadPoolExecutor
 
@@ -87,10 +89,15 @@ class ModelTest(HeadframeCase):
         self.high_risk(s, p)
         self.add("fmea", activity_id=a, failure_mode="Un cas limite manque", severity=9, occurrence=5, detection=6)
         self.add("gains", title="Une étude de plus", kind="client_revenue", amount=1000, confidence=50)
-        for what in ("compare", "priorities", "gains", "risks", "fmea"):
+        self.add("gains", title="=1+1", kind="client_revenue")
+        for what in ("compare", "branches", "priorities", "gains", "risks", "fmea"):
             status, text = self.admin("GET", "{}/export/{}.csv".format(self.base, what))
             self.assertEqual(status, 200, what)
-            self.assertGreaterEqual(len(text.strip().splitlines()), 2, what)
+            rows = list(csv.reader(io.StringIO(text), delimiter=";"))
+            self.assertGreaterEqual(len(rows), 2, what)
+            cells = [cell for row in rows for cell in row]
+            self.assertNotIn("'", cells, what)  # 0.6.0: a text that nobody wrote is an empty cell, not a lone apostrophe
+            self.assertEqual("'=1+1" in cells, what == "gains")  # a text never becomes a formula
 
 
 class NextThingToDoTest(HeadframeCase):

@@ -10,6 +10,8 @@ the Space; every number (P-1, E-4…) is given once and never reused, an archive
   risk, fmea, risk_tests             what may go wrong, and the tests of Testing that prove it is under control
   option                             0.2.0: a model, the place where it runs (web, API, VPS, GPU rented or bought) and what it costs
   training                           0.2.0: what the people of a changed step learn; its content and its test live in Training
+  function                           0.6.0: what a function of Diamond became on the site
+  challenge, fact, answers           0.6.0: what threatens the company, what is known of it and from where, and what the site answers
 The measures that prove a gain live in Testing (testing_measures, 0.2.0): Forge reads them, never copies them.
 """
 
@@ -209,9 +211,62 @@ ALTER TABLE headframe_pilots ADD COLUMN tooling TEXT NOT NULL DEFAULT '';
 ALTER TABLE headframe_pilots ADD COLUMN hardware TEXT NOT NULL DEFAULT '';
 """
 
-MIGRATIONS = [(1, V1), (2, V2), (3, V3), (4, V4)]
+# 0.6.0 (D-F-037, JP: « Relier Diamond à Forge »): the version in co-intelligence of a function of Diamond. The link is kept here, on the side of the
+# building site: nothing of Diamond changes. A secondary function has a process, a tertiary one a step, a technical one an activity: one of the three
+# ids is filled. A tool remembers its brick, a risk and a line of the DFMEA the row they were taken from
+V5 = """
+CREATE TABLE headframe_functions (
+    function_id INTEGER PRIMARY KEY REFERENCES diamond_functions(id) ON DELETE CASCADE,
+    project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    process_id INTEGER REFERENCES headframe_processes(id) ON DELETE CASCADE,
+    step_id INTEGER REFERENCES headframe_steps(id) ON DELETE CASCADE,
+    activity_id INTEGER REFERENCES headframe_activities(id) ON DELETE CASCADE,
+    created_by INTEGER REFERENCES users(id) ON DELETE SET NULL, created_at TEXT NOT NULL
+);
+CREATE INDEX idx_headframe_functions_project ON headframe_functions(project_id);
+ALTER TABLE headframe_tools ADD COLUMN concept_id INTEGER REFERENCES diamond_concepts(id) ON DELETE SET NULL;
+ALTER TABLE headframe_risks ADD COLUMN diamond_risk_id INTEGER REFERENCES diamond_risks(id) ON DELETE SET NULL;
+ALTER TABLE headframe_fmea ADD COLUMN diamond_dfmea_id INTEGER REFERENCES diamond_dfmea(id) ON DELETE SET NULL;
+ALTER TABLE headframe_processes ADD COLUMN nature TEXT NOT NULL DEFAULT '';
+"""
+
+# 0.6.0 (D-F-039, JP: « je veux les voir dans dynamiteframework svp. pour aligner les analyses et les solutions chiffrées en conséquence »): the challenges
+# of the company, before anything is surveyed. A fact says where it was read and how sure it is; a question is a fact that waits for its text. What
+# answers a challenge is already on the site: a process, a step, a pilot, a tool, a training. One of the five ids is filled, and no figure is kept here
+V6 = """
+CREATE TABLE headframe_challenges (
+    {head},
+    title TEXT NOT NULL, family TEXT NOT NULL DEFAULT 'customers',
+    force INTEGER,                                            -- 1 to 5; NULL: nobody judged it yet
+    horizon TEXT NOT NULL DEFAULT 'now',
+    story TEXT NOT NULL DEFAULT '', if_nothing TEXT NOT NULL DEFAULT '', opening TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '', {audit}, UNIQUE (project_id, number)
+);
+CREATE TABLE headframe_facts (
+    {head},
+    challenge_id INTEGER NOT NULL REFERENCES headframe_challenges(id) ON DELETE CASCADE,
+    question TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '',   -- a question without a text is open
+    level TEXT NOT NULL DEFAULT 'guess', source TEXT NOT NULL DEFAULT '', url TEXT NOT NULL DEFAULT '', seen_on TEXT NOT NULL DEFAULT '',
+    {audit}, UNIQUE (project_id, number)
+);
+CREATE INDEX idx_headframe_facts_challenge ON headframe_facts(challenge_id);
+CREATE TABLE headframe_answers (
+    id INTEGER PRIMARY KEY,
+    project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    challenge_id INTEGER NOT NULL REFERENCES headframe_challenges(id) ON DELETE CASCADE,
+    process_id INTEGER REFERENCES headframe_processes(id) ON DELETE CASCADE,
+    step_id INTEGER REFERENCES headframe_steps(id) ON DELETE CASCADE,
+    pilot_id INTEGER REFERENCES headframe_pilots(id) ON DELETE CASCADE,
+    tool_id INTEGER REFERENCES headframe_tools(id) ON DELETE CASCADE,
+    training_id INTEGER REFERENCES headframe_trainings(id) ON DELETE CASCADE
+);
+CREATE INDEX idx_headframe_answers_challenge ON headframe_answers(challenge_id);
+""".replace("{head}", HEAD).replace("{audit}", AUDIT)
+
+MIGRATIONS = [(1, V1), (2, V2), (3, V3), (4, V4), (5, V5), (6, V6)]
 
 # parents before children: the order in which « Copier un Space » copies them
 TABLES = ("headframe_settings", "headframe_processes", "headframe_waves", "headframe_steps", "headframe_activities",
           "headframe_tools", "headframe_activity_tools", "headframe_pilots", "headframe_criteria", "headframe_gains",
-          "headframe_pulses", "headframe_risks", "headframe_fmea", "headframe_risk_tests", "headframe_options", "headframe_trainings")
+          "headframe_pulses", "headframe_risks", "headframe_fmea", "headframe_risk_tests", "headframe_options", "headframe_trainings",
+          "headframe_functions", "headframe_challenges", "headframe_facts", "headframe_answers")

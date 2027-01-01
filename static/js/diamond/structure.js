@@ -12,7 +12,7 @@
 
   async function view(page, ctx) {
     const base = D.base(ctx) + "/structure";
-    const state = { data: await api.get(base), view: "general", selected: null, link: null, labels: { general: true, detail: false },
+    const state = { ctx, data: await api.get(base), view: "general", selected: null, link: null, labels: { general: true, detail: false },
       showParts: true, editing: null };
     const holder = el("div", { class: "dm-page" });
     page.append(holder);
@@ -111,6 +111,7 @@
     // the panel stands beside the diagram for a selection; otherwise its forms go below, and the diagram takes the width
     holder.append(state.selected ? el("div", { class: "dm-work dm-with-panel" }, diagram, D.structurePanel(state, run, editable, startLink))
       : el("div", { class: "dm-st-full" }, diagram, D.structurePanel(state, run, editable, startLink)));
+    if (D.forge) D.forge.marks(holder, state);  // F0.6.0 (D-F-037): the code of its version on the block
   }
 
   function tabs(state) {

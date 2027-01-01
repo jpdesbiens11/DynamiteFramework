@@ -1,10 +1,10 @@
-"""0.5.0 (D-F-035, D-F-036): DEMO's team is seen in Diamond too, and its proofs of concept say what they bring. Written once, in a new DEMO as in the
-one of an earlier version, and never over what a person wrote."""
+"""0.5.0 (D-F-035, D-F-036): DEMO's team is seen in Diamond too, and its proofs of concept say what they bring. 0.6.0 (D-F-037): the two are linked, and
+two more kinds of work are there. Written once, in a new DEMO as in the one of an earlier version, and never over what a person wrote."""
 import unittest
 
 from core import db, startup
 from core.config import load_config
-from modules.help import demo_framework, demo_framework_data as D, demo_framework_diamond as X, demo_framework_ideas as I
+from modules.help import demo_framework, demo_framework_branches as B, demo_framework_data as D, demo_framework_diamond as X, demo_framework_ideas as I
 from tests.server import ServerCase
 
 TABLES = ("diamond_dfmea", "diamond_risks", "diamond_flows", "diamond_positions", "diamond_ports", "diamond_concept_sheets", "diamond_concept_functions", "diamond_concepts",
@@ -36,6 +36,9 @@ class DemoCase(ServerCase):
             for table in TABLES:
                 if table in names and "project_id" in {r[1] for r in conn.execute("PRAGMA table_info({})".format(table))}:
                     conn.execute("DELETE FROM {} WHERE project_id = ?".format(table), (self.pid,))
+            conn.execute("DELETE FROM headframe_functions WHERE project_id = ?", (self.pid,))  # what the foreign keys, off here, would have done
+            for table, col in (("tools", "concept_id"), ("risks", "diamond_risk_id"), ("fmea", "diamond_dfmea_id")):
+                conn.execute("UPDATE headframe_{} SET {} = NULL WHERE project_id = ?".format(table, col), (self.pid,))
 
 
 class DiamondOfDemoTest(DemoCase):
@@ -61,7 +64,7 @@ class DiamondOfDemoTest(DemoCase):
         at = [(p["view"], p["x"], p["y"]) for p in d["positions"]]
         self.assertEqual(len(at), len(set(at)))
         hours = {fl["label"] for fl in d["flows"] if fl["kind"] == "energy" and fl["view"] == "general"}
-        self.assertEqual(len(hours), len(D.PROCESSES))  # the hours come from the figures of Forge, never written twice
+        self.assertEqual(len(hours), len(D.PROCESSES + B.PROCESSES))  # the hours come from the figures of Forge, never written twice
         self.assertTrue(all(h.endswith(" h") for h in hours), hours)
 
     def test_the_tools_are_the_bricks_and_the_agent_is_still_to_define(self):
@@ -92,7 +95,101 @@ class DiamondOfDemoTest(DemoCase):
         self.assertEqual(counts(), before)
 
 
+class LinkedDemoTest(DemoCase):
+    """0.6.0: Diamond and Forge linked, and all the work of a software company there."""
+
+    def links(self):
+        d = self.get("/api/headframe/p/{}/diamond".format(self.pid))
+        name = {f["id"]: f["text"] for f in self.get(self.base + "/functions")["functions"]}
+        return d, {name[int(k)]: v for k, v in d["functions"].items()}
+
+    def test_every_work_of_the_site_comes_from_a_function(self):
+        m, (d, there) = self.get("/api/headframe/p/{}".format(self.pid)), self.links()
+        for key in ("processes", "steps", "activities"):
+            self.assertEqual([r["name"] for r in m[key] if not r["diamond"]], [])
+        self.assertEqual((d["twins"], {v["state"] for v in there.values()}), ({}, {"live"}))
+        self.assertEqual((there[X.REF]["code"], there[X.TOGETHER]["code"]), ("E-4", "E-4"))  # drawn twice in Diamond, as people do it and with an agent: one step
+        self.assertTrue(all(t["diamond"] for t in m["tools"] if t["name"] == X.AGENT))
+        self.assertEqual([r["name"] for r in m["branches"]["rows"] if r["at"] == "diamond"], [X.NEED, X.GUARD])  # left to try the button
+
+    def test_all_the_work_of_a_software_company_is_there(self):
+        m = self.get("/api/headframe/p/{}".format(self.pid))
+        count = {n["key"]: n["count"] for n in m["branches"]["natures"]}
+        self.assertEqual({k: count[k] for k in ("support", "change", "improve", "create")}, {"support": 2, "change": 1, "improve": 1, "create": 1})
+        self.assertEqual(count["innovate"], 0)
+        self.assertTrue(m["branches"]["apart"]["pilots"])  # innovation is a team apart, not a branch to rank
+        self.assertFalse([r["code"] for r in m["branches"]["rows"] if r["at"] == "site" and r["priority"] is None])
+
+    def test_no_box_of_the_drawing_covers_another(self):
+        d = self.get(self.base + "/structure")
+        for view in ("general", "detail"):
+            at = [(p["x"], p["y"]) for p in d["positions"] if p["view"] == view and (p["port_id"] or view == "general" or
+                                                                                    next(f for f in d["views"][view] if f["id"] == p["function_id"])["level"] == 3)]
+            over = [(a, b) for i, a in enumerate(at) for b in at[:i] if abs(a[0] - b[0]) < 184 and abs(a[1] - b[1]) < 58]
+            self.assertEqual(over, [])
+
+
 class ExistingDemoTest(DemoCase):
+    def demo_of_050(self):
+        """DEMO as 0.5.0 left it: three processes, their Diamond, nothing linked."""
+        self.empty_diamond()
+        with db.connect() as conn:
+            conn.execute("PRAGMA foreign_keys = ON")
+            for table in ("risks", "gains"):
+                conn.execute("DELETE FROM headframe_{} WHERE project_id = ? AND step_id IN (SELECT s.id FROM headframe_steps s JOIN headframe_processes p ON p.id = s.process_id "
+                             "WHERE p.name IN (?, ?))".format(table), (self.pid, B.CHANGE, B.CREATE))
+            conn.execute("DELETE FROM headframe_processes WHERE project_id = ? AND name IN (?, ?)", (self.pid, B.CHANGE, B.CREATE))
+            conn.execute("UPDATE headframe_processes SET nature = '' WHERE project_id = ?", (self.pid,))
+        self.start_again(demo_framework.SETTING_DIAMOND)  # the fifth part only: the mark of the sixth is still there
+        d = self.get(self.base + "/functions")["functions"]
+        self.assertNotIn(B.CHANGE, [f["text"] for f in d])
+        with db.connect() as conn:
+            conn.execute("UPDATE diamond_functions SET notes = ? WHERE project_id = ? AND text IN (?, ?)", (B.SAID_050, self.pid, X.NEED, X.GUARD))
+        return {f["text"]: f["id"] for f in d}
+
+    def old_notes(self):
+        return [f["text"] for f in self.get(self.base + "/functions")["functions"] if f["notes"] == B.SAID_050]
+
+    def state(self):
+        m = self.get("/api/headframe/p/{}".format(self.pid))
+        functions = [f["text"] for f in self.get(self.base + "/functions")["functions"]]
+        return [p["name"] for p in m["processes"]], functions, len(self.get("/api/headframe/p/{}/diamond".format(self.pid))["functions"]), m
+
+    def test_a_demo_of_050_gets_the_two_branches_and_the_links(self):
+        self.demo_of_050()
+        self.assertEqual(self.state()[2], 0)
+        self.start_again(demo_framework.SETTING_BRANCHES)
+        processes, functions, linked, m = self.state()
+        self.assertEqual(processes[-2:], [B.CHANGE, B.CREATE])
+        self.assertTrue({B.CHANGE, B.IMPACT, B.WARN, B.CREATE, B.FIND, B.BUILD} <= set(functions))
+        self.assertEqual({p["name"]: p["nature"] for p in m["processes"]}, dict(B.NATURES, **{B.CHANGE: "change", B.CREATE: "create"}))
+        self.assertGreater(linked, 30)
+        self.assertEqual(self.old_notes(), [])  # « il n'est pas au chantier » would be false once the button is tried
+        self.assertEqual(self.get(self.base + "/structure")["checks"], [])
+        self.start_again(demo_framework.SETTING_BRANCHES)  # even if the mark were lost: nothing twice
+        self.assertEqual(self.state()[:3], (processes, functions, linked))
+
+    def test_where_a_person_works_the_names_are_linked_and_nothing_is_added(self):
+        for change in ("box", "function", "process"):
+            with self.subTest(change):
+                ids = self.demo_of_050()
+                if change == "box":
+                    self.assertEqual(self.admin("PUT", self.base + "/structure/position", {"view": "general", "node": {"type": "function", "id": ids[X.NEED]}, "x": 40, "y": 700})[0], 200)
+                elif change == "function":
+                    self.assertEqual(self.admin("POST", self.base + "/functions", {"text": "Notre fonction", "parent_id": ids[X.PRIMARY]})[0], 200)
+                else:
+                    self.assertEqual(self.admin("POST", "/api/headframe/p/{}/processes".format(self.pid), {"name": "Notre processus"})[0], 200)
+                before = self.state()
+                self.start_again(demo_framework.SETTING_BRANCHES)
+                after = self.state()
+                self.assertEqual(after[:2], before[:2])
+                self.assertGreater(after[2], 20)  # the same names were linked
+                self.assertEqual(self.old_notes(), [X.NEED, X.GUARD])
+                self.assertEqual({p["nature"] for p in after[3]["processes"] if p["name"] in B.NATURES}, {"support", "improve"})
+                if change == "process":
+                    with db.connect() as conn:
+                        conn.execute("DELETE FROM headframe_processes WHERE name = 'Notre processus'")
+
     def test_a_demo_of_an_earlier_version_is_completed_and_a_person_s_work_stays(self):
         self.empty_diamond()
         self.start_again(demo_framework.SETTING_DIAMOND)

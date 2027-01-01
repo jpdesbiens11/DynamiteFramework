@@ -16,10 +16,11 @@ import unicodedata
 DUP = {
     "processes": ("name",), "tools": ("name",), "waves": ("name",), "steps": ("name", "process"), "activities": ("name", "step"),
     "pilots": ("name",), "criteria": ("name", "pilot"), "gains": ("title",), "pulses": ("date", "audience", "score"), "risks": ("title",),
-    "fmea": ("failure_mode", "activity", "cause"), "options": ("name", "tool"), "trainings": ("title",),
+    "fmea": ("failure_mode", "activity", "cause"), "options": ("name", "tool"), "trainings": ("title",), "challenges": ("title",), "facts": ("question|text", "challenge"),
 }
 WORDS = {"title": "titre", "name": "nom", "process": "processus", "step": "étape", "activity": "activité", "pilot": "pilote",
-         "audience": "public", "score": "note", "failure_mode": "mode de défaillance", "tool": "outil"}
+         "audience": "public", "score": "note", "failure_mode": "mode de défaillance", "tool": "outil",
+         "challenge": "défi", "question|text": "question ou fait"}
 
 
 def norm(value):
@@ -28,6 +29,11 @@ def norm(value):
         return ",".join(sorted(norm(v) for v in value))
     plain = unicodedata.normalize("NFKD", "" if value is None else str(value)).encode("ascii", "ignore").decode()
     return re.sub(r"[^a-z0-9+]+", " ", plain.lower()).strip()
+
+
+def _first(get, name):
+    """« question|text »: the first of the two that says something."""
+    return next((v for v in map(get, name.split("|")) if norm(v)), "")
 
 
 class Guard:
@@ -39,11 +45,11 @@ class Guard:
         self.known, self.fresh, self.claimed = {}, {}, set()
         self.present = {str(it.get("code") or "").strip() for it in items if isinstance(it, dict)}
         names = {f.key for f in sec.fields}
-        if not self.fields or not set(self.fields) <= names:
+        if not self.fields or not {n for f in self.fields for n in f.split("|")} <= names:
             self.fields = ()
             return
         for code, rec in current.items():
-            key = tuple(norm(value(n, rec)) for n in self.fields)
+            key = tuple(norm(_first(lambda f: value(f, rec), n)) for n in self.fields)
             if key[0]:
                 self.known.setdefault(key, []).append(code)
 
@@ -51,7 +57,7 @@ class Guard:
         """(code taken back, reason to untick) of a new item of the answer (no code, or a « +… » one); (None, "") otherwise."""
         if not self.fields:
             return None, ""
-        key = tuple(norm(item.get(name)) for name in self.fields)
+        key = tuple(norm(_first(item.get, name)) for name in self.fields)
         if not key[0]:
             return None, ""
         codes = self.known.get(key, [])
@@ -65,7 +71,7 @@ class Guard:
         if key in self.fresh:
             return None, ("Doublon probable de l'élément n° {} de la réponse, « {} » ({}) : décoché. Correctif : cochez la ligne si "
                           "c'est bien un autre élément.".format(*self.fresh[key], self.what))
-        self.fresh[key] = (n, str(item.get(self.fields[0]))[:60])
+        self.fresh[key] = (n, str(_first(item.get, self.fields[0]))[:60])
         return None, ""
 
     def note(self, code, temp):

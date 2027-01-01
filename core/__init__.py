@@ -1,7 +1,7 @@
 """Dynamite | Framework core package: server-side logic."""
 
 APP_NAME = "Dynamite | Framework"
-APP_VERSION = "0.5.0"
+APP_VERSION = "0.6.0"
 APP_DESCRIPTION = (
     "Atelier libre pour transformer les processus d'une entreprise : processus, étapes, activités, outils et agents IA, "
     "gains, satisfaction, pilotes, risques vérifiés par des essais. "

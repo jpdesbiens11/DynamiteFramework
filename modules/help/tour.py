@@ -25,7 +25,7 @@ STEPS = [
     ("projets", "Spaces, rôles et droits",
      "Sur l'Accueil, repérez votre rôle dans DEMO (Editor) et dans vos Spaces. Qui est l'Assignee de ce ticket ?"),
     ("headframe", "Forge : les processus de l'entreprise",
-     "Forge → DEMO : lisez la Vue d'ensemble et ses conseils, ouvrez Avant / après, puis dupliquez un processus, changez-y une "
+     "Forge → DEMO : lisez la Vue d'ensemble et ses conseils, dépliez un défi dans « Défis », ouvrez Avant / après, puis dupliquez un processus, changez-y une "
      "activité (qui, avec quel outil, combien d'heures) et archivez votre copie. Finissez par « Où l'IA aide », « Modèles et coûts » "
      "(essayez « × 5 ») et « Stratégie » → Présenter."),
     ("goldmine", "Goldmine : un requirement",

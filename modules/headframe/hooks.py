@@ -9,7 +9,7 @@ SEARCHED = {"processes": ("name", ("purpose", "area", "customer", "notes")), "st
             "pilots": ("name", ("hypothesis", "partner", "team", "learned", "benefits", "tooling", "hardware")), "gains": ("title", ("customer", "evidence", "notes")),
             "risks": ("title", ("cause", "consequence", "action", "notes")), "fmea": ("failure_mode", ("effect", "cause", "action", "notes")),
             "waves": ("name", ("goal",)), "options": ("name", ("model", "provider", "notes", "source")),
-            "trainings": ("title", ("skill", "audience", "notes"))}
+            "trainings": ("title", ("skill", "audience", "notes")), "challenges": ("title", ("story", "if_nothing", "opening", "notes")), "facts": ("question", ("text", "source"))}
 
 
 def search(conn, projects, q):
@@ -20,7 +20,8 @@ def search(conn, projects, q):
         table = T[key]
         for r in conn.execute("SELECT * FROM {} WHERE archived = 0 AND project_id IN ({})".format(table.name, marks), ids):
             space, code = projects[r["project_id"]], "{}-{}".format(table.prefix, r["number"])
-            h = q.hit("process", q.score(code, r[title], tuple(r[o] for o in others)), space, "{} {}".format(code, r[title]),
+            named = table.called(dict(r))
+            h = q.hit("process", q.score(code, named, tuple(r[o] for o in others)), space, "{} {}".format(code, named),
                       "#/forge/{}/{}".format(space, table.page), r[others[0]], r["updated_at"], extra=table.one)
             if h:
                 hits.append(dict(h, focus=code))
@@ -83,7 +84,16 @@ def bot_summary(conn, pid, key, link):
             "review": [dict(a, url=to(a["page"], a["focus"])) for a in d["advice"][:12]],
             "active_wave": {"code": active["code"], "name": active["name"], "steps": [steps[i]["name"] for i in active["steps"]],
                             "open_risks": active["open_risks"], "url": to("priorities", active["code"])} if active else None,
+            "challenges": [{"code": c["code"], "title": c["title"], "family": L.FAMILIES[c["family"]], "force_out_of_5": c["force"], "when": L.HORIZONS[c["horizon"]], "answer": c["reply"],
+                            "hours_freed_a_year": c["figures"]["year"]["freed"] if c["figures"] else None, "money_a_year": c["figures"]["money"]["net"] if c["figures"] else None,
+                            "open_questions": c["evidence"]["open"], "url": to("challenges", c["code"])} for c in d["challenges"][:12]],
             "next_steps": [{"code": e["code"], "name": e["name"], "area": e["area"], "priority": e["priority"], "url": to("priorities", e["code"])} for e in ranked[:5]],
+            "branches": [{"code": r["code"], "name": r["name"], "kind_of_work": L.NATURES[r["nature"]] if r["nature"] else "", "priority": r["priority"], "hours_freed_a_year": r["year"]["freed"],
+                          "money_a_year": r["money"]["net"], "to_invest": r["money"]["invest"], "days_now_and_target": [r["lead"]["before"], r["lead"]["target"]],
+                          "still_to_note": [L.MISSING[k] for k in r["missing"]], "url": to("branches", r["code"])} for r in d["branches"]["rows"] if r["at"] == "site"][:12],
+            "large_branches": [{"code": g["code"], "name": g["name"], "processes_best_first": g["processes"], "priority": g["priority"], "hours_freed_a_year": g["year"]["freed"],
+                                "money_a_year": g["money"]["net"], "url": link("#/diamond/{}/ftree".format(key), g["code"])} for g in d["branches"]["groups"][:12]],
+            "only_in_diamond": [{"code": r["code"], "name": r["name"], "url": link("#/diamond/{}/ftree".format(key), r["code"])} for r in d["branches"]["rows"] if r["at"] != "site"][:12],
             "where_ai_helps": [{"code": e["code"], "name": e["name"], "area": e["area"], "advantage": e["advantage"], "ground": e["ground"]["score"],
                                 "how": L.FIT_HELP[e["ground"]["help"]], "url": to("fit", e["code"])} for e in best[:5]],
             "models_kept": [{"code": o["code"], "name": o["name"], "where": L.PLACES[o["place"]], "month": o["cost"]["month"], "three_years": o["cost"]["year3"],

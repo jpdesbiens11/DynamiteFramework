@@ -152,6 +152,35 @@
           "**Diamond** ouvre le chantier : il étudie ce qui existe, ses fonctions, ses concepts, ses risques. Forge fabrique la version améliorée.",
           "La vague terminée, on recommence avec la suivante."]]] },
 
+    { q: "Comment une fonction de Diamond devient-elle un processus de Forge ?", newTag: "F0.6.0-faq-link",
+      blocks: [
+        ["p", "Dans l'arbre ou la structure fonctionnelle de Diamond, ouvrez une fonction, puis « Créer dans Forge ». L'originale ne bouge pas : elle garde l'étude de la situation actuelle."],
+        ["table", ["Dans Diamond", "Dans Forge"], [
+          ["Fonction", "Processus"],
+          ["Sous-fonction", "Étape"],
+          ["Fonction technique", "Activité"],
+          ["Brique technologique", "Outil ou agent IA"],
+          ["Risque et ligne du DFMEA", "Risque et ligne du DFMEA du processus"]]],
+        ["p", "Diamond ne connaît ni les heures, ni le coût : ces cases restent vides dans Forge, à remplir ou à mesurer. Quand le gain arrive, il s'affiche à côté de la fonction, avec son délai, et dit s'il est estimé, mesuré ou prouvé."]] },
+
+    { q: "Par quelle branche de l'entreprise commencer ?", newTag: "F0.6.0-faq-branches",
+      blocks: [
+        ["p", "Forge → Comparer les branches. Chaque branche y montre ce qu'elle rapporte en heures et en argent, son délai avant et après, l'effort demandé et le coût de ses outils."],
+        ["list", [
+          "Le classement est celui des « Priorités » : la valeur, divisée par l'effort. Le délai se lit à côté ; il n'entre pas dans le calcul.",
+          "Il manque une heure, un effort ou un prix ? La branche n'est pas classée, et la page dit ce qui manque.",
+          "Un outil coûteux attend qu'un projet pilote prouve son gain sur un seul cas.",
+          "Innover se juge à part : au début, une idée neuve perd toujours contre le soutien des produits existants."]]] },
+
+    { q: "À quoi sert la page Défis ?", newTag: "F0.6.0-faq-challenges",
+      blocks: [
+        ["p", "À mettre la table avant de parler d'outils. Un défi dit ce qui se passe, ce qui arrive si l'on ne fait rien, et ce que l'entreprise peut y gagner. Sa manche à air dit sa force, de la légère brise à la tempête."],
+        ["list", [
+          "Chaque fait porte une pastille : pleine s'il est **lu à la source**, dit par l'entreprise ou mesuré, à moitié s'il vient d'un **extrait**, vide s'il est **supposé**.",
+          "Ce que personne ne sait encore devient une **question à poser**. La réponse notée prend la place de la question.",
+          "Les réponses sont les processus, les pilotes, les outils et les formations du chantier. Leurs heures et leur argent viennent de là, et un processus qui répond à deux défis ne compte qu'une fois au total."]],
+        ["tip", "« ↔ IA » → « Recherche des défis » donne à votre assistant une consigne qui exige une source et une date pour chaque fait."]] },
+
     { q: "Pourquoi un échafaudage sur la Vue d'ensemble de Forge ?",
       blocks: [
         ["p", "Au milieu, ce que vous construisez pour votre client. Autour, les processus de l'entreprise : l'échafaudage qui permet de le construire. Sans eux, rien ne monte ; mal tenus, ils font tomber quelqu'un."],

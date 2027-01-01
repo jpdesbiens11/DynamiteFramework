@@ -1,5 +1,6 @@
-/* Forge · « Outils et agents » (0.1.0): the software, assistants, agents and automations of the processes, where each one works,
-   its autonomy and its data rule. The direct connection (API, MCP) is a place kept for later (D-F-004): nothing connects today. */
+/* Forge · « Outils et agents » (0.1.0; drawn in 0.6.0, D-F-038): what works beside the people, hung on two racks. An AI shows first how far it goes
+   alone (one stair a level) and its rule on the data; then its price, and where it serves today and tomorrow. The direct connection (API, MCP) is
+   a place kept for later (D-F-004): nothing connects today. */
 (function () {
   "use strict";
 
@@ -7,9 +8,18 @@
   const H = DA.headframe;
   const TONE = { idea: "neutral", pilot: "info", adopted: "ok", dropped: "off" };
 
-  function uses(m, t) {
-    const at = (state) => m.activities.filter((a) => a["tools_" + state].includes(t.id)).length;
-    return [at("before"), at("after")];
+  const uses = (m, t) => ["before", "after"].map((state) => m.activities.filter((a) => a["tools_" + state].includes(t.id)).length);
+
+  function hung(ui, t) {
+    const m = ui.m, ai = H.isAi(t), [before, after] = uses(m, t);
+    return H.opens(el("li", { class: "hf-hung hf-tool" + (ui.sel && ui.sel.id === t.id ? " hf-sel" : "") + (t.status === "dropped" ? " hf-tool-off" : "") }, H.picto(H.drawn("kinds", t.kind), "xl"),
+      el("button", { type: "button", class: "hf-name-btn", onclick: () => ui.open("tools", t.id) }, t.name),
+      el("span", { class: "hf-tool-kind" }, H.code(t), el("span", { class: "muted" }, m.labels.tool_kinds[t.kind]), DA.badge(m.labels.tool_statuses[t.status], TONE[t.status])),
+      t.use ? el("p", { class: "hf-tool-use muted" }, t.use) : null,
+      ai ? el("div", { class: "hf-tool-ai" }, t.autonomy ? H.stairs(t.autonomy, m.labels.autonomy[t.autonomy]) : H.sign("unknown", "Autonomie à décider", "s", "hf-missing"),
+        t.data_rule ? el("span", { class: "hf-sign hf-tool-rule", "data-tip": t.data_rule }, H.picto("rule"), el("span", null, t.data_rule)) : H.sign("risk", "Règle sur les données à écrire avant l'usage", "s", "hf-missing")) : null,
+      el("div", { class: "hf-tool-foot" }, t.annual_cost === null ? el("span", { class: "muted" }, "prix à noter") : el("span", { class: "hf-price" }, el("strong", null, H.money(m, t.annual_cost)), el("span", null, "par an")),
+        el("span", { class: "hf-serves", "data-tip": "Nombre d'activités qui l'utilisent aujourd'hui, puis dans la cible" }, H.picto("link", "s"), el("span", null, before + " → " + after + " activités")))), () => ui.open("tools", t.id));
   }
 
   H.EXTRA.tools = (ui, t) => {
@@ -32,17 +42,7 @@
         ui.editable ? [["Ajouter un outil", () => ui.open("tools"), true]] : []);
       const group = (title, kinds) => {
         const list = m.tools.filter((t) => kinds.includes(t.kind));
-        if (!list.length) return null;
-        const ai = kinds.includes("agent");
-        const compact = !!ui.sel;
-        const heads = ["Code", "Outil", "Nature", ai ? "Autonomie" : null, ai ? "Règle sur les données" : null, compact ? null : "Coût par an", compact ? null : "Avant → après", "Statut"].filter(Boolean);
-        return el("section", null, el("h2", null, title), H.table(heads, list.map((t) => {
-          const [b, a] = uses(m, t);
-          return H.rowOpen(el("tr", { class: ui.sel && ui.sel.id === t.id ? "hf-sel" : "" }, el("td", null, H.code(t)), el("td", null, el("strong", null, t.name), t.use ? el("div", { class: "muted" }, t.use) : null),
-            el("td", null, m.labels.tool_kinds[t.kind]), ai ? el("td", null, m.labels.autonomy[t.autonomy]) : null,
-            ai ? el("td", null, t.data_rule || el("span", { class: "hf-missing" }, "À écrire avant l'usage")) : null, compact ? null : el("td", { class: "hf-n" }, H.money(m, t.annual_cost)),
-            compact ? null : el("td", { class: "hf-n", "data-tip": "Nombre d'activités qui l'utilisent aujourd'hui, puis dans la cible" }, b + " → " + a), el("td", null, DA.badge(m.labels.tool_statuses[t.status], TONE[t.status]))), () => ui.open("tools", t.id));
-        })));
+        return list.length ? el("section", null, el("h2", null, title), el("ul", { class: "hf-rack hf-rack-tools" + (kinds.includes("agent") ? " hf-rack-ai" : "") }, list.map((t) => hung(ui, t)))) : null;
       };
       return [group("Assistants et agents IA", ["assistant", "agent"]), group("Software, automatisations et équipement", ["software", "automation", "hardware"]),
         el("p", { class: "hf-note" }, el("strong", null, "Agents connectés : place réservée. "), "Aujourd'hui, l'échange avec une IA se fait par « ↔ IA » : vous copiez, elle répond, vous relisez, vous appliquez. "

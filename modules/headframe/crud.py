@@ -23,9 +23,15 @@ class Col:
 
 
 class Table:
-    def __init__(self, key, one, title, cols, limit=500, page="overview"):
+    """title: the column that names an item; other: the one that names it when the first is empty (a fact without a question)."""
+
+    def __init__(self, key, one, title, cols, limit=500, page="overview", other=""):
         self.key, self.name, self.one, self.title, self.cols, self.limit, self.page = key, "headframe_" + key, one, title, cols, limit, page
-        self.prefix = L.CODES[key]
+        self.prefix, self.other = L.CODES[key], other
+        self.title_sql = "COALESCE(NULLIF({}, ''), {})".format(title, other) if other else title
+
+    def called(self, values):
+        return (values.get(self.title) or values.get(self.other) or "")[:200]
 
 
 def access(ctx, minimum="reader"):
@@ -159,7 +165,7 @@ def insert(conn, user_id, pid, table, values, ip=None):
                           .format(table.name, ", ".join(cols), ", ".join("?" * len(cols))),
                           [pid, number] + [values[c] for c in cols] + [user_id, now, user_id, now]).lastrowid
     audit.log_action(conn, user_id, table.name + "_create", table.name, new_id,
-                     {"code": code(table.key, number), "title": values.get(table.title, "")}, ip)
+                     {"code": code(table.key, number), "title": table.called(values)}, ip)
     return new_id
 
 
@@ -177,7 +183,7 @@ def update(conn, user_id, table, current, values, ip=None):
 def archive(conn, user_id, table, current, ip=None):
     conn.execute("UPDATE {} SET archived = 1, updated_by = ?, updated_at = ? WHERE id = ?".format(table.name), (user_id, db.utc_now(), current["id"]))
     audit.log_action(conn, user_id, table.name + "_archive", table.name, current["id"],
-                     {"code": code(table.key, current["number"]), "title": current.get(table.title, "")}, ip)
+                     {"code": code(table.key, current["number"]), "title": table.called(current)}, ip)
 
 
 def restore(conn, user_id, table, item_id, ip=None):

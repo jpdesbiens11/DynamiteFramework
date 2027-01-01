@@ -13,9 +13,11 @@
   const MODES = {
     review: ["Révision", "L'IA lit les artéfacts, corrige, complète et retire ce qui est en double ; elle rend le document en une fois."],
     interview: ["Entrevue guidée", "Une question à la fois dans l'ordre de la méthode ; le document quand vous écrivez « GÉNÈRE »."],
+    challenges: ["Recherche des défis", "Ce qui menace l'entreprise, et ce qu'elle peut y gagner : chaque fait avec sa source, et le reste en questions à poser."],
     survey: ["Survol de l'entreprise", "Fonction par fonction : où l'IA aide le plus, avec quels outils et à quel prix. Une question à la fois."],
     workshop: ["Atelier (tableau blanc)", "L'équipe écrit ou dicte ses post-it ; l'IA dessine le tableau global en couleurs, propose des "
       + "groupes à « REGROUPE », et ne rend le document qu'à « GÉNÈRE »."]};
+  const ALL = ["survey", "challenges"];  // they look at the whole company, so they carry every section
   let cache = null;  // {pid, sections}
 
   async function sections(ctx) {
@@ -51,10 +53,10 @@
     let mode = ctx.ideation ? "workshop" : start || "review";
     const radios = Object.keys(MODES).map((m) => {
       const r = el("input", { type: "radio", name: "hf-rt-mode", value: m, checked: m === mode });
-      r.addEventListener("change", () => { mode = m; if (m === "survey") scope.all(); });  // the whole company: every section
+      r.addEventListener("change", () => { mode = m; if (ALL.includes(m)) scope.all(); });  // the whole company: every section
       return el("label", { class: "hf-ai-mode" }, r, el("span", null, el("strong", null, MODES[m][0]), el("span", { class: "muted" }, " — " + MODES[m][1])));
     });
-    if (mode === "survey") scope.all();
+    if (ALL.includes(mode)) scope.all();
     const sid = ctx.ideation || null;
     const board = sid ? el("input", { type: "checkbox", checked: true }) : null;
     const goal = el("input", { type: "text", maxlength: 300, placeholder: "Ex. : trouver où l'IA aide vraiment avant la réunion de vendredi", "aria-label": "Objectif de la séance" });

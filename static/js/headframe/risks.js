@@ -1,5 +1,6 @@
 /* Forge · « Analyse de risques » (0.1.0, from DynamiteAgile's project risks): what may go wrong in a function of the company, and
-   the test that proves it is under control. H.proof is the same block for the process DFMEA: the state is read in Testing. */
+   the test that proves it is under control. H.proof is the same block for the process DFMEA: the state is read in Testing. Drawn in 0.6.0
+   (D-F-038): the shields first -- how many risks are held, by what proof -- then the map, each risk with its shield. */
 (function () {
   "use strict";
 
@@ -52,23 +53,35 @@
   };
   H.EXTRA.risks = (ui, r) => H.proof(ui, "risks", r);
 
+  /* ---------- the shields: what holds the high risks today ---------- */
+  const SHIELDS = ["passed", "todo", "failed", "none"];
+  function shields(ui) {
+    const m = ui.m, high = m.risks.filter((r) => r.high), on = ui.memo.shield;
+    if (!high.length) return el("p", { class: "muted hf-sign" }, H.picto("shield_ok", "l"), el("span", null, "Aucun risque élevé noté."));
+    return el("div", { class: "hf-shields", role: "group", "aria-label": "Les risques élevés, selon leur preuve" }, SHIELDS.map((k) => {
+      const n = high.filter((r) => r.control === k).length;
+      return el("button", { type: "button", class: "hf-shield" + (n ? "" : " hf-shield-zero"), disabled: !n, "aria-pressed": String(on === k), onclick: () => { ui.memo.shield = on === k ? null : k; ui.redraw(); } },
+        H.picto(H.drawn("control", k), "xl"), el("span", null, el("strong", null, String(n)), el("span", null, m.labels.control[k])));
+    }));
+  }
+
   /* ---------- the map: probability × impact ---------- */
   function map(ui) {
-    const m = ui.m, after = !!ui.memo.after;
+    const m = ui.m, after = !!ui.memo.after, room = 4;
     const at = (r) => (after && r.residual_p && r.residual_i ? [r.residual_p, r.residual_i] : [r.probability, r.impact]).join(":");
     const grid = el("div", { class: "hf-map", role: "grid", "aria-label": "Carte des risques : probabilité × impact" });
     for (let p = 5; p >= 1; p -= 1) {
       grid.append(el("span", { class: "hf-map-tick" }, String(p)));
       for (let i = 1; i <= 5; i += 1) {
-        const k = p + ":" + i, here = m.risks.filter((r) => at(r) === k), s = p * i;
+        const k = p + ":" + i, here = m.risks.filter((r) => at(r) === k), s = p * i, few = here.length > room ? here.slice(0, room - 1) : here;
         grid.append(el("button", { type: "button", class: "hf-map-cell hf-lv-" + (s >= 15 ? "critique" : s >= 10 ? "eleve" : s >= 5 ? "moyen" : "faible") + (ui.memo.cell === k ? " hf-map-on" : ""), "aria-label": "Probabilité " + p + ", impact " + i + " : " + here.length + " risque(s)",
-          disabled: !here.length, onclick: () => { ui.memo.cell = ui.memo.cell === k ? null : k; ui.redraw(); } }, here.map((r) => r.code).slice(0, 3).join(" ") + (here.length > 3 ? " +" + (here.length - 3) : "")));
+          disabled: !here.length, onclick: () => { ui.memo.cell = ui.memo.cell === k ? null : k; ui.redraw(); } }, few.map((r) => el("span", { class: "hf-map-risk" }, H.picto(r.control === "none" && !r.high ? "risk" : H.drawn("control", r.control), "s"), r.code)),
+        here.length > few.length ? el("span", { class: "hf-map-more" }, "+" + (here.length - few.length)) : null));
       }
     }
     grid.append(el("span", null), ...[1, 2, 3, 4, 5].map((i) => el("span", { class: "hf-map-tick" }, String(i))));
     const tab = (v, label) => el("button", { type: "button", class: "btn btn-small", "aria-pressed": String(after === v), onclick: () => { ui.memo.after = v; ui.memo.cell = null; ui.redraw(); } }, label);
-    return el("div", { class: "hf-map-box" }, el("div", { class: "hf-wave-actions" }, tab(false, "Maintenant"), tab(true, "Après les actions")), el("div", { class: "hf-map-frame" }, el("span", { class: "hf-map-y" }, "Probabilité"), grid, el("span", { class: "hf-map-x" }, "Impact")),
-      ui.memo.cell ? el("button", { type: "button", class: "btn btn-small", onclick: () => { ui.memo.cell = null; ui.redraw(); } }, "Voir tous les risques") : null);
+    return el("div", { class: "hf-map-box" }, el("div", { class: "hf-wave-actions" }, tab(false, "Maintenant"), tab(true, "Après les actions")), el("div", { class: "hf-map-frame" }, el("span", { class: "hf-map-y" }, "Probabilité"), grid, el("span", { class: "hf-map-x" }, "Impact")));
   }
 
   H.page("risks", {
@@ -81,13 +94,15 @@
       if (!m.risks.length) return DA.spaces.startHere("Les premiers risques", "Réunissez l'équipe vingt minutes : si l'IA se trompe, qui le voit ? Quelles données sortent ? Que perd-on si l'outil disparaît ? Une ligne par réponse.",
         ui.editable ? [["Ajouter un risque", () => ui.open("risks"), true], ["Le faire avec une IA", () => H.rtOpen(ui.ctx, null, "interview")]] : []);
       const at = (r) => (ui.memo.after && r.residual_p && r.residual_i ? [r.residual_p, r.residual_i] : [r.probability, r.impact]).join(":");
-      const list = m.risks.filter((r) => !ui.memo.cell || at(r) === ui.memo.cell).sort((a, b) => b.score - a.score || a.number - b.number);
+      const held = (r) => !ui.memo.shield || (r.high && r.control === ui.memo.shield), list = m.risks.filter((r) => (!ui.memo.cell || at(r) === ui.memo.cell) && held(r)).sort((a, b) => b.score - a.score || a.number - b.number);
       const where = (r) => { const e = m.steps.find((x) => x.id === r.step_id), p = m.processes.find((x) => x.id === r.process_id); return e ? e.code : p ? p.code : "—"; };
-      const heads = ["Code", "Risque", "Score", "Contrôle", compact ? null : "Où", compact ? null : "Action", compact ? null : "Responsable", compact ? null : "Échéance"].filter(Boolean);
-      return el("div", { class: "hf-risks" + (compact ? " hf-narrow" : "") }, map(ui), H.table(heads, list.map((r) => H.rowOpen(el("tr", { class: ui.sel && ui.sel.id === r.id ? "hf-sel" : "" }, el("td", null, H.code(r)),
-        el("td", null, r.title, el("div", { class: "muted" }, m.labels.risk_categories[r.category])), el("td", null, H.score(r)), el("td", null, H.control(m, r)), compact ? null : el("td", { class: "nowrap" }, where(r)),
+      const heads = ["Risque", "Score", "Contrôle", compact ? null : "Où", compact ? null : "Action", compact ? null : "Responsable", compact ? null : "Échéance"].filter(Boolean);
+      return [el("div", { class: "hf-risks" + (compact ? " hf-narrow" : "") }, map(ui), el("section", null, el("h2", null, "Qu'est-ce qui tient les risques élevés ?"), el("p", { class: "muted" }, "Un clic sur un bouclier, ou sur une case de la carte, garde seulement ses risques."), shields(ui))),
+        ui.memo.cell || ui.memo.shield ? el("div", { class: "hf-toolbar" }, el("button", { type: "button", class: "btn btn-small", onclick: () => { ui.memo.cell = null; ui.memo.shield = null; ui.redraw(); } }, "Voir tous les risques")) : null,
+        H.table(heads, list.map((r) => H.rowOpen(el("tr", { class: ui.sel && ui.sel.id === r.id ? "hf-sel" : "" },
+        el("td", null, el("span", { class: "hf-step-of" }, H.mark(H.drawn("risks", r.category), m.labels.risk_categories[r.category], "l"), el("span", null, H.code(r), " ", el("strong", null, r.title), el("div", { class: "muted" }, m.labels.risk_categories[r.category])))), el("td", null, H.score(r)), el("td", null, H.control(m, r)), compact ? null : el("td", { class: "nowrap" }, where(r)),
         compact ? null : el("td", null, r.action || el("span", { class: "hf-missing" }, "à choisir"), r.ticket ? [" ", el("a", { href: r.ticket.href, onclick: (ev) => ev.stopPropagation() }, r.ticket.key)] : null), compact ? null : el("td", null, r.owner_name || el("span", { class: "muted" }, "—")),
-        compact ? null : el("td", { class: "nowrap" + (r.late ? " hf-missing" : "") }, H.date(r.due_date))), () => ui.open("risks", r.id)))));
+        compact ? null : el("td", { class: "nowrap" + (r.late ? " hf-missing" : "") }, H.date(r.due_date))), () => ui.open("risks", r.id))))];
     },
   });
 })();

@@ -1,8 +1,9 @@
 """Forge · « ↔ IA »: the prompt that carries the page (or all of Forge) to an AI assistant.
 
-Four modes, the same answer format (one ```json block, the sections complete):
+Five modes, the same answer format (one ```json block, the sections complete):
   review     the assistant reads the artefacts and returns them corrected and completed, in one go;
   interview  one question at a time, in the order of the method; the document when the person writes « GÉNÈRE »;
+  challenges what threatens the company, found with sources, before anything is renovated (0.6.0, D-F-039);
   survey     the whole company, function by function: where an AI helps most, with what and at what price (0.2.0);
   workshop   the blackboard: the team dictates post-its; the assistant keeps the board, and gives the document at « GÉNÈRE ».
 """
@@ -22,6 +23,12 @@ MODES = {
                  "(humain, humain + IA, automatisé) et le contrôle humain, (7) ce qui peut mal tourner et l'essai qui le prouverait, "
                  "(8) l'effet sur les employés et sur les clients. Partez de ce qui est déjà là. Ne rendez le document que lorsque la "
                  "personne écrit « GÉNÈRE ».",
+    "challenges": "Recherche des défis de l'entreprise, avant de toucher à un processus. (1) Demandez d'abord, UNE question à la fois : ce que l'entreprise vend, à qui, depuis combien de temps, avec combien de gens, "
+                  "et ce qui inquiète déjà la direction. (2) Cherchez ensuite ce qui arrive à ce métier : clients et prix, concurrents et nouveaux venus, technologie et IA, gens et savoir-faire, produits à soutenir, "
+                  "partenaires, règles et contrats, façon de vendre. Ouvrez chaque page que vous citez : un fait lu va dans « facts » avec son adresse et sa date (level read) ; un extrait de recherche reste « extract » ; "
+                  "le reste est « guess ». N'écrivez jamais « told » ni « measured » : seule l'équipe le peut. (3) Pour chaque défi : ce qui se passe, ce qui arrive si on ne fait rien, et l'ouverture que le même vent "
+                  "apporte ; 8 à 12 défis au plus, le plus fort d'abord. (4) Ce que personne ne sait devient une question ouverte (text vide), à poser dans l'entreprise. (5) Reliez à chaque défi les processus, "
+                  "étapes, projets pilotes, outils et formations qui y répondent déjà ; s'il n'y en a pas, dites-le sans en inventer. Ne rendez le document que lorsque la personne écrit « GÉNÈRE ».",
     "survey": "Survol de l'entreprise, pour trouver où l'IA rapporte le plus. Posez UNE question à la fois : (1) les fonctions de l'entreprise, puis un à "
               "trois processus par fonction et leurs étapes, sans détailler les activités ; (2) pour chaque étape, combien de fois par an, combien "
               "d'heures si quelqu'un le sait, les cinq questions fit_…, et ce qui peut sortir de l'entreprise (leaves) ; (3) classez les étapes et dites pourquoi, en deux lignes chacune ; (4) pour les trois "

@@ -50,6 +50,8 @@
       mine.length ? el("ul", { class: "dm-flow-list" }, mine.map((fl) => el("li", null,
         el("span", { class: "dm-key dm-key-" + fl.kind }, kinds[fl.kind]), " ", endName(data, fl, "src") + " → " + endName(data, fl, "dst")
           + (fl.label ? " (" + fl.label + ")" : "")))) : el("p", { class: "muted" }, "Aucun flux dans cette vue.")));
+    const fn = sel.type === "function" && [...data.views.general, ...data.views.detail].find((x) => x.id === sel.id);
+    if (fn && D.forge) box.append(D.forge.block(state, fn, editable));  // F0.6.0 (D-F-037): its version in co-intelligence, in Forge
     if (sel.type === "function") box.append(D.partsPanel(state, sel.id, run, editable));  // 0.60.20
     if (!editable) return box;
     const targets = { "": "— choisir la cible —" };

@@ -1,5 +1,6 @@
 /* Forge · « Satisfaction » (0.1.0, JP: « la clé de la réussite »): the employees and the customers, before, during and after the change.
-   One line per audience on one scale (0 to 10); the start of the waves is marked, so a fall is read beside what caused it. */
+   Faces first (0.6.0, D-F-038): before, during, after, for each audience. Then one line per audience on one scale (0 to 10); the start of the
+   waves is marked, so a fall is read beside what caused it. */
 (function () {
   "use strict";
 
@@ -43,7 +44,7 @@
         dot.style.top = y(p.score) + "%";
         plot.append(dot);
         if (i === mine.length - 1) {
-          const end = el("span", { class: "hf-end" }, H.num(p.score));
+          const end = el("span", { class: "hf-end hf-sign" }, H.picto(H.face(p.score), "s"), el("span", null, H.num(p.score)));
           end.style.left = x(p.date) + "%";
           end.style.top = y(p.score) + "%";
           plot.append(end);
@@ -55,12 +56,18 @@
       plot, el("div", { class: "hf-xaxis" }, el("span", null, all[0].date), el("span", null, m.today)));
   }
 
-  function phases(ui) {
+  /* three faces an audience: what nobody has asked yet is an empty place */
+  function faces(ui) {
     const m = ui.m;
-    return H.table(["Qui", "Avant", "Pendant", "Après", "Écart"], KEYS.map((k) => {
-      const s = m.satisfaction[k];
-      const cell = (ph) => { const v = s.phases[ph]; return el("td", { class: "hf-n" }, v ? el("span", { "data-tip": v.count + " mesure(s), " + v.responses + " réponses" }, H.num(v.score)) : el("span", { class: "muted" }, "—")); };
-      return el("tr", null, el("td", null, m.labels.audiences[k]), cell("before"), cell("during"), cell("after"), el("td", { class: "hf-n" + (s.change !== null && s.change <= -1 ? " hf-missing" : "") }, s.change === null ? "—" : H.signed(s.change)));
+    return el("div", { class: "hf-moods" }, KEYS.map((k) => {
+      const s = m.satisfaction[k], fell = s.change !== null && s.change <= -1;
+      return el("section", { class: "hf-sheet hf-mood" }, el("header", null, H.picto(H.drawn("audiences", k), "xl"), el("div", null, el("strong", null, m.labels.audiences[k]), el("div", { class: fell ? "hf-missing" : "muted" },
+        s.change !== null ? el("span", null, H.signed(s.change) + " depuis l'avant") : s.last === null ? "Pas encore mesurée" : "Reprendre la mesure"))),
+      el("ol", { class: "hf-faces" }, ["before", "during", "after"].map((ph) => {
+        const v = s.phases[ph];
+        return el("li", { class: v ? "" : "hf-face-none" }, el("span", { class: "muted" }, m.labels.phases[ph]), v ? H.picto(H.face(v.score), "xl") : el("span", { class: "hf-face-empty", "aria-hidden": "true" }),
+          v ? el("strong", null, H.num(v.score) + " / 10") : el("span", { class: "muted" }, "—"), v && v.responses ? el("span", { class: "muted" }, v.responses + " réponses") : null);
+      })));
     }));
   }
 
@@ -73,8 +80,8 @@
       const m = ui.m;
       if (!m.pulses.length) return DA.spaces.startHere("La mesure de départ", "Posez la même question à l'équipe et à quelques clients : « De 0 à 10, êtes-vous satisfait de cette façon de travailler ? » Sans départ, rien à comparer ensuite.",
         ui.editable ? [["Noter la première mesure", () => ui.open("pulses", null, { date: m.today, phase: "before" }), true]] : []);
-      return [chart(ui), phases(ui), el("section", null, el("h2", null, "Toutes les mesures"), H.table(["Code", "Date", "Qui", "Moment", "Note sur 10", "Réponses", "Ce que les gens disent"], m.pulses.slice().sort((a, b) => b.date.localeCompare(a.date)).map((p) => H.rowOpen(el("tr", { class: ui.sel && ui.sel.id === p.id ? "hf-sel" : "" },
-        el("td", null, H.code(p)), el("td", { class: "nowrap" }, p.date), el("td", null, m.labels.audiences[p.audience]), el("td", null, m.labels.phases[p.phase]), el("td", { class: "hf-n" }, H.num(p.score)), el("td", { class: "hf-n" }, p.responses === null ? "—" : String(p.responses)), el("td", null, p.comment || "—")), () => ui.open("pulses", p.id)))))];
+      return [faces(ui), chart(ui), el("p", { class: "muted" }, "Un visage content à partir de 7 sur 10, neutre à partir de 5, fâché en dessous : un choix maison."), el("section", null, el("h2", null, "Toutes les mesures"), H.table(["Code", "Date", "Qui", "Moment", "Note sur 10", "Réponses", "Ce que les gens disent"], m.pulses.slice().sort((a, b) => b.date.localeCompare(a.date)).map((p) => H.rowOpen(el("tr", { class: ui.sel && ui.sel.id === p.id ? "hf-sel" : "" },
+        el("td", null, H.code(p)), el("td", { class: "nowrap" }, p.date), el("td", null, H.sign(H.drawn("audiences", p.audience), m.labels.audiences[p.audience], "s")), el("td", null, m.labels.phases[p.phase]), el("td", { class: "hf-n" }, H.sign(H.face(p.score), H.num(p.score), "s")), el("td", { class: "hf-n" }, p.responses === null ? "—" : String(p.responses)), el("td", null, p.comment || "—")), () => ui.open("pulses", p.id)))))];
     },
   });
 })();

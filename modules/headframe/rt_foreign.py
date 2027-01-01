@@ -5,8 +5,16 @@ framework is a way of working, not somebody else's results."""
 from .rt_dup import norm
 
 MEASURED = ("hours_measured", "lead_measured", "measured", "quality", "trained")
-THEIRS = {"trainings": ("status", "date")}  # how far another team is: here everybody starts at « Prévue »
+THEIRS = {"trainings": ("status", "date"), "challenges": ("force", "notes")}  # how far another team is, how strong the wind blows there: here it is judged again
 LEFT_OUT = {"pulses": "Satisfaction : les mesures d'une autre équipe ne sont pas reprises. Prenez votre mesure de départ."}
+
+
+def _fact(item):
+    """What was said, measured or supposed in another company is not known of this one, and is not ours to carry: its question stays, to be asked here.
+    What was read outside holds for everybody (0.6.0, D-F-039)."""
+    if item.get("level") in ("read", "extract"):
+        return item
+    return {k: v for k, v in item.items() if k not in ("text", "source", "url", "seen_on", "level")} if norm(item.get("question")) else None
 
 
 def stamp(conn, pid):
@@ -40,6 +48,11 @@ def adopt(rt, doc):
         if key in LEFT_OUT:
             warnings.append(LEFT_OUT[key])
             continue
+        if key == "facts":
+            kept = [_fact(i) for i in items if isinstance(i, dict)]
+            if any(k is not i for k, i in zip(kept, (i for i in items if isinstance(i, dict)))):
+                warnings.append("Faits : ce qui a été dit ou mesuré dans une autre entreprise n'est pas repris. Ses questions restent, à poser ici.")
+            items = [k for k in kept if k is not None]
         fields = {f.key: f for f in rt.sections[key].fields}
         out[key] = []
         for item in items:

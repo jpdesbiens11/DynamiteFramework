@@ -42,13 +42,13 @@ from modules import diamond  # noqa: E402  0.60.11, D-O-023; brought back whole 
 MODULE_MANIFEST = [
     # D-F-002: the processes of the company and their tools -- what Dynamite Framework is about, so the first tab
     {"key": "headframe", "label": "Forge", "phase": "0.1", "module": headframe,
-     "scripts": ["/js/headframe/headframe.js", "/js/headframe/parts.js", "/js/headframe/overview.js", "/js/headframe/tree.js",
-                 "/js/headframe/compare.js", "/js/headframe/tools.js", "/js/headframe/priorities.js", "/js/headframe/pilots.js",
+     "scripts": ["/js/headframe/headframe.js", "/js/headframe/draw.js", "/js/headframe/parts.js", "/js/headframe/challenges.js", "/js/headframe/overview.js", "/js/headframe/tree.js",
+                 "/js/headframe/compare.js", "/js/headframe/tools.js", "/js/headframe/branches.js", "/js/headframe/priorities.js", "/js/headframe/pilots.js",
                  "/js/headframe/risks.js", "/js/headframe/fmea.js", "/js/headframe/gains.js", "/js/headframe/pulse.js",
                  # 0.2.0: where an AI helps, what it costs, who learns what, how far each step is, the slides for the management
                  "/js/headframe/fit.js", "/js/headframe/options.js", "/js/headframe/training.js", "/js/headframe/rollout.js",
                  "/js/headframe/strategy.js", "/js/headframe/rt.js"],
-     "styles": ["/css/headframe.css", "/css/headframe_more.css", "/css/headframe_ai.css"]},
+     "styles": ["/css/headframe.css", "/css/headframe_more.css", "/css/headframe_ai.css", "/css/headframe_draw.css", "/css/headframe_pages.css"]},
     {"key": "dynamite", "label": "Dynamite", "phase": "3.2", "module": dynamite,
      "scripts": ["/js/dynamite/render.js", "/js/dynamite/mermaid_parse.js", "/js/dynamite/mermaid_layout.js",
                  "/js/dynamite/mermaid_svg.js", "/js/dynamite/mermaid_seq.js", "/js/dynamite/mermaid_png.js", "/js/dynamite/visual_dom.js", "/js/dynamite/visual_cmds.js",
@@ -65,6 +65,7 @@ MODULE_MANIFEST = [
     # 0.60.11 (D-O-023): functional analysis and design risk, right after the needs and requirements
     {"key": "diamond", "label": "Diamond", "phase": "0.60.11", "module": diamond,
      "scripts": ["/js/diamond/diamond.js", "/js/diamond/export_menu.js", "/js/diamond/story_pictos.js", "/js/diamond/story_stage.js", "/js/diamond/story.js", "/js/diamond/tree_layout.js", "/js/diamond/tree_concepts.js", "/js/diamond/competency_grid.js", "/js/diamond/competency_profiles.js", "/js/diamond/tree_panel.js", "/js/diamond/concept_panel.js", "/js/diamond/tree.js",
+                 "/js/diamond/forge.js",  # 0.6.0 (D-F-037): the version in co-intelligence of a function, read from Forge
                  "/js/diamond/competencies.js", "/js/diamond/competency_catalog.js",
                  "/js/diamond/concepts.js", "/js/diamond/concept_page.js", "/js/diamond/concept_sheet_tools.js", "/js/diamond/concept_round.js", "/js/diamond/concept_review.js", "/js/diamond/concept_sheet_fold.js", "/js/diamond/concept_sheets.js", "/js/diamond/concept_pugh_new.js",
                  "/js/diamond/structure_draw.js", "/js/diamond/structure_parts.js", "/js/diamond/structure_panel.js",
@@ -73,7 +74,7 @@ MODULE_MANIFEST = [
                  "/js/diamond/fm_scroll.js", "/js/diamond/fm_view.js", "/js/diamond/dfmea_class.js", "/js/diamond/dfmea_table.js", "/js/diamond/dfmea.js", "/js/diamond/dfmea_legend.js", "/js/diamond/dfmea_classes.js", "/js/diamond/chars.js", "/js/diamond/char_card.js", "/js/diamond/pn.js", "/js/diamond/process.js", "/js/diamond/pfmea_edit.js", "/js/diamond/pfmea.js", "/js/diamond/char_measures.js", "/js/diamond/ai_io.js", "/js/diamond/rt.js", "/js/diamond/pdf.js", "/js/diamond/cplans.js", "/js/diamond/prio.js",
                  "/js/diamond/costs_tables.js", "/js/diamond/costs_io.js", "/js/diamond/costs.js",
                  "/js/diamond/nuggets_content.js", "/js/diamond/nuggets_disruption.js", "/js/diamond/nuggets_guide.js", "/js/diamond/nuggets.js", "/js/diamond/nuggets_export.js", "/js/diamond/export.js"],
-     "styles": ["/css/diamond.css", "/css/diamond_dfmea.css", "/css/diamond_costs.css", "/css/diamond_concepts.css", "/css/diamond_fmview.css", "/css/diamond_rt.css", "/css/diamond_competencies.css", "/css/diamond_nuggets.css"]},
+     "styles": ["/css/diamond.css", "/css/diamond_dfmea.css", "/css/diamond_costs.css", "/css/diamond_concepts.css", "/css/diamond_fmview.css", "/css/diamond_rt.css", "/css/diamond_competencies.css", "/css/diamond_nuggets.css", "/css/diamond_forge.css"]},
     # D-B-079: the test team's portal, right after Goldmine (test base + procedures in the space TESTING)
     {"key": "testing", "label": "Testing", "phase": "3.9", "module": testing,
      "scripts": ["/js/testing/testing.js", "/js/testing/testing_record.js", "/js/testing/testing_lists.js", "/js/testing/testing_evidence.js", "/js/testing/testing_bundles.js", "/js/testing/testing_verify.js", "/js/testing/testing_plans.js",

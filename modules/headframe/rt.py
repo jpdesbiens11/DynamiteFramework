@@ -237,6 +237,7 @@ def plan(rt, doc, removals=True, updates=True, foreign=False):
         if rt.sections[key].named:  # a new code of a named section is the code of a new item
             temps[key] |= {str(it.get("code")).strip() for it in items if isinstance(it, dict) and str(it.get("code") or "").strip()
                            and str(it.get("code")).strip() not in rt.codes(key)}
+    found = {}  # {(section, « +… » code): the item of the Space it turned out to be}: what points to it is read with its real code (0.6.0)
     for key in keys:
         sec, items = rt.sections[key], doc[key]
         if sec.writes:  # 0.60.135 (D-O-148): read only here
@@ -252,6 +253,7 @@ def plan(rt, doc, removals=True, updates=True, foreign=False):
         for n, item in enumerate(items, start=1):
             if not isinstance(item, dict):
                 continue
+            item = _resolved(sec, item, found)
             code = str(item.get("code") or "").strip() if not sec.single else next(iter(current))
             base = dict(section=key, n=n, id="{}:{}".format(key, n), code=code)
             if code and not code.startswith("+") and code not in current and not sec.named:
@@ -267,6 +269,7 @@ def plan(rt, doc, removals=True, updates=True, foreign=False):
                 if back:
                     temp, code = code or None, back
                     base["code"] = back
+                    found[key, temp] = back
             if code:
                 seen.add(code)
             rec = current.get(code)
@@ -306,6 +309,14 @@ def plan(rt, doc, removals=True, updates=True, foreign=False):
                                       reason="Absent de la réponse : " + ("archivé." if sec.removes == "archive" else "supprimé."),
                                       item_id=rec["id"], default=not short))
     return entries, warnings
+
+
+def _resolved(sec, item, found):
+    """The item, its « +… » references replaced by the code of what was found again: a file imported twice changes nothing the second time."""
+    def real(ref, v):
+        return found.get((ref, v), v) if isinstance(v, str) else v
+    refs = {f.key: f for f in sec.fields if f.kind in ("ref", "refs") and item.get(f.key)} if found else {}
+    return dict(item, **{k: [real(f.ref, v) for v in item[k]] if isinstance(item[k], list) else real(f.ref, item[k]) for k, f in refs.items()})
 
 
 def _show(v):

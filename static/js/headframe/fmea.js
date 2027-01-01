@@ -1,5 +1,6 @@
 /* Forge · « DFMEA de processus » (0.1.0): for each activity, how it may fail, what the customer would see, S / O / D and the Action
-   Priority, the action, and the test that proves it. The ratings and the AP table come from the server (fmea_ap.py). */
+   Priority, the action, and the test that proves it. The ratings and the AP table come from the server (fmea_ap.py). The medal says who does the
+   activity in the target: the same failure is not seen the same way when a robot works alone. */
 (function () {
   "use strict";
 
@@ -33,7 +34,7 @@
       const n = (v) => el("td", { class: "hf-n" }, v === null ? "—" : String(v));
       return [H.table(heads, list.map((d) => {
         const a = m.activities.find((x) => x.id === d.activity_id);
-        return H.rowOpen(el("tr", { class: ui.sel && ui.sel.id === d.id ? "hf-sel" : "" }, el("td", null, H.code(d)), el("td", null, H.code(a), " ", a.name), el("td", null, d.failure_mode), compact ? null : el("td", null, d.effect || "—"), compact ? null : el("td", null, d.cause || "—"),
+        return H.rowOpen(el("tr", { class: ui.sel && ui.sel.id === d.id ? "hf-sel" : "" }, el("td", null, H.code(d)), el("td", null, el("span", { class: "hf-step-of" }, H.figure(m, a.actor_after), el("span", null, H.code(a), " ", a.name))), el("td", null, el("strong", null, d.failure_mode)), compact ? null : el("td", null, d.effect || "—"), compact ? null : el("td", null, d.cause || "—"),
           n(d.severity), n(d.occurrence), n(d.detection), el("td", null, H.ap(d.ap)), el("td", null, H.control(m, d)), compact ? null : el("td", null, d.action || el("span", { class: d.high ? "hf-missing" : "muted" }, d.high ? "à choisir" : "—")), compact ? null : el("td", null, H.ap(d.after_ap))), () => ui.open("fmea", d.id));
       })), legend(ui)];
     },

@@ -3,7 +3,7 @@ spreadsheet export all read the same model, so a figure is the same everywhere."
 import datetime as dt
 import json
 
-from . import advice, compute as C, costs, fit, fmea_ap, keeps, labels as L, learn, options, reality, rollout, scaffold
+from . import advice, branches, challenges, compute as C, costs, fit, fmea_ap, keeps, labels as L, learn, options, reality, rollout, scaffold, study
 from .crud import members
 
 SETTINGS = {"client": "", "builds": "", "hourly_rate": None, "currency": "CAD", "w_time": 30, "w_money": 40, "w_employees": 15,
@@ -171,6 +171,10 @@ def build(conn, pid, today=None):
     data["areas"] = C.rank_areas([e for e in data["steps"] if not e["wave_id"]], s["wave_limit"])  # what a wave holds is already chosen
     data["totals"] = dict(totals(data), **reality.proven(data))
     data["rollout"] = rollout.build(data)
+    study.origins(conn, pid, data)  # what comes from Diamond, and the branches compared (0.6.0, D-F-037)
+    known = branches.facts(data)
+    data["branches"] = branches.build(data, known, *study.outline(conn, pid))
+    data["weather"] = challenges.attach(conn, pid, data, known)  # what threatens the company, and what answers it here (0.6.0, D-F-039)
     data["scaffold"] = scaffold.build(data)
     data["advice"] = advice.build(data, today)
     data["today"] = today

@@ -115,6 +115,23 @@ def essential(d, n):
             "blocks": [{"type": "tiles", "items": [freed, balance, _invest(t, n)] + _people(d, n) + [risks]}] + _choices(d)}
 
 
+def winds(d, n):
+    """Why now (0.6.0, D-F-039): the strongest challenges, and what on the site answers each one. The rest of the slides is that answer."""
+    if not d["challenges"]:
+        return None
+    rows = []
+    for c in d["challenges"][:ROWS]:
+        codes = [r["code"] for key in ("processes", "steps", "pilots", "tools", "trainings") for r in d[key] if r["id"] in c[key]]
+        money = c["figures"]["money"]["net"] if c["figures"] else None
+        hours = c["figures"]["year"]["freed"] if c["figures"] else None
+        rows.append([_cell(_cut(c["title"], 80), code=c["code"]), _cell(L.FORCES[c["force"]] if c["force"] else "à juger", "bad" if (c["force"] or 0) >= L.STRONG else ""), _cell(L.HORIZONS[c["horizon"]]),
+                     _cell(", ".join(codes[:4]) + (" + {}".format(len(codes) - 4) if len(codes) > 4 else "") if codes else "rien encore", "" if codes else "bad"),
+                     _cell(n.money(money) if money is not None else n.hours(hours), num=True)])
+    return {"key": "winds", "title": "Pourquoi maintenant", "lead": "Ce qui arrive à l'entreprise, du plus fort au plus faible, et ce que ce chantier y répond.",
+            "blocks": [{"type": "table", "head": ["Défi", "Force", "Quand", "Ce qui y répond", "Par an"], "wide": [5, 2, 2, 3, 1.8], "rows": rows}] + _more(d["challenges"], ROWS),
+            "note": "Par an : ce que rapportent les réponses, une fois les outils payés. Un processus qui répond à deux défis paraît sur deux lignes, et ne compte qu'une fois dans le total."}
+
+
 def _apart(d):
     """The pilots of a team apart (0.3.0): the one at work first, then the one with a customer."""
     return sorted((p for p in d["pilots"] if p["apart"]), key=lambda p: ({"running": 0, "ready": 1}.get(p["stage"], 2), p["kind"] != "external", p["number"]))
@@ -403,7 +420,7 @@ def decision(d, n):
 
 
 # key, builder, what is missing when it does not show, page that fills it. After the essential, the order of the building site (0.4.0, D-F-033)
-SLIDES = (("cover", cover, "", ""), ("essential", essential, "", ""),
+SLIDES = (("cover", cover, "", ""), ("essential", essential, "", ""), ("winds", winds, "Pourquoi maintenant : notez ce qui menace l'entreprise.", "challenges"),
           ("tracks", tracks, "Deux voies en même temps : une équipe à part, dans un projet pilote disruptif.", "pilots"),
           ("where", where, "Où l'IA aide le plus : répondez aux cinq questions d'une étape.", "fit"),
           ("change", change, "Ce qui change dans le travail : décrivez un premier processus.", "tree"),

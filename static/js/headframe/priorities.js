@@ -1,31 +1,37 @@
-/* Forge · « Priorités et vagues » (0.1.0, JP: work by functional priority, according to the possible gains, not all at once).
-   First the functions of the company, best first; then the steps; then the waves, one under way at a time. */
+/* Forge · « Priorités et vagues » (0.1.0, JP: work by functional priority, according to the possible gains, not all at once; drawn in 0.6.0, D-F-038).
+   The waves are a staircase, the first one on the ground, one under way at a time; beside it, behind its fence, the team apart that does not wait.
+   Then the functions of the company, best first; then every step, with what its value is made of. */
 (function () {
   "use strict";
 
   const { el } = DA;
   const H = DA.headframe;
-  const PARTS = [["time", "Temps", "w_time"], ["money", "Argent", "w_money"], ["employees", "Employés", "w_employees"], ["customers", "Clients", "w_customers"]];
+  const PARTS = [["time", "Temps libéré", "w_time", "hours"], ["money", "Argent gagné", "w_money", "money"], ["employees", "Employés", "w_employees", "employee"], ["customers", "Clients", "w_customers", "customer"]];
+  const FIRST = 12;  // the best steps; the others wait behind a click
 
+  /* ---------- by which function to go on ---------- */
   function areas(ui) {
     const m = ui.m, top = Math.max(...m.areas.map((a) => a.priority), 0) || 1, first = m.waves.some((w) => w.steps.length) ? "la suivante" : "à faire en premier";
     if (!m.areas.length) return el("p", { class: "muted" }, "Donnez un effort (1 à 5) aux étapes : l'ordre des fonctions apparaîtra ici.");
-    return el("ol", { class: "hf-rank" }, m.areas.map((a, i) => {
-      const bar = el("span", { class: "hf-rank-bar" });
+    return el("ol", { class: "hf-podium hf-sheet" }, m.areas.map((a, i) => {
+      const bar = el("span", { class: "hf-podium-bar" });
       bar.style.width = (100 * a.priority / top).toFixed(1) + "%";
-      return el("li", { class: i === 0 ? "hf-first" : "" }, el("div", { class: "hf-rank-name" }, el("strong", null, a.area), i === 0 ? el("span", { class: "hf-fact" }, first) : null),
-        el("div", { class: "hf-rank-track" }, bar, el("span", { class: "hf-rank-n" }, H.num(a.priority))),
-        el("div", { class: "hf-rank-sub muted" }, el("span", null, a.steps.length + " étape(s) hors vague"), a.hours_year ? el("span", null, H.num(a.hours_year, 0), " h par an") : null, a.money_year ? el("span", { "data-tip": "Gains notés, moins le coût des outils. Le temps libéré n'y est pas compté." }, H.money(m, a.money_year), " par an, outils payés") : null),
+      return el("li", { class: i === 0 ? "hf-podium-first" : "" }, el("span", { class: "hf-rank-medal", "aria-hidden": "true" }, String(i + 1)), H.picto(H.areaPicto(a.area), "xl"),
+        el("div", { class: "hf-podium-words" }, el("div", null, el("strong", null, a.area), i === 0 ? el("span", { class: "hf-first" }, H.picto("flag", "s"), el("span", null, first)) : null),
+          el("div", { class: "hf-podium-track" }, bar, el("strong", null, H.num(a.priority))),
+          el("div", { class: "hf-podium-facts muted" }, H.sign("stairs", a.steps.length + " étape(s) hors vague", "s"), a.hours_year ? H.sign("hours", H.num(a.hours_year, 0) + " h par an", "s") : null,
+            a.money_year ? el("span", { class: "hf-sign", "data-tip": "Gains notés, moins le coût des outils. Le temps libéré n'y est pas compté." }, H.picto("money", "s"), el("span", null, H.money(m, a.money_year), " par an, outils payés")) : null)),
         ui.editable ? el("button", { type: "button", class: "btn btn-small" + (i === 0 ? " btn-primary" : ""), onclick: () => ui.run("post", "/waves/suggest", { area: a.area }, (r) => "Vague proposée : " + r.placed.join(", ") + ".") }, "Proposer une vague") : null);
     }));
   }
 
-  function value(m, e) {
-    const text = PARTS.map(([k, label]) => label + " " + H.num(e.parts[k])).join(" · ");
-    const bar = el("span", { class: "hf-mini-bar" });
-    bar.style.width = Math.max(0, Math.min(100, e.value)) + "%";
-    return el("td", { class: "hf-value", "data-tip": text }, el("span", { class: "hf-mini" }, bar), el("span", null, H.num(e.value, 0)));
-  }
+  /* ---------- every step: what its value is made of ---------- */
+  const parts = (e) => el("span", { class: "hf-parts", role: "img", "aria-label": PARTS.map(([k, label]) => label + " " + H.num(e.parts[k])).join(" · "), "data-tip": PARTS.map(([k, label]) => label + " " + H.num(e.parts[k])).join(" · ") }, PARTS.map(([k], i) => {
+    const part = el("span", { class: "hf-o-" + (i + 1) });
+    part.style.width = Math.max(0, e.parts[k]) + "%";
+    return e.parts[k] > 0 ? part : null;
+  }));
+  const partsKey = () => el("p", { class: "hf-parts-key" }, PARTS.map(([, label, , picto], i) => el("span", { class: "hf-sign hf-o-" + (i + 1) }, el("span", { class: "hf-swatch", "aria-hidden": "true" }), H.picto(picto, "s"), el("span", null, label))));
 
   function wavePicker(ui, e) {
     const m = ui.m;
@@ -38,12 +44,15 @@
 
   function steps(ui) {
     const m = ui.m, compact = !!ui.sel;
-    const list = m.steps.slice().sort((a, b) => (b.priority === null ? -1 : b.priority) - (a.priority === null ? -1 : a.priority) || a.number - b.number);
-    const heads = ["Rang", "Étape", compact ? null : "Fonction", compact ? null : "Heures par an", compact ? null : "Argent par an", "Valeur", "Effort", "Priorité", "Vague"].filter(Boolean);
+    const list = m.steps.slice().sort((a, b) => (b.priority === null ? -1 : b.priority) - (a.priority === null ? -1 : a.priority) || a.number - b.number), few = ui.memo.every || list.length <= FIRST + 3 ? list : list.slice(0, FIRST);
+    const heads = ["Rang", "Étape", "Valeur", "Effort", "Priorité", compact ? null : "Heures par an", compact ? null : "Argent par an", "Vague"].filter(Boolean);
     let rank = 0;
-    return H.table(heads, list.map((e) => H.rowOpen(el("tr", { class: ui.sel && ui.sel.table === "steps" && ui.sel.id === e.id ? "hf-sel" : "" }, el("td", { class: "hf-n" }, e.priority === null ? "—" : String(++rank)),
-      el("td", null, H.code(e), " ", e.name), compact ? null : el("td", null, e.area), compact ? null : el("td", { class: "hf-n" }, H.num(e.hours_year, 0)), compact ? null : el("td", { class: "hf-n" }, H.money(m, e.money_year)), value(m, e),
-      el("td", null, e.effort ? el("span", { "data-tip": m.labels.efforts[e.effort] }, String(e.effort)) : el("span", { class: "hf-missing" }, "à estimer")), el("td", { class: "hf-n" }, el("strong", null, H.num(e.priority))), el("td", null, wavePicker(ui, e))), () => ui.open("steps", e.id))));
+    const node = H.table(heads, few.map((e) => H.rowOpen(el("tr", { class: ui.sel && ui.sel.table === "steps" && ui.sel.id === e.id ? "hf-sel" : "" }, el("td", null, e.priority === null ? "—" : el("span", { class: "hf-rank-medal hf-rank-small" }, String(++rank))),
+      el("td", null, el("span", { class: "hf-step-of" }, H.mark(H.areaPicto(e.area), e.area), el("span", null, H.code(e), " ", e.name))), el("td", { class: "hf-value" }, parts(e), el("span", null, H.num(e.value, 0))),
+      el("td", null, e.effort ? H.dots(e.effort, 5, m.labels.efforts[e.effort]) : el("span", { class: "hf-missing" }, "à estimer")), el("td", { class: "hf-n" }, el("strong", null, H.num(e.priority))), compact ? null : el("td", { class: "hf-n" }, H.num(e.hours_year, 0)),
+      compact ? null : el("td", { class: "hf-n" }, H.money(m, e.money_year)), el("td", null, wavePicker(ui, e))), () => ui.open("steps", e.id))));
+    node.classList.add("hf-ranked");
+    return [partsKey(), node, few.length < list.length ? el("button", { type: "button", class: "btn btn-small", onclick: () => { ui.memo.every = true; ui.redraw(); } }, "Voir les " + (list.length - few.length) + " autres étapes") : null];
   }
 
   /* ---------- waves ---------- */
@@ -58,37 +67,42 @@
         el("a", { class: "btn", href: H.href(ui.ctx, w.open_risks[0].startsWith("R-") ? "risks" : "fmea", w.open_risks[0]), onclick: () => close() }, "Voir le risque"))));
   }
 
+  const ORDER = ["done", "active", "planned"], SIGN = { done: ["proof", "Terminée"], active: ["works", "En cours"], planned: ["delay", "Prévue"] };
+
   function card(ui, w) {
-    const m = ui.m, inside = m.steps.filter((e) => e.wave_id === w.id);
+    const m = ui.m, inside = m.steps.filter((e) => e.wave_id === w.id), [picto, word] = SIGN[w.status];
     const set = (status, said) => ui.run("put", "/waves/" + w.id + "/status", { status }, said);
     const hours = inside.reduce((n, e) => n + (e.hours_year || 0), 0);
-    return el("article", { class: "hf-wave hf-wave-" + w.status + (ui.sel && ui.sel.table === "waves" && ui.sel.id === w.id ? " hf-sel" : "") },
-      el("header", null, H.code(w), el("strong", null, w.name), w.late ? DA.badge("Date dépassée", "warn") : null),
-      w.goal ? el("p", { class: "muted" }, w.goal) : null,
-      inside.length ? el("ul", { class: "hf-plain" }, inside.map((e) => el("li", null, H.code(e), " ", e.name))) : el("p", { class: "muted" }, "Aucune étape : choisissez-la dans le tableau."),
-      el("p", { class: "hf-wave-facts muted" }, w.start_date || w.end_date ? el("span", null, H.date(w.start_date), " → ", H.date(w.end_date)) : null, hours ? el("span", null, H.num(hours, 0), " h par an") : null,
-        w.open_risks.length ? el("span", { class: "hf-missing" }, w.open_risks.length + " risque(s) élevé(s) sans preuve") : null),
+    return H.opens(el("article", { class: "hf-stair-card" + (ui.sel && ui.sel.table === "waves" && ui.sel.id === w.id ? " hf-sel" : "") },
+      el("header", null, H.picto(picto, "l"), el("div", null, el("span", { class: "hf-stair-state" }, el("span", null, word), " ", H.code(w), w.late ? [" ", DA.badge("Date dépassée", "warn")] : null), el("button", { type: "button", class: "hf-name-btn", onclick: () => ui.open("waves", w.id) }, w.name))),
+      w.goal ? el("p", { class: "muted hf-stair-goal" }, w.goal) : null,
+      inside.length ? el("ul", { class: "hf-plain hf-stair-steps" }, inside.map((e) => el("li", null, H.picto(H.areaPicto(e.area), "s"), el("span", null, el("a", { class: "hf-code", href: H.href(ui.ctx, "tree", e.code) }, e.code), " ", e.name)))) : el("p", { class: "muted" }, "Aucune étape : choisissez-la dans le tableau."),
+      el("p", { class: "hf-wave-facts" }, hours ? el("strong", { class: "hf-sign" }, H.picto("hours", "s"), el("span", null, H.num(hours, 0) + " h par an")) : null, w.start_date || w.end_date ? H.sign("delay", H.date(w.start_date) + " → " + H.date(w.end_date), "s", "muted") : null,
+        w.open_risks.length ? H.sign("shield_no", w.open_risks.length + " risque(s) élevé(s) sans preuve", "s", "hf-missing") : null),
       w.closing_note ? el("p", { class: "hf-note" }, el("strong", null, "Terminée malgré un risque : "), w.closing_note) : null,
-      ui.editable ? el("div", { class: "hf-wave-actions" }, w.status === "planned" ? el("button", { type: "button", class: "btn btn-small btn-primary", onclick: () => set("active", w.code + " démarrée.") }, "Démarrer") : null,
-        w.status === "active" ? [el("button", { type: "button", class: "btn btn-small btn-primary", onclick: () => finish(ui, w) }, "Terminer"), el("button", { type: "button", class: "btn btn-small", onclick: () => set("planned", w.code + " remise à plus tard.") }, "Remettre à plus tard")] : null,
-        el("button", { type: "button", class: "btn btn-small", onclick: () => ui.open("waves", w.id) }, "Modifier")) : null);
+      ui.editable && w.status !== "done" ? el("div", { class: "hf-wave-actions" }, w.status === "planned" ? el("button", { type: "button", class: "btn btn-small btn-primary", onclick: () => set("active", w.code + " démarrée.") }, "Démarrer")
+        : [el("button", { type: "button", class: "btn btn-small btn-primary", onclick: () => finish(ui, w) }, "Terminer"), el("button", { type: "button", class: "btn btn-small", onclick: () => set("planned", w.code + " remise à plus tard.") }, "Remettre à plus tard")]) : null), () => ui.open("waves", w.id));
   }
 
-  function board(ui) {
-    const m = ui.m;
-    return el("div", { class: "hf-board" }, ["active", "planned", "done"].map((s) => {
-      const list = m.waves.filter((w) => w.status === s);
-      return el("section", { class: "hf-col" }, el("h3", null, { active: "En cours : une seule à la fois", planned: "Prévues", done: "Terminées" }[s]), list.map((w) => card(ui, w)),
-        list.length ? null : el("p", { class: "muted" }, { active: "Aucune vague en cours.", planned: "Aucune vague prévue.", done: "Aucune encore." }[s]));
-    }));
+  /* a staircase: each wave one step higher than the one before it. What is done is solid, what is under way carries the colour, the next one is thin, and the
+     place of a wave nobody has named yet is dashed */
+  const posts = () => H.svg("svg", { class: "hf-stair-posts", viewBox: "0 0 100 40", preserveAspectRatio: "none", "aria-hidden": "true" }, H.svg("path", { d: "M1 0 V40 M99 0 V40 M1 40 L50 0 M50 40 L99 0 M1 0 L50 40 M50 0 L99 40 M50 0 V40", "vector-effect": "non-scaling-stroke" }));
+  function stairs(ui) {
+    const m = ui.m, list = m.waves.slice().sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status) || a.position - b.position || a.number - b.number), places = list.length + (ui.editable ? 1 : 0);
+    const stair = (i, cls, inside) => {
+      const node = el("li", { class: "hf-stair hf-stair-" + cls }, inside, el("span", { class: "hf-stair-floor", "aria-hidden": "true" }), posts());
+      node.style.setProperty("--k", String(Math.min(i, 6) * Math.min(1, 4 / Math.max(places - 1, 1))));
+      return node;
+    };
+    return el("ol", { class: "hf-climb" }, list.map((w, i) => stair(i, w.status, card(ui, w))), ui.editable ? stair(list.length, "next", el("button", { type: "button", class: "hf-stair-new", onclick: () => ui.open("waves") }, el("span", { class: "hf-stair-plus", "aria-hidden": "true" }, "＋"), el("span", null, H.NEW.waves))) : null);
   }
 
-  /* 0.3.0 (D-F-027): the teams apart do not wait for the waves; they are said here, so that nobody looks for them in the columns */
+  /* 0.3.0 (D-F-027): the teams apart do not wait for the waves; they are said here, so that nobody looks for them on the stairs */
   function apart(ui) {
-    const list = ui.m.pilots.filter((p) => p.apart);
-    return list.length ? el("section", { class: "hf-apart" }, el("h2", { "data-new": "F0.3.0-apart" }, "À côté des vagues"), el("p", { class: "muted" }, "Une équipe à part bâtit la suite sans attendre son tour. Elle a son rythme et ses clôtures."),
-      list.map((p) => el("article", { class: "hf-fence" }, el("header", null, el("a", { class: "hf-code", href: H.href(ui.ctx, "pilots", p.code) }, p.code), el("strong", null, p.name), DA.badge(ui.m.labels.stages[p.stage], "neutral")),
-        el("dl", { class: "hf-facts" }, [["Équipe", p.team], ["Rythme", p.pace], ["Clôtures", p.fences]].filter(([, v]) => v).flatMap(([k, v]) => [el("dt", null, k), el("dd", null, v)]))))) : null;
+    const m = ui.m, list = m.pilots.filter((p) => p.apart);
+    return list.length ? el("section", null, el("h2", { "data-new": "F0.3.0-apart" }, "À côté des vagues"), el("p", { class: "muted" }, "Une équipe à part bâtit la suite sans attendre son tour. Elle a son rythme et ses clôtures."),
+      H.fence(list.map((p) => el("article", { class: "hf-tent" }, H.picto("rocket", "xl"), el("div", null, el("strong", null, p.name), " ", el("a", { class: "hf-code", href: H.href(ui.ctx, "pilots", p.code) }, p.code), " ", DA.badge(m.labels.stages[p.stage], "neutral"),
+        el("ul", { class: "hf-plain hf-tent-list" }, [["team", "Équipe", p.team], ["repeat", "Rythme", p.pace], ["fence", "Clôtures", p.fences]].filter(([, , v]) => v).map(([picto, word, v]) => el("li", null, H.mark(picto, word), el("span", null, v))))))))) : null;
   }
 
   function weights(ui) {
@@ -114,7 +128,9 @@
     draw(ui) {
       if (!ui.m.steps.length) return DA.spaces.startHere("Rien à classer encore", "Le classement compare des étapes : ajoutez d'abord un processus.", [["Aller à l'arbre", H.href(ui.ctx, "tree"), true]]);
       const chosen = ui.m.steps.every((e) => e.wave_id);  // nothing left to choose
-      return [el("section", null, el("h2", null, "Les vagues"), board(ui)), apart(ui), chosen ? null : el("section", null, el("h2", null, "Par quelle fonction continuer"), areas(ui)),
+      const beside = apart(ui);
+      return [el("div", { class: beside ? "hf-yard" : "hf-stack" }, el("div", null, el("section", null, el("h2", null, "Les vagues"), el("p", { class: "muted" }, "Une seule en cours à la fois. La suivante part d'un peu plus haut."), stairs(ui)),
+        chosen ? null : el("section", null, el("h2", null, "Par quelle fonction continuer"), areas(ui))), beside),
         el("section", null, el("h2", null, "Toutes les étapes, dans l'ordre"), steps(ui)), weights(ui)];
     },
   });

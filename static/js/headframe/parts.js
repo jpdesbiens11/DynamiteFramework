@@ -10,7 +10,7 @@
   /* [legend or null, [[fields of a row], …], closed?] */
   const LAYOUT = {
     settings: [[null, [["client"], ["builds"], ["hourly_rate", "currency"]]], ["Pour présenter la stratégie", [["audience"], ["message"], ["decision"]]]],
-    processes: [[null, [["name"], ["area", "domain"], ["purpose"], ["customer"], ["runs_per_year", "hourly_rate"]]],
+    processes: [[null, [["name"], ["area", "domain"], ["nature"], ["purpose"], ["customer"], ["runs_per_year", "hourly_rate"]]],
       ["Délai, de la demande à la livraison", [["lead_before", "lead_target", "lead_measured"]]], ["Suivi", [["owner_id"], ["notes"]], true]],
     steps: [[null, [["name"], ["process_id"], ["description"]]], ["Pour classer l'étape", [["effort"], ["employee_effect", "customer_effect"]]],
       ["Une IA peut-elle aider ici ?", [["fit_repeat"], ["fit_digital"], ["fit_data"], ["fit_check"], ["fit_error"]]], ["Garder l'expertise", [["leaves"]]], ["Notes", [["notes"]], true]],
@@ -38,16 +38,23 @@
       ["D'où viennent les prix", [["source"], ["price_date", "fx"], ["notes"]]]],
     trainings: [[null, [["title"], ["audience"], ["skill"], ["format", "status"], ["people", "hours"], ["trained", "date"]]],
       ["Pour quel changement", [["process_id"], ["step_id"], ["tool_id"]]], ["Suivi", [["owner_id"], ["notes"]], true]],
+    challenges: [[null, [["title"], ["family"], ["force"], ["horizon"], ["story"]]], ["Les deux côtés du vent", [["if_nothing"], ["opening"]]],
+      ["Ce qui y répond dans ce chantier", [["processes"], ["steps"], ["pilots"], ["tools"], ["trainings"]]], ["Notes", [["notes"]], true]],
+    facts: [[null, [["challenge_id"], ["question"], ["text"], ["level"], ["source"], ["url"], ["seen_on"]]]],
   };
+  /* the lists of links of a form: the tools of an activity, the answers of a challenge (0.6.0) */
+  const LISTS = { tools: ["Outils et agents", "Ajouter un outil…", "Aucun autre outil : créez-le dans « Outils et agents »"], processes: ["Processus", "Ajouter un processus…", "Aucun autre processus"],
+    steps: ["Étapes", "Ajouter une étape…", "Aucune autre étape"], pilots: ["Projets pilotes", "Ajouter un projet pilote…", "Aucun autre projet pilote"], trainings: ["Formations", "Ajouter une formation…", "Aucune autre formation"] };
   /* 0.2.0: only the prices of the place chosen are open; the others stay one click away (a server can also have a price by the token) */
   const PRICES = { web: 2, api: 1, vps: 3, gpu_rent: 3, gpu_local: 3 };
   H.open = { options: (i, start) => (i >= 1 && i <= 3 ? PRICES[start.place || "web"] === i : true),
     pilots: (i, start) => i !== 3 || !!start.separate_team };  // 0.3.0: its pace and its fences are asked of a team apart
   const NEW = { processes: "Nouveau processus", steps: "Nouvelle étape", activities: "Nouvelle activité", tools: "Nouvel outil", waves: "Nouvelle vague",
     pilots: "Nouveau projet pilote", criteria: "Nouveau critère", gains: "Nouveau gain", pulses: "Nouvelle mesure", risks: "Nouveau risque", fmea: "Nouvelle ligne du DFMEA",
-    options: "Nouvelle option", trainings: "Nouvelle formation" };
+    options: "Nouvelle option", trainings: "Nouvelle formation", challenges: "Nouveau défi", facts: "Nouveau fait ou nouvelle question" };
   H.NEW = NEW;
   const HINTS = {
+    nature: "Soutenir, changer, améliorer, créer, innover : tout ce travail compte, pas seulement le plus rentable.",
     runs_per_year: "Il traduit les heures d'une fois en heures par an.", hourly_rate: "Vide : l'outil n'en invente pas, il montre les heures seulement.",
     hours_before: "Travail des personnes, pour une fois.", hours_after: "Votre estimation.", hours_measured: "Une mesure, jamais une estimation.",
     checkpoint: "Ce qu'une personne vérifie avant que le résultat serve.", effort: "Le travail du changement, pas celui de l'étape.",
@@ -68,6 +75,9 @@
     borrows: "Des gens, des essais passés, vos produits comme référence.", skips: "Les vagues, les marges et les habitudes du reste de l'entreprise.",
     fences: "Ce que même cette équipe ne fait pas : donner les données d'un client, livrer un résultat non prouvé…",
     benefits: "Pour les employés, pour les clients, en temps, en argent. Un montant se note dans « Gains », lié à ce projet pilote.",
+    horizon: "Quand il se fait vraiment sentir chez vous.", if_nothing: "Dans un an, dans trois ans : qui part, que perd-on ?", opening: "Le même vent pousse aussi : ce que l'entreprise peut y gagner.",
+    question: "Une question ouverte attend sa réponse : laissez « Ce qu'on sait » vide.", text: "Un fait par ligne de la liste, avec son chiffre s'il y en a un.", level: "Dit ou mesuré chez vous, lu à la source, ou seulement supposé.",
+    "facts.source": "Un titre, un organisme, un rôle ; pas le nom d'une personne sans son accord.", url: "Pour que quelqu'un d'autre puisse la relire.",
     tooling: "Logiciels, modèles d'IA, scripts : d'abord ceux que l'entreprise a déjà.", hardware: "Poste, serveur ou GPU : déjà là, à louer ou à acheter." };
   const SCALE = { employee_effect: "effects", customer_effect: "effects", effort: "efforts" };
   const FIT = /^fit_/;
@@ -76,15 +86,16 @@
   WORDS.residual_i = WORDS.impact;
   const LEGEND = { severity: "severity", occurrence: "occurrence", detection: "detection", after_o: "occurrence", after_d: "detection" };
 
-  const name = (r) => r.name || r.title || r.failure_mode || r.comment || r.date || "";
+  const name = (r) => r.name || r.title || r.failure_mode || r.comment || r.question || r.text || r.date || "";
   H.name = name;
   H.item = (ui) => (ui.sel && ui.sel.id ? ui.m[ui.sel.table].find((r) => r.id === ui.sel.id) : null);
 
   /* ---------- advice ---------- */
-  const LEVELS = { stop: "À régler", do: "À faire", tip: "À regarder", ok: "Tout va bien" };
+  const LEVELS = { stop: ["À régler", "risk"], do: ["À faire", "wrench"], tip: ["À regarder", "innovate"], ok: ["Tout va bien", "happy"] };
   H.advice = function (ui, list) {
     return el("ul", { class: "hf-advice", "aria-label": "Conseils" }, list.map((a) => el("li", { class: "hf-tip hf-tip-" + a.level },
-      el("span", { class: "hf-tip-level" }, LEVELS[a.level]), ui.view === "overview" && a.phase ? el("span", { class: "hf-tip-phase" }, a.phase + " · " + ui.m.labels.site[a.phase - 1].short) : null, el("span", { class: "hf-tip-text" }, a.text),
+      el("span", { class: "hf-tip-level" }, H.picto(LEVELS[a.level][1]), el("span", null, LEVELS[a.level][0])),
+      ui.view === "overview" && a.phase ? el("span", { class: "hf-tip-phase" }, H.picto(ui.m.labels.site[a.phase - 1].key, "s"), el("span", null, a.phase + " · " + ui.m.labels.site[a.phase - 1].short)) : null, el("span", { class: "hf-tip-text" }, a.text),
       a.level === "ok" || (!a.focus && a.page === ui.view && !(H.settle[a.page])) ? null : el("button", { type: "button", class: "btn btn-small", onclick: () => {
         if (a.focus) ui.go(a.focus);
         else if (a.page !== ui.view) location.hash = H.href(ui.ctx, a.page);
@@ -92,21 +103,20 @@
       } }, "Y aller"))));
   };
   H.settle = { strategy: (ui) => ui.open("settings"), options: (ui) => ui.open("options"), training: (ui) => ui.open("trainings"), overview: (ui) => ui.open("settings"), gains: (ui) => ui.open("settings"), pulse: (ui) => ui.open("pulses"), pilots: (ui) => ui.open("pilots"),
-    risks: (ui) => ui.open("risks"), tree: (ui) => ui.open("processes") };
+    risks: (ui) => ui.open("risks"), tree: (ui) => ui.open("processes"),
+    challenges: (ui) => ui.open("challenges") };
 
   /* ---------- small marks ---------- */
   H.isAi = (tool) => ["assistant", "agent"].includes(tool.kind);
   H.code = (r) => el("span", { class: "hf-code", "data-focus": r.code }, r.code);
-  H.actor = (m, key) => el("span", { class: "hf-actor hf-a-" + key }, el("span", { class: "hf-dot", "aria-hidden": "true" }), m.labels.actors[key]);
-  H.toolChips = (m, ids, ui) => ids.map((id) => m.tools.find((t) => t.id === id)).filter(Boolean).map((t) => el("button", { type: "button",
-    class: "hf-chip" + (H.isAi(t) ? " hf-chip-ai" : ""), "data-tip": m.labels.tool_kinds[t.kind], onclick: (ev) => { ev.stopPropagation(); ui.go(t.code); } }, t.name));
+  H.toolChips = (m, ids, ui) => ids.map((id) => m.tools.find((t) => t.id === id)).filter(Boolean).map((t) => H.token(ui, t));
   const CONTROL = { none: "neutral", todo: "warn", failed: "danger", passed: "ok" };
-  H.control = (m, r) => (r.control === "none" && !r.high ? el("span", { class: "muted" }, "—") : DA.badge(m.labels.control[r.control], r.control === "none" ? "danger" : CONTROL[r.control]));
+  H.control = (m, r) => (r.control === "none" && !r.high ? el("span", { class: "muted" }, "—") : el("span", { class: "hf-guard" }, H.picto(H.drawn("control", r.control)), DA.badge(m.labels.control[r.control], r.control === "none" ? "danger" : CONTROL[r.control])));
   H.score = (r) => (r.score ? el("span", { class: "hf-score hf-lv-" + r.level.key }, String(r.score), " · ", el("span", null, r.level.label)) : el("span", { class: "muted" }, "—"));
   H.ap = (v) => (v ? el("span", { class: "hf-score hf-ap-" + v }, v) : el("span", { class: "muted" }, "—"));
   H.wave = (m, step) => { const w = m.waves.find((x) => x.id === step.wave_id); return w ? el("span", { class: "badge badge-" + ({ active: "info", done: "ok" }[w.status] || "neutral"), "data-tip": m.labels.wave_statuses[w.status] }, w.code) : null; };
-  H.tile = (label, value, sub, tone, tip) => el("div", { class: "hf-tile" + (tone ? " hf-tone-" + tone : ""), "data-tip": tip || null }, el("span", { class: "hf-tile-label" }, label), el("strong", { class: "hf-tile-value" }, value),
-    el("span", { class: "hf-tile-sub" }, sub));
+  H.tile = (label, value, sub, tone, tip, picto) => el("div", { class: "hf-tile" + (tone ? " hf-tone-" + tone : "") + (picto ? " hf-tile-drawn" : ""), "data-tip": tip || null }, picto ? H.picto(picto, "xl") : null,
+    el("div", { class: "hf-tile-words" }, el("span", { class: "hf-tile-label" }, label), el("strong", { class: "hf-tile-value" }, value), el("span", { class: "hf-tile-sub" }, sub)));
   H.table = function (heads, rows) {  // a column of numbers has its title on the right too
     const node = DA.table(heads, rows);
     const first = rows.find((r) => r.children.length === heads.length);
@@ -129,18 +139,18 @@
     return { node, get: () => node.value };
   }
 
-  function toolPicker(ui, value) {
+  function picker(ui, table, value) {
     let ids = (value || []).slice();
+    const coded = (r) => (table === "tools" ? r.name : r.code + " · " + name(r)), [, more, none] = LISTS[table];
     const box = el("div", { class: "hf-picker" });
     const show = () => {
       DA.clear(box);
       ids.forEach((id) => {
-        const t = ui.m.tools.find((x) => x.id === id);
-        if (t) box.append(el("span", { class: "hf-chip" }, t.name, el("button", { type: "button", class: "hf-x", "aria-label": "Retirer " + t.name, onclick: () => { ids = ids.filter((x) => x !== id); show(); changed(); } }, "×")));
+        const t = ui.m[table].find((x) => x.id === id);
+        if (t) box.append(el("span", { class: "hf-chip" }, coded(t), el("button", { type: "button", class: "hf-x", "aria-label": "Retirer : " + name(t), onclick: () => { ids = ids.filter((x) => x !== id); show(); changed(); } }, "×")));
       });
-      const rest = ui.m.tools.filter((t) => !ids.includes(t.id) && t.status !== "dropped");
-      const add = el("select", { "aria-label": "Ajouter un outil" }, el("option", { value: "" }, rest.length ? "Ajouter un outil…" : "Aucun autre outil : créez-le dans « Outils et agents »"),
-        rest.map((t) => el("option", { value: String(t.id) }, t.name)));
+      const rest = ui.m[table].filter((t) => !ids.includes(t.id) && t.status !== "dropped");
+      const add = el("select", { "aria-label": more.replace("…", "") }, el("option", { value: "" }, rest.length ? more : none), rest.map((t) => el("option", { value: String(t.id) }, coded(t))));
       add.addEventListener("change", () => { if (add.value) { ids.push(Number(add.value)); show(); changed(); } });
       box.append(add);
     };
@@ -161,12 +171,13 @@
   }
 
   function control(ui, table, key, value) {
-    const m = ui.m, f = m.fields[table][key] || { kind: "tools" };
-    if (f.kind === "tools") return toolPicker(ui, value);
+    const m = ui.m, f = m.fields[table][key];
+    if (!f) return picker(ui, LISTS[key] ? key : "tools", value);
     if (/^q[1-5]$/.test(key)) return yesNo(value === undefined ? null : value);
     if (FIT.test(key)) return yesNo(value === undefined ? null : value, H.fitAnswers(m));
     if (f.kind === "enum") return choose(f.options.filter(([k]) => k !== ""), value, f.options.some(([k]) => k === "") ? (f.options.find(([k]) => k === "")[1]) : null);
     if (SCALE[key]) return choose(Object.entries(m.labels[SCALE[key]]).sort((a, b) => a[0] - b[0]), value, "Pas encore estimé");
+    if (key === "force") return choose(Object.entries(m.labels.forces).sort((a, b) => b[0] - a[0]).map(([k, word]) => [k, k + " · " + word + " : " + m.labels.force_means[k]]), value, "Pas encore jugée");
     if (WORDS[key]) return choose(WORDS[key].map((w, i) => [i + 1, (i + 1) + " · " + w]), value, "—");
     if (LEGEND[key]) {
       const bands = m.legend.scales[LEGEND[key]];
@@ -203,7 +214,7 @@
     if (!ui.draft || ui.draft.table !== table || ui.draft.id !== id) ui.draft = { table, id, values: {} };
     const draft = ui.draft.values;
     const gets = {};
-    const label = (key) => (ui.m.fields[table][key] ? ui.m.fields[table][key].label : "Avec quels outils");
+    const label = (key) => (ui.m.fields[table][key] ? ui.m.fields[table][key].label : LISTS[key] ? LISTS[key][0] : "Avec quels outils");
     const row = (keys) => el("div", { class: "hf-fields" }, keys.map((key) => {
       const c = control(ui, table, key, key in draft ? draft[key] : start[key]);
       gets[key] = c.get;
@@ -242,6 +253,10 @@
     return form;
   };
 
+  /* 0.6.0 (D-F-037): what this comes from in Diamond, when it was born there -- one line for every kind of card */
+  const origin = (ui, item) => (item && item.diamond && item.diamond.length ? el("p", { class: "hf-origin muted", "data-new": "F0.6.0-origin" }, el("span", null, "Vient de Diamond : "), item.diamond.map((d, i) => [i ? " · " : null,
+    d.code ? el("a", { class: "hf-code", href: DA.xref.href(ui.ctx.key, d.code, "diamond") }, d.code) : null, d.text && d.text !== name(item) ? " " + d.text : null]).flat(2)) : null);
+
   /* ---------- the panel ---------- */
   H.EXTRA = {};  // table -> (ui, item) => nodes under the form: risks.js, pilots.js, tree.js add theirs
   H.panel = function (ui) {
@@ -270,6 +285,7 @@
     const panel = el("aside", { class: "hf-panel", "aria-label": "Fiche" },
       el("div", { class: "hf-panel-head" }, item && item.code ? H.code(item) : null, title ? el("strong", null, title) : null, el("span", { class: "hf-grow" }), tools,
         el("button", { type: "button", class: "icon-btn", "aria-label": "Fermer la fiche", onclick: () => { ui.draft = null; ui.close(); } }, "×")),
+      origin(ui, item),
       H.form(ui, table, table === "settings" || id ? item : null, preset),
       id && H.EXTRA[table] ? H.EXTRA[table](ui, item) : null);
     panel.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { ev.stopPropagation(); ui.draft = null; ui.close(); } });
