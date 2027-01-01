@@ -32,7 +32,7 @@
       DA.clear(list);
       const q = search.value.trim().toLowerCase();
       all.filter((t) => !have.includes(t.test_id) && (!q || (t.test_id + " " + t.title).toLowerCase().includes(q))).slice(0, 40).forEach((t) => list.append(el("li", null, el("button", { type: "button", class: "hf-line", onclick: async () => {
-        if (await ui.run("put", "/" + table + "/" + item.id + "/tests", { tests: have.concat(t.test_id) }, t.test_id + " lié à " + item.code + ".")) close();
+        if (await ui.run("put", "/" + table + "/" + item.id + "/tests", { add: t.test_id }, t.test_id + " lié à " + item.code + ".")) close();
       } }, el("span", { class: "hf-code" }, t.test_id), el("span", { class: "hf-line-name" }, t.title), el("span", { class: "muted hf-accept" }, t.acceptance || "")))));
       if (!list.children.length) list.append(el("li", { class: "muted" }, "Aucun essai ne correspond."));
     };
@@ -43,7 +43,7 @@
   }
 
   H.proof = function (ui, table, item) {
-    const off = (t) => ui.run("put", "/" + table + "/" + item.id + "/tests", { tests: item.tests.map((x) => x.test_id).filter((x) => x !== t.test_id) }, t.test_id + " retiré.");
+    const off = (t) => ui.run("put", "/" + table + "/" + item.id + "/tests", { remove: t.test_id }, t.test_id + " retiré.");
     return el("div", { class: "hf-extra" }, el("h3", null, "Est-il contrôlé ? ", H.control(ui.m, item)),
       item.tests.length ? el("ul", { class: "hf-plain hf-tests" }, item.tests.map((t) => el("li", null, el("a", { class: "hf-code", href: "#/testing/" + ui.ctx.key + "/test/" + t.test_id }, t.test_id), " ", t.title, " ", DA.badge(t.verdict_label, VERDICT[t.verdict]),
         ui.editable ? el("button", { type: "button", class: "hf-x", "aria-label": "Retirer " + t.test_id, onclick: () => off(t) }, "×") : null))) : el("p", { class: "muted" }, "Aucun essai lié. Une action faite n'est pas une preuve : c'est l'essai qui dit si le risque est contrôlé."),

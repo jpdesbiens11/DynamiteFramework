@@ -36,7 +36,27 @@ def tickets(conn, ids):
     return {r["id"]: dict(r, key="{}-{}".format(r["space"], r["number"]), href="#/agile/{}/issue/{}".format(r["space"], r["number"])) for r in rows}
 
 
-def _tests(conn, pid):
+def _about(data, kind, target):
+    """[(step or None, process)] a measure speaks of, or None when nothing says so (a criterion, a gain, an artefact deleted since)."""
+    steps = {e["id"]: e for e in data["steps"]}
+    if kind in ("process", "lead"):
+        return [(None, target)]
+    if kind == "option":
+        tool = next((o["tool_id"] for o in data["options"] if o["id"] == target), None)
+        ids = [a["step_id"] for a in data["activities"] if tool and tool in a["tools_before"] + a["tools_after"]]
+    else:
+        ids = [target] if kind == "step" else [a["step_id"] for a in data["activities"] if kind == "activity" and a["id"] == target]
+    return [(i, steps[i]["process_id"]) for i in ids if i in steps] or None
+
+
+def _proves(places, step_id, process_id):
+    """A measure proves a risk of what it measured, not of the whole Space: every measure of hours shares one default test (FGA-2)."""
+    if places is None or not (step_id or process_id):
+        return True
+    return any(s == step_id or (s is None and p == process_id) if step_id else p == process_id for s, p in places)
+
+
+def _tests(conn, pid, data):
     """{("risk" | "fmea", id): [{test_id, title, verdict}]}; the verdict is the one of Testing, never a copy."""
     from modules.testing import verification
     links = [dict(r) for r in conn.execute(
@@ -44,11 +64,19 @@ def _tests(conn, pid):
         "WHERE l.project_id = ? ORDER BY t.test_id", (pid,))]
     if not links:
         return {}
-    verdicts = verification.verdicts(verification.executions(conn, pid))
+    runs = verification.executions(conn, pid)
+    places = {r["measured"]: _about(data, *r["measured"]) for r in runs if r.get("measured")}
+    acts, steps = {a["id"]: a["step_id"] for a in data["activities"]}, {e["id"]: e["process_id"] for e in data["steps"]}
+    where = {("risk", r["id"]): (r["step_id"], r["process_id"]) for r in data["risks"]}
+    where.update({("fmea", d["id"]): (acts[d["activity_id"]], steps[acts[d["activity_id"]]]) for d in data["fmea"]})
+    known = {}
     out = {}
     for link in links:
         key = ("risk", link["risk_id"]) if link["risk_id"] else ("fmea", link["fmea_id"])
-        verdict = verdicts.get(link["test_id"], "not_run")
+        spot = where.get(key, (None, None))
+        if spot not in known:
+            known[spot] = verification.verdicts([r for r in runs if not r.get("measured") or _proves(places[r["measured"]], *spot)])
+        verdict = known[spot].get(link["test_id"], "not_run")
         out.setdefault(key, []).append({"test_id": link["test_id"], "title": link["title"], "status": link["status"], "verdict": verdict,
                                         "verdict_label": verification.TEST_LABELS[verdict]})
     return out
@@ -132,7 +160,7 @@ def build(conn, pid, today=None):
         p["hours_year"] = round(sum(e["hours_year"] or 0 for e in mine), 2) if any(e["hours_year"] is not None for e in mine) else None
 
     # ---- risks and DFMEA
-    tests = _tests(conn, pid)
+    tests = _tests(conn, pid, data)
     _action(data["risks"], found, today)
     _action(data["fmea"], found, today)
     for r in data["risks"]:

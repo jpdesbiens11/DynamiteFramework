@@ -33,7 +33,9 @@ def verdicts(rows):
     """{test_id: verdict} from executions(): the latest result per prototype, then the worst of them."""
     latest = {}
     for r in rows:  # oldest first: a later row replaces the earlier one for the same prototype
-        latest[(r["test_id"], r["proto"].lower())] = r["result"]
+        key = (r["test_id"], r["proto"].lower())
+        if r["result"] != "abandoned" or key not in latest:  # HON-1: a test given up proves nothing, and erases nothing
+            latest[key] = r["result"]
     by_test = {}
     for (test_id, _proto), result in latest.items():
         by_test.setdefault(test_id, set()).add(result)

@@ -148,7 +148,8 @@ def executions(conn, pid, labels, test_id=None):
     except Exception:  # before the migration (tests of old lots)
         return []
     return [{"test_id": m["test_id"], "result": m["verdict"], "note": m["conclusion"], "at": m["closed_at"], "proto": m["title"][:80], "serial": "",
-             "plan": m["code"], "plan_status": "closed", "result_label": labels[m["verdict"]]} for m in found]
+             "plan": m["code"], "plan_status": "closed", "result_label": labels[m["verdict"]],
+             "measured": (m["kind"], m["target_id"])} for m in found]
 
 
 # ---------------------------------------------------------------- the routes

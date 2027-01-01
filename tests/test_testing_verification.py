@@ -20,6 +20,12 @@ class VerdictTest(unittest.TestCase):
         rows = [run("T1", "P1", "failed"), run("T1", "P1", "passed")]  # re-tested after a fix: the later one counts
         self.assertEqual(v.verdicts(rows), {"T1": "passed"})
 
+    def test_a_test_given_up_erases_nothing(self):
+        rows = [run("T1", "P1", "failed"), run("T1", "P2", "passed"), run("T1", "P1", "abandoned")]
+        self.assertEqual(v.verdicts(rows), {"T1": "failed"})
+        self.assertEqual(v.verdicts([run("T1", "P1", "abandoned")]), {"T1": "not_run"})
+        self.assertEqual(v.verdicts([run("T1", "P1", "abandoned"), run("T1", "P1", "passed")]), {"T1": "passed"})
+
     def test_worst_prototype_wins(self):
         rows = [run("T1", "P1", "passed"), run("T1", "P2", "failed"), run("T2", "P1", "passed"), run("T2", "P2", "derogation"),
                 run("T3", "P1", "abandoned")]
