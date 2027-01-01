@@ -251,7 +251,9 @@ def totals(data):
     priced = any(t["annual_cost"] is not None for t in tools)
     tool_cost = round(sum(e["tool_cost_year"] for e in data["steps"]), 2) if priced else None
     paid = [g["measured"] if g["measured"] is not None else g["amount"] for g in gains if g["kind"] == "investment"]
-    spent = [v for v in [t["setup_cost"] for t in tools] + paid if v is not None]
+    before, after = ({i for a in data["activities"] for i in a[k]} for k in ("tools_before", "tools_after"))
+    new = [t for t in tools if t["id"] in after - before]  # FGA-10: what the target adds, as tool_shares counts it
+    spent = [v for v in [t["setup_cost"] for t in new] + paid if v is not None]
     invest = round(sum(spent), 2) if spent else None
     time_money = total(data["steps"], "time_money_year")
     known = [g for g in gains if g["value"] is not None]  # a gain without an amount waits for one

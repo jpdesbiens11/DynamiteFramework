@@ -50,3 +50,32 @@ class ProofTest(HeadframeCase):
         self.assertEqual(m["fmea"][0]["ap"], "")
         self.assertIn("D-1 : jamais coté", json.dumps(m["advice"], ensure_ascii=False))
         self.assertIn("D-1 à coter", json.dumps(m["rollout"], ensure_ascii=False))
+
+
+class MoneyTest(HeadframeCase):
+    def test_what_is_to_invest_is_what_the_target_adds(self):
+        _p, _s, a = self.tree()
+        old, new, idle = (self.add("tools", name=n, setup_cost=c) for n, c in (("Déjà là", 1000), ("Neuf", 300), ("Pas retenu", 7000)))
+        self.call("PATCH", "/activities/%d" % a, {"tools_before": [old], "tools_after": [old, new]})
+        self.assertEqual(self.model()["totals"]["investment"], 300)
+        self.assertTrue(idle)
+
+    def test_a_step_that_loses_money_goes_down(self):
+        from modules.headframe import compute
+        weights = {"time": 50, "money": 50, "employees": 0, "customers": 0}
+
+        def step(i, hours, money):
+            return {"id": i, "hours_year": hours, "money_year": money, "employee_effect": 0, "customer_effect": 0, "effort": 1}
+        value = {k: v["value"] for k, v in compute.rank([step(1, 100, -5000), step(2, 90, 0)], weights).items()}
+        self.assertEqual(value, {1: 0, 2: 45})
+        value = {k: v["value"] for k, v in compute.rank([step(1, 100, -50000), step(2, 50, 1000)], weights).items()}
+        self.assertEqual(value, {1: 0, 2: 75})
+
+    def test_hours_are_measured_in_hours(self):
+        _p, s, _a = self.tree()
+        key = next(p["key"] for p in self.admin("GET", "/api/projects")[1]["projects"] if p["id"] == self.pid)
+        code = self.admin("POST", "/api/testing/measures?space=" + key, {"kind": "step", "target": s})[1]["code"]
+        status, answer = self.admin("PATCH", "/api/testing/measures/%s?space=%s" % (code, key), {"unit": "min"})
+        self.assertEqual(status, 400)
+        self.assertIn("convertissez", answer["error"])
+        self.assertEqual(self.admin("PATCH", "/api/testing/measures/%s?space=%s" % (code, key), {"unit": "h", "notes": "ok"})[0], 200)

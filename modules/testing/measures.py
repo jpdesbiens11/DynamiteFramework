@@ -133,6 +133,8 @@ def by_target(conn, pid):
     out = {}
     for m in rows(conn, pid):
         key = (m["kind"], m["target_id"])
+        if KINDS.get(m["kind"], ("",) * 4)[3] in ("h", "jours") and m["unit"] != KINDS[m["kind"]][3]:
+            continue  # FGA-13: minutes are not read as hours; such a measure dates from before the unit was fixed
         if m["target_id"] and (key not in out or m["state"] == "closed" or out[key]["state"] == "open"):
             f = m["figures"]
             out[key] = {"code": m["code"], "state": m["state"], "verdict": m["verdict"] or f["verdict"], "before": f["before"]["mean"], "after": f["after"]["mean"],
@@ -216,6 +218,10 @@ def _number(value, label, whole=False, lo=None, hi=None, empty=True):
 
 def _fields(ctx, pid, body, current=None):
     out = {}
+    fixed = KINDS.get((current or {}).get("kind"), ("",) * 4)[3]
+    if fixed in ("h", "jours") and "unit" in body and str(body["unit"] or "").strip() not in (fixed, current["unit"]):
+        raise ApiError(400, "Unité « {} » refusée : Forge lit cette mesure en {}. Correctif : gardez « {} » et convertissez vos valeurs (30 min = 0,5 h).".format(
+            str(body["unit"])[:20], "heures" if fixed == "h" else "jours", fixed))
     for name, limit in (("title", 200), ("unit", 30), ("notes", 2000)):
         if name in body:
             text = " ".join(str(body[name] or "").split()) if name != "notes" else str(body[name] or "").strip()
