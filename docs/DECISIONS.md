@@ -52,6 +52,8 @@ de [DynamiteAgile](https://github.com/jpdesbiens11/Dynamite-Agile), dont le noya
 | D-F-044 | **Un réglage mal écrit empêche le démarrage**, avec le nom du réglage, la valeur lue et le correctif. Exemple : `"port": "443"`, entre guillemets | Un serveur qui démarre avec un autre réglage que celui demandé trompe la personne qui l'installe |
 | D-F-045 | **Ce qui est signé reste ce qui a été signé** : les objectifs signés par les deux ne changent plus, sauf si le gestionnaire rouvre « Début d'année » ; les deux signent alors de nouveau. Si le gestionnaire change un texte que la personne a signé, cette signature tombe | Une signature vaut pour un texte, pas pour celui qui le remplace |
 | D-F-046 | **Un commentaire qui porte la réponse d'une autre personne** se supprime par l'Admin du Space seulement | Les réponses partent avec lui, et elles ne sont pas à la personne qui le supprime |
+| D-F-047 | **Une mesure ne prouve que ce qu'elle a mesuré.** Un modèle compte pour les étapes où son outil travaille, un critère pour l'étape de son projet pilote. Si rien ne dit où, la mesure ne prouve que les risques qui ne nomment ni étape ni processus | Le même essai sert à beaucoup de mesures : sans cette règle, un modèle que personne n'utilise rendait « Contrôlé » le risque d'une étape |
+| D-F-048 | **L'import des Budget Lines prend un point de restauration du site**, pas une sauvegarde de Space | Ces codes servent à tous les Spaces. Ils sont rangés dans DEMO, et une sauvegarde de DEMO ne se restaure pas à côté de lui : elle n'aurait servi à rien |
 
 ## Choix de calcul à confirmer avec l'usage
 

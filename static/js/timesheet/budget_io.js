@@ -41,13 +41,13 @@
       try {
         const done = await api.post("/api/timesheet/budget/import/" + res.token, { accept: Object.keys(choice).filter((k) => choice[k]) });
         close();
-        toast(done.applied.length + " Funding Space(s) appliqué(s)" + (done.refused.length ? ", " + done.refused.length + " refusé(s) ou inchangé(s)" : "") + ".", "success");
+        toast(done.applied.length + " Funding Space(s) appliqué(s)" + (done.refused.length ? ", " + done.refused.length + " refusé(s) ou inchangé(s)" : "") + ". Un point de restauration a été pris avant.", "success");
         reload();
       } catch (err) { toast(err.message, "error"); apply.disabled = false; }
     });
     refreshCount();
     close = modal("Import des Funding Spaces — revue", el("div", { class: "fs-review" },
-      el("p", { class: "muted" }, "Acceptez ou refusez chaque Funding Space. Les codes ne changent jamais et rien n'est supprimé."),
+      el("p", { class: "muted" }, "Acceptez ou refusez chaque Funding Space. Les codes ne changent jamais et rien n'est supprimé. Un point de restauration est pris avant d'écrire."),
       items, el("div", { class: "form-actions" }, count, apply)));
   }
 

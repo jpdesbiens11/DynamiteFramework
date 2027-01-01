@@ -19,11 +19,11 @@ Essayée sur un poste de développement ; pas encore utilisée par une équipe r
   - **Ce que chacun voit.** Un invité, un membre et un responsable reçoivent ce que leurs droits permettent, aussi dans la traduction du
     contenu, les révisions, la recherche et les tickets liés ;
   - **Sauvegardes et restaurations.** Un Space restauré retrouve les personnes par leur nom d'utilisateur, ne compte jamais deux fois leurs
-    heures, et dit ce qu'il n'a pas pu reprendre. Une sauvegarde précède les imports dans un Space (voir les limites). Le numéro d'un Space
-    supprimé n'est plus redonné ;
+    heures, et dit ce qu'il n'a pas pu reprendre. Une sauvegarde précède les imports dans un Space, et un point de restauration celui des
+    Budget Lines. Le numéro d'un Space supprimé n'est plus redonné ;
   - **Mise à jour.** Elle s'installe en entier ou pas du tout, et le zip de « Code → Download ZIP » est accepté. Dans la revue, un clic vaut une
     décision, sur l'étape affichée ;
-  - **Forge.** Un risque n'est « Contrôlé » que par une preuve faite au même endroit. Un risque sans cote n'est ni faible ni moyen. « À investir »
+  - **Forge.** Un risque n'est « Contrôlé » que par une preuve faite au même endroit ; sinon sa fiche dit où la mesure a été faite. Un risque sans cote n'est ni faible ni moyen. « À investir »
     ne compte que les outils neufs, et une étape qui perd de l'argent descend. Un cadre venu d'ailleurs arrive sans les décisions ni les taux
     de l'autre équipe, et les lignes non écrites sont dites ;
   - **Serveur.** Un envoi trop gros ou une connexion qui n'envoie rien ne le bloque plus. Un réglage mal écrit est refusé au démarrage,
@@ -176,8 +176,9 @@ dans un résultat de recherche).
 - Dans « Comparer les branches », le délai se lit à côté du classement ; il n'y entre pas.
 - Deux personnes sur la même fiche : Diamond garde sa propre façon, la dernière enregistrée l'emporte. Un script qui écrit sans dire ce qu'il
   avait lu écrase aussi.
-- Un risque est encore dit « Contrôlé » par la mesure d'un outil qui n'est placé dans aucune activité, même sans rapport.
-- L'import des Budget Lines de Timesheet ne prend pas encore de sauvegarde avant d'écrire.
+- Un risque qui ne nomme ni étape ni processus est prouvé par toute mesure liée au même essai : rien ne dit de quel endroit il parle.
+- Après un import de Budget Lines, le retour par le point de restauration ramène tout le site, pas seulement les Budget Lines. Pour une
+  petite erreur, réimportez le classeur d'avant. Seuls les trois derniers points sont gardés.
 - La force d'un défi est un jugement. La page compte les faits et leurs sources, elle ne dit pas qu'ils suffisent.
 - Dans DEMO, la storyline, les niveaux de compétence et les matrices de Pugh de Diamond sont vides : c'est à vous d'essayer. Une lampe de
   bureau, l'exemple d'origine, se charge en un clic dans un Space sans fonction.

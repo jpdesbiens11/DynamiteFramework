@@ -1,9 +1,10 @@
-"""Every import applied to a Space takes its backup first; the CSV of Goldmine obeys the checks of the ticket page (DAT-10, AGI-4)."""
+"""Every import applied takes its backup first; the CSV of Goldmine obeys the checks of the ticket page (DAT-10, AGI-4)."""
 import csv
 import io
 import unittest
 
 from core import db
+from modules.exploration import xlsx
 from tests.server import ServerCase
 from tools.api_client import Client
 
@@ -63,6 +64,43 @@ class ImportBackupsCase(ServerCase):
         with db.connect() as conn:
             self.assertEqual(conn.execute("SELECT status_id FROM agile_issues WHERE project_id = ? AND number = ?", (self.pid, made["number"])).fetchone()[0],
                              names["Customer Clarification"])
+
+
+class BudgetPointCase(ServerCase):
+    """The Budget Lines serve every Space: a restore point of the site comes first, and brings them back (DAT-10)."""
+    def points(self):
+        return [p["name"] for p in self.admin("GET", "/api/admin/restore-points")[1]["points"] if p["name"].endswith("_avant-import")]
+
+    def book(self, label, active="oui"):
+        sheet = xlsx.Sheet("PARI")
+        key = next((k for k, s in self.sets().items() if s["label"].startswith("PARI")), "")
+        for row in (("Funding Space key", key), ("Label", label), ("Active", active), (), ("Code", "Label", "Claimable", "Active"), ("PARI-01", "Conception", "oui", "oui")):
+            sheet.add(*row)
+        raw = Client("http://127.0.0.1:{}".format(self.port))
+        raw.login("admin", "admin")
+        return raw.upload("/api/timesheet/budget/import", xlsx.write([sheet]))["token"]
+
+    def sets(self):
+        return self.admin("GET", "/api/timesheet/budget")[1]["sets"]
+
+    def apply(self, token, accept=("PARI",)):
+        return self.admin("POST", "/api/timesheet/budget/import/" + token, {"accept": list(accept)})
+
+    def test_a_point_before_the_budget_lines(self):
+        status, first = self.apply(self.book("PARI Prototype"))
+        self.assertEqual((status, self.points()), (200, [first["point"]]), first)
+        before = self.sets()
+        self.assertEqual(self.apply(self.book("PARI Prototype"))[1]["point"], "")  # nothing new: nothing written, no point
+        self.assertEqual(self.apply(self.book("PARI Erreur"), accept=())[1]["point"], "")  # refused by the person
+        self.assertEqual(self.apply(self.book("PARI Erreur", active="peut-être"))[0], 409)
+        self.assertEqual((len(self.points()), self.sets()), (1, before))
+        status, wrong = self.apply(self.book("PARI Erreur"))
+        self.assertEqual((status, self.points()[0]), (200, wrong["point"]))
+        self.assertNotEqual(self.sets(), before)
+        status, answer = self.admin("POST", "/api/admin/restore-points/%s/revert" % wrong["point"], {"confirm": wrong["point"]})
+        self.assertEqual(status, 200, answer)
+        self.assertEqual(self.admin.login("admin", "admin"), 200)  # everybody signs in again
+        self.assertEqual(self.sets(), before)
 
 
 if __name__ == "__main__":

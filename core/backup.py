@@ -336,8 +336,8 @@ def restore(ctx, data, key=None, name=None, skip_conflicts=False):
                 counts[t] = counts.get(t, 0) + 1
     except sqlite3.IntegrityError as exc:
         raise ApiError(409, "Restauration impossible : conflit dans la table {} ({}). Correctif : un élément unique sur "
-                            "toute la plateforme (ex. numéro Generator) existe encore ; restaurez après suppression du "
-                            "projet d'origine.".format(t, exc))
+                            "toute la plateforme (ex. numéro Generator) existe encore. Supprimez d'abord le Space "
+                            "d'origine. DEMO ne se supprime pas : récupérez-le d'un point, ⚙ Admin → Update et sauvegardes → « ↺ Restaurer ».".format(t, exc))
     for t, new_id, refs in later:
         sets = {c: maps[t].get(v) for c, v in refs.items()}
         ctx.conn.execute('UPDATE "{}" SET {} WHERE rowid = ?'.format(t, ", ".join('"{}" = ?'.format(c) for c in sets)),

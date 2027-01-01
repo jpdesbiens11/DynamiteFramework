@@ -157,7 +157,8 @@ Un code est donné une fois et jamais réutilisé ; un élément archivé garde 
 `modules/testing/measures.py` garde une mesure et ses valeurs, une par une. Avant / après compare le **changement** à celui que
 Forge promet ; un seul côté compare la valeur à un objectif. La personne conclut quand le nombre demandé est là (cinq de chaque
 côté pour des heures) ; conclure « sous la promesse » demande une phrase d'explication. Un risque lié à l'essai d'une mesure suit
-son résultat.
+son résultat si la mesure parle de son étape ou de son processus (`_about` et `_proves`, `modules/headframe/model.py`, D-F-047) ; sinon sa fiche
+nomme la mesure faite ailleurs.
 
 ### La présentation
 
