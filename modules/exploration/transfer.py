@@ -9,7 +9,7 @@ import csv
 import datetime as dt
 import io
 
-from core import db, uploads
+from core import backup, db, uploads
 from core.errors import ApiError
 from core.files import RawFile
 
@@ -386,6 +386,7 @@ def import_plan(ctx, project_id, data, dry_run):
               "start_date": start.isoformat() if start else None, "applied": False}
     if dry_run or refused or problems:
         return result
+    result["backup"] = backup.before_import(ctx, project_id)  # DAT-10: a task absent from the file is about to go
     for code in existing:
         if code not in in_file:
             conn.execute("DELETE FROM exploration_tasks WHERE project_id = ? AND code = ?", (project_id, code))

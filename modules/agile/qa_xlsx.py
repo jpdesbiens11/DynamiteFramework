@@ -19,7 +19,7 @@ workbook is archived (qa_register.py).
 import re
 import unicodedata
 
-from core import uploads
+from core import backup, uploads
 from core.errors import ApiError
 from modules.exploration import xlsx
 
@@ -244,6 +244,7 @@ def api_import(ctx):
         summary[op["action"]] = summary.get(op["action"], 0) + 1
     archived = None
     if not dry:
+        backup.before_import(ctx, project_id)  # DAT-10
         apply_plan(ctx, project_id, plan)
         archived = archive(ctx, project_id, "import_QR", upload.data)
         c.log(ctx, "goldmine_qa_import", "project", project_id, dict(summary, archive=archived))

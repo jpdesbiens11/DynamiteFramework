@@ -6,7 +6,7 @@ the catalogue the first time it is opened. Every refusal says what to change (D-
 """
 import re
 
-from core import audit, db, edits, permissions
+from core import audit, backup, db, edits, permissions
 from core.errors import ApiError
 from core.files import RawFile
 
@@ -313,6 +313,8 @@ def api_import(ctx):
     rows = csv_io._read_csv_body(ctx, ["test_id", "title"])
     report = []
     db.begin_write(ctx.conn)
+    if mode == "apply":
+        backup.before_import(ctx, pid)  # DAT-10
     ctx.conn.execute("SAVEPOINT testing_import")
     try:
         for index, row in enumerate(rows):

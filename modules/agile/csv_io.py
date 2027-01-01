@@ -14,7 +14,7 @@ the router's plain http.server parsing.
 import csv
 import io
 
-from core import db, permissions, validate
+from core import backup, db, permissions, validate
 from core.errors import ApiError
 from core.files import RawFile
 
@@ -288,6 +288,7 @@ def api_import_tickets(ctx):
     rows = _read_csv_body(ctx, TICKET_FIELDS)
     numbers = [int(k.rsplit("-", 1)[1]) for k in ((r.get("key") or "").strip().upper() for r in rows)
                if k.startswith(prefix + "-") and k.rsplit("-", 1)[1].isdigit()]
+    backup.before_import(ctx, project_id)  # DAT-10
     ctx.csv_number_floor = max(numbers) + 1 if numbers else 0
     report = []
     for index, row in enumerate(rows):

@@ -25,12 +25,12 @@ Import rules (dynamic feedback, D-A-031):
 """
 import unicodedata
 
-from core import db
+from core import backup, db
 from core.errors import ApiError
 from core.files import RawFile
 
 from . import common as c
-from . import csv_io, csv_rows, goldmine, goldmine_need, summary
+from . import csv_io, csv_rows, goldmine, goldmine_need, goldmine_review, qa, summary
 
 EXPORT_FIELDS = ["key", "external_id", "kind", "stakeholder", "derived_from", "title", "statement", "status", "source", "source_doc",
                  "category", "lifecycle", "criticality", "verification_method", "acceptance_criteria",
@@ -264,6 +264,10 @@ def _validate(ctx, project_id, prefix, row, role, rtype):
             problems.append(("Passage à « Verified » sans méthode ou sans réf. de vérification.",
                              "Remplissez « verification_method » (I/A/D/T) et « verification_ref » "
                              "sur la même ligne, ou laissez le status actuel."))
+    if existing and status is not None and transition is not None:  # AGI-4: the two other checks of the ticket page
+        for blocked in (qa.clarification_guard(conn, existing, status["name"]), goldmine_review.review_guard(conn, existing["id"], status["name"])):
+            if blocked:
+                problems.append(blocked)
     if "functions" in fields:  # D-B-082: central list of the product functions
         try:
             goldmine.function_guard(conn, fields, (current or {}).get("functions", ""))
@@ -418,6 +422,7 @@ def api_import(ctx):
                             "Goldmine.".format(", ".join(unknown) or "(aucun)"))
     report, kept = [], 0
     db.begin_write(ctx.conn)
+    saved = None if mode == "preview" else backup.before_import(ctx, project_id)  # DAT-10
     ctx.conn.execute("SAVEPOINT goldmine_import")
     try:
         for index, row in enumerate(rows):
