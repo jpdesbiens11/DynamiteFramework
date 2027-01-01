@@ -18,7 +18,7 @@ import re
 import sqlite3
 import zipfile
 
-from . import APP_VERSION, audit, auth, backup, db, modules, permissions, restorepoints, seal, space_ids, uploads
+from . import APP_VERSION, audit, auth, backup, backup_links, db, modules, permissions, restorepoints, seal, space_ids, uploads
 from . import update_review as review
 from .errors import ApiError
 
@@ -268,6 +268,7 @@ def _insert_space(ctx, z, tables, info, maps, user_map, key, types):
                            "VALUES (?, ?, ?, ?, ?, ?, ?)", (space_ids.next_id(ctx.conn), key, old["name"][:100], old.get("description", ""),
                                                          old.get("next_ticket_number", 1), old.get("is_archived", 0), db.utc_now())).lastrowid
     maps.setdefault("projects", {})[old["id"]] = pid
+    backup_links.check_tables(ctx.conn, info, tables)
     keep = [t for t in tables if t in info and (type_of(t) == "core" or type_of(t) in types)]
     counts, lost, later = {}, {}, []
     for t in backup._order(info, keep):

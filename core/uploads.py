@@ -18,6 +18,7 @@ RawFile.image() after checking the reader's role on the project.
 """
 import hashlib
 import io
+import re
 import zipfile
 from pathlib import Path
 
@@ -240,6 +241,9 @@ def _store(ctx, project_id, module, upload, mime):
 
 
 def file_path(data_dir, project_id, digest, mime):
+    if not re.fullmatch(r"[0-9a-f]{64}", str(digest)):  # DAT-14: it may come from a file, and becomes a path
+        raise ApiError(400, "Empreinte de fichier « {} » invalide (64 caractères 0-9 a-f attendus). Correctif : utilisez une sauvegarde "
+                            "produite par la plateforme.".format(str(digest)[:40]))
     ext = (IMAGE_TYPES.get(mime) or DOC_TYPES.get(mime) or EVIDENCE_TYPES.get(mime) or ("bin", None))[0]
     return _root(data_dir) / str(int(project_id)) / digest[:2] / "{}.{}".format(digest, ext)
 
