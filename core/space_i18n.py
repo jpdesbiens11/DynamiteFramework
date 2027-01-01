@@ -76,13 +76,15 @@ def pairs_for(conn, project_ids):
 
 
 def readable_pairs(conn, user, project_ids):
-    """pairs_for, without the texts this person may not read on screen (AIP-1): a translation quotes its French."""
+    """pairs_for, without the texts this person may not read on screen (AIP-1): a translation quotes its French. A pair whose
+    French is no longer in the Space may come from a private text edited since: only those who manage the Space still get it."""
     out = {}
     for pid in project_ids:
         pairs = pairs_for(conn, [pid])
         if pairs:
             shown, hidden = _texts(conn, pid, user)
-            out.update({fr: en for fr, en in pairs.items() if fr not in hidden or fr in shown})
+            manager = permissions.is_project_manager(conn, user, pid)
+            out.update({fr: en for fr, en in pairs.items() if fr in shown or (manager and fr not in hidden)})
     return out
 
 

@@ -76,6 +76,15 @@ class PrivateTextsCase(ServerCase):
             self.assertIn("Read again", json.dumps(answer), path)
             self.assertIn("SECRET", json.dumps(self.admin("GET", path)[1]), path)
         self.assertEqual([k for k in self.package(reader)[1] if "SECRET" in k], [])
+        with db.connect() as conn:  # the private line is written again: its old text stays private
+            conn.execute("UPDATE diamond_pfmea SET failure_mode = 'Autre texte' WHERE failure_mode LIKE 'SECRET PFMEA%'")
+        try:
+            for path in ("/api/i18n/spaces", "/api/projects/%d/i18n" % self.pid):
+                self.assertNotIn("SECRET", json.dumps(reader("GET", path)[1]), path)
+                self.assertIn("SECRET", json.dumps(self.admin("GET", path)[1]), path)
+        finally:
+            with db.connect() as conn:
+                conn.execute("UPDATE diamond_pfmea SET failure_mode = 'SECRET PFMEA mal dosée' WHERE failure_mode = 'Autre texte'")
 
     def test_every_table_of_a_space_has_been_looked_at(self):
         with db.connect() as conn:
