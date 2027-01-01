@@ -73,7 +73,7 @@
       + "restauration est créé d'abord. Le site redémarre (environ 10 secondes).")) return;
     try {
       const done = await api.post("/api/update/rollback", { backup: c.backup });
-      toast("Code de la " + done.version + " restauré" + (done.restarting ? ". Redémarrage…" : "."), "success");
+      toast("Code de la " + done.version + " restauré" + DA.adminUpdate.restart(done), "success");
       if (done.restarting) setTimeout(() => location.reload(), 8000);
     } catch (err) { toast(err.message, "error"); }
   }

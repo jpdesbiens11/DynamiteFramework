@@ -12,6 +12,7 @@ En ligne de commande : python lancer_dev.py reseau [--allow 192.168.1.40] [--con
                  même avec le fichier ca.crt qu'on lui envoie (double-clic → Installer le certificat → Utilisateur
                  actuel → Autorités de certification racines de confiance).
 """
+import os
 import subprocess
 import sys
 import threading
@@ -29,6 +30,10 @@ OUVRIR_NAVIGATEUR = True
 BASE = Path(__file__).resolve().parent
 if str(BASE) not in sys.path:
     sys.path.insert(0, str(BASE))
+# 0.7.1: Spyder keeps its console between two F5: the modules already loaded from this folder are read again, new version included
+for _name, _module in list(sys.modules.items()):
+    if _name not in ("__main__", __name__) and str(getattr(_module, "__file__", None) or "").startswith(str(BASE) + os.sep):
+        del sys.modules[_name]
 
 
 def trust_dev_ca():

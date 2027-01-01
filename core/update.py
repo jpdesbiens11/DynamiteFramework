@@ -299,15 +299,16 @@ def _write(root, report):
 
 
 def _restart(ctx):
-    if ctx.config.get("update_restart", True) is False:
-        return False
+    if ctx.config.get("update_restart", True) is False or "ipykernel" in sys.modules:
+        return False  # 0.7.1: started from Spyder (F5), this process is Spyder's console: replacing it would break the console
     def later():
         os.execv(sys.executable, [sys.executable] + sys.argv)
     threading.Timer(1.5, later).start()
     return True
 
 
-def _apply(ctx, data, action, allow_same=False):
+def _apply(ctx, data, action, allow_same=False, write=None):
+    """`write`: another way to put the code in place than writing the files of the zip (a folder cloned with git)."""
     root = _cfg_root(ctx)
     report = check(root, data)
     problems = [p for p in report["problems"] if not (allow_same and p.startswith("Version "))]
@@ -322,7 +323,10 @@ def _apply(ctx, data, action, allow_same=False):
     label = ("Avant le retour au code {}".format(report["version"]) if action == "rollback"
              else "Avant la mise à jour {} → {}".format(APP_VERSION, report["version"]))
     point = restorepoints.before(ctx, "avant-retour-code" if action == "rollback" else "avant-update", label)
-    _write(root, report)
+    if write:
+        write()
+    else:
+        _write(root, report)
     history = _history(ctx)
     history.append({"version": report["version"], "from": APP_VERSION, "applied_at": db.utc_now(), "by": ctx.user["display_name"],
                     "action": action, "code_backup": code_backup.name, "point": point["name"], "log": report["log"],

@@ -14,7 +14,7 @@
     return el("section", { class: "up-step up-official", "data-new": "0.60.12-official" },
       el("h2", null, "Versions officielles"),
       el("p", null, "Version installée : ", el("strong", null, s.version), ". Les versions de Dynamite Framework sont dans son "
-        + "dépôt public. Le serveur, lui, ne va jamais sur Internet."),
+        + "dépôt public. Si ce serveur a accès à Internet, « Mise à jour en ligne », ci-dessus, fait tout. Sinon :"),
       el("ol", { class: "up-official-steps" },
         el("li", null, "Ouvrez le dépôt et téléchargez le code de la dernière version (Code → Download ZIP)."),
         el("li", null, "Déposez-le ci-dessous avec « Vérifier un zip de mise à jour… » : une étape de revue par version, puis "
@@ -22,8 +22,8 @@
         el("li", null, "Vos données, vos comptes, vos Spaces et les réglages de la plateforme ne changent pas ; le code d'avant "
           + "reste disponible (« Revenir à la … »).")),
       page ? el("a", { class: "btn btn-primary", href: page, target: "_blank", rel: "noopener" }, "Ouvrir le dépôt ↗") : null,
-      r.git ? el("p", { class: "muted up-git" }, "Ce portail a été installé avec git (commande d'installation). Relancer la même "
-        + "commande donne le même résultat ; un paquet appliqué ici ne la bloque pas.") : null);
+      r.git ? el("p", { class: "muted up-git" }, "Ce portail a été installé avec git : prenez plutôt « Mise à jour en ligne » "
+        + "ou « git pull ». Un zip appliqué ici change les fichiers sans le dire à git, et le prochain « git pull » refuserait d'avancer.") : null);
   }
 
   /* lines added to the technical report of a checked zip */

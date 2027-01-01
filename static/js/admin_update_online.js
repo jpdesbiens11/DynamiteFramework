@@ -66,7 +66,7 @@
     });
     return el("div", null,
       el("p", null, el("strong", null, s.newer.length + " version(s) plus récente(s)"), " que la vôtre (" + s.current + ") — la dernière : "
-        + s.latest + " du " + s.date + " (" + Math.round((s.bytes || 0) / 1024) + " Ko). Lisez ce que chacune apporte, cochez « Lu », puis approuvez."),
+        + s.latest + " du " + s.date + (s.bytes ? " (" + Math.round(s.bytes / 1024) + " Ko)" : "") + ". Lisez ce que chacune apporte, cochez « Lu », puis approuvez."),
       el("ol", { class: "uo-versions" }, list),
       el("div", { class: "actions" }, go, el("span", { class: "muted" }, " Le code d'avant et vos données sont sauvegardés d'abord ; rien n'est effacé.")));
   }
@@ -90,7 +90,8 @@
     if (s.enabled) {
       const result = el("div", { class: "uo-result" });
       holder.append(el("div", { class: "actions" },
-        el("button", { type: "button", class: "btn", onclick: async () => {
+        el("button", { type: "button", class: "btn", "data-new": "F0.7.1-update-github", onclick: async () => {
+          clear(result);
           result.append(el("p", { class: "muted" }, "Vérification…"));
           try { draw(holder, await api.post("/api/admin/update/online/check", {})); }
           catch (err) { clear(result); result.append(el("p", { class: "form-error" }, err.message)); }

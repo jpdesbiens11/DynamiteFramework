@@ -2608,5 +2608,19 @@
 "✓ Prompt copié (# caractères) : collez-le dans Claude, Gemini ou un autre assistant. Sa réponse revient par « Importer la réponse ».": "✓ Prompt copied (# characters): paste it into Claude, Gemini or another assistant. Its answer comes back through “Import the answer”.",
 "＋ une activité": "+ an activity",
 "＋ une étape": "+ a step",
-"Carte du chantier": "Map of the site"
+"Carte du chantier": "Map of the site",
+"Ce portail a été installé avec git : prenez plutôt « Mise à jour en ligne » ou « git pull ». Un zip appliqué ici change les fichiers sans le dire à git, et le prochain « git pull » refuserait d'avancer.": "This portal was installed with git: use “Online update” or “git pull” instead. A zip applied here changes the files without telling git, and the next “git pull” would refuse to move forward.",
+"Contrôles du code": "Checks of the code",
+"Téléchargement du code": "Download of the code",
+"Téléchargement par git": "Download by git",
+"Coupé, le serveur ne va jamais sur Internet (réseau fermé) : on télécharge alors le paquet à la main, ci-dessous. Activé, il ne va sur le site du projet (https://github.com/jpdesbiens#/DynamiteFramework/) que lorsqu'un administrateur le demande.": "Off, the server never goes on the Internet (closed network): the package is then downloaded by hand, below. On, it goes to the project's site (https://github.com/jpdesbiens#/DynamiteFramework/) only when an administrator asks.",
+"# version(s) plus récente(s)": "# newer version(s)",
+"que la vôtre (#.#) — la dernière : #.# du #-#-#. Lisez ce que chacune apporte, cochez « Lu », puis approuvez.": "than yours (#.#) — the latest: #.# of #-#-#. Read what each one brings, tick “Read”, then approve.",
+"Approuver et installer #.#": "Approve and install #.#",
+"Le code d'avant et vos données sont sauvegardés d'abord ; rien n'est effacé.": "The previous code and your data are backed up first; nothing is erased.",
+". Les versions de Dynamite Framework sont dans son dépôt public. Si ce serveur a accès à Internet, « Mise à jour en ligne », ci-dessus, fait tout. Sinon :": ". The versions of Dynamite Framework are in its public repository. If this server has Internet access, “Online update”, above, does everything. Otherwise:",
+"Ouvrez le dépôt et téléchargez le code de la dernière version (Code → Download ZIP).": "Open the repository and download the code of the latest version (Code → Download ZIP).",
+"Vos données, vos comptes, vos Spaces et les réglages de la plateforme ne changent pas ; le code d'avant reste disponible (« Revenir à la … »).": "Your data, accounts, Spaces and the platform settings do not change; the previous code stays available (“Go back to…”).",
+"Nouveau code en place : arrêtez la plateforme, puis repartez-la": "New code in place: stop the platform, then start it again",
+"✓ À jour : #.# est la dernière version publiée (#-#-#).": "✓ Up to date: #.# is the latest published version (#-#-#)."
 }

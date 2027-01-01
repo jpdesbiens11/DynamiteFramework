@@ -16,7 +16,8 @@ faire se refont en co-intelligence. Les deux existent et se complètent.
 ## Règles qui ne se négocient pas
 
 - **Bibliothèque standard Python seulement**, JavaScript et CSS natifs. Pas de pip, npm, framework ni étape de build.
-- **Réseau fermé** : aucune ressource externe chargée, aucun appel sortant. La plateforme n'appelle pas d'IA : la personne
+- **Réseau fermé** : aucune ressource externe chargée, aucun appel sortant. Seule exception : la mise à jour en ligne, coupée au départ, qui
+  lit le dépôt public quand un administrateur le demande (D-F-052). La plateforme n'appelle pas d'IA : la personne
   copie un prompt, puis importe la réponse (D-F-004).
 - **Aucune donnée saisie n'est perdue** : une migration ajoute, elle ne retire pas ; « Archiver » n'efface rien ; une
   sauvegarde du Space précède chaque import appliqué.
@@ -65,5 +66,5 @@ faire se refont en co-intelligence. Les deux existent et se complètent.
 1. `python3 tools/run_tests.py` : tout passe (quelques minutes).
 2. L'écran essayé dans un vrai navigateur en **Carnet** et en **Terminal**, à 1440 px et en étroit : console vide, aucun
    « null » ni « undefined ».
-3. `APP_VERSION` (`core/__init__.py`), [docs/ETAT.md](docs/ETAT.md) et, si un choix a été fait, [docs/DECISIONS.md](docs/DECISIONS.md).
+3. `APP_VERSION` (`core/__init__.py`), sa ligne en haut de `docs/versions.json` (ce que « Vérifier maintenant » montre), [docs/ETAT.md](docs/ETAT.md) et, si un choix a été fait, [docs/DECISIONS.md](docs/DECISIONS.md).
 4. Dire ce qui a été vérifié et ce qui ne l'a pas été.
