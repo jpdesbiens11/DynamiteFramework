@@ -125,24 +125,30 @@
       try {
         const done = await api.post("/api/admin/restore-points/" + p.name + "/space",
           { key: select.value, new_key: key.value.trim(), new_name: name.value.trim() });
-        const skipped = Object.values(done.skipped || {}).reduce((a, n) => a + n, 0);
+        const personal = DA.personalKept(done);
+        const skipped = Object.values(done.skipped || {}).reduce((a, n) => a + n, 0) - personal;
         close();
         toast("Space " + select.value + " du " + p.local + " récupéré dans " + done.project.key + " ("
           + Object.values(done.counts).reduce((a, n) => a + n, 0) + " lignes"
           + (skipped ? ", " + skipped + " élément(s) unique(s) encore en service non recopié(s)" : "")
+          + DA.personalNote(personal)
           + (done.missing_files ? ", " + done.missing_files + " fichier(s) joint(s) absent(s) : voir sa sauvegarde « avant suppression »" : "")
           + ").", "success");
         reload();
       } catch (err) { toast(err.message, "error"); }
     } },
     el("p", null, "Le Space choisi revient tel qu'il était le " + p.local + ", dans un NOUVEAU Space : rien de ce qui est en service "
-      + "n'est écrasé. Copiez ensuite ce qu'il faut dans le Space d'origine, puis archivez la copie."),
+      + "n'est écrasé. Les heures et les formations des personnes restent dans le Space d'origine, sans être comptées deux fois. Copiez ensuite ce qu'il faut dans le Space d'origine, puis archivez la copie."),
     field("Space du point", select), field("Clé du nouveau Space", key, "Libre : 2 à 10 lettres majuscules ou chiffres."),
     field("Nom", name),
     el("div", { class: "form-actions" }, el("button", { type: "button", class: "btn", onclick: () => close() }, "Annuler"),
       el("button", { type: "submit", class: "btn btn-primary" }, "Récupérer le Space")));
     close = modal("Récupérer un Space du point du " + p.local, form);
   }
+
+  /* DAT-2: hours and lessons of the people, left with the original Space so that they never count twice */
+  DA.personalKept = (done) => ["timesheet_entries", "training_items"].reduce((sum, t) => sum + ((done.skipped || {})[t] || 0), 0);
+  DA.personalNote = (n) => n ? ", " + n + " ligne(s) d'heures ou de formation déjà en service, non recopiée(s)" : "";
 
   function revertDialog(p) {
     const ok = el("input", { type: "checkbox" });

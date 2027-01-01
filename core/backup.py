@@ -22,7 +22,7 @@ import sqlite3
 import zipfile
 from pathlib import Path
 
-from . import APP_VERSION, audit, db, modules, space_ids, uploads, validate
+from . import APP_VERSION, audit, db, modules, personal_rows, space_ids, uploads, validate
 from .errors import ApiError
 from .files import RawFile
 
@@ -228,7 +228,8 @@ def _read(data):
 
 def restore(ctx, data, key=None, name=None, skip_conflicts=False):
     """Restore a backup as a NEW project. skip_conflicts (restore points, D-B-104): a row that would break a uniqueness
-    rule of the whole platform (e.g. a Generator number still in service) is left out and counted in « skipped »."""
+    rule of the whole platform (e.g. a Generator number still in service) is left out and counted in « skipped »; so are, always,
+    the hours and the lessons of the people whose originals are still here (core/personal_rows.py)."""
     from .admin import PROJECT_KEY_RE
     z, manifest, tables = _read(data)
     old = tables["projects"][0]
@@ -252,6 +253,7 @@ def restore(ctx, data, key=None, name=None, skip_conflicts=False):
     users = {r[0] for r in ctx.conn.execute("SELECT id FROM users")}
     later = []
     counts, skipped = {}, {}
+    personal = personal_rows.still_here(ctx.conn, tables)
     try:
         for t in _order(info, present):
             meta = info[t]
@@ -261,6 +263,10 @@ def restore(ctx, data, key=None, name=None, skip_conflicts=False):
             for row in tables[t]:
                 new = {k: v for k, v in row.items() if k in cols}
                 old_id = new.pop("id", None) if pk_id else None
+                if old_id in personal.get(t, ()):  # hours and lessons of a person: never twice in the same week or plan
+                    skipped[t] = skipped.get(t, 0) + 1
+                    maps[t][old_id] = None
+                    continue
                 self_refs = {}
                 for col, parent, pcol in meta["fks"]:
                     value = new.get(col)

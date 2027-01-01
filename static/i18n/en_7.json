@@ -2583,5 +2583,8 @@
 "— à décider —": "— to decide —",
 "✓ Prompt copié (# caractères) : collez-le dans Claude, Gemini ou un autre assistant. Sa réponse revient par « Importer la réponse ».": "✓ Prompt copied (# characters): paste it into Claude, Gemini or another assistant. Its answer comes back through “Import the answer”.",
 "＋ une activité": "+ an activity",
-"＋ une étape": "+ a step"
+"＋ une étape": "+ a step",
+", dans un NOUVEAU Space : rien de ce qui est en service n'est écrasé. Les heures et les formations des personnes restent dans le Space d'origine, sans être comptées deux fois. Copiez ensuite ce qu'il faut dans le Space d'origine, puis archivez la copie.": ", in a NEW Space: nothing in service is overwritten. The hours and training of the people stay in the original Space and are never counted twice. Then copy what you need into the original Space, and archive the copy.",
+", # ligne(s) d'heures ou de formation déjà en service, non recopiée(s)": ", # line(s) of hours or training already in service, not copied",
+" ligne(s) d'heures ou de formation déjà en service, non recopiée(s)": " line(s) of hours or training already in service, not copied"
 }

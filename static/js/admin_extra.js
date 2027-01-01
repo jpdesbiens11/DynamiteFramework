@@ -179,7 +179,7 @@
           if (!file.files[0]) { toast("Choisissez le fichier .zip.", "error"); return; }
           try {
             const res = await api.upload("/api/admin/restore?key=" + encodeURIComponent(key.value.trim()), file.files[0]);
-            toast("Space " + res.project.key + " restauré.", "success"); reload();
+            toast("Space " + res.project.key + " restauré" + DA.personalNote(DA.personalKept(res)) + ".", "success"); reload();
           } catch (err) { toast(err.message, "error"); }
         } }, "Restaurer"))));
     const rows = data.backups.map((b) => el("tr", null,
@@ -209,7 +209,7 @@
       ev.preventDefault();
       try {
         const res = await api.post("/api/admin/backups/" + encodeURIComponent(b.name) + "/restore", { key: key.value.trim(), name: name.value.trim() });
-        close(); toast("Space " + res.project.key + " restauré (" + Object.values(res.counts).reduce((a, n) => a + n, 0) + " lignes).", "success"); reload();
+        close(); toast("Space " + res.project.key + " restauré (" + Object.values(res.counts).reduce((a, n) => a + n, 0) + " lignes" + DA.personalNote(DA.personalKept(res)) + ").", "success"); reload();
       } catch (err) { toast(err.message, "error"); }
     } },
     el("p", null, "Restaure « " + b.name + " » dans un nouveau Space. La clé doit être libre."),
