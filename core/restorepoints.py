@@ -16,6 +16,7 @@ Two ways back, both journalled:
 import datetime as dt
 import json
 import re
+import shutil
 import sqlite3
 import threading
 import time
@@ -26,6 +27,7 @@ from . import APP_VERSION, audit, auth, backup, db, modules, permissions, startu
 from .errors import ApiError
 
 KEEP = 3
+FREE_MARGIN = 20 * 1024 * 1024  # left on the disk for the live database
 FOLDER = "restore_points"
 NAME_RE = re.compile(r"^data_\d{8}-\d{6}(-\d)?_[a-z-]+$")
 LABELS = {
@@ -39,6 +41,8 @@ LABELS = {
 }
 _lock = threading.Lock()
 _checked = {}  # data_dir -> local date already checked for the daily point
+_retry = {}  # data_dir -> no other attempt before this moment (the disk was full, INS-10)
+RETRY = 900  # seconds
 
 
 def folder(data_dir):
@@ -89,6 +93,27 @@ def create(data_dir, reason, by="", label="", note="", keep=KEEP):
             break
         stem = "data_{}-{}_{}".format(now.strftime("%Y%m%d-%H%M%S"), n, reason)
     path = base / (stem + ".sqlite")
+    need = Path(db._db_path).stat().st_size
+    free = shutil.disk_usage(str(base)).free
+    if free < need * 1.1 + FREE_MARGIN:  # INS-10: never fill the disk the live database writes on
+        raise ApiError(507, "Disque presque plein : {:.0f} Mo libres, un point de restauration en demande {:.0f}. Rien n'a été changé. Correctif : "
+                            "libérez de la place sur le disque du dossier data/, puis recommencez.".format(free / 1e6, (need * 1.1 + FREE_MARGIN) / 1e6))
+    try:
+        spaces, users, audit_max = _copy(path)
+    except (OSError, sqlite3.Error):
+        for left in (path, Path(str(path) + "-journal")):
+            left.unlink(missing_ok=True)
+        raise
+    meta = {"name": stem, "created_at": db.utc_now(), "ts": time.time(), "day": now.date().isoformat(), "local": now.strftime("%Y-%m-%d %H:%M"),
+            "reason": reason, "label": label or LABELS[reason], "by": by or "automatique", "version": APP_VERSION,
+            "note": str(note or "")[:200], "spaces": spaces, "users": users, "audit_max_id": audit_max}
+    path.with_suffix(".json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), "utf-8")
+    if keep:
+        prune(data_dir, keep)
+    return meta
+
+
+def _copy(path):
     src = sqlite3.connect(str(db._db_path), timeout=10)
     try:
         out = sqlite3.connect(str(path))
@@ -102,13 +127,7 @@ def create(data_dir, reason, by="", label="", note="", keep=KEEP):
             out.close()
     finally:
         src.close()
-    meta = {"name": stem, "created_at": db.utc_now(), "ts": time.time(), "day": now.date().isoformat(), "local": now.strftime("%Y-%m-%d %H:%M"),
-            "reason": reason, "label": label or LABELS[reason], "by": by or "automatique", "version": APP_VERSION,
-            "note": str(note or "")[:200], "spaces": spaces, "users": users, "audit_max_id": audit_max}
-    path.with_suffix(".json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), "utf-8")
-    if keep:
-        prune(data_dir, keep)
-    return meta
+    return spaces, users, audit_max
 
 
 def before(ctx, reason, label=""):
@@ -127,12 +146,18 @@ def daily(data_dir, config):
     key = str(data_dir)
     if _checked.get(key) == today:
         return None
+    if _retry.get(key, 0) > time.monotonic():
+        return None
     with _lock:
-        if _checked.get(key) == today:
+        if _checked.get(key) == today or _retry.get(key, 0) > time.monotonic():
             return None
         meta = None
         if not any(p["reason"] == "quotidien" and p.get("day") == today for p in points(data_dir)):
-            meta = create(data_dir, "quotidien")
+            try:
+                meta = create(data_dir, "quotidien")
+            except Exception:
+                _retry[key] = time.monotonic() + RETRY  # not again at every request
+                raise
         _checked[key] = today
         return meta
 
@@ -247,12 +272,20 @@ def api_revert(ctx):
     ctx.conn.commit()
     db.init_db(db._db_path, modules.registered_schema(), modules.registered_migrations())  # schema of the running code
     startup.run(ctx.data_dir, ctx.config)
+    retired, admin_temp, note = [], None, ""
+    if not ctx.config.get("dev_mode"):  # SEC-7: a point of the trial brings admin / admin back, as at a start
+        auth.mark_dev_passwords(ctx.conn)
+        retired, admin_temp = auth.retire_dev_passwords(ctx.conn, ctx.data_dir, ("admin", ctx.config.get("dev_temp_password")))
+    if retired:
+        note = ("Ce point datait de l'essai : {} compte(s) avaient un mot de passe connu de tous, remplacé. ".format(len(retired))
+                + ("Celui de « admin » est dans data/{}, sur le serveur.".format(auth.INITIAL_PASSWORD_FILE) if admin_temp else
+                   "Redonnez-leur un mot de passe : ⚙ Admin → Comptes."))
     keep_user = users.get(user_id) == ctx.user["username"] if "username" in ctx.user.keys() else False
     audit.log_action(ctx.conn, user_id if keep_user else None, "data_reverted", "restore_point", None,
                      {"point": meta["name"], "point_at": meta["local"], "by": who, "safety_point": safety["name"],
                       "audit_rows_kept": len(since)}, ip)
     prune(ctx.data_dir)
-    return {"ok": True, "point": meta, "safety_point": safety["name"], "audit_rows_kept": len(since), "signed_out": True}
+    return {"ok": True, "point": meta, "safety_point": safety["name"], "audit_rows_kept": len(since), "signed_out": True, "note": note}
 
 
 def api_delete(ctx):

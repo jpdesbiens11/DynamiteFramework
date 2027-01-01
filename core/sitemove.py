@@ -27,6 +27,10 @@ CODE = "code/"
 
 
 def _empty(conn):
+    spaces = [r[0] for r in conn.execute("SELECT key FROM projects WHERE key != 'DEMO' ORDER BY key")]
+    if spaces:  # DAT-8: one person alone may have months of work here
+        raise ApiError(409, "Ce site n'est pas vide (Space {}) : « Site complet » remplacerait tout son contenu. Correctif : importez-le dans une "
+                            "nouvelle installation ; pour ajouter des Spaces à ce site, utilisez le volet « Données ».".format(", ".join(spaces[:6])))
     # 0.60.54 (D-O-063): the inactive example accounts of DEMO (demo.nina…) come with every installation
     users = conn.execute("SELECT COUNT(*) FROM users WHERE NOT (username LIKE 'demo.%' AND is_active = 0)").fetchone()[0]
     if users > 1:
@@ -210,14 +214,16 @@ def api_apply(ctx):
     review.require_ready(state)
     _empty(ctx.conn)
     data_dir, root = Path(ctx.data_dir), update._cfg_root(ctx)
+    z = zipfile.ZipFile(path)
+    code = _code_report(ctx, z)
+    if code["added"] or code["changed"] or code["removed"]:
+        update.code_write.require_writable(root)
     stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
     backups = seal.folder(ctx, "backups")
     code_backup = backups / "code_v{}_{}.zip".format(APP_VERSION, stamp)
     code_backup.write_bytes(update._zip_code(root))
     db_backup = backups / "db_v{}_{}.sqlite".format(APP_VERSION, stamp)
     update._snapshot_db(ctx, db_backup)
-    z = zipfile.ZipFile(path)
-    code = _code_report(ctx, z)
     if code["added"] or code["changed"] or code["removed"]:
         update._write(root, code)
     for name in FILE_DIRS:  # files of the empty site kept aside, then the moved ones

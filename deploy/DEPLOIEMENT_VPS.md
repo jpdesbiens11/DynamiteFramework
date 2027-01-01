@@ -24,8 +24,8 @@
 
    ```bash
    sudo certbot certonly --standalone -d mon-domaine.ca -m moi@exemple.ca --agree-tos
-   sudo install -m 644 /etc/letsencrypt/live/mon-domaine.ca/fullchain.pem /opt/dynamite_framework/data/tls/server.crt
-   sudo install -m 600 /etc/letsencrypt/live/mon-domaine.ca/privkey.pem /opt/dynamite_framework/data/tls/server.key
+   sudo install -o dynamite -g dynamite -m 644 /etc/letsencrypt/live/mon-domaine.ca/fullchain.pem /opt/dynamite_framework/data/tls/server.crt
+   sudo install -o dynamite -g dynamite -m 600 /etc/letsencrypt/live/mon-domaine.ca/privkey.pem /opt/dynamite_framework/data/tls/server.key
    ```
 
 3. La configuration de production :

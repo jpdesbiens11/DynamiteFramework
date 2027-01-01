@@ -130,7 +130,7 @@
         close();
         toast("Space " + select.value + " du " + p.local + " récupéré dans " + done.project.key + " ("
           + Object.values(done.counts).reduce((a, n) => a + n, 0) + " lignes"
-          + (skipped ? ", " + skipped + " élément(s) unique(s) encore en service non recopié(s)" : "")
+          + (skipped ? ", " + skipped + " élément(s) non recopié(s)" : "")
           + DA.personalNote(personal)
           + (done.missing_files ? ", " + done.missing_files + " fichier(s) joint(s) absent(s) : voir sa sauvegarde « avant suppression »" : "")
           + ").", "success");
@@ -162,7 +162,10 @@
         close();
         toast("Le site est revenu au " + p.local + ". Point « avant retour » gardé ; journal d'audit conservé ("
           + done.audit_rows_kept + " ligne(s)). Reconnectez-vous.", "success");
-        setTimeout(() => location.reload(), 2500);
+        if (done.note) {  // where the new password is: to read before signing in again
+          modal("Mots de passe de l'essai remplacés", el("div", { class: "form" }, el("p", null, done.note),
+            el("button", { type: "button", class: "btn btn-primary", onclick: () => location.reload() }, "Se reconnecter")));
+        } else setTimeout(() => location.reload(), 2500);
       } catch (err) { toast(err.message, "error"); go.disabled = false; }
     });
     close = modal("Revenir au point du " + p.local, el("div", { class: "form" },

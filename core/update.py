@@ -24,6 +24,7 @@ import zipfile
 from pathlib import Path
 
 from . import APP_VERSION, audit, db, permissions, release, restorepoints
+from . import code_files as code_write
 from . import update_review as review
 from .errors import ApiError
 from .files import RawFile
@@ -294,18 +295,7 @@ def _snapshot_db(ctx, dest):
 
 
 def _write(root, report):
-    z = report["zip"]
-    for rel, info in report["files"].items():
-        target = root / rel
-        target.parent.mkdir(parents=True, exist_ok=True)
-        tmp = target.with_suffix(target.suffix + ".part")
-        tmp.write_bytes(z.read(info))
-        tmp.replace(target)
-    for rel in report["removed"]:  # code only: data/ is never listed by code_files()
-        try:
-            (root / rel).unlink()
-        except OSError:
-            pass
+    code_write.replace(root, report["zip"], report["files"], report["removed"])
 
 
 def _restart(ctx):
@@ -323,6 +313,7 @@ def _apply(ctx, data, action, allow_same=False):
     problems = [p for p in report["problems"] if not (allow_same and p.startswith("Version "))]
     if problems:
         raise ApiError(409, "Mise à jour refusée — {} problème(s) : {}".format(len(problems), " | ".join(problems[:10])))
+    code_write.require_writable(root)
     stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
     backups = _dir(ctx, "backups")
     code_backup = backups / "code_v{}_{}.zip".format(APP_VERSION, stamp)

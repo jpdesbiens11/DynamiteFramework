@@ -4,6 +4,7 @@
     python -m unittest tests.test_lot_v041 -v
 """
 import datetime as dt
+import re
 import sys
 import tempfile
 import threading
@@ -112,7 +113,11 @@ class LotV041Test(unittest.TestCase):
         self.assertTrue(done["signed_out"])
         self.assertGreaterEqual(done["audit_rows_kept"], 2)
         self.fails(401, self.admin.get, "/api/admin/restore-points")  # every session closed
-        self.admin.login("admin", "admin")
+        self.fails(401, self.admin.login, "admin", "admin")  # SEC-7: outside development mode, the point never brings it back
+        temp = re.search("Temporary password: (.+)", (self.data_dir / auth.INITIAL_PASSWORD_FILE).read_text("utf-8")).group(1)
+        self.assertIn(auth.INITIAL_PASSWORD_FILE, done["note"])
+        self.admin.login("admin", temp)
+        self.admin.post("/api/me/password", {"old_password": temp, "new_password": "Un-nouveau-2026!"})
         self.assertNotIn("Écrite après le point", self.titles(self.pid))
         self.assertNotIn("zoe", [u["username"] for u in self.admin.get("/api/admin/users")["users"]])
         actions = [a["action"] for a in self.admin.get("/api/admin/audit")["entries"]]
