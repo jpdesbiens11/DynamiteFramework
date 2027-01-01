@@ -13,7 +13,7 @@ import io
 import re
 import sqlite3
 
-from core import audit, db, permissions, validate
+from core import audit, db, edits, permissions, validate
 from core.errors import ApiError
 from core.files import RawFile
 
@@ -177,10 +177,12 @@ def api_reserve(ctx):
 # --------------------------------------------------------------------------
 def api_update(ctx):
     """Title, system code or revision (never lowered); void / restore by an admin."""
+    was = edits.take(ctx)
     project_id = _pid(ctx)
     role = permissions.require_project_role(ctx.conn, ctx.user, project_id, "editor")
     ref = _one(ctx.conn, project_id, validate.int_param(ctx.params, "rid"))
     body = ctx.body
+    edits.check(ctx.conn, was, body, ref, {"title": "Titre du document", "system_code": "Code système", "revision": "Révision"})
     changes = {}
     if "status" in body:
         if role != "admin":

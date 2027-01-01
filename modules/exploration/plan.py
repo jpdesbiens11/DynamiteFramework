@@ -192,7 +192,9 @@ def api_set_start(ctx):
 def api_settings(ctx):
     """0.60.137 (D-O-150): settings of the « Synthèse » panel -- average hourly rate, hours per week of a task without
     its own effort, schedule and cost contingencies, currency. Administrators of the Space."""
+    was = edits.take(ctx)
     project_id, _ = access(ctx, "admin")
+    edits.check(ctx.conn, was, ctx.body, critical.read_settings(ctx.conn, project_id))
     values = critical.clean_settings(ctx.body)
     if not values:
         raise ApiError(400, "Aucun réglage reçu.")

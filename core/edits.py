@@ -15,11 +15,18 @@ from . import db
 from .errors import ApiError
 
 
+class Seen(dict):
+    """« was », and who asks: a person is never told that they changed the field themselves."""
+    asker = None
+
+
 def take(ctx):
     """Removes « was » from the body and returns it. From here to the end of the request, no one else writes."""
     was = ctx.body.pop("was", None)
     db.begin_write(ctx.conn)
-    return was if isinstance(was, dict) else {}
+    seen = Seen(was if isinstance(was, dict) else {})
+    seen.asker = ctx.user["id"]
+    return seen
 
 
 def _plain(value):
@@ -43,7 +50,8 @@ def check(conn, was, body, current, labels=None, user_id=None, at=None):
     lost = [k for k in was if k in body and k in names and _plain(current[k]) not in (_plain(was[k]), _plain(body[k]))]
     if not lost:
         return
-    row = conn.execute("SELECT display_name FROM users WHERE id = ?", (user_id,)).fetchone() if user_id else None
+    known = user_id and user_id != getattr(was, "asker", None)  # user_id wrote last, maybe another field
+    row = conn.execute("SELECT display_name FROM users WHERE id = ?", (user_id,)).fetchone() if known else None
     raise ApiError(409, "{} a modifié {} pendant que cette fiche était ouverte chez vous. Rien n'est enregistré, pour ne pas effacer son "
                         "travail. Correctif : copiez votre texte, rechargez la page, puis refaites votre changement.".format(
                             row["display_name"] if row else "Une autre personne",

@@ -55,7 +55,9 @@ class EditsCase(ServerCase):
         url = "/api/testing/tests/%s?space=EDI" % self.tid
         error = self.both("PATCH", url, lambda: self.anne("GET", url)[1]["test"], {"acceptance": "Aucune fuite à 2 bar"},
                           {"notes": "Banc réservé"}, {"acceptance": "3 bar"})
-        self.assertIn("Bob a modifié", error)  # the last one who wrote
+        self.assertIn("Une autre personne a modifié", error)  # Bob wrote last, another field: he is not told that he did it
+        self.assertEqual(self.anne("PATCH", url, {"notes": "Banc libre", "was": {"notes": "ancienne"}})[0], 409)
+        self.assertIn("Bob a modifié", self.anne("PATCH", url, {"notes": "Banc libre", "was": {"notes": "ancienne"}})[1]["error"])
         # a script that sends no « was » writes as before
         self.assertEqual(self.bob("PATCH", url, {"acceptance": "3 bar"})[0], 200)
 
@@ -91,6 +93,36 @@ class EditsCase(ServerCase):
         self.both("PATCH", "/api/testing/measures/%s?space=EDI" % code,
                   lambda: next(m for m in self.anne("GET", "/api/testing/measures?space=EDI")[1]["measures"] if m["code"] == code),
                   {"goal": 12}, {"notes": "Le matin"}, {"goal": 20})
+
+    def test_a_promised_change_stays_positive_when_only_the_kind_changes(self):
+        process = self.anne("POST", "/api/headframe/p/%d/processes" % self.pid, {"name": "Ventes"})[1]["created"]
+        code = self.anne("POST", "/api/testing/measures?space=EDI", {"kind": "process", "target": process})[1]["code"]
+        url = "/api/testing/measures/%s?space=EDI" % code
+        self.assertEqual(self.anne("PATCH", url, {"compare": 0, "goal": -5})[0], 200)
+        self.assertEqual(self.anne("PATCH", url, {"compare": 1, "was": {"compare": 0}})[0], 400)
+
+    def test_the_other_forms_of_the_same_kind(self):
+        """Touched items of an ECN, lists of the Test Base, Codex reference, settings of a plan."""
+        self.admin("POST", "/api/agile/p/%d/goldmine/setup" % self.pid, {})
+        types = self.admin("GET", "/api/agile/p/%d/meta" % self.pid)[1]["types"]
+        ecn = next(t["id"] for t in types if "ECN" in t["name"])
+        number = self.admin("POST", "/api/agile/p/%d/issues" % self.pid, {"type_id": ecn, "title": "Joint"})[1]["number"]
+        url = "/api/agile/p/%d/issues/%d/change/items" % (self.pid, number)
+
+        def line(n):
+            return {"item_type": "piece", "item_number": n, "item_title": "Joint", "rev_from": "A", "rev_to": "B", "disposition": "na"}
+        status, made = self.admin("PUT", url, {"items": [line("DWG-1")], "was": {"items": []}})
+        self.assertEqual(status, 200, made)
+        self.assertEqual(self.admin("PUT", url, {"items": [line("DWG-9")], "was": {"items": []}})[0], 409)
+        self.assertEqual(self.admin("PUT", url, {"items": [line("DWG-1"), line("DWG-2")], "was": {"items": made["items"]}})[0], 200)
+        item = next(i for i in self.admin("GET", "/api/testing/lists")[1]["items"] if i["kind"] == "equipment")
+        url = "/api/testing/lists/%d" % item["id"]
+        self.assertEqual(self.admin("PATCH", url, {"label": "Banc A", "was": {"label": item["label"]}})[0], 200)
+        self.assertEqual(self.admin("PATCH", url, {"label": "Banc B", "was": {"label": item["label"]}})[0], 409)
+        self.assertEqual(self.admin("PATCH", url, {"category": "Essais", "details": {"notes": "x"}, "was": {"category": item["category"], "details": item["details"]}})[0], 200)
+        url = "/api/exploration/p/%d/plan/settings" % self.pid
+        self.assertEqual(self.admin("PUT", url, {"hourly_rate": "80", "was": {"hourly_rate": 0}})[0] in (200, 409), True)
+        self.assertEqual(self.admin("PUT", url, {"hourly_rate": "90", "was": {"hourly_rate": 12345}})[0], 409)
 
     def test_the_same_value_written_differently_is_no_conflict(self):
         for a, b in ((None, ""), (5, 5.0), (5, "5"), (True, 1), (False, 0), (["T1", "T3"], "T1, T3"), ("a\r\nb", "a\nb ")):

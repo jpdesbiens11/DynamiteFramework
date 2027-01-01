@@ -10,7 +10,7 @@ also published as a Dynamite page of the « Base de connaissances (BDC) » (DEMO
 import json
 import re
 
-from core import audit, db, permissions
+from core import audit, db, edits, permissions
 from core.errors import ApiError
 
 from .data_lists import EQUIPMENT, FUNCTIONS, LOCATIONS
@@ -186,10 +186,13 @@ def api_create(ctx):
 
 
 def api_update(ctx):
+    was = edits.take(ctx)
     _require_manager(ctx)
     row = ctx.conn.execute("SELECT * FROM testing_lists WHERE id = ?", (int(ctx.params["lid"]),)).fetchone()
     if row is None:
         raise ApiError(404, "Entrée de liste introuvable.")
+    edits.check(ctx.conn, was, ctx.body, dict(row, details=json.loads(row["details"] or "{}")),
+                {"label": "Libellé", "category": "Catégorie", "details": "Détails"})
     label, category, details = _fields(dict({"label": row["label"], "category": row["category"],
                                              "details": json.loads(row["details"] or "{}")}, **ctx.body), row["kind"])
     active = 1 if ctx.body.get("active", bool(row["active"])) else 0

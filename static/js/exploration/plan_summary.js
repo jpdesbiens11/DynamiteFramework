@@ -42,12 +42,15 @@
     const costCont = input("cost_contingency_pct", s.cost_contingency_pct, { min: 0, max: 300, step: "1", "aria-label": "Contingence coût (%)" });
     const currency = el("select", { name: "currency", disabled: !admin, "aria-label": "Devise" },
       (data.currencies || ["CAD"]).map((c) => el("option", { value: c, selected: c === s.currency }, c)));
+    const changed = DA.edits(() => ({ hourly_rate: rate.value, hours_per_week: hours.value,
+      contingency_pct: cont.value, cost_contingency_pct: costCont.value, currency: currency.value,
+      country_rates: Object.fromEntries(rates.map((r) => [r.code, r.node.value])) }), s);
     const save = async (ev) => {
       ev.preventDefault();
+      const body = changed();
+      if (!body) { toast("Aucun changement.", "success"); return; }
       try {
-        await api.put(EX.base(ctx) + "/plan/settings", { hourly_rate: rate.value, hours_per_week: hours.value,
-          contingency_pct: cont.value, cost_contingency_pct: costCont.value, currency: currency.value,
-          country_rates: Object.fromEntries(rates.map((r) => [r.code, r.node.value])) });
+        await api.put(EX.base(ctx) + "/plan/settings", body);
         toast("Synthèse mise à jour.", "success");
         reload();
       } catch (err) { toast(err.message, "error"); }

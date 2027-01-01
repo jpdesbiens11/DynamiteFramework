@@ -240,8 +240,9 @@ def _fields(ctx, pid, body, current=None):
         if test and test not in catalog.known_tests(ctx.conn, pid):
             raise ApiError(400, "Essai « {} » absent de la Test Base de ce Space. Correctif : choisissez-le dans la liste.".format(test[:40]))
         out["test_id"] = test
-    if out.get("compare", (current or {}).get("compare", 1)) and (out.get("goal") or 0) < 0:
-        raise ApiError(400, "Changement promis {} : un nombre positif est attendu. Correctif : dites de combien la situation doit s'améliorer.".format(out["goal"]))
+    goal = out.get("goal", (current or {}).get("goal"))  # the screen sends only what changed (CON-1)
+    if out.get("compare", (current or {}).get("compare", 1)) and (goal or 0) < 0:
+        raise ApiError(400, "Changement promis {} : un nombre positif est attendu. Correctif : dites de combien la situation doit s'améliorer.".format(goal))
     return out
 
 

@@ -38,11 +38,14 @@
     const glossary = GLOSSARY.includes(kind);
     const error = el("p", { class: "form-error", role: "alert" });
     let close = null;
+    const read = () => ({ label: f.label.value, category: f.category.value,
+      details: glossary ? { fr: f.fr.value, source: f.source.value, std_term: f.std_term.value, std_def: f.std_def.value }
+        : { primary: f.primary.value, supporting: f.supporting.value, notes: f.notes.value } });
+    const changed = DA.edits(read, item);
     const form = el("form", { class: "ag-form", onsubmit: async (ev) => {
       ev.preventDefault();
-      const body = { kind, code: f.code.value, label: f.label.value, category: f.category.value,
-        details: glossary ? { fr: f.fr.value, source: f.source.value, std_term: f.std_term.value, std_def: f.std_def.value }
-          : { primary: f.primary.value, supporting: f.supporting.value, notes: f.notes.value } };
+      const body = item ? changed() : Object.assign({ kind, code: f.code.value }, read());
+      if (!body) { close(); return; }
       try {
         if (item) await api.patch("/api/testing/lists/" + item.id, body); else await api.post("/api/testing/lists", body);
         close();
