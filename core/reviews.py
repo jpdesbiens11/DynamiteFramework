@@ -186,6 +186,22 @@ def _ensure_phase(conn, target, year, phase):
     conn.execute("INSERT INTO review_phases (user_id, year, phase) VALUES (?, ?, ?) ON CONFLICT DO NOTHING", (target, year, phase))
 
 
+def _unsign_employee(ctx, target, year, phase, rel):
+    """HON-4: the manager changed a phase the employee had signed: that signature was for another text. The employee is told and
+    signs again. (The other way round, a comment of the employee after the manager's signature keeps it: D-B-111.)"""
+    if rel == "self" or not _phases(ctx.conn, target, year)[phase]["employee_signed_at"]:
+        return
+    ctx.conn.execute("UPDATE review_phases SET employee_signed_at = NULL WHERE user_id = ? AND year = ? AND phase = ?", (target, year, phase))
+    _log(ctx, "review_reopened", target, {"year": year, "phase": phase, "why": "changed by the manager after the employee signed"})
+    from . import team
+    team.notify_review(ctx.conn, ctx.user, target, year, phase, "changed")
+
+
+def agreed(conn, target, year):
+    """True once « Début d'année » is signed by both: the objectives are what they agreed on."""
+    return _phases(conn, target, year)["start"]["signed"]
+
+
 def api_item(ctx):
     target = validate.int_param(ctx.params, "uid")
     rel = relation(ctx.conn, ctx.user, target)
@@ -218,10 +234,14 @@ def api_item(ctx):
     if not changes:
         raise ApiError(400, "Aucune modification demandée.")
     now = db.utc_now()
+    # DAT-16: the number of a lesson removed from a plan may come back for someone else's: what it left behind is not this person's
+    ctx.conn.execute("DELETE FROM review_items WHERE item_type = ? AND item_id = ? AND NOT (user_id = ? AND year = ?)",
+                     (key[0], int(key[1]), target, year))
     ctx.conn.execute("INSERT INTO review_items (user_id, year, item_type, item_id, phase, updated_at) VALUES (?, ?, ?, ?, ?, ?) "
                      "ON CONFLICT DO NOTHING", (target, year, key[0], int(key[1]), phase, now))
-    ctx.conn.execute("UPDATE review_items SET {}, updated_at = ? WHERE item_type = ? AND item_id = ? AND phase = ?".format(
-        ", ".join(k + " = ?" for k in changes)), list(changes.values()) + [now, key[0], int(key[1]), phase])
+    ctx.conn.execute("UPDATE review_items SET {}, updated_at = ? WHERE user_id = ? AND item_type = ? AND item_id = ? AND phase = ?".format(
+        ", ".join(k + " = ?" for k in changes)), list(changes.values()) + [now, target, key[0], int(key[1]), phase])
+    _unsign_employee(ctx, target, year, phase, rel)
     _log(ctx, "review_item_updated", target, {"year": year, "phase": phase, "item": key[0], "fields": sorted(changes)})
     return {"ok": True}
 
@@ -251,6 +271,7 @@ def api_phase(ctx):
     _ensure_phase(ctx.conn, target, year, phase)
     ctx.conn.execute("UPDATE review_phases SET {} WHERE user_id = ? AND year = ? AND phase = ?".format(", ".join(k + " = ?" for k in changes)),
                      list(changes.values()) + [target, year, phase])
+    _unsign_employee(ctx, target, year, phase, rel)
     _log(ctx, "review_phase_updated", target, {"year": year, "phase": phase, "fields": sorted(changes)})
     return {"ok": True}
 
@@ -269,6 +290,8 @@ def api_rating(ctx):
     if criterion not in CRITERIA:
         raise ApiError(400, "Critère inconnu. Correctif : " + ", ".join(CRITERIA) + ".")
     score = ctx.body.get("score")
+    if "score" not in ctx.body and "comment" not in ctx.body:
+        raise ApiError(400, "Aucune modification demandée. Correctif : envoyez « score », « comment » ou les deux.")
     if score not in (None, ""):
         try:
             score = int(score)
@@ -280,8 +303,10 @@ def api_rating(ctx):
         score = None
     comment = validate.text(ctx.body, "comment", 2000, required=False) if "comment" in ctx.body else None
     ctx.conn.execute("INSERT INTO review_ratings (user_id, year, criterion) VALUES (?, ?, ?) ON CONFLICT DO NOTHING", (target, year, criterion))
-    ctx.conn.execute("UPDATE review_ratings SET score = ?{} WHERE user_id = ? AND year = ? AND criterion = ?".format(
-        ", comment = ?" if comment is not None else ""), [score] + ([comment] if comment is not None else []) + [target, year, criterion])
+    changes = dict({"score": score} if "score" in ctx.body else {}, **({} if comment is None else {"comment": comment}))  # HON-5: what was sent
+    ctx.conn.execute("UPDATE review_ratings SET {} WHERE user_id = ? AND year = ? AND criterion = ?".format(
+        ", ".join(k + " = ?" for k in changes)), list(changes.values()) + [target, year, criterion])
+    _unsign_employee(ctx, target, year, "end", rel)
     _log(ctx, "review_rating_updated", target, {"year": year, "criterion": criterion})
     return {"ok": True}
 

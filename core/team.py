@@ -100,7 +100,9 @@ def notify_review(conn, author, target_id, year, phase, event):
         href = "#/objectives/{}/{}/{}".format(target_id, year, phase)
     else:  # the manager acted: the employee is told
         recipient = target_id
-        if event == "reopened":
+        if event == "changed":
+            text = "Votre gestionnaire a changé « {} » après votre signature : relisez, puis signez de nouveau.".format(labels[phase])
+        elif event == "reopened":
             text = "Votre gestionnaire a rouvert « {} » : vous pouvez la modifier, puis la signer de nouveau.".format(labels[phase])
         elif both:
             text = "Votre gestionnaire a signé « {} » : l'étape est signée par les deux. {}".format(labels[phase],

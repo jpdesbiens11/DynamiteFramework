@@ -303,6 +303,7 @@ def api_delete(ctx):
         raise ApiError(409, "Seul un item « To Do » se retire du plan par l'employé. Correctif : demandez à votre gestionnaire.")
     ctx.conn.execute("DELETE FROM training_attempts WHERE item_id = ?", (row["id"],))
     ctx.conn.execute("DELETE FROM training_items WHERE id = ?", (row["id"],))
+    ctx.conn.execute("DELETE FROM review_items WHERE item_type = 'training' AND item_id = ?", (row["id"],))  # DAT-16
     _log(ctx, "training_item_removed", row["id"], {"user": row["user_id"]})
     return {"ok": True}
 
