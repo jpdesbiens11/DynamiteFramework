@@ -19,13 +19,20 @@
   const FOLLOW = /^#\/(dynamite|agile|forge|goldmine|diamond|exploration|testing|codex)\/([A-Z][A-Z0-9]{1,9})(\/|$)/;
   const at = (module) => "#/" + DA.addressOf(module);
   const WORK = "da.workSpace";
-  // the common Spaces (sandbox, catalogues, wikis reached from Help or Tools) are visited, not worked in: never followed
+  // the common Spaces (sandbox, catalogues, wikis reached from Help or Tools) are visited, not worked in: never followed;
+  // DEMO: see track()
   const SHARED = ["DEMO", "TOOLS", "TESTING", "TRAINING"];
   const work = () => { try { return sessionStorage.getItem(WORK) || ""; } catch (err) { return ""; } };
+  /* 0.6.2 (D-F-049): DEMO follows too while the person has neither a default Space nor a Space they work in: on a new site it
+     is the only one there is, and a tab that fell back on the list of Spaces looked as if the example had gone. It counts for the
+     tabs only: workKey() never names it, so nothing made elsewhere (Tools, a short link) lands in the sandbox by itself. */
+  const DEMO = "DEMO", VISIT = "da.visitedDemo";
+  const forget = () => { try { sessionStorage.removeItem(VISIT); } catch (err) { /* nothing was kept */ } };
+  const visited = () => { try { return sessionStorage.getItem(VISIT) || ""; } catch (err) { return ""; } };
   function track() {
     const m = FOLLOW.exec(location.hash);
-    if (!m || SHARED.includes(m[2])) return;
-    try { sessionStorage.setItem(WORK, m[2]); } catch (err) { /* private mode: the default Space still applies */ }
+    if (!m || (SHARED.includes(m[2]) && m[2] !== DEMO)) return;
+    try { sessionStorage.setItem(m[2] === DEMO ? VISIT : WORK, m[2]); } catch (err) { /* private mode: the default Space still applies */ }
   }
   window.addEventListener("hashchange", track);
   track();
@@ -67,7 +74,7 @@
 
     enter(module, parts, href) {
       if ((parts || []).filter(Boolean).length) return false;
-      const key = this.workKey();
+      const key = this.workKey() || (visible(visited()) ? visited() : "");
       if (!key) return false;
       location.replace(href(key));
       return true;
@@ -96,7 +103,7 @@
       return el("div", { class: "sp-panel", "data-new": "0.50.0-default-space" },
         el("div", { class: "sp-title" }, "Spaces", el("span", { class: "muted sp-hint" }, " · ☑ = par défaut")), list,
         el("button", { type: "button", class: "link-btn sp-reset", disabled: !def, onclick: async () => {
-          try { await save(""); toast("Space par défaut réinitialisé : chaque onglet s'ouvre sur la liste des Spaces.", "success");
+          try { await save(""); forget(); toast("Space par défaut réinitialisé : chaque onglet s'ouvre sur la liste des Spaces.", "success");
             if (location.hash === at(module) + "/spaces") rerender(); else location.replace(at(module) + "/spaces"); }
           catch (err) { toast(err.message, "error"); }
         } }, DA.icon("reset"), "Réinitialiser le Space par défaut"));

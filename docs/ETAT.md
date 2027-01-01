@@ -19,6 +19,8 @@ Essayée sur un poste de développement ; pas encore utilisée par une équipe r
     « À propos », aussi en Terminal ; un plan et un crayon dans une page vide ;
   - **De nouvelles icônes** dans la barre du haut et devant chaque page des menus. Elles remplacent les signes du clavier (▤, ↺, <<<) ;
   - **Des cases à cocher dessinées**, avec un état pour « en partie » et un pour « verrouillé ». Celles de Diamond restent comme avant.
+- **Venu avec 0.6.2** : **DEMO vous suit d'un onglet à l'autre** tant que vous n'avez ni Space par défaut, ni Space où vous travaillez. Avant, chaque onglet
+  revenait à la liste des Spaces, et l'exemple semblait avoir disparu.
 - **Venu avec 0.6.1** : des correctifs, aucun écran nouveau.
   - **Le travail de chacun.** Deux personnes sur la même fiche : la seconde est avertie au lieu d'effacer la première. Un enregistrement
     qui échoue garde le texte tapé. Une date tapée au clavier s'enregistre entière. Supprimer son commentaire n'efface plus les
@@ -168,6 +170,8 @@ Essayée sur un poste de développement ; pas encore utilisée par une équipe r
   ouvertes dans chaque thème. Aucune page plus large que la fenêtre, aucune erreur de console en dehors des refus voulus (un formulaire vide,
   par exemple). Les formulaires modifiés, enregistrés sans changement puis avec un changement. Un cadre de DEMO importé dans un autre
   Space avec une ligne décochée. Un Space archivé, supprimé.
+- DEMO d'un onglet à l'autre (0.6.2), sur une installation neuve, en Carnet à 1440 px et en Terminal à 860 px : les sept onglets de travail, « Tous les
+  Spaces », « Réinitialiser », puis un second Space, qui passe devant DEMO.
 - Les dessins de 0.7.0, avec DEMO rempli : 71 pages, en Carnet et en Terminal, à 1440 et à 860 px, et quatre pages à la largeur d'un téléphone.
   Aucune image manquante, aucune page plus large que la fenêtre, aucune erreur de console. Chaque nom de la carte ouvre son outil. Six pages de
   Diamond comparées à 0.6.1 : mêmes textes, mêmes menus, mêmes cases.
