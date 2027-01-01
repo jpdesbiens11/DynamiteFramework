@@ -51,6 +51,11 @@ class ProofTest(HeadframeCase):
         self.assertIn("D-1 : jamais coté", json.dumps(m["advice"], ensure_ascii=False))
         self.assertIn("D-1 à coter", json.dumps(m["rollout"], ensure_ascii=False))
 
+    def test_a_risk_left_unrated_is_not_called_medium(self):
+        answer = self.call("POST", "/risks", {"title": "L'IA invente une norme", "probability": "", "impact": ""}, expect=400)
+        self.assertIn("Probabilité et Impact", answer["error"])
+        self.assertEqual(self.model()["risks"], [])
+
 
 class MoneyTest(HeadframeCase):
     def test_what_is_to_invest_is_what_the_target_adds(self):
