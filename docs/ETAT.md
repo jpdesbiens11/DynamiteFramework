@@ -1,6 +1,6 @@
 # État du projet
 
-**Version 0.6.1** — Diamond étudie la situation actuelle ; une de ses fonctions devient en un clic un processus de Forge, l'atelier où l'on
+**Version 0.6.2** — Diamond étudie la situation actuelle ; une de ses fonctions devient en un clic un processus de Forge, l'atelier où l'on
 refait les processus et les outils, du relevé de l'existant à la réception. Avant tout cela, une page dit quels défis l'entreprise affronte. S'ouvre aussi sur GitHub, derrière un mot de passe admin.
 Essayée sur un poste de développement ; pas encore utilisée par une équipe réelle.
 
@@ -12,6 +12,8 @@ Essayée sur un poste de développement ; pas encore utilisée par une équipe r
   et échéancier (modèles et coûts, comparaison des branches, priorités et vagues, stratégie), sécurité (analyse de risques, DFMEA), pièce témoin (projets pilotes),
   travaux (formation, déploiement), réception (gains, satisfaction). Avec l'échafaudage, le guide en direct, les exports CSV, « ↔ IA » et
   le cadre transporté d'un Space à l'autre.
+- **Nouveau en 0.6.2** : **DEMO vous suit d'un onglet à l'autre** tant que vous n'avez ni Space par défaut, ni Space où vous travaillez. Avant, chaque onglet
+  revenait à la liste des Spaces, et l'exemple semblait avoir disparu.
 - **Nouveau en 0.6.1** : des correctifs, aucun écran nouveau.
   - **Le travail de chacun.** Deux personnes sur la même fiche : la seconde est avertie au lieu d'effacer la première. Un enregistrement
     qui échoue garde le texte tapé. Une date tapée au clavier s'enregistre entière. Supprimer son commentaire n'efface plus les
@@ -161,6 +163,8 @@ Essayée sur un poste de développement ; pas encore utilisée par une équipe r
   ouvertes dans chaque thème. Aucune page plus large que la fenêtre, aucune erreur de console en dehors des refus voulus (un formulaire vide,
   par exemple). Les formulaires modifiés, enregistrés sans changement puis avec un changement. Un cadre de DEMO importé dans un autre
   Space avec une ligne décochée. Un Space archivé, supprimé.
+- DEMO d'un onglet à l'autre (0.6.2), sur une installation neuve, en Carnet à 1440 px et en Terminal à 860 px : les sept onglets de travail, « Tous les
+  Spaces », « Réinitialiser », puis un second Space, qui passe devant DEMO.
 - Ubuntu 24.04 (la base de Linux Mint 22) avec Python 3.12 et Spyder 5.5.1, par F5, deux fois, avec la version 0.5.0. Le serveur démarre aussi avec
   Python 3.10.
 
