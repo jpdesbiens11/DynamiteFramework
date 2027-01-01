@@ -1,6 +1,6 @@
-"""The example of DEMO, fifth part (0.5.0, D-F-036): the FICTITIOUS team of demo_framework_data.py seen in Diamond, as it works today.
+"""The example of DEMO, fifth part (0.5.0, D-F-036): the FICTITIOUS team of demo_framework_data.py seen in Diamond, as it works today. The sixth
+part, demo_framework_branches.py, links the two modules and adds two branches. One answers the other, word for word:
 
-Nothing links the two modules yet; the example shows, word for word, how one answers the other:
   the reason the company exists  -> the primary function;
   a process                      -> a secondary function;     its steps      -> the tertiary functions;
   an activity                    -> a technique function;     a tool in use  -> a brick (« Concept existant »);
@@ -113,39 +113,37 @@ def _hours(values):
     return None if not values or None in values else "{:g} h".format(sum(values)).replace(".", ",")
 
 
-def _tree(m):
-    """[(name, parent, fields)] from the primary function down, in the order of the work. m: the model of Forge, for the codes of the site."""
+def _entry(name, parent, notes, ftype="usage", kano=KANO):
+    return (name, parent, {"ftype": ftype, "kano": kano.get(name, ""), "importance": "" if ftype == "technique" else "interessante" if name == TOGETHER
+                           else "indispensable" if kano.get(name) in ("B", "C") else "importante", "critical": name in CRITICAL, "notes": notes})
+
+
+def branch(m, p, steps, kano=KANO):
+    """[(name, parent, fields)] of a process of Forge: its function, its steps, their activities. m: the model of Forge, for the codes of the site."""
     code = {(table, r["name"]): r["code"] for table in ("processes", "steps") for r in m[table]}
-    out = [(PRIMARY, None, {"ftype": "usage", "kano": "B", "importance": "indispensable",
-                            "notes": "La raison d'être de l'entreprise (exemple fictif), dite le plus simplement possible."})]
-
-    def add(name, parent, notes, ftype="usage"):
-        out.append((name, parent, {"ftype": ftype, "kano": KANO.get(name, ""), "importance": "" if ftype == "technique" else "interessante" if name == TOGETHER
-                                   else "indispensable" if KANO.get(name) in ("B", "C") else "importante", "critical": name in CRITICAL, "notes": notes}))
-
-    def study(name, steps):
-        add(name, PRIMARY, "Processus décrit dans Diamond seulement : il n'est pas au chantier.")
-        for step in steps:
-            add(step, name, "Étape. Ses heures ne sont pas encore mesurées.", "contrainte" if step == APART else "usage")
-
-    study(*FIRST)
-    for _key, p, steps in D.PROCESSES:
-        where = code.get(("processes", p["name"]))
-        add(p["name"], PRIMARY, "Processus{}. Revient {} fois par an, {} jours du début à la fin.".format(
-            ", {} du chantier dans Forge".format(where) if where else "", p["runs_per_year"], p["lead_before"]))
-        for _key, step, activities in steps:
-            hours, where = _hours([a[3] for a in activities]), code.get(("steps", step["name"]))
-            add(step["name"], p["name"], "Étape{}. {}".format(", {} du chantier dans Forge".format(where) if where else "",
-                                                              "Aujourd'hui : {} chaque fois.".format(hours) if hours else "Ses heures ne sont pas encore mesurées."))
-            for name, _who, tools, h, *_after in activities:
-                names = [t[1] for t in D.TOOLS if t[0] in tools]
-                add(name, step["name"], "Activité. {}{}.".format("{:g} h, ".format(h) if h is not None else "Heures à mesurer, ",
-                                                                 "avec : " + ", ".join(names) if names else "sans outil particulier"), "technique")
-            if step["name"] == REF:
-                add(TOGETHER, p["name"], "La même étape en co-intelligence : mêmes entrées, même rapport signé, mais l'agent mène l'étude et une personne "
-                    "la juge. L'originale ne bouge pas. C'est cette version que le chantier construit, dans Forge.")
-    study(*LAST)
+    where = code.get(("processes", p["name"]))
+    out = [_entry(p["name"], PRIMARY, "Processus{}. Revient {} fois par an, {} jours du début à la fin.".format(
+        ", {} du chantier dans Forge".format(where) if where else "", p["runs_per_year"], p["lead_before"]), kano=kano)]
+    for _key, step, activities in steps:
+        hours, where = _hours([a[3] for a in activities]), code.get(("steps", step["name"]))
+        out.append(_entry(step["name"], p["name"], "Étape{}. {}".format(", {} du chantier dans Forge".format(where) if where else "",
+                                                                        "Aujourd'hui : {} chaque fois.".format(hours) if hours else "Ses heures ne sont pas encore mesurées."), kano=kano))
+        for name, _who, tools, h, *_after in activities:
+            names = [t[1] for t in D.TOOLS if t[0] in tools]
+            out.append(_entry(name, step["name"], "Activité. {}{}.".format("{:g} h, ".format(h) if h is not None else "Heures à mesurer, ",
+                                                                           "avec : " + ", ".join(names) if names else "sans outil particulier"), "technique"))
+        if step["name"] == REF:
+            out.append(_entry(TOGETHER, p["name"], "La même étape en co-intelligence : mêmes entrées, même rapport signé, mais l'agent mène l'étude et une personne "
+                              "la juge. L'originale ne bouge pas. C'est cette version que le chantier construit, dans Forge."))
     return out
+
+
+def tree(m):
+    """[(name, parent, fields)] from the primary function down, in the order of the work."""
+    study = lambda name, steps: [_entry(name, PRIMARY, "Processus. Ses heures ne sont pas encore mesurées.")] + [  # noqa: E731
+        _entry(step, name, "Étape. Ses heures ne sont pas encore mesurées.", "contrainte" if step == APART else "usage") for step in steps]
+    return [(PRIMARY, None, {"ftype": "usage", "kano": "B", "importance": "indispensable", "notes": "La raison d'être de l'entreprise (exemple fictif), dite le plus "
+                             "simplement possible."})] + study(*FIRST) + [e for _key, p, steps in D.PROCESSES for e in branch(m, p, steps)] + study(*LAST)
 
 
 def fill(api, pid):
@@ -155,18 +153,13 @@ def fill(api, pid):
            for t in ("diamond_functions", "diamond_ports", "diamond_concepts", "diamond_risks", "diamond_dfmea", "diamond_parts")):
         return False
     ids = {}
-    for name, parent, fields in _tree(api.get("/api/headframe/p/{}".format(pid))):
+    for name, parent, fields in tree(api.get("/api/headframe/p/{}".format(pid))):
         rows = api.post(base + "/functions", dict(fields, text=name, primary=parent is None, parent_id=ids.get(parent)))["functions"]
         ids[name] = max(r["id"] for r in rows)
     ports = {}
     for key, side, label, kind in PORTS:
         ports[key] = max(p["id"] for p in api.post(base + "/structure/ports", {"side": side, "label": label, "kind": kind})["ports"])
-    end = lambda x: {"type": "port", "id": ports[x]} if x in ports else {"type": "function", "id": ids[x]}  # noqa: E731
-    for view, flows in (("general", GENERAL), ("detail", DETAIL)):
-        for src, dst, kind, label in flows + _work(view):
-            api.post(base + "/structure/flows", {"view": view, "kind": kind, "label": label, "src": end(src), "dst": end(dst)})
-        for name, (x, y) in AT[view].items():
-            api.put(base + "/structure/position", {"view": view, "node": end(name), "x": x, "y": y})
+    draw(api, base, ids, ports, {"general": GENERAL + work("general"), "detail": DETAIL + work("detail")}, AT)
     _bricks(api, base, ids)
     tests = {t["code"]: t["id"] for t in api.get(base + "/dfmea")["tests"]}
     for name, fields in RISKS:
@@ -182,19 +175,24 @@ def fill(api, pid):
     return True
 
 
-def _work(view):
+def draw(api, base, ids, ports, flows, at):
+    """The flows and the places of the boxes, view by view. ids: {name: function}, ports: {key: port}."""
+    end = lambda x: {"type": "port", "id": ports[x]} if x in ports else {"type": "function", "id": ids[x]}  # noqa: E731
+    for view, lines in flows.items():
+        for src, dst, kind, label in lines:
+            api.post(base + "/structure/flows", {"view": view, "kind": kind, "label": label, "src": end(src), "dst": end(dst)})
+        for name, (x, y) in at[view].items():
+            api.put(base + "/structure/position", {"view": view, "node": end(name), "x": x, "y": y})
+
+
+def work(view, processes=None):
     """The hours of the people: what a co-intelligence version changes."""
-    out = []
-    for _key, p, steps in D.PROCESSES:
-        per_step = [(e["name"], _hours([a[3] for a in activities])) for _k, e, activities in steps]
-        if view == "detail":
-            out += [("hours", name, "energy", h) for name, h in per_step if h]
-    if view == "detail":
-        measured = [a[8] for _k, _p, steps in D.PROCESSES for _s, e, activities in steps if e["name"] == REF for a in activities]
-        out.append(("hours", TOGETHER, "energy", _hours(measured) + ", à l'essai"))
-        return out
-    total = lambda steps: _hours([a[3] for _k, _e, activities in steps for a in activities if a[3] is not None])  # noqa: E731
-    return [("hours", p["name"], "energy", total(steps)) for _k, p, steps in D.PROCESSES]
+    processes = D.PROCESSES if processes is None else processes
+    if view == "general":
+        return [("hours", p["name"], "energy", _hours([a[3] for _k, _e, activities in steps for a in activities if a[3] is not None])) for _k, p, steps in processes]
+    per_step = [(e["name"], _hours([a[3] for a in activities])) for _k, _p, steps in processes for _s, e, activities in steps]
+    measured = [a[8] for _k, _p, steps in processes for _s, e, activities in steps if e["name"] == REF for a in activities]
+    return [("hours", name, "energy", h) for name, h in per_step if h] + ([("hours", TOGETHER, "energy", _hours(measured) + ", à l'essai")] if measured else [])
 
 
 def _bricks(api, base, ids):

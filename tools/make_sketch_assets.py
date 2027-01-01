@@ -6,7 +6,8 @@ Writes (all local, no text inside the images, docs/DESIGN.md):
 - static/img/icons.svg            sprite of functional icons (<symbol id="i-…">, stroke = currentColor);
 - static/img/marks/<key>.svg      colored module marks (left panel of each tool);
 - static/img/sketch/<name>.svg    illustrations (sign-in page, empty states);
-- static/img/icons-term.svg, static/img/marks-term/<key>.svg   crisp geometric set of the « Terminal R&D » theme (D-B-088).
+- static/img/icons-term.svg, static/img/marks-term/<key>.svg   crisp geometric set of the « Terminal R&D » theme (D-B-088);
+- static/img/{story,competencies,forge}[-term].svg   the coloured pictograms of Diamond and of Forge (tools/*_pictos.py, competency_icons.py).
 Shapes are defined once on a 24-unit grid and drawn with tools/sketch_rough.Pen (pencil strokes + highlighter fills).
 """
 import math
@@ -17,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sketch_rough import Pen, gear_points  # noqa: E402
 import story_pictos  # noqa: E402  (0.60.51, D-O-060: pictograms of the Diamond Storyline)
 import competency_icons  # noqa: E402  (0.60.116, D-O-129: icons of the competencies of Diamond)
+import forge_pictos  # noqa: E402  (0.6.0, D-F-038: pictograms of Forge)
 
 ROOT = Path(__file__).resolve().parent.parent / "static" / "img"
 INK = "#26323f"
@@ -325,8 +327,10 @@ def main():
     (ROOT / "story-term.svg").write_text(story_pictos.sprite(Pen, HL, term=True), encoding="utf-8")
     (ROOT / "competencies.svg").write_text(competency_icons.sprite(Pen, HL), encoding="utf-8")
     (ROOT / "competencies-term.svg").write_text(competency_icons.sprite(Pen, HL, term=True), encoding="utf-8")
-    print("{} icons, {} marks, 2 illustrations, favicon, {} pictograms of the Storyline, in the two themes".format(
-        len(ICONS), len(MARKS), len(story_pictos.PICTOS)))
+    (ROOT / "forge.svg").write_text(forge_pictos.sprite(Pen, HL), encoding="utf-8")
+    (ROOT / "forge-term.svg").write_text(forge_pictos.sprite(Pen, HL, term=True), encoding="utf-8")
+    print("{} icons, {} marks, 2 illustrations, favicon, {} pictograms of the Storyline, {} of Forge, in the two themes".format(
+        len(ICONS), len(MARKS), len(story_pictos.PICTOS), len(forge_pictos.PICTOS)))
 
 
 if __name__ == "__main__":

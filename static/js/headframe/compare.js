@@ -1,5 +1,6 @@
-/* Forge · « Avant / après » (0.1.0): one process, activity by activity -- who does it today and with what, who will in the
-   target, the hours of each. The two bars read the same scale: the hours of one run, by who does the work. */
+/* Forge · « Avant / après » (0.1.0; drawn in 0.6.0, D-F-038): one process, activity by activity -- who does it today and with what, who will in the
+   target, the hours of each. Two lanes on the same scale: who works, for how long, and the time that is freed as an empty place at the end of the
+   second one. An activity is then one line: a person, an arrow, and the person with a jetpack, a robot or a gear. */
 (function () {
   "use strict";
 
@@ -7,48 +8,48 @@
   const H = DA.headframe;
   const ORDER = ["human", "both", "ai", "auto"];
 
-  /* hours of one run by who does the work; a bar is as long as its total, against the longer of the two */
-  H.actorBars = function (m, acts) {
+  /* the hours of one run, by who does the work: the lane of today, the lane of the target, and what the change frees */
+  function lanes(m, acts) {
     const sum = (who, hours) => ORDER.map((k) => [k, acts.filter((a) => a[who] === k).reduce((n, a) => n + (a[hours] || 0), 0)]);
     const rows = [["Aujourd'hui", sum("actor_before", "hours_before")], ["Dans la cible", sum("actor_after", "hours_after")]];
-    const totals = rows.map(([, r]) => r.reduce((n, [, h]) => n + h, 0));
-    const max = Math.max(...totals);
+    const totals = rows.map(([, r]) => r.reduce((n, [, h]) => n + h, 0)), max = Math.max(...totals);
     if (!max) return null;
-    const used = ORDER.filter((k) => rows.some(([, r]) => r.find((x) => x[0] === k)[1] > 0));
-    return el("figure", { class: "hf-bars" }, el("figcaption", null, el("strong", null, "Heures de travail pour une fois, selon qui agit"),
-      el("span", { class: "hf-legend" }, used.map((k) => H.actor(m, k)))),
-      rows.map(([label, r], i) => {
-        const track = el("div", { class: "hf-bar" }, r.filter(([, h]) => h > 0).map(([k, h]) => {
-          const part = el("span", { class: "hf-seg hf-a-" + k, tabindex: "0", role: "img", "aria-label": m.labels.actors[k] + " : " + H.num(h) + " h", "data-tip": m.labels.actors[k] + " : " + H.num(h) + " h" });
-          part.style.flexGrow = String(h);
-          return part;
-        }));
-        track.style.width = (100 * totals[i] / max).toFixed(2) + "%";
-        return el("div", { class: "hf-bar-row" }, el("span", { class: "hf-bar-label" }, label), el("div", { class: "hf-bar-track" }, track), el("strong", { class: "hf-bar-total" }, H.num(totals[i]) + " h"));
-      }));
-  };
+    const used = ORDER.filter((k) => rows.some(([, r]) => r.find((x) => x[0] === k)[1] > 0)), freed = totals[0] - totals[1];
+    const wide = (node, h) => { node.style.width = (100 * h / max).toFixed(2) + "%"; return node; };
+    return el("figure", { class: "hf-sheet hf-lanes" }, el("figcaption", null, el("strong", null, "Heures de travail pour une fois, selon qui agit"), el("span", { class: "hf-legend" }, used.map((k) => H.actor(m, k)))),
+      rows.map(([label, r], i) => el("div", { class: "hf-lane" }, el("span", { class: "hf-lane-name" }, label), el("div", { class: "hf-lane-track" }, r.filter(([, h]) => h > 0).map(([k, h]) => {
+        const words = m.labels.actors[k] + " : " + H.num(h) + " h";
+        return wide(el("span", { class: "hf-lane-part hf-a-" + k, role: "img", "aria-label": words, "data-tip": words }, H.picto(k), el("span", { "aria-hidden": "true" }, H.num(h) + " h")), h);
+      }), i === 1 && freed > 0 ? wide(el("span", { class: "hf-lane-freed" }, el("span", null, H.num(freed) + " h libérées")), freed) : null), el("strong", { class: "hf-lane-total" }, H.num(totals[i]) + " h"))));
+  }
 
-  function cell(ui, a, side) {
-    const m = ui.m, who = a["actor_" + side], hours = a["hours_" + side];
-    return el("td", { class: "hf-side-" + side }, H.actor(m, who), who === "none" ? null : el("div", { class: "hf-with" }, H.toolChips(m, a["tools_" + side], ui)),
-      side === "after" && ["both", "ai", "auto"].includes(who) ? el("div", { class: "hf-check" }, a.checkpoint ? [el("span", { class: "hf-check-mark", "aria-hidden": "true" }, "✓ "), a.checkpoint]
-        : el("span", { class: "hf-missing" }, "Contrôle humain à écrire")) : null, el("div", { class: "hf-h" }, who === "none" ? "" : hours === null ? el("span", { class: "muted" }, "heures ?") : H.num(hours) + " h"));
+  /* one side of an activity: who, with what, and the human control that goes with an AI */
+  function side(ui, a, when) {
+    const m = ui.m, who = a["actor_" + when], guard = when === "after" && ["both", "ai", "auto"].includes(who);
+    return el("td", { class: "hf-side" }, el("div", { class: "hf-side-in" }, H.figure(m, who, "l"), el("div", null, el("strong", null, m.labels.actors[who]), who === "none" ? null : el("div", { class: "hf-with" }, H.toolChips(m, a["tools_" + when], ui)),
+      guard ? a.checkpoint ? el("div", { class: "hf-sign hf-check", "data-tip": "Contrôle humain" }, H.picto("verify"), el("span", null, a.checkpoint)) : H.sign("risk", "Contrôle humain à écrire", "s", "hf-missing") : null)));
+  }
+
+  function hours(a) {
+    const before = a.actor_before === "none" ? 0 : a.hours_before, after = a.actor_after === "none" ? 0 : a.hours_after, show = (v) => (v === null ? "?" : H.num(v));
+    if (before === null && after === null) return el("td", { class: "hf-time" }, el("span", { class: "hf-missing" }, "heures à noter"));
+    return el("td", { class: "hf-time" }, before !== null && after !== null && before > 0 ? H.split(before, after) : null, el("span", { class: "nowrap" }, show(before) + " → " + show(after) + " h"), " ",
+      before === null || after === null ? null : el("strong", { class: "nowrap" }, H.signed(after - before) + " h"),
+      a.real === null ? null : el("div", null, H.stamp(a.proof && a.proof.state === "closed" ? "proven" : "measured", el("b", null, H.num(a.real) + " h"))));
   }
 
   function table(ui, steps) {
     const m = ui.m, rows = [];
     steps.forEach((e) => {
       rows.push(el("tr", { class: "hf-step-row" }, el("th", { colspan: "3", scope: "rowgroup" }, H.code(e), " ", e.name, " ", H.wave(m, e)),
-        el("td", { class: "hf-diff" }, e.hours.known ? H.signed(-e.hours.saved) + " h" : "—"), el("td", null, e.hours.measured ? H.signed(-e.hours.saved_measured) + " h" : "")));
-      m.activities.filter((a) => a.step_id === e.id).forEach((a) => {
-        const before = a.actor_before === "none" ? 0 : a.hours_before, after = a.actor_after === "none" ? 0 : a.hours_after;
-        rows.push(H.rowOpen(el("tr", { class: ui.sel && ui.sel.table === "activities" && ui.sel.id === a.id ? "hf-sel" : "" }, el("td", null, H.code(a), " ", a.name),
-          cell(ui, a, "before"), cell(ui, a, "after"), el("td", { class: "hf-diff" }, before === null || after === null ? "—" : H.signed(after - before) + " h"),
-          el("td", null, H.real(ui, a, (v) => H.num(v) + " h"), a.real === null || before === null ? null : el("div", { class: "muted" }, H.signed(a.real - before) + " h"))), () => ui.open("activities", a.id)));
-      });
-      if (ui.editable) rows.push(el("tr", { class: "hf-add-row" }, el("td", { colspan: "5" }, H.add(ui, "activities", { step_id: e.id }, "Activité dans " + e.code))));
+        el("td", { class: "hf-diff" }, e.hours.known ? H.signed(-e.hours.saved) + " h" : "—", e.hours.measured ? el("span", { class: "muted" }, " · ", H.signed(-e.hours.saved_measured) + " h mesurées") : null)));
+      m.activities.filter((a) => a.step_id === e.id).forEach((a) => rows.push(H.rowOpen(el("tr", { class: ui.sel && ui.sel.table === "activities" && ui.sel.id === a.id ? "hf-sel" : "" }, el("td", { class: "hf-act-name" }, H.code(a), " ", a.name),
+        side(ui, a, "before"), side(ui, a, "after"), hours(a)), () => ui.open("activities", a.id))));
+      if (ui.editable) rows.push(el("tr", { class: "hf-add-row" }, el("td", { colspan: "4" }, H.add(ui, "activities", { step_id: e.id }, "Activité dans " + e.code))));
     });
-    return H.table(["Activité", "Aujourd'hui", "Dans la cible", "Écart", "Mesuré"], rows);
+    const node = H.table(["Activité", "Aujourd'hui", "Dans la cible", "Heures, pour une fois"], rows);
+    node.classList.add("hf-turns");
+    return node;
   }
 
   H.EXTRA.activities = (ui, a) => el("div", { class: "hf-extra" }, el("h3", null, "Le gain réel"), el("p", { class: "muted" }, "Chronométrez-la dans Testing, avant et après : une mesure conclue remplace l'estimation."), H.measure(ui, "activity", a));
@@ -73,12 +74,12 @@
       pick.addEventListener("change", () => { ui.memo.process = Number(pick.value); ui.sel = null; ui.redraw(); });
       const steps = m.steps.filter((e) => e.process_id === p.id), ids = steps.map((e) => e.id);
       const acts = m.activities.filter((a) => ids.includes(a.step_id));
-      const lead = (label, v) => H.tile(label, v === null ? "—" : H.num(v) + " j", "");
+      const wait = p.lead_before === null && p.lead_target === null ? null : H.tile("Délai, de la demande à la livraison", el("span", null, p.lead_before === null ? "?" : H.num(p.lead_before), " → ", p.lead_target === null ? "?" : H.num(p.lead_target), " jours"),
+        p.lead_measured === null ? "rien de mesuré encore" : el("span", null, "mesuré : ", H.num(p.lead_measured), " jours"), "", null, "delay");
       return [el("div", { class: "hf-toolbar" }, pick, el("a", { class: "btn btn-small", href: H.href(ui.ctx, "tree", p.code) }, "Modifier le processus")),
-        el("div", { class: "hf-tiles" }, H.tile("Pour une fois", p.hours.known ? H.signed(-p.hours.saved) + " h" : "—", el("span", null, String(p.hours.known), " activités chiffrées sur ", String(p.hours.total))),
-          H.tile("Par an", p.hours_year === null ? "—" : H.num(p.hours_year, 0) + " h libérées", p.runs_per_year === null ? "nombre de fois par an à donner" : el("span", null, H.num(p.runs_per_year, 0), " fois par an")),
-          p.lead_before === null && p.lead_target === null ? null : [lead("Délai actuel", p.lead_before), lead("Délai cible", p.lead_target), p.lead_measured === null ? null : lead("Délai mesuré", p.lead_measured)]),
-        H.actorBars(m, acts), steps.length ? table(ui, steps) : el("p", { class: "muted" }, "Ce processus n'a pas encore d'étape.")];
+        el("div", { class: "hf-tiles" }, H.tile("Pour une fois", p.hours.known ? H.signed(-p.hours.saved) + " h" : "—", el("span", null, String(p.hours.known), " activités chiffrées sur ", String(p.hours.total)), "", null, "hours"),
+          H.tile("Par an", p.hours_year === null ? "—" : H.num(p.hours_year, 0) + " h libérées", p.runs_per_year === null ? "nombre de fois par an à donner" : el("span", null, H.num(p.runs_per_year, 0), " fois par an"), "", null, "repeat"), wait),
+        lanes(m, acts), steps.length ? table(ui, steps) : el("p", { class: "muted" }, "Ce processus n'a pas encore d'étape.")];
     },
   });
 })();

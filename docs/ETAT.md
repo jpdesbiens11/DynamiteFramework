@@ -1,18 +1,36 @@
 # État du projet
 
-**Version 0.5.0** — Diamond étudie la situation actuelle, Forge est l'atelier où l'on refait les processus et les outils, du relevé de
-l'existant à la réception, pour un processus ou pour toute l'entreprise. S'ouvre aussi sur GitHub, derrière un mot de passe admin.
+**Version 0.6.0** — Diamond étudie la situation actuelle ; une de ses fonctions devient en un clic un processus de Forge, l'atelier où l'on
+refait les processus et les outils, du relevé de l'existant à la réception. Avant tout cela, une page dit quels défis l'entreprise affronte. S'ouvre aussi sur GitHub, derrière un mot de passe admin.
 Essayée sur un poste de développement ; pas encore utilisée par une équipe réelle.
 
 ## Ce qui marche
 
 - **Diamond** : storyline, arbre et structure fonctionnels, briques technologiques, feuilles de concept, idéation, matrices de Pugh,
   Kepner-Tregoe, compétences et équipe, risques projet, DFMEA, caractéristiques, et ses exports.
-- **Forge**, dans l'ordre d'un chantier : relevé de l'existant (arbre des processus), plans (où l'IA aide, avant / après, outils et agents), budget
-  et échéancier (modèles et coûts, priorités et vagues, stratégie), sécurité (analyse de risques, DFMEA), pièce témoin (projets pilotes),
+- **Forge**, dans l'ordre d'un chantier : les défis de l'entreprise, puis relevé de l'existant (arbre des processus), plans (où l'IA aide, avant / après, outils et agents), budget
+  et échéancier (modèles et coûts, comparaison des branches, priorités et vagues, stratégie), sécurité (analyse de risques, DFMEA), pièce témoin (projets pilotes),
   travaux (formation, déploiement), réception (gains, satisfaction). Avec l'échafaudage, le guide en direct, les exports CSV, « ↔ IA » et
   le cadre transporté d'un Space à l'autre.
-- **Nouveau en 0.5.0** :
+- **Nouveau en 0.6.0** :
+  - **Diamond est relié à Forge.** Dans l'arbre et dans la structure fonctionnelle, la fiche d'une fonction a un bouton, « Créer dans Forge » :
+    sa version en co-intelligence devient un processus, avec ses étapes, ses activités, ses outils et ses risques. L'originale ne bouge pas.
+    Ce que Diamond ne sait pas (heures, coût, délai) reste vide. Le gain et le délai reviennent à côté de la fonction, estimés, mesurés ou
+    prouvés, et une pastille `P-1` marque la fonction dans les deux dessins. Des fonctions qui existaient déjà des deux côtés se relient
+    par leur nom ;
+  - **Comparer les branches** (phase 3) : ce que rapporte chaque branche de l'entreprise, en heures, en argent et en jours, ce qu'elle
+    demande, et l'essai qui manque avant de payer un outil coûteux. Chaque processus dit la nature de son travail : soutenir, gérer les
+    changements, améliorer, créer, faire fonctionner l'entreprise. Innover se juge à part ;
+  - **Défis**, avant la première phase : ce qui menace l'entreprise, sa force en manche à air, ses faits avec leurs sources, ses questions à
+    poser, et ce qui y répond dans le chantier, avec ses heures et son argent. « ↔ IA » a son mode « Recherche des défis », et la
+    présentation sa diapositive « Pourquoi maintenant » ;
+  - **Forge se dessine d'abord** : 93 pictogrammes à la main, en Carnet et en Terminal, pour les phases, qui agit, les outils, la nature du
+    travail, les risques et les états. Les pages de texte sont devenues des escaliers, des couloirs, des écussons et des visages ; le détail se
+    déplie ;
+  - **DEMO** montre tout cela : ses fonctions sont reliées à ses processus, deux branches s'ajoutent (gérer les changements, créer un
+    produit), et sept défis fictifs ;
+  - corrigé : dans les fichiers CSV de Forge, une case vide contenait une apostrophe.
+- **Venu avec 0.5.0** :
   - **Headframe s'appelle Forge** : l'atelier au pied de l'échafaudage. Mêmes pages, mêmes sept phases, même échafaudage dans « Vue
     d'ensemble » ; une enclume comme dessin. Les liens, les fichiers et les sauvegardes d'avant marchent encore ;
   - **chaque projet pilote dit ce qu'il rapporterait et son mode d'implantation** : outils et modèles, matériel, équipe, budget. « ↔ IA »,
@@ -117,15 +135,26 @@ Essayée sur un poste de développement ; pas encore utilisée par une équipe r
   Diamond de la personne n'ont pas bougé, et le Space est identique. Les anciennes adresses ouvrent la même page. Un paquet exporté par
   0.4.0 s'importe directement.
 - « Les idées à prouver », avec trois, six et sept idées : à l'écran, et dans le PowerPoint dessiné par LibreOffice (trois et sept idées).
+- Forge de 0.6.0, avec DEMO rempli : ses dix-sept pages, l'arbre et la structure de Diamond, en Carnet et en Terminal, en français et en
+  anglais, à 1440 et à 860 px. Aucune erreur de console, aucune page plus large que la fenêtre, aucun « null » à l'écran.
+- Le passage de Diamond à Forge, fait à la souris dans DEMO : bouton, fenêtre, processus créé, étiquette sur la fonction, retour du gain.
+- Des données créées par 0.5.0, ouvertes par 0.6.0 : DEMO reçoit ses liens, ses deux nouvelles branches et ses défis, et finit comme un DEMO neuf.
+- Un Space d'entreprise entière, exporté par 0.5.0, importé dans 0.6.0, puis un fichier de treize défis par « ↔ IA » : rien d'autre ne
+  bouge. Le même fichier importé deux fois ne change rien la seconde fois. Le tout exporté puis importé ailleurs : identique.
+- Ubuntu 24.04 (la base de Linux Mint 22) avec Python 3.12 et Spyder 5.5.1, par F5, deux fois, avec la version 0.5.0. Le serveur démarre aussi avec
+  Python 3.10.
 
 **Pas vérifié** : dans un vrai Codespace, ce qui vient après la page de connexion, dont le retour après un arrêt et le compte redemandé
 après trois heures ; Microsoft PowerPoint, Word et Excel, Keynote, Google Slides et draw.io ; Firefox et Safari, lecteur d'écran ;
-installation sur un vrai serveur avec cette version ; charge de plusieurs dizaines de personnes ; liens web de références de l'aide (la plupart n'ont été vus que
+un vrai Linux Mint, Windows et macOS ; installation sur un vrai serveur avec cette version ; charge de plusieurs dizaines de personnes ; liens web de références de l'aide (la plupart n'ont été vus que
 dans un résultat de recherche).
 
 ## Limites connues
 
-- Rien ne relie encore une fonction de Diamond à un processus de Forge : on passe de l'un à l'autre par un lien, à la main.
+- Un processus reçu ne change pas l'étude : Diamond décrit l'ancienne façon de faire jusqu'à ce qu'une personne la mette à jour.
+- Le responsable et l'échéance d'un risque de Diamond ne passent pas dans Forge : les deux listes n'ont pas les mêmes personnes.
+- Dans « Comparer les branches », le délai se lit à côté du classement ; il n'y entre pas.
+- La force d'un défi est un jugement. La page compte les faits et leurs sources, elle ne dit pas qu'ils suffisent.
 - Dans DEMO, la storyline, les niveaux de compétence et les matrices de Pugh de Diamond sont vides : c'est à vous d'essayer. Une lampe de
   bureau, l'exemple d'origine, se charge en un clic dans un Space sans fonction.
 - Certains codes sont uniques sur toute la plateforme (listes et plans de Testing, références de Codex, budgets de Timesheet), comme dans
@@ -144,18 +173,16 @@ dans un résultat de recherche).
 
 ## La suite
 
-1. **Relier Diamond et Forge** (demandé) : une fonction étudiée dans Diamond devient un processus du chantier, et sa version améliorée en
-   co-intelligence y revient avec son gain mesuré.
-2. **Des processus prêts pour une certification** (demandé) : fonctions requises, requirements, essais, documentation, temps et audits,
+1. **Des processus prêts pour une certification** (demandé) : fonctions requises, requirements, essais, documentation, temps et audits,
    reliés d'un module à l'autre.
-3. **La carte de tous les processus, en temps et en argent** (demandé) : heures par an, délai et coût sur une page, avec un « à confirmer » sur
+2. **La carte de tous les processus, en temps et en argent** (demandé) : heures par an, délai et coût sur une page, avec un « à confirmer » sur
    chaque nombre supposé.
-4. **Essai avec une vraie équipe** : un processus, une vague, un avant / après mesuré, une stratégie présentée. C'est lui qui dira ce
+3. **Essai avec une vraie équipe** : un processus, une vague, un avant / après mesuré, une stratégie présentée. C'est lui qui dira ce
    que valent les choix faits ici.
-5. **Agents connectés** (API, MCP) par les mêmes routes, avec le même aperçu et les mêmes droits. « Ce qui peut sortir » en serait la
+4. **Agents connectés** (API, MCP) par les mêmes routes, avec le même aperçu et les mêmes droits. « Ce qui peut sortir » en serait la
    première barrière.
-6. **Cadres prêts à l'emploi** : une petite bibliothèque de `.json` par métier (simulation numérique, software seul, produit
+5. **Cadres prêts à l'emploi** : une petite bibliothèque de `.json` par métier (simulation numérique, software seul, produit
    mécanique et hardware).
-7. Vue de lecture de Forge sur téléphone, pour répondre à la satisfaction et suivre une vague.
-8. Lien vers DynamiteAgile, seulement s'il est demandé : aujourd'hui les deux sont autonomes.
-9. Site web, installateur en une commande, mise à jour en ligne.
+6. Vue de lecture de Forge sur téléphone, pour répondre à la satisfaction et suivre une vague.
+7. Lien vers DynamiteAgile, seulement s'il est demandé : aujourd'hui les deux sont autonomes.
+8. Site web, installateur en une commande, mise à jour en ligne.

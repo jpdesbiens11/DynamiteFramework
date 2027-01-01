@@ -4,10 +4,10 @@ never shows a figure that the server did not work out."""
 from core import audit, db, validate
 from core.errors import ApiError
 
-from . import crud, fmea_ap, labels as L, model
+from . import challenges, crud, fmea_ap, labels as L, model
 from .tables import SETTINGS, T
 
-TREE = {"steps": "process_id", "activities": "step_id", "criteria": "pilot_id"}  # ordered inside their parent
+TREE = {"steps": "process_id", "activities": "step_id", "criteria": "pilot_id", "facts": "challenge_id"}  # ordered inside their parent
 
 
 def answer(ctx, pid, **extra):
@@ -95,8 +95,18 @@ def _tools(ctx, pid, activity_id, body):
                              [(pid, activity_id, t, state) for t in wanted])
 
 
+def _links(ctx, pid, table, item_id):
+    """The lists of an item, kept in a table of links: the tools of an activity, the answers of a challenge."""
+    if table.key == "activities":
+        _tools(ctx, pid, item_id, ctx.body)
+    elif table.key == "challenges":
+        challenges.answer(ctx.conn, pid, item_id, ctx.body)
+
+
 def _coherent(table, values):
     """What two fields say together."""
+    if table.key == "facts":
+        challenges.check_fact(values)
     if table.key in ("waves", "pilots") and values.get("start_date") and values.get("end_date") and values["end_date"] < values["start_date"]:
         raise ApiError(400, "La fin ({}) est avant le début ({}). Correctif : inversez les dates.".format(values["end_date"], values["start_date"]))
 
@@ -107,8 +117,7 @@ def api_create(ctx):
     values = crud.clean(ctx.conn, pid, table, ctx.body, partial=False)
     _coherent(table, values)
     new_id = crud.insert(ctx.conn, ctx.user["id"], pid, table, values, ctx.ip)
-    if table.key == "activities":
-        _tools(ctx, pid, new_id, ctx.body)
+    _links(ctx, pid, table, new_id)
     return answer(ctx, pid, created=new_id)
 
 
@@ -121,8 +130,7 @@ def api_update(ctx):
         raise ApiError(409, "Cette action est suivie dans Agile. Correctif : changez le statut du ticket, il se lit ici.")
     _coherent(table, dict(current, **values))
     crud.update(ctx.conn, ctx.user["id"], table, current, values, ctx.ip)
-    if table.key == "activities":
-        _tools(ctx, pid, current["id"], ctx.body)
+    _links(ctx, pid, table, current["id"])
     return answer(ctx, pid)
 
 
@@ -152,7 +160,7 @@ def api_archives(ctx):
     pid = crud.access(ctx)
     out = []
     for table in T.values():
-        for r in ctx.conn.execute("SELECT id, number, {} AS title, updated_at FROM {} WHERE project_id = ? AND archived = 1".format(table.title, table.name), (pid,)):
+        for r in ctx.conn.execute("SELECT id, number, {} AS title, updated_at FROM {} WHERE project_id = ? AND archived = 1".format(table.title_sql, table.name), (pid,)):
             out.append({"table": table.key, "id": r["id"], "code": crud.code(table.key, r["number"]), "what": table.one, "title": r["title"], "at": r["updated_at"]})
     return {"archives": sorted(out, key=lambda r: r["at"], reverse=True)[:300]}
 

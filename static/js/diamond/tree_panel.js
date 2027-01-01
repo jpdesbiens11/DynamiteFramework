@@ -61,6 +61,7 @@
     const box = el("aside", { class: "dm-panel", "aria-label": "Fonction " + code(f) }, head,
       el("p", { class: "muted dm-help" }, f.in_tree ? LEVEL_HELP[f.level] : "Placez-la dans l'arbre, ou gardez-la pour le CdCF (fonction d'estime)."),
       reading(items, f));
+    if (D.forge) box.append(D.forge.block(state, f, editable));  // F0.6.0 (D-F-037): its version in co-intelligence, in Forge
     if (!editable) {
       box.append(el("p", null, f.text), f.notes ? el("p", { class: "muted" }, f.notes) : null);
       if (D.brickPicker && state.concepts) box.append(D.brickPicker(state, f, state.crun, false));

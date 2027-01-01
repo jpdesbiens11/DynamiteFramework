@@ -36,7 +36,7 @@ class OneOrderTest(unittest.TestCase):
 
     def test_every_page_stands_in_one_phase(self):
         pages = {v for f in (JS / "headframe").glob("*.js") for v in re.findall(r'H\.page\("([a-z]+)"', f.read_text(encoding="utf-8"))}
-        self.assertEqual(pages, set(L.PHASE_OF) | {"overview"})
+        self.assertEqual(pages, set(L.PHASE_OF) | set(L.BEFORE))
         self.assertEqual(len(L.PHASE_OF), sum(len(pages) for *_, pages in L.SITE))  # no page twice
 
     def test_debuter_and_the_guide_tell_the_same_phases(self):
@@ -75,8 +75,8 @@ class SiteTest(HeadframeCase):
         self.assertEqual(run.returncode, 0, run.stderr)
         said = json.loads(run.stdout)
         self.assertEqual(said["failures"], [])
-        self.assertEqual(set(said["pages"]), set(L.PHASE_OF) | {"overview"})
-        order = ["overview"] + [page for *_, pages in L.SITE for page in pages]
+        self.assertEqual(set(said["pages"]), set(L.PHASE_OF) | set(L.BEFORE))
+        order = list(L.BEFORE) + [page for *_, pages in L.SITE for page in pages]
         self.assertEqual({page: said["walk"][page] for page in order[1:]}, {page: [before, after] for before, page, after in zip(order, order[1:], order[2:] + ["priorities"])})  # the foot of a page: before and after, then the next wave
 
     def test_the_advice_goes_by_urgency_then_by_phase(self):

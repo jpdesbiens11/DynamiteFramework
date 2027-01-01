@@ -57,9 +57,9 @@
 
   const known = (s) => dict.get(norm(s)) || template(norm(s));  // 0.2.0: « 5 avant, 2 après »
 
-  /* « F10 Mesurer les distances », « 🧪 TST-FUN-07 · Contournement… », « DEMO · la démo… », « → CB-4.4 … », « R-1, R-2 : … »:
-     a code, then a known text */
-  const CODED = /^((?:[^\sA-Za-zÀ-ÿ0-9]+\s+)?(?:[A-Z]{1,5}-\d+,\s+)*\S*?(?:[A-Z]{1,5}-?\d+(?:\.\d+)?[A-Z]?|DEMO)…?(?:\s*[·:—-])?\s+)(.+)$/;
+  /* « F10 Mesurer les distances », « 🧪 TST-FUN-07 · Contournement… », « DEMO · la démo… », « → CB-4.4 … », « R-1, R-2 : … »,
+     0.6.0: « F2, F31 : … »: a code, then a known text */
+  const CODED = /^((?:[^\sA-Za-zÀ-ÿ0-9]+\s+)?(?:[A-Z]{1,5}-?\d+,\s+)*\S*?(?:[A-Z]{1,5}-?\d+(?:\.\d+)?[A-Z]?|DEMO)…?(?:\s*[·:—-])?\s+)(.+)$/;
   function coded(key) {
     const m = key.match(CODED), said = m && known(m[2]);
     return said ? m[1] + norm(said) : null;
@@ -89,7 +89,7 @@
     if (filled) return lead + filled + trail;
     const code = coded(key);
     if (code) return lead + code + trail;
-    const many = key.match(/^((?:[A-Z]{1,5}-\d+,\s+)*[A-Z]{1,5}-\d+) et (\d+) autres : (.+)$/);  // 0.2.0: « E-1, E-2 et 3 autres : … »
+    const many = key.match(/^((?:[A-Z]{1,5}-?\d+,\s+)*[A-Z]{1,5}-?\d+) et (\d+) autres : (.+)$/);  // 0.2.0: « E-1, E-2 et 3 autres : … »
     if (many && dict.get(norm(many[3]))) return lead + many[1] + " and " + many[2] + " more: " + norm(dict.get(norm(many[3]))) + trail;
     if (/ [·—] /.test(key)) {
       let any = false;

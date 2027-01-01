@@ -1,26 +1,27 @@
 /* Forge · « Où l'IA aide » (0.2.0, D-F-016, JP: « évaluer dans quelle section du framework d'une entreprise l'utilisation de l'IA est
    la plus avantageuse »): five answers per step say if the ground is good; crossed with the value of the step, they say where to start.
-   The figures come from the server (modules/headframe/fit.py). A step keeps its place in the list while its answers are given. */
+   Drawn in 0.6.0 (D-F-038): one ball an answer -- full, half, empty, dashed when nobody answered -- and a face for the verdict; the questions open
+   under the line of a step. The figures come from the server (modules/headframe/fit.py). A step keeps its place in the list while it is answered. */
 (function () {
   "use strict";
 
   const { el } = DA;
   const H = DA.headframe;
-  const TONE = { "": "neutral", good: "ok", careful: "info", blocked: "warn", low: "off" };
   const HALF = 50;  // the value of a step, against the best one: the line between « big » and « small »
 
   /* ---------- by function of the company ---------- */
   function functions(ui) {
     const m = ui.m, top = Math.max(...m.functions.map((f) => f.advantage), 0) || 1, best = (f, i) => i === 0 && f.advantage && m.functions.length > 1;
     return el("section", null, el("h2", null, "Par fonction de l'entreprise"), el("p", { class: "muted" }, "Avantage sur 100. Une fonction compte pour ses meilleures étapes, la taille d'une vague (" + m.settings.wave_limit + ")."),
-      el("ol", { class: "hf-rank hf-fit-rank" }, m.functions.map((f, i) => {
-      const bar = el("span", { class: "hf-rank-bar" });
-      bar.style.width = (100 * f.advantage / top).toFixed(1) + "%";
-      return el("li", { class: best(f, i) ? "hf-first" : "" }, el("div", { class: "hf-rank-name" }, el("strong", null, f.area), best(f, i) ? el("span", { class: "hf-fact" }, "le plus d'avantage") : null),
-        f.rated ? el("div", { class: "hf-rank-track" }, bar, el("span", { class: "hf-rank-n" }, H.num(f.advantage, 0))) : el("div", { class: "muted" }, "À évaluer"),
-        el("div", { class: "hf-rank-sub muted" }, el("span", null, f.rated + " étape(s) évaluée(s) sur " + f.steps.length), f.ground === null ? null : el("span", null, "terrain " + f.ground + " %"), f.hours ? el("span", null, H.num(f.hours, 0) + " h par an aujourd'hui") : null,
-          f.blocked ? el("span", { class: "hf-warn" }, f.blocked + " à préparer d'abord") : null));
-    })));
+      el("ol", { class: "hf-podium hf-sheet" }, m.functions.map((f, i) => {
+        const bar = el("span", { class: "hf-podium-bar" });
+        bar.style.width = (100 * f.advantage / top).toFixed(1) + "%";
+        return el("li", { class: best(f, i) ? "hf-podium-first" : "" }, el("span", { class: "hf-rank-medal", "aria-hidden": "true" }, f.rated ? String(i + 1) : "?"), H.picto(H.areaPicto(f.area), "xl"),
+          el("div", { class: "hf-podium-words" }, el("div", null, el("strong", null, f.area), best(f, i) ? el("span", { class: "hf-first" }, H.picto("flag", "s"), el("span", null, "le plus d'avantage")) : null),
+            f.rated ? el("div", { class: "hf-podium-track" }, bar, el("strong", null, H.num(f.advantage, 0))) : el("div", { class: "hf-missing" }, "À évaluer"),
+            el("div", { class: "hf-podium-facts muted" }, f.rated < f.steps.length ? H.sign("verify", f.rated + " étape(s) évaluée(s) sur " + f.steps.length, "s") : null, f.ground === null ? null : H.sign("target", "terrain " + f.ground + " %", "s"), f.hours ? H.sign("hours", H.num(f.hours, 0) + " h par an aujourd'hui", "s") : null,
+              f.blocked ? H.sign("keep", f.blocked + " à préparer d'abord", "s", "hf-warn") : null)));
+      })));
   }
 
   /* ---------- the map: ground × value ---------- */
@@ -51,15 +52,15 @@
     const list = (steps) => { ui.memo.here = steps[0].id; DA.clear(here); here.append(el("p", null, el("strong", null, steps.length + " étapes à cet endroit")), el("ul", { class: "hf-plain" }, steps.map((e) => el("li", null,
       el("button", { type: "button", class: "hf-line", onclick: () => ui.open("steps", e.id) }, H.code(e), el("span", { class: "hf-line-name" }, e.name), el("span", { class: "muted" }, spot(e) + " · " + m.labels.fit_verdicts[e.ground.verdict])))))); };
     const plot = el("div", { class: "hf-plot hf-fit-map", role: "group", "aria-label": "Carte : qualité du terrain et valeur de l'étape" });
-    const zone = (cls, left, share, low, label) => {  // its name stays outside the plot: a pin never covers it
-      const box = el("span", { class: "hf-zone " + cls + (low ? " hf-zone-low" : "") }, el("span", null, label));
+    const zone = (cls, left, share, low, label, picto) => {  // its name stays outside the plot: a pin never covers it
+      const box = el("span", { class: "hf-zone " + cls + (low ? " hf-zone-low" : "") }, el("span", { class: "hf-sign" }, H.picto(picto, "s"), el("span", null, label)));
       Object.assign(box.style, { left: left + "%", width: share + "%", top: (low ? 100 - HALF : 0) + "%", height: (low ? HALF : 100 - HALF) + "%" });
       plot.append(box);
     };
-    zone("", 0, good, false, "Préparer le terrain");
-    zone("hf-zone-start", good, 100 - good, false, "Commencer ici");
-    zone("", 0, good, true, "Laisser aux personnes");
-    zone("", good, 100 - good, true, "Facile, petit gain");
+    zone("", 0, good, false, "Préparer le terrain", "wrench");
+    zone("hf-zone-start", good, 100 - good, false, "Commencer ici", "flag");
+    zone("", 0, good, true, "Laisser aux personnes", "human");
+    zone("", good, 100 - good, true, "Facile, petit gain", "happy");
     const pins = places(rated), again = pins.find((p) => p.steps.length > 1 && p.steps[0].id === ui.memo.here);
     if (again) list(again.steps);  // a step was opened from this list: it is still there when its sheet closes
     pins.forEach((p) => {
@@ -78,41 +79,71 @@
   }
 
   /* ---------- the five questions, step by step ---------- */
+  const DONE = -1;  // « ui.memo.asked » once its questions are closed by hand
+  const words = (ui) => ui.m.labels.fit_answers;
+  const said = (ui, v) => (v === null || v === undefined ? "sans réponse" : words(ui)[v]);
+
   /* a click answers; a second click on the same answer takes it back */
-  const keys = (ui, e, key, answers, none) => el("div", { class: "hf-fit-keys" }, answers.map(([value, label]) => el("button", { type: "button", class: "hf-fit-key hf-fit-" + value, disabled: !ui.editable,
+  const keys = (ui, e, key, answers, none) => el("div", { class: "hf-fit-keys" }, answers.map(([value, label, drawing]) => el("button", { type: "button", class: "hf-fit-key", disabled: !ui.editable,
     "aria-pressed": String(e[key] === value), "data-fit": e.id + key + value, onclick: () => {
       ui.memo.fit = e.id + key + value;  // the keyboard stays on this answer after the redraw
       ui.run("patch", "/steps/" + e.id, { [key]: e[key] === value ? none : value });
-    } }, label)));
+    } }, drawing, el("span", null, label))));
 
-  const cell = (ui, e, [key, short, long]) => el("div", { class: "hf-fit-cell", role: "group", "aria-label": e.code + " · " + short }, el("span", { class: "hf-fit-label", "data-tip": long }, short),
-    keys(ui, e, key, Object.entries(ui.m.labels.fit_answers).map(([k, label]) => [Number(k), label]), null));
-
-  /* 0.3.0 (D-F-028, JP: « protéger leur expertise »): what may be given outside at this step, and what contradicts it */
-  const leaves = (ui, e) => el("div", { class: "hf-fit-leaves", role: "group", "aria-label": e.code + " · Peut sortir" }, el("span", { class: "hf-fit-label" }, "Peut sortir"),
-    keys(ui, e, "leaves", Object.entries(ui.m.labels.leaves).filter(([k]) => k), ""), e.leak ? el("span", { class: e.leak === "undecided" ? "hf-warn" : "hf-missing" }, ui.m.labels.leaks[e.leak]) : null);
-
-  function verdict(ui, e) {
-    const m = ui.m, g = e.ground;
-    const next = g.blocked.length ? m.labels.fit_first[g.blocked[0]] : m.labels.fit_help[g.help];
-    return el("div", { class: "hf-fit-verdict" }, DA.badge(m.labels.fit_verdicts[g.verdict], TONE[g.verdict]), g.score === null ? el("span", { class: "muted" }, g.answered + " sur 5") : el("strong", null, g.score + " %"),
-      next ? el("div", { class: "muted" }, next) : null);
+  /* the questions of one step, under its line; 0.3.0 (D-F-028, JP: « protéger leur expertise »): then what may be given outside, and what contradicts it */
+  function questions(ui, e) {
+    const m = ui.m, answers = Object.entries(words(ui)).map(([k, label]) => [Number(k), label]).sort((a, b) => b[0] - a[0]);
+    const line = (picto, short, long, inside) => el("li", { role: "group", "aria-label": e.code + " · " + short }, H.picto(picto, "l"), el("div", { class: "hf-ask-words" }, el("strong", null, short), el("span", { class: "muted" }, long)), inside);
+    return el("ul", { class: "hf-plain hf-asks" }, m.labels.fit.map(([key, short, long]) => line(H.drawn("fit", key), short, long, keys(ui, e, key, answers.map(([v, label]) => [v, label, H.ball(v, label)]), null))),
+      line("keep", "Peut sortir", "Ce que l'entreprise accepte de confier à une IA ou à un fournisseur externe.", el("div", null, keys(ui, e, "leaves", Object.entries(m.labels.leaves).filter(([k]) => k).map(([k, label]) => [k, label, H.picto(H.drawn("leaves", k))]), ""),
+        e.leak ? el("p", { class: e.leak === "undecided" ? "hf-warn" : "hf-missing" }, m.labels.leaks[e.leak]) : null)));
   }
 
-  function questions(ui) {
-    const m = ui.m, line = (e) => el("div", { class: "hf-fit-row" + (ui.sel && ui.sel.id === e.id ? " hf-sel" : "") },
-      el("button", { type: "button", class: "hf-line hf-fit-name", onclick: () => ui.open("steps", e.id) }, H.code(e), el("span", { class: "hf-line-name" }, e.name)), m.labels.fit.map((q) => cell(ui, e, q)), leaves(ui, e), verdict(ui, e));
-    const again = ui.memo.fit;
+  function verdict(ui, e) {
+    const m = ui.m, g = e.ground, next = g.blocked.length ? m.labels.fit_first[g.blocked[0]] : m.labels.fit_help[g.help];
+    return el("div", { class: "hf-fit-verdict" }, H.picto(H.drawn("verdicts", g.verdict), "l"), el("div", null, el("strong", { class: g.verdict === "blocked" ? "hf-warn" : "" }, m.labels.fit_verdicts[g.verdict]), " ",
+      g.score === null ? el("span", { class: "muted" }, g.answered + " sur 5") : el("span", { class: "hf-fit-score" }, g.score + " %"), next ? el("div", { class: "muted hf-fit-next" }, next) : null));
+  }
+
+  function line(ui, e, open) {
+    const m = ui.m, toggle = () => { ui.memo.asked = open ? DONE : e.id; ui.redraw(); }, full = e.ground.answered === 5 && e.leaves;
+    const row = el("tr", { class: (ui.sel && ui.sel.id === e.id ? "hf-sel" : "") + (open ? " hf-asked" : "") }, el("td", null, el("span", { class: "hf-step-of" }, H.mark(H.areaPicto(e.area), e.area), el("span", null, H.code(e), " ",
+      el("button", { type: "button", class: "hf-name-btn", onclick: () => ui.open("steps", e.id) }, e.name), e.leak ? el("span", { class: "hf-sign " + (e.leak === "undecided" ? "hf-warn" : "hf-missing") }, H.picto("risk", "s"), el("span", null, m.labels.leaks[e.leak])) : null))),
+      m.labels.fit.map(([key, short]) => el("td", { class: "hf-balls" }, H.ball(e[key], short + " : " + said(ui, e[key])))),
+      el("td", { class: "hf-balls" }, H.mark(H.drawn("leaves", e.leaves), m.labels.leaves[e.leaves || ""])), el("td", null, verdict(ui, e)),
+      el("td", null, el("button", { type: "button", class: "btn btn-small", "aria-expanded": String(open), "aria-label": (open ? "Fermer" : full ? "Revoir" : "Répondre") + " · " + e.code, onclick: toggle }, open ? "Fermer" : full ? "Revoir" : "Répondre")));
+    row.addEventListener("click", (ev) => { if (!ev.target.closest("button, a")) toggle(); });
+    return [row, open ? el("tr", { class: "hf-asks-row" }, el("td", { colspan: 9 }, questions(ui, e))) : null];
+  }
+
+  /* the line of a process: it folds, and then shows the faces of its steps -- a whole company holds on one screen */
+  const ALL = 12;  // up to this many steps, everything is open
+  function process(ui, p, mine, asked) {
+    const m = ui.m, key = "fp" + p.id, inside = mine.some((e) => e.id === asked || (ui.sel && ui.sel.table === "steps" && ui.sel.id === e.id));
+    const open = inside || (ui.memo[key] === undefined ? m.steps.length <= ALL : ui.memo[key]);
+    return [el("tr", { class: "hf-step-row" }, el("th", { colspan: open ? 9 : 7 }, el("button", { type: "button", class: "hf-fold-btn", "aria-expanded": String(open), onclick: () => { ui.memo[key] = !open; if (open && inside) ui.memo.asked = DONE; ui.redraw(); } },
+      el("span", { "aria-hidden": "true" }, open ? "▾" : "▸"), " ", H.code(p), " ", el("span", null, p.name))), open ? null : el("td", { colspan: 2 }, el("span", { class: "hf-faces-line" }, mine.map((e) => {
+      const words = e.code + " · " + m.labels.fit_verdicts[e.ground.verdict] + (e.ground.score === null ? "" : " · " + e.ground.score + " %");
+      return H.mark(H.drawn("verdicts", e.ground.verdict), words);
+    })))), ...(open ? mine.flatMap((e) => line(ui, e, asked === e.id)) : [])];
+  }
+
+  function board(ui) {
+    const m = ui.m, again = ui.memo.fit, none = m.steps.every((e) => !e.ground.answered);
     if (again) {
       ui.memo.fit = null;
       setTimeout(() => { const node = document.querySelector("[data-fit=\"" + again + "\"]"); if (node) node.focus({ preventScroll: true }); }, 0);
     }
-    return el("section", null, el("h2", null, "Cinq questions par étape, puis ce qui peut sortir"), el("ul", { class: "hf-plain hf-fit-help" }, m.labels.fit.map(([, short, long]) => el("li", null, el("strong", null, short), " ", el("span", null, long))),
-      el("li", null, el("strong", { "data-new": "F0.3.0-leaves" }, "Peut sortir"), " ", el("span", null, "Ce que l'entreprise accepte de confier à une IA ou à un fournisseur externe."))),
-      el("div", { class: "hf-fit-grid" }, m.processes.flatMap((p) => {
+    const asked = ui.memo.asked || (none && ui.editable ? m.steps[0].id : 0);  // nothing answered yet: the first step opens by itself
+    const head = (picto, short, long, mark) => el("th", { class: "hf-stop-head", "data-tip": long }, H.picto(picto, "l"), el("span", { "data-new": mark || null }, short));
+    return el("section", null, el("h2", null, "Cinq questions par étape, puis ce qui peut sortir"),
+      el("p", { class: "hf-ball-key" }, [2, 1, 0, null].map((v) => el("span", { class: "hf-sign" }, H.ball(v, said(ui, v)), el("span", null, said(ui, v))))),
+      el("div", { class: "table-wrap" }, el("table", { class: "data hf-stops hf-board-fit" }, el("thead", null, el("tr", null, el("th", null, "Étape"), m.labels.fit.map(([key, short, long]) => head(H.drawn("fit", key), short, long)),
+        head("keep", "Peut sortir", "Ce que l'entreprise accepte de confier à une IA ou à un fournisseur externe.", "F0.3.0-leaves"), el("th", null, "Le terrain"), el("th", { "aria-label": "Répondre" }))),
+      el("tbody", null, m.processes.flatMap((p) => {
         const mine = m.steps.filter((e) => e.process_id === p.id);
-        return mine.length ? [el("h3", null, H.code(p), " ", el("span", null, p.name)), ...mine.map(line)] : [];
-      })));
+        return mine.length ? process(ui, p, mine, asked) : [];
+      })))));
   }
 
   function how(ui) {
@@ -135,7 +166,7 @@
       const m = ui.m;
       if (!m.steps.length) return DA.spaces.startHere("Rien à évaluer encore", "L'évaluation porte sur des étapes : décrivez d'abord un processus.", [["Aller à l'arbre", H.href(ui.ctx, "tree"), true], ui.editable ? ["Survoler l'entreprise avec une IA", () => H.rtOpen(ui.ctx, null, "survey")] : null]);
       const some = m.steps.some((e) => e.ground.score !== null);
-      return [some ? el("div", { class: "hf-fit-top" }, functions(ui), map(ui)) : null, questions(ui), how(ui)];
+      return [some ? el("div", { class: "hf-fit-top" }, functions(ui), map(ui)) : null, board(ui), how(ui)];
     },
   });
 })();

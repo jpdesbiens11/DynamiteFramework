@@ -14,7 +14,7 @@
     const compOn = D.partOn("competencies");  // 0.60.116: « Compétences et équipe » may be turned off (⚙ Admin → Modules et fonctions)
     const [data, concepts, comp] = await Promise.all([api.get(D.base(ctx) + "/functions"), api.get(D.base(ctx) + "/concepts"),
       compOn ? api.get(D.base(ctx) + "/competencies") : null]);
-    const state = { data, concepts, comp, selected: null, selectedConcept: null, list: false };
+    const state = { ctx, data, concepts, comp, selected: null, selectedConcept: null, list: false };
     const holder = el("div", { class: "dm-page" });
     page.append(holder);
     const lines = async () => { if (compOn) state.comp = await api.get(D.base(ctx) + "/competencies"); };  // 0.60.116: the lines follow the bricks
@@ -86,6 +86,7 @@
     const brick = bricks.find((c) => c.id === state.selectedConcept);
     holder.append(el("div", { class: "dm-work dm-tree-work" + (chosen || brick ? " dm-with-panel" : "") }, tree,
       brick ? D.conceptPanel(state, brick, state.crun, editable, ctx) : chosen ? D.panel(state, chosen, run, editable) : null));
+    if (D.forge) D.forge.marks(holder, state);  // F0.6.0 (D-F-037): the code of its version on the box
     if (hasPrimary && state.comp) {
       holder.append(D.competencyLegend(ctx, state.comp, D.competencyColumns(state.comp, state.compFilter),
         D.profilePicker(ctx, state.comp, state.filter)));

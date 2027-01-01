@@ -15,11 +15,14 @@ reads and types « Forge » (0.5.0, D-F-034, core/address.py).
   learn.py rollout.py reality.py            the lessons (kept in Training), the phases of the site, estimated / measured / proven
   deck.py pptx.py strategy.py               the strategy shown to the management, and its PowerPoint file
   scaffold.py advice.py advice_ai.py        the scaffolding of the overview, the live advice
+  study.py versions.py                      0.6.0: a function of Diamond becomes a process, a step or an activity of the site, and stays linked to it
+  challenges.py                             0.6.0: what threatens the company, what is known of it, and what on the site answers it
+  branches.py                               the branches of the company compared: money, delay, effort, costly tools, innovation apart
   api.py waves.py proof.py follow.py        the writes; export.py: the CSV
   rt*.py                                    « ↔ IA », the round trip with an AI assistant
   hooks.py                                  search, « Changements », Dashboard, Bob le mineur
 """
-from . import api, export, follow, learn, options, proof, rt_api, strategy, waves
+from . import api, export, follow, learn, options, proof, rt_api, strategy, versions, waves
 from .hooks import bot_summary, change_link, dashboard, search  # noqa: F401  (hooks of the core)
 from .schema import MIGRATIONS, TABLES  # noqa: F401  (TABLES: « Copier un Space »)
 from .tables import T
@@ -53,6 +56,12 @@ ROUTES = [
     ("POST", P + r"/(?P<table>options)/(?P<id>\d+)/choose", options.api_choose, "user"),  # 0.2.0 (D-F-017)
     ("POST", P + r"/(?P<table>options)/(?P<id>\d+)/status", options.api_status, "user"),
     ("GET", P + r"/strategy", strategy.api_deck, "user"),  # 0.2.0 (D-F-020)
+    ("GET", P + r"/diamond", versions.api_overview, "user"),  # 0.6.0 (D-F-037): the version in co-intelligence of a function
+    ("POST", P + r"/diamond/match", versions.api_match, "user"),
+    ("GET", P + r"/diamond/(?P<id>\d+)", versions.api_plan, "user"),
+    ("POST", P + r"/diamond/(?P<id>\d+)", versions.api_create, "user"),
+    ("POST", P + r"/diamond/(?P<id>\d+)/link", versions.api_link, "user"),
+    ("POST", P + r"/diamond/(?P<id>\d+)/unlink", versions.api_unlink, "user"),
     ("POST", P + r"/strategy\.pptx", strategy.api_pptx, "user"),
     ("POST", TABLE, api.api_create, "user"),
     ("PATCH", ITEM, api.api_update, "user"),

@@ -41,8 +41,6 @@
     scaffold: (b) => DA.scaffold(b.scaffold, { small: true }),
   };
 
-  H.bars = DRAW.bars;  // « Gains » draws the same three bars
-
   /* 0.2.1 (D-F-025): a slide too full for its page gets smaller letters, as in the PowerPoint file; on a narrow screen a slide has no page.
      0.3.0: on the cover, a long message gets smaller letters, and the scaffold keeps the room its names need. */
   function fitPage(node) {

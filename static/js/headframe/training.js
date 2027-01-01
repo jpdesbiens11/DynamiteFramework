@@ -1,6 +1,6 @@
 /* Forge · « Formation » (0.2.0, D-F-018, JP: « aider les gens à se former »): who must learn what for a step to change, and the lesson
    itself. The lesson and its test live in Training, for the whole Space; a person adds it to their own plan. Here, how many people can do
-   the step alone, never who. */
+   the step alone, never who. Drawn in 0.6.0 (D-F-038): the people of each training, one drawing each, coloured once they do the step alone. */
 (function () {
   "use strict";
 
@@ -14,8 +14,8 @@
   function tiles(ui) {
     const m = ui.m, all = m.trainings, left = sum(all.map((f) => f.left)), hours = sum(all.map((f) => f.hours_total)), cost = sum(all.map((f) => f.cost));
     const written = all.filter((f) => f.topic).length;
-    return el("div", { class: "hf-tiles" }, H.tile("Places à combler", left === null ? "—" : H.num(left, 0), "une personne compte une fois par formation"), H.tile("Heures de formation", hours === null ? "—" : H.num(hours, 0) + " h", "pour tous"),
-      H.tile("Coût de ces heures", H.money(m, cost), cost === null ? "le taux horaire reste à donner" : "au taux horaire"), H.tile("Leçons écrites", written + " / " + all.length, "à lire dans Training", written === all.length ? "good" : ""));
+    return el("div", { class: "hf-tiles" }, H.tile("Places à combler", left === null ? "—" : H.num(left, 0), "une personne compte une fois par formation", "", null, "employee"), H.tile("Heures de formation", hours === null ? "—" : H.num(hours, 0) + " h", "pour tous", "", null, "hours"),
+      H.tile("Coût de ces heures", H.money(m, cost), cost === null ? "le taux horaire reste à donner" : "au taux horaire", "", null, "money"), H.tile("Leçons écrites", written + " / " + all.length, "à lire dans Training", written === all.length ? "good" : "", null, "lesson"));
   }
 
   function where(ui, f) {
@@ -23,23 +23,23 @@
     return [of("steps", f.step_id) || of("processes", f.process_id), of("tools", f.tool_id)].filter(Boolean);
   }
 
+  /* the people: in colour once they do the step alone; nobody counted yet is an empty place, never a zero */
   function people(f) {
-    if (f.people === null) return el("span", { class: "muted" }, "à compter");
-    const bar = el("span", { class: "hf-mini-bar" });
-    bar.style.width = (f.people ? Math.min(100, 100 * (f.trained || 0) / f.people) : 0) + "%";
-    return [el("span", { class: "hf-mini" }, bar), el("span", null, (f.trained || 0) + " / " + f.people)];
+    if (f.people === null) return el("div", { class: "hf-class" }, el("span", { class: "hf-crowd hf-crowd-off", "aria-hidden": "true" }, H.picto("employee"), H.picto("employee"), H.picto("employee")), el("span", { class: "muted" }, "à compter"));
+    return el("div", { class: "hf-class" }, H.crowd(f.trained, f.people), el("span", null, el("strong", null, (f.trained || 0) + " / " + f.people), " ", el("span", { class: "muted" }, "le font seules")));
   }
 
   function lesson(f) {
-    if (!f.topic) return el("span", { class: "hf-missing" }, "à écrire");
-    return [el("span", { class: "nowrap" }, f.topic.questions ? f.topic.questions + " question(s)" : "sans test"), f.topic.passed === null ? null : el("div", { class: "muted" }, f.topic.passed + " ont réussi")];
+    if (!f.topic) return el("div", { class: "hf-lesson hf-lesson-none" }, H.picto("lesson", "l"), el("span", { class: "hf-missing" }, "leçon à écrire"));
+    return el("div", { class: "hf-lesson" }, H.picto("lesson", "l"), el("span", null, el("span", { class: "nowrap" }, f.topic.questions ? f.topic.questions + " question(s)" : "sans test"), f.topic.passed === null ? null : el("span", { class: "muted" }, f.topic.passed + " ont réussi")));
   }
 
-  function row(ui, f, compact) {
+  function bench(ui, f) {
     const m = ui.m;
-    return H.rowOpen(el("tr", { class: ui.sel && ui.sel.id === f.id ? "hf-sel" : "" }, el("td", null, H.code(f)), el("td", null, el("strong", null, f.title), el("div", { class: "muted" }, f.audience || "Pour qui ?")),
-      compact ? null : el("td", null, where(ui, f).map((r) => el("div", null, H.code(r), " ", H.name(r)))), compact ? null : el("td", null, m.labels.formats[f.format]), el("td", { class: "nowrap" }, people(f)),
-      compact ? null : el("td", { class: "hf-n" }, f.hours === null ? "—" : H.num(f.hours) + " h"), el("td", null, lesson(f)), el("td", null, DA.badge(m.labels.training_statuses[f.status], TONE[f.status]))), () => ui.open("trainings", f.id));
+    return H.opens(el("li", { class: "hf-bench" + (ui.sel && ui.sel.id === f.id ? " hf-sel" : "") }, el("span", { class: "hf-bench-form" }, H.picto(H.drawn("formats", f.format), "xl"), el("span", { class: "muted" }, m.labels.formats[f.format])),
+      el("div", { class: "hf-bench-name" }, el("button", { type: "button", class: "hf-name-btn", onclick: () => ui.open("trainings", f.id) }, f.title), " ", H.code(f), " ", DA.badge(m.labels.training_statuses[f.status], TONE[f.status]), el("div", { class: "muted" }, f.audience || "Pour qui ?"),
+        el("div", { class: "hf-bench-for" }, where(ui, f).map((r) => el("span", { class: "hf-sign" }, H.picto(r.kind && "data_rule" in r ? H.drawn("kinds", r.kind) : "stairs", "s"), el("span", null, H.code(r), " ", H.name(r)))))),
+      people(f), el("div", { class: "hf-bench-hours" }, H.picto("hours"), el("span", null, f.hours === null ? "—" : el("strong", null, H.num(f.hours) + " h"), " ", el("span", { class: "muted" }, "chacun"))), lesson(f)), () => ui.open("trainings", f.id));
   }
 
   /* ---------- the lesson, in the panel ---------- */
@@ -79,12 +79,11 @@
     actions: (ui) => [ui.m.trainings.length ? el("a", { class: "btn btn-small", href: H.base(ui.ctx) + "/export/training.csv", download: "" }, "Exporter (.csv)") : null,
       H.guarded(ui, el("button", { type: "button", class: "btn btn-primary btn-small", onclick: () => ui.open("trainings") }, H.NEW.trainings))],
     draw(ui) {
-      const m = ui.m, compact = !!ui.sel;
+      const m = ui.m;
       if (!m.trainings.length) return DA.spaces.startHere("La première formation", "Une étape qui change demande un geste nouveau : juger ce que l'IA propose, bien lui demander, savoir dire non. Nommez ce geste, puis écrivez une leçon d'une page.",
         ui.editable ? [["Ajouter une formation", () => ui.open("trainings"), true], ["Le faire avec une IA", () => H.rtOpen(ui.ctx, null, "interview")]] : []);
-      const heads = ["Code", "Ce qu'on apprend", compact ? null : "Pour quel changement", compact ? null : "Forme", "Personnes formées", compact ? null : "Heures", "Leçon", "Avancement"].filter(Boolean);
-      return [tiles(ui), H.table(heads, m.trainings.map((f) => row(ui, f, compact))),
-        el("p", { class: "hf-note" }, "« Personnes formées » compte celles qui font l'étape seules, sans aide. Le test réussi aide à le voir ; il ne le remplace pas.")];
+      return [tiles(ui), el("ul", { class: "hf-benches hf-sheet" }, m.trainings.map((f) => bench(ui, f))),
+        el("p", { class: "hf-note" }, "Une personne en couleur fait l'étape seule, sans aide. Le test réussi aide à le voir ; il ne le remplace pas.")];
     },
   });
 })();

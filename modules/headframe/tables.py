@@ -11,7 +11,7 @@ T = {t.key: t for t in (
     Table("processes", "Processus", "name", {
         "name": Col("Nom du processus", required=True, hint="ce que l'entreprise fait, ex. « Livrer une version du solveur »."),
         "area": Col("Fonction de l'entreprise", limit=80),
-        "domain": Col("Domaine", "enum", options=L.DOMAINS),
+        "domain": Col("Domaine", "enum", options=L.DOMAINS), "nature": Col("Nature du travail", "enum", options=L.NATURES),
         "purpose": Col("Ce qu'il apporte", "long", 1000), "customer": Col("Client du processus", limit=200),
         "runs_per_year": Col("Fois par an", "num", lo=0, hi=1000000), "hourly_rate": Col("Taux horaire du processus", **MONEY),
         "lead_before": Col("Délai actuel (jours)", **HOURS), "lead_target": Col("Délai cible (jours)", **HOURS),
@@ -125,6 +125,16 @@ T = {t.key: t for t in (
         "hours": Col("Heures par personne", **HOURS), "date": Col("Date", "date"),
         "process_id": Col("Processus", "ref", ref="processes"), "step_id": Col("Étape", "ref", ref="steps"),
         "tool_id": Col("Outil ou agent", "ref", ref="tools"), "owner_id": Col("Qui forme", "user"), "notes": Col("Notes", "long", 4000)}, limit=200, page="training"),
+    Table("challenges", "Défi", "title", {  # what answers it is a list of links: challenges.py
+        "title": Col("Le défi en une phrase", required=True, hint="ce qui arrive à l'entreprise, ex. « De petites équipes livrent plus vite »."),
+        "family": Col("D'où il vient", "enum", options=L.FAMILIES), "force": Col("Force du vent", **SCALE5), "horizon": Col("Quand", "enum", options=L.HORIZONS),
+        "story": Col("Ce qui se passe", "long", 4000), "if_nothing": Col("Si on ne fait rien", "long", 2000),
+        "opening": Col("L'ouverture : ce que l'entreprise peut y gagner", "long", 2000), "notes": Col("Notes", "long", 4000)}, limit=60, page="challenges"),
+    Table("facts", "Fait ou question", "question", {
+        "challenge_id": Col("Défi", "ref", ref="challenges", required=True, hint="choisissez le défi que ce fait ou cette question éclaire."),
+        "question": Col("La question à poser", limit=400), "text": Col("Ce qu'on sait, ou la réponse", "long", 2000),
+        "level": Col("À quel point est-ce sûr ?", "enum", options=L.EVIDENCE), "source": Col("D'où ça vient", limit=300), "url": Col("Adresse de la page", limit=600),
+        "seen_on": Col("Lu ou dit le", "date")}, limit=600, page="challenges", other="text"),
 )}
 
 SETTINGS = {

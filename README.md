@@ -28,13 +28,15 @@ ralentit.
 
 | Phase du chantier | La question | Page de Forge |
 |---|---|---|
-| **1 · Relevé de l'existant** | De quelles fonctions a-t-on besoin, avec quels outils et quels risques ? | Étude dans Diamond |
+| **Avant** | Qu'est-ce qui menace l'entreprise, et que peut-elle y gagner ? | Défis : la force du vent, les faits et leurs sources, et ce qui y répond |
+| **1 · Relevé de l'existant** | De quelles fonctions a-t-on besoin, avec quels outils et quels risques ? | Étude dans Diamond. Un bouton, dans la fiche d'une fonction, crée sa version en co-intelligence dans Forge |
 | | Comment travaille-t-on, étape par étape ? | Arbre des processus (processus → étapes → activités → outils) |
 | **2 · Plans** | **Dans quelle section de l'entreprise l'IA est-elle la plus avantageuse ?** | Où l'IA aide : la valeur d'une étape × la qualité de son terrain |
 | | Comment garder notre expertise si une IA externe nous aide ? | Où l'IA aide : ce qui peut sortir, étape par étape, et l'essai qui le vérifie |
 | | Qu'est-ce qui change avec l'IA, et qui garde le contrôle ? | Avant / après |
 | | Quels outils et quels agents, avec quelles données ? | Outils et agents |
 | **3 · Budget et échéancier** | Quel modèle, et où : web, API, serveur, GPU acheté ou loué ? Combien ? | Modèles et coûts, sur trois ans, travail des gens compris |
+| | Sur quelle branche mettre l'effort et les outils coûteux ? | Comparer les branches : gain, argent, délai et effort, côte à côte |
 | | Par quoi commencer ? | Priorités et vagues : la valeur sur l'effort, **une vague à la fois** |
 | | Que présenter à la direction, et quelle décision lui demander ? | Stratégie : des diapositives calculées, en plein écran ou en PowerPoint |
 | **4 · Sécurité du chantier** | Qu'est-ce qui peut mal tourner, et est-ce contrôlé ? | Analyse de risques et DFMEA de processus, **prouvés par des essais** |
@@ -46,7 +48,11 @@ ralentit.
 
 Une fois la vague reçue, on choisit la suivante, et le chantier continue.
 
-![Diamond : les fonctions de l'équipe de DEMO et ce qui circule entre elles](docs/img/diamond.jpg)
+![Défis : la force de chaque vent, quand il arrive, et ce qui y répond](docs/img/defis.jpg)
+
+![Diamond : les fonctions de l'équipe de DEMO, ce qui circule entre elles, et la version en co-intelligence d'une fonction](docs/img/diamond.jpg)
+
+![Comparer les branches : ce que chacune rapporte, ce qu'elle demande, et l'essai qui manque](docs/img/branches.jpg)
 
 ![Où l'IA aide : les fonctions de l'entreprise classées, et la carte valeur × terrain des étapes](docs/img/ou_ia_aide.jpg)
 
@@ -89,7 +95,7 @@ cd DynamiteFramework && python3 app_dynamite_framework.py --dev-admin
 ```
 
 Ouvrez `http://127.0.0.1:8090` (admin / admin, déjà remplis : ce mode est pour votre poste seulement). Le Space DEMO est prêt.
-Sous Windows, `Lancer_dev_local.bat` fait la même chose. Pour un serveur : [deploy/DEPLOIEMENT_VPS.md](deploy/DEPLOIEMENT_VPS.md).
+Sous Windows, `Lancer_dev_local.bat` fait la même chose. Sous Linux Mint ou Ubuntu, avec ou sans Spyder : [docs/ORDINATEUR.md](docs/ORDINATEUR.md). Pour un serveur : [deploy/DEPLOIEMENT_VPS.md](deploy/DEPLOIEMENT_VPS.md).
 
 ## Travailler avec une IA
 
@@ -112,7 +118,8 @@ python3 tools/run_tests.py
 
 Règles du dépôt : [CLAUDE.md](CLAUDE.md) · architecture : [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · écrans :
 [docs/DESIGN.md](docs/DESIGN.md) · décisions : [docs/DECISIONS.md](docs/DECISIONS.md) · état et suite :
-[docs/ETAT.md](docs/ETAT.md) · dans un Codespace : [docs/CODESPACE.md](docs/CODESPACE.md) · l'entrevue de départ :
+[docs/ETAT.md](docs/ETAT.md) · dans un Codespace : [docs/CODESPACE.md](docs/CODESPACE.md) · sur votre ordinateur :
+[docs/ORDINATEUR.md](docs/ORDINATEUR.md) · l'entrevue de départ :
 [docs/VISION.md](docs/VISION.md) · sécurité : [SECURITY.md](SECURITY.md).
 
 ---
@@ -126,9 +133,11 @@ priority, one wave at a time; a disruptive technology goes to a small team apart
 fences of its own; each step says what may leave the company; a high risk counts as controlled only once its test has passed.
 
 **Diamond** studies the current situation: functions, what flows between them, the concepts that carry them out, their risks.
+From the sheet of a function, one button creates its co-intelligence version in Forge, and the gain comes back beside the function.
 **Forge** is the workshop at the foot of the scaffolding, where processes and tools are remade, and its pages follow the seven phases of a
 building site, in order: survey, plans, budget and schedule, site safety, mock-up, construction, handover. The aim is a jetpack for the
-experts, not a replacement: they decide and sign, the tool takes away what slows them down. Forge says **where in the company AI helps most** (the value of a step × how
+experts, not a replacement: they decide and sign, the tool takes away what slows them down. Forge starts with the **challenges** of the
+company, each with its sources, its open questions and what answers it, compares the branches of the company side by side, and says **where in the company AI helps most** (the value of a step × how
 well the work suits an AI), compares the models and where to run them (web, API, server, bought or rented GPU) over three years,
 prepares the training of the people, shows the phase where each step stands, proves the gains with before / after measurements, and
 writes the presentation for the management, as slides or as an editable PowerPoint file. It ships no price: you type each one with

@@ -41,6 +41,42 @@ def priorities(d):
                    e["customer_effect"], e["effort"], e["value"], e["priority"], _one(d["waves"], e["wave_id"])] for n, e in enumerate(ranked, start=1)]
 
 
+def challenges(d):  # 0.6.0 (D-F-039)
+    head = ["Défi", "Titre", "D'où il vient", "Force (1 à 5)", "Quand", "Ce qui se passe", "Si on ne fait rien", "L'ouverture", "Ce qui y répond", "Heures libérées par an", "Argent par an, outils payés",
+            "Argent mesuré par an", "Argent prouvé par an", "À investir une fois", "Faits sûrs", "Questions ouvertes"]
+    rows = []
+    for c in d["challenges"]:
+        f = c["figures"] or {"year": {}, "money": {}}
+        rows.append([c["code"], c["title"], L.FAMILIES[c["family"]], c["force"], L.HORIZONS[c["horizon"]], c["story"], c["if_nothing"], c["opening"],
+                     ", ".join(r["code"] for key in ("processes", "steps", "pilots", "tools", "trainings") for r in d[key] if r["id"] in c[key]),
+                     f["year"].get("freed"), f["money"].get("net"), f["money"].get("measured"), f["money"].get("proven"), f["money"].get("invest"), c["evidence"]["solid"], c["evidence"]["open"]])
+    return head, rows
+
+
+def questions(d):
+    """What to ask, the strongest challenge first, with an empty column: the sheet one takes to a meeting."""
+    head = ["Défi", "Titre", "Question", "Code", "Réponse", "Niveau", "Source"]
+    return head, [[c["code"], c["title"], f["question"], f["code"], f["text"], "" if f["open"] else L.EVIDENCE[f["level"]], f["source"]]
+                  for c in d["challenges"] for f in sorted(d["facts"], key=lambda f: not f["open"]) if f["challenge_id"] == c["id"] and f["question"]]
+
+
+def branches(d):  # 0.6.0 (D-F-037)
+    head = ["Rang", "Branche", "Nom", "Fonction", "Nature du travail", "Où", "Grande branche", "Fois par an", "Heures par an, aujourd'hui", "Heures libérées par an", "Heures mesurées par an", "Heures prouvées par an",
+            "Argent par an, outils payés", "Argent mesuré par an", "Argent prouvé par an", "Outils par an", "À investir une fois", "Remboursé en mois", "Délai aujourd'hui (jours)", "Délai cible", "Délai mesuré",
+            "Bon terrain", "Étapes évaluées", "Effort", "Priorité", "À noter"]
+    rows, rank = [], 0
+    for r in d["branches"]["rows"]:
+        if r["at"] != "site":
+            rows.append(["", r["code"], r["name"], "", "", "Diamond"] + [None] * (len(head) - 6))
+            continue
+        rank += r["priority"] is not None
+        year, money, lead = r["year"], r["money"], r["lead"]
+        rows.append([rank if r["priority"] is not None else "", r["code"], r["name"], r["area"], L.NATURES[r["nature"]], "Forge", r["group"], year["runs"], year["today"], year["freed"], year["measured"], year["proven"],
+                     money["net"], money["measured"], money["proven"], money["tools"], money["invest"], money["payback"], lead["before"], lead["target"], lead["real"],
+                     r["ground"]["good"], r["ground"]["rated"], r["effort"], r["priority"], ", ".join(L.MISSING[k] for k in r["missing"])])
+    return head, rows
+
+
 def gains(d):
     head = ["Code", "Gain", "Nature", "Client", "Montant par an", "Confiance (%)", "Compté", "Mesuré", "Étape", "Pilote", "S'appuie sur"]
     return head, [[g["code"], g["title"], L.GAIN_KINDS[g["kind"]], g["customer"], g["amount"], g["confidence"], None if g["value"] is None else round(g["value"], 2), g["measured"],
@@ -96,7 +132,7 @@ def rollout(d):
     return head, [[r["code"], r["name"], r["area"]] + ["{} · {}".format(L.PHASE_STATES[p["state"]], p["text"]) for p in (r["phases"][key] for key, *_ in L.SITE)] for r in d["rollout"]["steps"]]
 
 
-SHEETS = {"compare": compare, "priorities": priorities, "gains": gains, "risks": risks, "fmea": fmea, "fit": fit, "options": options, "curves": curves, "training": training,
+SHEETS = {"challenges": challenges, "questions": questions, "compare": compare, "branches": branches, "priorities": priorities, "gains": gains, "risks": risks, "fmea": fmea, "fit": fit, "options": options, "curves": curves, "training": training,
           "rollout": rollout}
 
 
@@ -107,7 +143,7 @@ def _cell(value):
         value = int(value) if value.is_integer() else value
         return str(value).replace(".", ",")
     text = str(value)
-    return "'" + text if text[:1] in "=+-@\t\r" else text  # a text never becomes a formula in the spreadsheet
+    return "'" + text if text.startswith(("=", "+", "-", "@", "\t", "\r")) else text  # a text never becomes a formula in the spreadsheet
 
 
 def api_export(ctx):

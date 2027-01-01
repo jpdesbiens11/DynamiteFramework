@@ -1,6 +1,6 @@
 """What « ↔ IA » carries to an assistant and back (0.1.0): one Section per kind of artefact of Forge. The engine (rt.py) writes
 only through the routes of the screens: the checks, the numbers, the journal and the rules of the waves apply to an AI too."""
-from . import labels as L, model
+from . import challenges, labels as L, model
 from .rt import Field, Section
 
 
@@ -87,7 +87,7 @@ SECTIONS = [
     _section("processes", "Processus", ["tree", "compare"], 10, "Un processus de l'entreprise, rattaché à une fonction (area). runs_per_year × heures "
              "gagnées = gain par an : laissez vide ce que personne ne sait, n'inventez pas de chiffre.", [
                  Field("name", note="ce que l'entreprise fait"), Field("area", note="fonction de l'entreprise, ex. " + " ; ".join(L.AREAS[:6])),
-                 _enum("domain", L.DOMAINS), Field("purpose", note="ce qu'il apporte"), Field("customer", note="qui reçoit le résultat"),
+                 _enum("domain", L.DOMAINS), _enum("nature", L.NATURES), Field("purpose", note="ce qu'il apporte"), Field("customer", note="qui reçoit le résultat"),
                  Field("runs_per_year", kind="num", note="fois par an"), Field("hourly_rate", kind="num", note="taux propre au processus, sinon vide"),
                  Field("lead_before", kind="num", note="délai actuel, en jours"), Field("lead_target", kind="num", note="délai cible"),
                  Field("lead_measured", kind="num", note="délai mesuré après le changement"), Field("notes")]),
@@ -180,4 +180,16 @@ SECTIONS = [
                  Field("hours", kind="num", note="heures par personne"), Field("date", note="AAAA-MM-JJ"), Field("process", src="process_id", kind="ref", ref="processes"),
                  Field("step", src="step_id", kind="ref", ref="steps"), Field("tool", src="tool_id", kind="ref", ref="tools"), _lesson("content", "la leçon, une page"),
                  _lesson("reference", "un lien pour aller plus loin"), _lesson("quiz_md", "le test, en Markdown"), Field("notes")]),
+    _section("challenges", "Défis", ["challenges"], 23, "Ce qui menace l'entreprise, ou ce qu'elle peut gagner, avant de toucher à un processus. Un défi dit un fait du marché ou de l'entreprise, jamais une "
+             "solution. force (1 à 5) : " + " ; ".join("{} = {}".format(k, v) for k, v in L.FORCE_MEANS.items()) + " ; vide si personne ne l'a jugée. Les listes processes, steps, pilots, tools et trainings "
+             "disent ce qui y répond déjà dans ce chantier : des codes existants seulement.", [
+                 Field("title", note="le défi en une phrase"), _enum("family", L.FAMILIES), Field("force", kind="int"), _enum("horizon", L.HORIZONS),
+                 Field("story", note="ce qui se passe, en détail ; les faits et leurs sources vont dans « facts »"), Field("if_nothing", note="ce qui arrive si on ne fait rien"),
+                 Field("opening", note="l'ouverture : ce que l'entreprise peut y gagner"), *[Field(key, kind="refs", ref=key) for key, _column in challenges.ANSWERS],
+                 Field("reply", ro=True, note="calculé : none = rien n'y répond ; planned = prévu ; doing = en chantier ; proven = un gain est déjà prouvé"), Field("notes")]),
+    _section("facts", "Faits et questions", ["challenges"], 24, "Ce qu'on sait d'un défi, une ligne par fait, avec sa source. Une question que personne n'a encore tranchée a « question » et un « text » vide : c'est "
+             "ainsi qu'on prépare une rencontre. N'écrivez « read » que si vous avez vraiment ouvert la page, avec son adresse dans url ; sinon « extract » ou « guess ».", [
+                 Field("challenge", src="challenge_id", kind="ref", ref="challenges"), Field("question", note="la question à poser, vide pour un simple fait"),
+                 Field("text", note="ce qu'on sait, ou la réponse ; vide = question ouverte"), _enum("level", L.EVIDENCE), Field("source", note="titre, auteur ou rôle ; jamais le nom d'une personne sans son accord"),
+                 Field("url", note="adresse complète de la page lue"), Field("seen_on", note="AAAA-MM-JJ")]),
 ]

@@ -28,8 +28,10 @@ module expose ce dont il a besoin, et le noyau appelle ce qu'il trouve :
 | `on_project_created`, `ensure_space` | ce qu'un Space neuf reçoit |
 | `on_restore`, `TABLES` | sauvegarde, restauration, « Enregistrer sous… » |
 
-Diamond est celui de DynamiteAgile 0.60.147 : ses 167 fichiers n'ont changé que le nom du produit (D-F-032). Une correction faite
-là-bas se reporte donc fichier par fichier. Ce qui l'entoure est dans le noyau : `core/xref.py` (les codes cités), `core/spacecopy.py`,
+Diamond est celui de DynamiteAgile 0.60.147 : ses 167 fichiers n'ont changé que le nom du produit (D-F-032). S'y ajoutent
+`static/js/diamond/forge.js`, sa feuille de style, et une ligne qui l'appelle dans `tree.js`, `tree_panel.js`, `structure.js` et
+`structure_panel.js`, marquée `F0.6.0 (D-F-037)`. Une correction faite là-bas se reporte donc fichier par fichier, ces quatre lignes à
+garder. Ce qui l'entoure est dans le noyau : `core/xref.py` (les codes cités), `core/spacecopy.py`,
 `core/datapack.py` et `core/aipack_diamond.py`. Forge et Diamond numérotent chacun leurs éléments : quand les deux ont un R-3,
 `[[diamond:R-3]]` ou `[[forge:R-3]]` dit lequel. Sans précision, une page de Diamond parle du sien, et les autres de celui de Forge.
 
@@ -53,12 +55,21 @@ processus (P-1) → étape (E-1) → activité (A-1) → outils (O-1), « avant 
 risque (R-1), DFMEA (D-1) → essais de Testing
 outil → options (M-1) ; formation (F-1) → étape, outil, topic de Training
 mesure de Testing (ME-1) → processus, étape, activité, critère, gain ou option
+fonction de Diamond (F2) → processus, étape ou activité ; brique (CB-1) → outil ; risque et ligne du DFMEA → les leurs
+défi (CH-1) → faits et questions (Q-1) ; → processus, étapes, pilotes, outils et formations qui y répondent
 ```
 
 **Le chantier** (D-F-033). `labels.SITE` donne les sept phases, dans l'ordre, et les pages de chacune : relevé de l'existant, plans, budget et
 échéancier, sécurité, pièce témoin, travaux, réception. Le menu, le chemin en haut de page, les liens du bas, les colonnes de
 Déploiement, l'ordre des diapositives, celui du guide en direct et « Débuter » viennent de cette liste ou s'y comparent dans
-`tests/test_headframe_site.py`. Une page nouvelle s'ajoute là, dans sa phase.
+`tests/test_headframe_site.py`. Une page nouvelle s'ajoute là, dans sa phase. « Vue d'ensemble » et « Défis » viennent avant la première
+phase (`labels.BEFORE`).
+
+**Le lien avec Diamond** (D-F-037) est gardé du côté de Forge, dans `headframe_functions` et trois colonnes : aucune table de Diamond ne
+change. `study.py` lit l'arbre de Diamond, `versions.py` prépare la version d'une fonction, la montre, puis l'écrit ou la complète. Une
+fonction garde une seule version vivante ; archivée, elle laisse la place. Le niveau qui devient un processus se propose, et se change dans
+le dialogue quand l'arbre est celui de toute une entreprise. Une fonction nommée « Hybride · … » partage la version de l'étape qu'elle
+améliore, pour ne pas la compter deux fois.
 
 Un code est donné une fois et jamais réutilisé ; un élément archivé garde le sien.
 
@@ -69,6 +80,9 @@ Un code est donné une fois et jamais réutilisé ; un élément archivé garde 
 | `model.py` | tout le modèle d'un Space en une lecture (`GET /api/headframe/p/<id>`) |
 | `scaffold.py`, `advice.py`, `advice_ai.py` | l'échafaudage de la vue d'ensemble, le guide en direct, dans l'ordre du chantier |
 | `fit.py`, `costs.py`, `reality.py`, `rollout.py` | où l'IA aide, le coût d'une option, estimé / mesuré / prouvé, les sept phases d'une étape |
+| `study.py`, `versions.py` | lire l'étude de Diamond ; créer, relier, compléter la version en co-intelligence d'une fonction |
+| `branches.py` | les branches côte à côte : gain, argent, délai, effort, essai qui manque |
+| `challenges.py` | les défis : force, faits, questions, ce qui y répond et ce que cela vaut |
 | `keeps.py` | ce qui peut sortir de l'entreprise à chaque étape, et ce qui le contredit |
 | `options.py`, `learn.py` | retenir une option, écrire une leçon et l'ajouter à son plan |
 | `deck.py`, `strategy.py`, `pptx.py` | les diapositives en blocs, leur route, le fichier PowerPoint |
@@ -87,6 +101,14 @@ Un code est donné une fois et jamais réutilisé ; un élément archivé garde 
 - **Priorité** = valeur ÷ effort. La valeur combine temps (30), argent (40), employés (15) et clients (15), chacun ramené à la
   meilleure étape. Les poids sont un choix maison, visible et modifiable dans « Réglages ». Sans effort, pas de rang. Une **fonction**
   est classée sur sa prochaine vague (`compute.next_wave`) : ses meilleures étapes, parmi celles qu'aucune vague ne tient déjà.
+- **Branche** : un processus, avec toutes ses étapes. Gain par an = heures × fois par an ; argent = heures × taux, moins le coût annuel des outils ;
+  la mise en place est un investissement, montré à part. Elle est classée comme une fonction, sur ses meilleures étapes, autant
+  qu'une vague en prend ; sans effort ni gain connu, elle n'a pas de rang, et la liste dit quoi noter. Une fonction de Diamond sans version y figure aussi, sans chiffre. Le délai se lit à côté. Une
+  branche « Innover » est comptée à part. Un outil coûteux attend un projet pilote concluant ou un gain prouvé.
+- **Défi** : la force va de 1 à 5, et une personne la juge. Ses chiffres sont ceux de ses réponses, chaque processus compté une fois, dans le
+  défi comme au total ; une étape seule compte ses propres heures. Sa réponse est prévue, puis en chantier dès qu'une vague, un pilote ou une
+  formation a commencé, puis prouvée quand Testing a conclu un de ses gains. Un fait lu ou vu en
+  extrait donne sa page ou sa source ; « dit » et « mesuré » ne voyagent jamais d'une entreprise à l'autre.
 - **Vague** : une seule active ; la limite de 3 étapes est un avertissement. On ne termine pas avec un risque élevé sans essai
   réussi, sauf raison écrite de 15 caractères ou plus.
 - **Risque** : score = probabilité × impact ; « Élevé » à partir de 10, « Critique » à partir de 15, et les deux demandent un essai. DFMEA : S, O, D de 1 à 10 et Action Priority. Contrôlé = tous

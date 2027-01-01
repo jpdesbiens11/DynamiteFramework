@@ -1,0 +1,24 @@
+/* Diamond · the version in co-intelligence of a function (0.6.0, D-F-037): its block in the panel, its code on the box */
+.dm-forge-in { display: flex; flex-direction: column; gap: .45rem; }
+.dm-forge-in > p, .dm-forge-form > p { margin: 0; }
+.dm-forge-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .45rem; }
+.dm-forge-code { font-family: var(--mono); font-size: .85rem; font-weight: 700; color: var(--agile); white-space: nowrap; }
+.dm-forge table { width: 100%; border-collapse: collapse; font-size: .84rem; font-variant-numeric: tabular-nums; }
+.dm-forge th, .dm-forge td { padding: .18rem .1rem .18rem .4rem; border-bottom: 1px solid var(--line); text-align: right; vertical-align: baseline; }
+.dm-forge th:first-child { padding-left: 0; text-align: left; }
+.dm-forge thead th, .dm-forge caption { font-size: .78rem; font-weight: 600; color: var(--muted); }
+.dm-forge caption { padding-bottom: .1rem; text-align: left; }
+.dm-forge tbody th { font-weight: 500; }
+.dm-forge td { white-space: nowrap; }
+.dm-forge-pick { display: flex; flex-wrap: wrap; gap: .35rem; }
+.dm-forge-pick[hidden] { display: none; }
+.dm-forge-pick select { flex: 1 1 10rem; min-width: 0; }
+.dm-forge-form h3 { margin: .75rem 0 0; font-size: .95rem; }
+.dm-forge-list { margin: 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: .2rem; }
+.dm-forge-first { margin: .3rem 0 .5rem; padding: .3rem .7rem .5rem; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.dm-forge-first legend { padding: 0 .3rem; font-size: .9rem; font-weight: 600; }
+.dm-forge-first p { margin: 0; }
+
+/* the box of the tree or of the structure: a code in the free corner, opposite the F-number */
+.dm-forge-chip { position: absolute; top: 4px; right: 5px; padding: 0 .32rem; font-family: var(--mono); font-size: .68rem; font-weight: 700; line-height: 1.45;
+  color: var(--agile); background: var(--surface); border: 1px solid currentColor; border-radius: 999px; }

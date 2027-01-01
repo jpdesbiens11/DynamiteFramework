@@ -32,9 +32,14 @@ faire se refont en co-intelligence. Les deux existent et se complètent.
   données dehors, et l'IA n'agit jamais seule là où les experts gardent la main (D-F-028).
 - **Une IA qui agit garde un contrôle humain écrit** dans l'activité.
 - **Un module venu de DynamiteAgile ne s'écarte, ne se fusionne et ne se réécrit qu'à la demande** : nommer le module, et poser la question.
-  Diamond reste identique à l'original ; une correction qu'il demande se dit d'abord (D-F-032).
+  Diamond reste identique à l'original ; une correction qu'il demande se dit d'abord (D-F-032). Seule exception, demandée : le bloc « Version en
+  co-intelligence » (`static/js/diamond/forge.js`) et les quatre lignes qui l'appellent (D-F-037).
 - **Les pages de Forge suivent l'ordre du chantier** : `labels.SITE` donne les sept phases et leurs pages. Une page nouvelle entre dans
   sa phase, et rien d'autre ne tient sa propre liste. On dit « phase » pour le chantier, « étape » pour un morceau de processus (D-F-033).
+- **Forge se dessine d'abord** : un dessin, un mot, un chiffre ; le détail se déplie. Jamais une page de carrés avec du texte. Une valeur de
+  liste nouvelle reçoit son pictogramme dans `tools/forge_pictos.py` (D-F-038, [docs/DESIGN.md](docs/DESIGN.md)).
+- **Un défi se prouve** : chaque fait dit d'où il vient, et ce que personne ne sait est une question, pas une phrase sûre d'elle (D-F-039).
+- **Une entreprise, un Space** : rien de l'une ne se voit dans l'autre, et un fichier venu d'ailleurs perd ce qui a été dit ou mesuré là-bas.
 - **Forge garde sa première clé, `headframe`**, dans les dossiers, les tables, les routes et les fichiers exportés : la renommer casserait
   des liens, des sauvegardes et des paquets déjà envoyés. Ce qu'une personne lit ou tape dit « Forge » : le nom, `#/forge/…`,
   `[[forge:R-3]]` (`core/address.py`, D-F-034).
@@ -49,8 +54,8 @@ faire se refont en co-intelligence. Les deux existent et se complètent.
 - Un champ ou un bouton nouveau porte `data-new="F<version>-<clé>"` (D-F-009).
 - Ne jamais écrire `innerHTML` avec une donnée du serveur : `DA.el(...)`.
 - Une écriture passe par une route qui vérifie le rôle (`permissions.require_project_role`) et laisse une ligne d'audit.
-- Les calculs de Forge vivent dans `compute.py`, `fit.py`, `keeps.py`, `costs.py` et `rollout.py` (`modules/headframe/`), en fonctions pures,
-  testées seules. Une somme de rien est inconnue (`None`), pas zéro.
+- Les calculs de Forge vivent dans `compute.py`, `fit.py`, `keeps.py`, `costs.py`, `rollout.py`, `branches.py` et `challenges.py`
+  (`modules/headframe/`), en fonctions pures, testées seules. Une somme de rien est inconnue (`None`), pas zéro.
 - D-A, D-B, D-O et « 0.60.x » dans les commentaires renvoient au journal de DynamiteAgile, d'où vient le noyau. Les décisions
   d'ici sont les **D-F-nnn** de [docs/DECISIONS.md](docs/DECISIONS.md).
 

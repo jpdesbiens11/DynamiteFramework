@@ -53,8 +53,9 @@ def gain_value(g):
     return None if g["amount"] is None else sign * g["amount"] * g["confidence"] / 100.0, False
 
 
-def tool_shares(tools, activities, links):
-    """{step_id: yearly cost of the tools its target uses}: the cost of a tool is split evenly between the steps that use it."""
+def tool_shares(tools, activities, links, field="annual_cost"):
+    """{step_id: yearly cost of the tools its target uses}: the cost of a tool is split evenly between the steps that use it. The set-up of a tool
+    (field « setup_cost ») is split the same way (0.6.0)."""
     step_of = {a["id"]: a["step_id"] for a in activities}
     users = {}
     for link in links:
@@ -64,10 +65,10 @@ def tool_shares(tools, activities, links):
     out = {}
     for t in tools:
         steps = users.get(t["id"])
-        if not steps or not t["annual_cost"] or t["status"] == "dropped" or t["id"] in before:
+        if not steps or not t[field] or t["status"] == "dropped" or t["id"] in before:
             continue  # a tool already used today costs nothing more
         for sid in steps:
-            out[sid] = round(out.get(sid, 0) + t["annual_cost"] / len(steps), 2)
+            out[sid] = round(out.get(sid, 0) + t[field] / len(steps), 2)
     return out
 
 
@@ -96,20 +97,25 @@ def next_wave(steps, limit):
     return sorted(steps, key=lambda s: (-s["priority"], s["number"]))[:limit]
 
 
-def rank_areas(steps, limit):
-    """The functions of the company, best first: the value of the wave each one would do next, for one unit of effort. The hours and the
-    money are those of all its steps given here."""
+def rank_by(steps, key, limit):
+    """Groups of steps (by function of the company, by process), best first: the value of the wave each one would do next, for one unit of effort.
+    The hours and the money are those of all its steps given here."""
     groups = {}
     for s in steps:
-        if s["effort"] and s["open"]:
-            groups.setdefault(s["area"], []).append(s)
+        if s["effort"]:
+            groups.setdefault(s[key], []).append(s)
     out = []
-    for area, mine in groups.items():
+    for name, mine in groups.items():
         wave = next_wave(mine, limit)
         value, effort = sum(s["value"] for s in wave), sum(s["effort"] for s in wave)
-        out.append({"area": area, "steps": [s["id"] for s in mine], "value": round(value, 1), "effort": effort, "priority": round(value / effort, 1),
+        out.append({key: name, "steps": [s["id"] for s in mine], "value": round(value, 1), "effort": effort, "priority": round(value / effort, 1),
                     "hours_year": round(sum(s["hours_year"] or 0 for s in mine), 1), "money_year": round(sum(s["money_year"] or 0 for s in mine), 2)})
-    return sorted(out, key=lambda g: (-g["priority"], g["area"]))
+    return sorted(out, key=lambda g: (-g["priority"], g[key]))
+
+
+def rank_areas(steps, limit):
+    """The functions of the company: what a wave under way or done holds is chosen already."""
+    return rank_by([s for s in steps if s["open"]], "area", limit)
 
 
 def control(verdicts):

@@ -34,13 +34,34 @@ qu'on rénove, et la seule des deux images qui montre des données (D-F-006, D-F
 
 **Le chantier** (D-F-033) se lit partout dans le même ordre : sept phases, numérotées de 1 à 7.
 
-- Le menu de gauche a un groupe par phase, « Vue d'ensemble » au-dessus. « Étude dans Diamond ↗ » ouvre la première ; la flèche dit
+- Le menu de gauche a un groupe par phase, avec son pictogramme ; « Vue d'ensemble » et « Défis » sont au-dessus. « Étude dans Diamond ↗ » ouvre la première ; la flèche dit
   qu'on change d'outil.
 - En haut d'une page, le chemin nomme sa phase. En bas, « Précédent » et « Suivant » suivent le chantier, d'une phase à l'autre.
 - « Vue d'ensemble » et « Déploiement » montrent les sept phases sur une ligne, avec le nombre d'étapes qui ont fini chacune ; en étroit,
   l'une sous l'autre.
 - On dit **phase** pour le chantier, jamais « étape » : une étape est un morceau de processus (`E-4`).
 - La page ouverte reste en vue dans le menu, même quand on y arrive par un lien (`DA.showPage`).
+
+**Forge se dessine d'abord** (D-F-038). Une page de Forge se comprend fatigué, sans la lire en entier :
+
+- Un dessin dit l'idée, un mot la nomme, un chiffre la mesure. Jamais une grille de cartes de texte.
+- Une valeur d'une liste (`labels.py`) a son pictogramme, toujours le même d'une page à l'autre : `H.sign(clé, mot)`, `H.picto(clé, taille)`.
+- Le détail se déplie (`▸`). Ce qui demande une décision reste ouvert ; passé douze étapes, le reste se replie.
+- Les mots restent en HTML à côté du dessin, pour se traduire et se lire au clavier.
+
+| Dessin partagé (`static/js/headframe/draw.js`) | Ce qu'il dit |
+|---|---|
+| Boule | une réponse à trois niveaux : vide, à moitié, pleine |
+| Briques | des heures : le mur d'aujourd'hui, et celles que la cible enlève |
+| Jauge | où en est un chiffre, entre aujourd'hui et la cible |
+| Escalier | des vagues, du sol vers le haut ; trois marches disent jusqu'où un outil va seul |
+| Clôture | une équipe à part |
+| Couloirs | qui agit, une ligne par acteur |
+| Écusson | la protection contre un risque : aucune, à faire, ratée, réussie |
+| Tampon | estimé, mesuré, prouvé |
+| Visage | une note de satisfaction : content dès 7, entre les deux dès 5, mécontent en dessous. Ces seuils sont un choix maison |
+| Manche à air | la force d'un défi, de la légère brise (elle pend) à la tempête (elle est raide) |
+| Pastille | un fait : pleine, à moitié ou vide selon ce qu'on en sait |
 
 **Qui agit** a quatre couleurs, choisies pour rester distinctes avec un daltonisme et vérifiées sur leur fond (D-F-010).
 Elles accompagnent toujours un mot :
@@ -92,6 +113,9 @@ rapetisse ses lettres ; elle ne déborde pas.
 
 `python3 tools/make_sketch_assets.py` redessine `static/img/icons.svg`, `icons-term.svg` et `static/img/marks*/` avec une graine
 fixe. On modifie ce script, jamais les fichiers produits ; un test refait le dessin et compare.
+
+Les 93 pictogrammes de Forge viennent de `tools/forge_pictos.py`, dessinés par le même script dans `static/img/forge.svg` et
+`forge-term.svg`. `tests/test_forge_pictos.py` vérifie que chaque valeur des listes a le sien.
 
 ## Largeurs
 

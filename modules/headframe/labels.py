@@ -2,7 +2,7 @@
 screens (they receive them with the model) and the « ↔ IA » prompts."""
 
 CODES = {"processes": "P", "steps": "E", "activities": "A", "tools": "O", "waves": "V", "pilots": "PP", "criteria": "K",
-         "gains": "G", "pulses": "S", "risks": "R", "fmea": "D", "options": "M", "trainings": "F"}
+         "gains": "G", "pulses": "S", "risks": "R", "fmea": "D", "options": "M", "trainings": "F", "challenges": "CH", "facts": "Q"}
 
 AREAS = ("Stratégie et portefeuille", "Ventes et marketing", "Recherche et ingénierie", "Développement de software",
          "Validation et essais", "Qualité et conformité", "Achats et fabrication", "Livraison et support client",
@@ -85,18 +85,43 @@ LEAKS = {"alone": "Les experts gardent cette étape, mais une IA la ferait seule
 # ---- 0.2.0 (D-F-018): the training a changed step asks for
 FORMATS = {"demo": "Démonstration", "workshop": "Atelier sur un vrai cas", "pair": "En binôme", "self": "À son rythme", "course": "Cours externe"}
 TRAINING_STATUSES = {"planned": "Prévue", "running": "En cours", "done": "Terminée"}
+# ---- 0.6.0 (D-F-037, JP: « une compagnie de logiciel doit supporter ses produits existants, régler les change management, les améliorer, créer des nouveaux
+# produits utilisables, innover, etc. »): the kinds of work of a company, in the order of that sentence. Every one of them is shown, even with nothing
+# in it: a work that nobody described is a work that nobody counts
+NATURES = {"": "À préciser", "support": "Soutenir les produits existants", "change": "Gérer les changements", "improve": "Améliorer les produits",
+           "create": "Créer de nouveaux produits", "innovate": "Innover", "run": "Faire fonctionner l'entreprise"}
+APART = "innovate"  # judged on what it teaches, never ranked against the rest: by gain and effort, it would lose to the support every time
+# what proves that a costly tool is worth its price, best first (branches.py)
+TRIALS = {"proven": "Gain prouvé dans Testing", "extended": "Projet pilote concluant", "running": "Projet pilote en cours", "planned": "Projet pilote prévu",
+          "stopped": "Projet pilote arrêté", "none": "Aucun essai"}
+# what a branch still misses before it can be compared
+MISSING = {"steps": "ses étapes", "runs": "combien de fois par an", "hours": "les heures", "effort": "l'effort", "prices": "le prix d'un outil", "rate": "le taux horaire"}
+# ---- 0.6.0 (D-F-039): the challenges of the company, before the survey. The families fit any company; the force is told as a wind, from what it does
+# to the company, so that two people give the same number
+FAMILIES = {"customers": "Clients et prix", "rivals": "Concurrents et nouveaux venus", "technology": "Technologie et IA", "people": "Gens et savoir-faire", "products": "Produits à soutenir",
+            "partners": "Partenaires et fournisseurs", "rules": "Règles, contrats et données", "money": "Argent et façon de vendre"}
+FORCES = {1: "Légère brise", 2: "Bonne brise", 3: "Vent fort", 4: "Coup de vent", 5: "Tempête"}
+FORCE_MEANS = {1: "se remarque à peine", 2: "se sent déjà", 3: "ralentit l'entreprise", 4: "menace une de ses activités", 5: "menace l'entreprise elle-même"}
+STRONG = 4  # from here on, a challenge that nothing answers is said aloud (advice.py)
+HORIZONS = {"now": "Déjà là", "soon": "D'ici un an", "later": "D'ici trois ans"}
+# how sure a fact is. « told » and « measured » are about this company alone: they never leave with a framework (rt_foreign.py)
+EVIDENCE = {"guess": "Supposé, à confirmer", "extract": "Lu dans un extrait seulement", "read": "Lu à la source", "told": "Dit par l'entreprise", "measured": "Mesuré dans l'entreprise"}
+# how far the answer is, the furthest that one of its parts has gone (challenges.py)
+REPLIES = {"none": "Sans réponse", "planned": "Réponse prévue", "doing": "Réponse en chantier", "proven": "Un gain prouvé"}
+SOLID, INSIDE = ("read", "told", "measured"), ("told", "measured")
 # ---- 0.4.0 (D-F-033, JP: « headframe va être le chantier de construction de rénovation des processus et outils et façon de faire en Co-Intelligence »):
 # the phases of the site, in the order of the work. The left menu (static/js/headframe/headframe.js), the overview, « Déploiement » (rollout.py), the
 # advice, the slides and « Débuter » follow this list. A phase is never called a step: a step is E-4, of a process.
 # key, name, short name (a column), what is done in it, its pages in order
 SITE = (("survey", "Relevé de l'existant", "Relevé", "Décrire le travail tel qu'il se fait aujourd'hui, avant de toucher à quoi que ce soit.", ("tree",)),
         ("plans", "Plans", "Plans", "Voir où l'IA aide, puis dessiner la nouvelle façon de faire à côté de l'ancienne.", ("fit", "compare", "tools")),
-        ("budget", "Budget et échéancier", "Budget", "Chiffrer les outils, choisir l'ordre des travaux, obtenir le feu vert de la direction.", ("options", "priorities", "strategy")),
+        ("budget", "Budget et échéancier", "Budget", "Chiffrer les outils, choisir l'ordre des travaux, obtenir le feu vert de la direction.", ("options", "branches", "priorities", "strategy")),
         ("safety", "Sécurité du chantier", "Sécurité", "Trouver ce qui peut mal tourner avant de commencer, et l'essai qui prouve que c'est contrôlé.", ("risks", "fmea")),
         ("sample", "Pièce témoin", "Pièce témoin", "Refaire un seul cas d'abord, et le juger sur du vrai : c'est le projet pilote.", ("pilots",)),
         ("works", "Travaux", "Travaux", "Former les gens, puis changer quelques étapes à la fois, une vague après l'autre.", ("training", "rollout")),
         ("handover", "Réception", "Réception", "Mesurer les gains réels et la satisfaction, puis accepter le résultat, ou y revenir.", ("gains", "pulse")))
-PHASE_OF = {page: n for n, (_key, _name, _short, _text, pages) in enumerate(SITE, 1) for page in pages}  # « overview » stands before them all
+PHASE_OF = {page: n for n, (_key, _name, _short, _text, pages) in enumerate(SITE, 1) for page in pages}
+BEFORE = ("overview", "challenges")  # they stand before the seven phases: the whole site at a glance, then why it exists (0.6.0)
 PHASE_STATES = {"ok": "Fait", "doing": "En cours", "todo": "À faire", "stop": "Bloqué", "skip": "Sans objet"}
 
 
@@ -104,9 +129,10 @@ def public():
     return {"areas": list(AREAS), "domains": DOMAINS, "actors": ACTORS, "tool_kinds": TOOL_KINDS, "autonomy": AUTONOMY,
             "connections": CONNECTIONS, "tool_statuses": TOOL_STATUSES, "wave_statuses": WAVE_STATUSES, "pilot_kinds": PILOT_KINDS,
             "pilot_modes": PILOT_MODES, "stages": STAGES, "decisions": DECISIONS, "directions": DIRECTIONS, "gain_kinds": GAIN_KINDS,
-            "audiences": AUDIENCES, "phases": PHASES, "risk_categories": RISK_CATEGORIES, "responses": RESPONSES,
+            "audiences": AUDIENCES, "phases": PHASES, "risk_categories": RISK_CATEGORIES, "responses": RESPONSES, "natures": NATURES, "trials": TRIALS, "missing": MISSING,
             "action_statuses": ACTION_STATUSES, "control": CONTROL, "effects": {str(k): v for k, v in EFFECTS.items()},
             "efforts": {str(k): v for k, v in EFFORTS.items()}, "questions": list(QUESTIONS),
             "fit": [list(f) for f in FIT], "fit_answers": {str(k): v for k, v in FIT_ANSWERS.items()}, "fit_verdicts": FIT_VERDICTS, "fit_help": FIT_HELP, "fit_first": FIT_FIRST, "fit_limits": [FIT_CAREFUL, FIT_GOOD],
             "places": PLACES, "data_places": DATA_PLACES, "option_statuses": OPTION_STATUSES, "formats": FORMATS, "leaves": LEAVES, "leaks": LEAKS, "piece_rules": list(PIECE_RULES),
+            "families": FAMILIES, "forces": {str(k): v for k, v in FORCES.items()}, "force_means": {str(k): v for k, v in FORCE_MEANS.items()}, "horizons": HORIZONS, "evidence": EVIDENCE, "replies": REPLIES,
             "training_statuses": TRAINING_STATUSES, "site": [{"key": key, "name": name, "short": short, "text": text, "pages": list(pages)} for key, name, short, text, pages in SITE], "phase_states": PHASE_STATES}

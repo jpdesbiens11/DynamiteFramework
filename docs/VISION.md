@@ -51,11 +51,17 @@ personnes qui programment les algorithmes soient plus efficaces. Elle a du softw
     jetpacks. » L'expert décide et signe ; l'outil lui enlève du travail.
 12. **Des idées qu'on peut comparer** (0.5.0) : chaque preuve de concept dit ses retombées attendues et son mode d'implantation (outil,
     hardware, équipe). Une petite équipe à part, dans l'esprit de *The Innovator's Dilemma*, est une idée parmi les autres.
+13. **Le lien entre Diamond et Forge** (0.6.0) : une fonction étudiée dans Diamond a sa version améliorée en co-intelligence, et cette
+    version est le travail de Forge. Son gain et son délai reviennent à côté d'elle.
+14. **Savoir sur quelle branche mettre l'effort et l'argent** (0.6.0), et compter tout le travail d'une entreprise de logiciels : « supporter
+    ses produits existants, régler les change management, les améliorer, créer des nouveaux produits utilisables, innover ».
+15. **Un atelier qui se voit** (0.6.0) : des dessins et des diagrammes plutôt que des carrés de texte, parce que « ça doit être clair pour un
+    humain sans concentration en manque de caféine ».
+16. **Mettre la table avec les défis** (0.6.0) : ce qui menace l'entreprise, documenté et sourcé, pour y aligner les analyses et les solutions
+    chiffrées. La plateforme doit servir plusieurs entreprises, une par Space, sans que l'une voie l'autre.
 
 ## Demandé, pas encore construit
 
-- **Le lien entre les deux** : le flux des activités dans la structure fonctionnelle de Diamond, des fonctions hybrides ou améliorées en
-  co-intelligence, et chacune qui devient du travail dans Forge (formation, modifications, implantation).
 - **Des processus prêts pour une certification** (ISO 9001, et ses versions pour l'automobile et l'aérospatiale) : les fonctions requises
   dans Diamond, leurs requirements dans Goldmine, les essais dans Testing, la documentation dans Dynamite, le temps dans Timesheet,
   l'implantation dans Agile, les corrections dans Change Management, les audits internes et externes. Aussi pour une entreprise de

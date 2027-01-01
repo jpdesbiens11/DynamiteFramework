@@ -1,6 +1,7 @@
 /* Forge · « Modèles et coûts » (0.2.0, D-F-017, JP: « identifier les outils et modèles adéquats selon leur $$$, les infrastructures »):
    a model and the place where it runs, side by side with what answers the same need. The money spent is drawn month after month, for a use
-   that grows; the figures come from the server (modules/headframe/costs.py), a cost that is not known stays « — », never zero. */
+   that grows; the figures come from the server (modules/headframe/costs.py), a cost that is not known stays « — », never zero. 0.6.0
+   (D-F-038): every place has its drawing, in the rows and in the guide. */
 (function () {
   "use strict";
 
@@ -111,7 +112,7 @@
     const name = (code) => { const o = rows.find((r) => r.code === code); return [H.code(o), " ", el("strong", null, o.name)]; };
     /* options that cost the same are named together: two free ones are both the cheapest */
     const names = (l) => [...name(l.code), ...l.ties.flatMap((code, i) => [el("span", null, i === l.ties.length - 1 ? " et " : ", "), ...name(code)]), l.ties.length ? el("span", null, ", à égalité") : null];
-    return el("p", { class: "hf-cost-verdict" }, el("span", { class: "muted" }, "La moins chère à cet usage : "), names(leaders[0]), leaders.length > 1 ? el("span", null, " au début") : el("span", null, " pendant les trois ans"),
+    return el("p", { class: "hf-cost-verdict" }, H.picto("flag"), " ", el("span", { class: "muted" }, "La moins chère à cet usage : "), names(leaders[0]), leaders.length > 1 ? el("span", null, " au début") : el("span", null, " pendant les trois ans"),
       leaders.slice(1).flatMap((l) => [el("span", null, ", puis "), ...names(l), " ", el("span", null, "à partir du mois " + l.start)]), ".");
   }
 
@@ -126,17 +127,25 @@
     return out;
   }
 
+  /* three years, drawn: every option of the tool on the same scale, the cheapest in the colour of the module */
+  const total = (ui, o) => (o.cost.month === null || o.status === "dropped" ? null : at(o.cost.curves[factorOf(ui)], MONTHS));
+  function three(ui, rows, o) {
+    const all = rows.map((x) => total(ui, x)).filter((v) => v !== null), v = total(ui, o), bar = el("span");
+    if (v === null) return el("td", { class: "hf-n" }, o.cost.month === null ? "—" : H.money(ui.m, at(o.cost.curves[factorOf(ui)], MONTHS)));
+    bar.style.width = (100 * v / Math.max(...all, 1)).toFixed(1) + "%";
+    return el("td", { class: all.length > 1 && v === Math.min(...all) ? "hf-cost-low" : "" }, el("span", { class: "hf-cost-bar", "aria-hidden": "true" }, bar), el("strong", null, H.money(ui.m, v)));
+  }
+
   function row(ui, rows, o, compact, ai) {
     const m = ui.m, c = o.cost, f = factorOf(ui), known = c.month !== null;
     const hours = [c.hours.admin ? el("span", null, H.num(c.hours.admin) + " h par mois") : null, c.hours.setup ? el("span", null, H.num(c.hours.setup) + " h au départ") : null].filter(Boolean);
     const field = (key) => m.fields.options[key].label;
     return H.rowOpen(el("tr", { class: (ui.sel && ui.sel.table === "options" && ui.sel.id === o.id ? "hf-sel" : "") + (o.status === "dropped" ? " hf-off" : "") },
-      el("td", null, H.code(o), " ", el("strong", null, o.name), el("div", { class: "muted" }, el("span", null, m.labels.places[o.place]), [o.model, o.provider].filter(Boolean).flatMap((v) => [" · ", el("span", null, v)])),
+      el("td", null, el("span", { class: "hf-step-of" }, H.mark(H.drawn("places", o.place), m.labels.places[o.place], "l"), el("span", null, H.code(o), " ", el("strong", null, o.name), el("div", { class: "muted" }, el("span", null, m.labels.places[o.place]), [o.model, o.provider].filter(Boolean).flatMap((v) => [" · ", el("span", null, v)])),
         c.missing.length ? el("div", { class: "hf-missing" }, el("span", null, "Il manque : "), el("span", null, field(c.missing[0])), c.missing.length > 1 ? el("span", null, " et " + (c.missing.length - 1) + " autre(s)") : null) : null,
-        warnings(o).map((w) => el("div", { class: "hf-warn" }, w))),
-      el("td", { class: "hf-n" }, known ? H.money(m, c.fixed + c.usage * Number(f) + c.people_month, 0) : "—"),
-      compact ? null : el("td", { class: "hf-n" }, known ? H.money(m, c.first + c.people_first) : "—"), compact ? null : el("td", { class: "hf-n" }, known ? H.money(m, at(c.curves[f], 12)) : "—"), el("td", { class: "hf-n" }, known ? H.money(m, at(c.curves[f], MONTHS)) : "—"),
-      compact ? null : el("td", null, hours.length ? hours.map((h) => el("div", { class: "nowrap" }, h)) : "—"), compact ? null : el("td", null, DA.badge(...DATA[o.data_ok]), o.data_place ? el("div", { class: "muted nowrap" }, m.labels.data_places[o.data_place]) : null),
+        warnings(o).map((w) => el("div", { class: "hf-warn" }, w))))),
+      three(ui, rows, o), el("td", { class: "hf-n" }, known ? H.money(m, c.fixed + c.usage * Number(f) + c.people_month, 0) : "—"), compact ? null : el("td", { class: "hf-n" }, known ? H.money(m, c.first + c.people_first) : "—"),
+      compact ? null : el("td", null, hours.length ? hours.map((h) => el("div", { class: "nowrap" }, h)) : "—"), compact ? null : el("td", null, DA.badge(...DATA[o.data_ok]), o.data_place ? el("div", { class: "hf-sign muted nowrap" }, H.picto(H.drawn("data_places", o.data_place), "s"), el("span", null, m.labels.data_places[o.data_place])) : null),
       compact || !ai ? null : el("td", { class: "hf-n" }, o.real === null ? "—" : H.num(o.real, 0) + " %"),
       el("td", null, DA.badge(m.labels.option_statuses[o.status], TONE[o.status]))), () => ui.open("options", o.id));
   }
@@ -144,8 +153,8 @@
   function group(ui, g) {
     const m = ui.m, rows = g.options.map((id) => m.options.find((o) => o.id === id)), tool = m.tools.find((t) => t.id === g.tool_id);
     const leaders = g.leaders[factorOf(ui)], compact = !!ui.sel, ai = !tool || H.isAi(tool);  // only an AI gives « good answers »
-    const heads = ["Option", "Par mois", compact ? null : "Au départ", compact ? null : "Première année", "Trois ans", compact ? null : "Travail des gens", compact ? null : "Données", compact || !ai ? null : "Bonnes réponses", "Décision"].filter(Boolean);
-    return el("section", { class: "hf-cost-group" }, el("h2", null, tool ? [H.code(tool), " ", el("span", null, tool.name)] : el("span", null, "Sans outil précis")), verdict(ui, rows, leaders),
+    const heads = ["Option", "Trois ans", "Par mois", compact ? null : "Au départ", compact ? null : "Travail des gens", compact ? null : "Données", compact || !ai ? null : "Bonnes réponses", "Décision"].filter(Boolean);
+    return el("section", { class: "hf-cost-group" }, el("h2", { class: "hf-sign" }, H.picto(tool ? H.drawn("kinds", tool.kind) : "unknown", "l"), tool ? [H.code(tool), " ", el("span", null, tool.name)] : el("span", null, "Sans outil précis")), verdict(ui, rows, leaders),
       el("div", { class: "hf-cost-table" }, H.table(heads, rows.map((o) => row(ui, rows, o, compact, ai)))), H.add(ui, "options", { tool_id: g.tool_id, place: "web" }), chart(ui, rows, leaders));
   }
 
@@ -165,9 +174,11 @@
     !tool || H.isAi(tool) ? [el("h3", null, "Ses réponses sont-elles bonnes ?"), el("p", { class: "muted" }, "Donnez-lui des cas dont vous connaissez la réponse, et comptez. Un classement public ne dit rien de votre travail."), H.measure(ui, "option", o)] : null);
   };
 
+  /* the six places, drawn: where the work is done, what it suits, what to know. Open while there is nothing to compare yet */
   function guide(ui) {
-    return el("details", { class: "hf-group" }, el("summary", null, "Quelle infrastructure pour quel besoin ?"),
-      DA.table(["Où ça tourne", "Convient", "À savoir"], PLACES.map(([key, good, care]) => el("tr", null, el("td", null, el("strong", null, ui.m.labels.places[key])), el("td", null, good), el("td", null, care)))),
+    return el("details", { class: "hf-group", open: !ui.m.options.length }, el("summary", null, "Quelle infrastructure pour quel besoin ?"),
+      el("ul", { class: "hf-plain hf-places" }, PLACES.map(([key, good, care]) => el("li", null, H.picto(H.drawn("places", key), "xl"), el("div", null, el("strong", null, ui.m.labels.places[key]),
+        el("p", { class: "hf-sign" }, H.picto("happy", "s"), el("span", null, good)), el("p", { class: "hf-sign muted" }, H.picto("innovate", "s"), el("span", null, care)))))),
       el("p", { class: "muted" }, "Un prix se lit chez le fournisseur, avec sa date. Celui qu'une IA vous donne de mémoire est à vérifier."));
   }
 

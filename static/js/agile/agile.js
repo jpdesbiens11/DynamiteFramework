@@ -180,7 +180,7 @@
     try { saved = localStorage.getItem(store); } catch (err) { /* private window */ }
     const inside = g.items.some(([view]) => view === active);
     const box = el("details", { class: "ag-nav-group" + (inside ? " ag-nav-group-active" : ""), "data-group": g.group },
-      el("summary", { class: "ag-nav-group-head" }, g.label), g.items.map((entry) => navItem(ctx, entry, active)));
+      el("summary", { class: "ag-nav-group-head" }, g.mark ? g.mark() : null, g.label), g.items.map((entry) => navItem(ctx, entry, active)));  // mark (F0.6.0): the drawing of a phase of Forge
     box.open = inside || (saved === null ? g.open !== false : saved === "1");
     box.addEventListener("toggle", () => {
       try { localStorage.setItem(store, box.open ? "1" : "0"); } catch (err) { /* private window */ }

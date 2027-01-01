@@ -18,6 +18,26 @@ def _many(rows, one, many):
     return one if len(rows) == 1 else many
 
 
+def _challenges(d, say):
+    """0.6.0 (D-F-039): why this site exists, before the survey."""
+    rows = {c["code"]: c for c in d["challenges"]}
+    if not rows:
+        say("tip", "challenges", "Aucun défi noté. Dites d'abord ce qui menace l'entreprise : c'est à cela que le chantier doit répondre.")
+        return
+    calm = [c for c in rows.values() if c["force"] is None]
+    if calm:
+        say("do", "challenges", "{} : force à juger, de 1 à 5. Sans elle, le défi ne se classe pas.".format(_codes(calm)), calm[0]["code"])
+    bare = [rows[code] for code in d["weather"]["bare"] if code in d["weather"]["strong"]]
+    if bare and d["processes"]:
+        say("do", "challenges", "{} : défi majeur, et rien n'y répond. Reliez un processus ou un projet pilote, ou créez-en un.".format(_codes(bare)), bare[0]["code"])
+    dark = [c for c in rows.values() if not any(c["evidence"].values())]
+    if dark:
+        say("tip", "challenges", "{} : ni fait, ni question. Sur quoi ce défi s'appuie-t-il ?".format(_codes(dark)), dark[0]["code"])
+    guesses = [c for c in rows.values() if c["evidence"]["guess"] and not c["evidence"]["solid"] and (c["force"] or 0) >= L.STRONG]
+    if guesses:
+        say("tip", "challenges", "{} : un vent fort qui ne repose que sur des suppositions. Trouvez une source, ou posez la question.".format(_codes(guesses)), guesses[0]["code"])
+
+
 def build(d, today):
     out = []
 
@@ -29,6 +49,7 @@ def build(d, today):
     s = d["settings"]
     if not s["client"] or not s["builds"]:
         say("do", "overview", "Dites ce que l'entreprise construit et pour quel client : c'est ce que l'échafaudage entoure.", topic="scaffold")
+    _challenges(d, say)
     if not d["processes"]:
         say("do", "tree", "Ajoutez le premier processus : choisissez celui qui fait le plus attendre un client.")
         return out
@@ -59,6 +80,17 @@ def build(d, today):
     lone = [t for t in d["tools"] if t["kind"] == "agent" and t["autonomy"] == "auto" and t["status"] in ("pilot", "adopted")]
     if lone:
         say("tip", "tools", "{} : agent qui agit seul. Vérifiez qu'un essai prouve son contrôle.".format(_codes(lone)), lone[0]["code"])
+
+    # 0.6.0 (D-F-037): the branches -- all the work of the company, then what Diamond describes and the site does not have yet
+    vague = [p for p in d["processes"] if not p["nature"]]
+    if vague and len(d["processes"]) > 1:
+        say("tip", "branches", "{} : quelle nature de travail ? Soutenir, gérer les changements, améliorer, créer ou innover ne se comparent pas de la même façon.".format(_codes(vague)))
+    outside = [r for r in d["branches"]["rows"] if r["at"] != "site"]
+    if outside:
+        say("tip", "branches", "{} : dans Diamond seulement. Une branche sans version ne se compare pas encore.".format(_codes(outside)))
+    dear = [t for t in d["branches"]["tools"] if t["trial"]["state"] == "none" and t["annual"]]
+    if dear:
+        say("tip", "branches", "{} : outil payant sans aucun essai. Un projet pilote sur un seul cas dira s'il vaut son prix.".format(_codes(dear)))
 
     # one function, one wave at a time
     active = [w for w in d["waves"] if w["status"] == "active"]
