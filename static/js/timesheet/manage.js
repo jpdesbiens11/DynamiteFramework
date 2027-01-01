@@ -69,12 +69,13 @@
         await api.post("/api/timesheet/weeks/" + w.id + "/decision", { action, note: note || "", submitted_at: w.submitted_at });
         toast({ approve: "Feuille approuvée.", return: "Feuille renvoyée.", reopen: "Feuille rouverte." }[action], "success");
         redraw();
-      } catch (err) { toast(err.message, "error"); }
+        return true;
+      } catch (err) { toast(err.message, "error"); return false; }
     }
     function returnDialog() {
       const note = el("textarea", { rows: 3, maxlength: 500, required: true, placeholder: "Ce qu'il faut corriger…" });
       let close = null;
-      const form = el("form", { class: "form", onsubmit: (ev) => { ev.preventDefault(); close(); decide("return", note.value); } },
+      const form = el("form", { class: "form", onsubmit: async (ev) => { ev.preventDefault(); if (await decide("return", note.value)) close(); } },
         field("Note pour " + w.display_name, note),
         el("div", { class: "form-actions" }, el("button", { type: "button", class: "btn", onclick: () => close() }, "Annuler"),
           el("button", { type: "submit", class: "btn btn-danger" }, "Renvoyer")));

@@ -127,11 +127,10 @@
     const url = base(ctx) + "/issues/" + number;
     const reload = () => issueView(clearPage(page), ctx);
 
-    async function save(body) {
-      try {
-        await api.patch(url, body);
-        reload();
-      } catch (err) { toast(err.message, "error"); reload(); }
+    async function save(body) {  // false: refused or no connection; what was typed stays on screen (JSA-3)
+      try { await api.patch(url, body); } catch (err) { toast(err.message, "error"); return false; }
+      reload();
+      return true;
     }
 
     // D-B-011: a requirement opens in the Goldmine tab, anything else in Agile,
@@ -442,12 +441,17 @@
 
     function selectRow(label, name, opts) {
       const select = el("select", { disabled: !editable, "aria-label": label }, opts);
-      select.addEventListener("change", () => save({ [name]: select.value || null }));
+      const before = select.value;
+      select.addEventListener("change", async () => { if (!await save({ [name]: select.value || null })) select.value = before; });
       return row(label, select);
     }
     function inputRow(label, name, value, attrs) {
       const input = el("input", Object.assign({ value: value ?? "", disabled: !editable, "aria-label": label }, attrs));
-      input.addEventListener("change", () => save({ [name]: input.value.trim() || null }));
+      const before = input.value;
+      const send = () => { if (input.value !== before) save({ [name]: input.value.trim() || null }); };
+      // JSA-11: a date typed on the keyboard « changes » at each digit: it is saved when one leaves the field, or with Enter
+      input.addEventListener(input.type === "date" ? "blur" : "change", send);
+      input.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && input.type === "date") input.blur(); });
       return row(label, input);
     }
     function row(label, control) {
@@ -473,7 +477,7 @@
         selectRow("Sprint", "sprint_id", sprintOptions(ctx, issue.sprint_id)),
         selectRow("Version", "version_id", versionOptions(ctx, issue.version_id)),
         inputRow("Points", "story_points", issue.story_points, { type: "text", inputmode: "decimal", maxlength: 6 }),
-        inputRow("Due Date", "due_date", issue.due_date, { type: "date" }),
+        inputRow("Due Date", "due_date", issue.due_date, { type: "date", max: "9999-12-31" }),
         inputRow("Parent", "parent_number", issue.parent ? issue.parent.number : "",
           { type: "text", inputmode: "numeric", placeholder: "n°" })),
       el("dl", { class: "ag-dates" },

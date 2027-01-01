@@ -13,9 +13,10 @@
     const admin = data.can_admin;
     const countrySelect = (value) => el("select", { "aria-label": "Pays", disabled: !admin }, el("option", { value: "" }, "— aucun —"),
       data.countries.map((c) => el("option", { value: c.code, selected: c.code === value }, c.fr)));
-    const accountSelect = (value) => el("select", { "aria-label": "Compte lié", disabled: !admin },
+    const accountSelect = (value, name) => el("select", { "aria-label": "Compte lié", disabled: !admin },
       el("option", { value: "" }, "— aucun compte —"),
-      data.members.map((m) => el("option", { value: m.id, selected: m.id === value }, m.display_name)));
+      data.members.map((m) => el("option", { value: m.id, selected: m.id === value }, m.display_name)),
+      value && !data.members.some((m) => m.id === value) ? el("option", { value, selected: true }, (name || "Compte") + " (n'est plus membre)") : null);
     const flagOf = (select) => {
       const box = el("span", { class: "ex-flag-preview" }, EX.flag(select.value));
       select.addEventListener("change", () => { box.replaceChildren(EX.flag(select.value)); });
@@ -29,9 +30,9 @@
     function row(p) {
       const name = el("input", { type: "text", value: p.name, maxlength: 80, disabled: !admin, "aria-label": "Nom" });
       const country = countrySelect(p.country);
-      const account = accountSelect(p.user_id);
-      const save = () => send("patch", "/people/" + p.id, { name: name.value, country: country.value,
-        user_id: account.value ? Number(account.value) : null }, "« " + name.value + " » enregistré.");
+      const account = accountSelect(p.user_id, p.user_name);
+      const changed = DA.edits(() => ({ name: name.value, country: country.value, user_id: account.value ? Number(account.value) : null }), p);
+      const save = () => send("patch", "/people/" + p.id, changed(), "« " + name.value + " » enregistré.");
       [name, country, account].forEach((n) => n.addEventListener("change", save));
       return el("tr", null,
         el("td", null, name),

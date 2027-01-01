@@ -143,14 +143,16 @@
     try { data = await api.get("/api/admin/users/" + user.id + "/prefs"); } catch (err) { toast(err.message, "error"); return; }
     const p = data.prefs;
     const manager = el("select", null, el("option", { value: "" }, "— personne —"),
-      users.filter((u) => u.is_active && u.id !== user.id).map((u) => el("option", { value: u.id, selected: u.id === p.manager_id }, u.display_name)));
+      users.filter((u) => u.is_active && u.id !== user.id).map((u) => el("option", { value: u.id, selected: u.id === p.manager_id }, u.display_name)),
+      users.filter((u) => !u.is_active && u.id === p.manager_id).map((u) => el("option", { value: u.id, selected: true }, u.display_name + " (compte désactivé)")));
     const bank = el("input", { type: "number", min: 0, max: 2000, step: 0.5, value: p.vacation_bank_hours == null ? "" : p.vacation_bank_hours });
     const since = el("input", { type: "date", value: p.vacation_bank_date || "" });
     let close = null;
     const form = el("form", { class: "form", onsubmit: async (ev) => {
       ev.preventDefault();
       try {
-        await api.put("/api/admin/users/" + user.id + "/prefs", { manager_id: manager.value || null,
+        const keeps = Number(manager.value || 0) === Number(p.manager_id || 0);  // JSB-5: an approver who left is not erased by another field
+        await api.put("/api/admin/users/" + user.id + "/prefs", { ...(keeps ? {} : { manager_id: manager.value || null }),
           vacation_bank_hours: bank.value === "" ? null : bank.value, vacation_bank_date: since.value || null });
         close(); toast("Feuille de temps de " + user.display_name + " corrigée (journalisé).", "success");
       } catch (err) { toast(err.message, "error"); }
