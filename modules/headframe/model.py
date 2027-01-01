@@ -37,21 +37,25 @@ def tickets(conn, ids):
 
 
 def _about(data, kind, target):
-    """[(step or None, process)] a measure speaks of, or None when nothing says so (a criterion, a gain, an artefact deleted since)."""
-    steps = {e["id"]: e for e in data["steps"]}
+    """[(step or None, process)] a measure speaks of; empty when nothing says where: a model that no activity uses, a pilot that names no step,
+    an artefact gone since. Such a measure proves the risks that name no place, and no other (FGA-2)."""
+    from modules.testing.measures import KINDS
     if kind in ("process", "lead"):
         return [(None, target)]
+    steps = {e["id"]: e["process_id"] for e in data["steps"]}
+    item = next((r for r in data[KINDS[kind][0]] if r["id"] == target), {})
     if kind == "option":
-        tool = next((o["tool_id"] for o in data["options"] if o["id"] == target), None)
-        ids = [a["step_id"] for a in data["activities"] if tool and tool in a["tools_before"] + a["tools_after"]]
-    else:
-        ids = [target] if kind == "step" else [a["step_id"] for a in data["activities"] if kind == "activity" and a["id"] == target]
-    return [(i, steps[i]["process_id"]) for i in ids if i in steps] or None
+        ids = [a["step_id"] for a in data["activities"] if item.get("tool_id") in a["tools_before"] + a["tools_after"]]
+    elif kind == "step":
+        ids = [target]
+    else:  # an activity and a gain name their step; a criterion, and a gain that names none, take the step of their pilot
+        ids = [item.get("step_id") or next((p["step_id"] for p in data["pilots"] if p["id"] == item.get("pilot_id")), None)]
+    return [(i, steps[i]) for i in ids if i in steps]
 
 
 def _proves(places, step_id, process_id):
     """A measure proves a risk of what it measured, not of the whole Space: every measure of hours shares one default test (FGA-2)."""
-    if places is None or not (step_id or process_id):
+    if not (step_id or process_id):
         return True
     return any(s == step_id or (s is None and p == process_id) if step_id else p == process_id for s, p in places)
 
@@ -77,8 +81,9 @@ def _tests(conn, pid, data):
         if spot not in known:
             known[spot] = verification.verdicts([r for r in runs if not r.get("measured") or _proves(places[r["measured"]], *spot)])
         verdict = known[spot].get(link["test_id"], "not_run")
+        away = [r["plan"] for r in runs if verdict == "not_run" and r["test_id"] == link["test_id"] and r.get("measured")]  # Testing says « passed », here it is to do: why
         out.setdefault(key, []).append({"test_id": link["test_id"], "title": link["title"], "status": link["status"], "verdict": verdict,
-                                        "verdict_label": verification.TEST_LABELS[verdict]})
+                                        "verdict_label": verification.TEST_LABELS[verdict], "elsewhere": away})
     return out
 
 
