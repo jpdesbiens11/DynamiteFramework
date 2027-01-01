@@ -33,7 +33,8 @@ faire se refont en co-intelligence. Les deux existent et se complètent.
 - **Une IA qui agit garde un contrôle humain écrit** dans l'activité.
 - **Un module venu de DynamiteAgile ne s'écarte, ne se fusionne et ne se réécrit qu'à la demande** : nommer le module, et poser la question.
   Diamond reste identique à l'original ; une correction qu'il demande se dit d'abord (D-F-032). Seule exception, demandée : le bloc « Version en
-  co-intelligence » (`static/js/diamond/forge.js`) et les quatre lignes qui l'appellent (D-F-037).
+  co-intelligence » (`static/js/diamond/forge.js`) et les quatre lignes qui l'appellent (D-F-037). Les icônes de son menu sont dans
+  `static/js/tools/sketch.js`, pas chez lui (D-F-051).
 - **Les pages de Forge suivent l'ordre du chantier** : `labels.SITE` donne les sept phases et leurs pages. Une page nouvelle entre dans
   sa phase, et rien d'autre ne tient sa propre liste. On dit « phase » pour le chantier, « étape » pour un morceau de processus (D-F-033).
 - **Forge se dessine d'abord** : un dessin, un mot, un chiffre ; le détail se déplie. Jamais une page de carrés avec du texte. Une valeur de

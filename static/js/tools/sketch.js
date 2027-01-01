@@ -69,14 +69,17 @@
   const pictureOf = (name) => "/img/sketch/" + name + (term() ? "-term" : "") + ".svg";
   DA.picture = (name, width, height, cls) => DA.el("img", { src: pictureOf(name), "data-picture": name, alt: "", width, height, class: cls || null });
 
-  /* 0.7.0 (D-F-050): the icon in front of a page of a left menu. By module, then by page; a page that is not here keeps its words alone.
-     Diamond has none: its screens stay as they came (D-F-032). */
+  /* 0.7.0 (D-F-050): the icon in front of a page of a left menu. By module, then by page; a page that is not here keeps its words alone. The icons of
+     Diamond were asked for (D-F-051); they live here, so none of its own files changes (D-F-032). */
   const PAGE_ICONS = {
     agile: { backlog: "backlog", board: "agile", issues: "tickets", changes: "changemgmt", csv: "transfer", settings: "settings" },
     goldmine: { goldmine: "goldmine", qa: "comment", csv: "transfer" },
     headframe: { overview: "overview", challenges: "challenges", "": "diamond", tree: "tree", fit: "fit", compare: "compare", tools: "agents", options: "options",
       branches: "branches", priorities: "priorities", strategy: "strategy", risks: "risks", fmea: "fmea", pilots: "pilots", training: "training", rollout: "rollout",
       gains: "gains", pulse: "pulse" },
+    diamond: { story: "story", ftree: "tree", fstructure: "fstructure", concepts: "bricks", csheets: "csheets", ideation: "ideation", pugh: "pugh", kt: "kt",
+      competencies: "competencies", prisk: "risks", dfmea: "fmea", chars: "chars", process: "process", pfmea: "fmea", cplans: "cplans", prio: "priorities",
+      costs: "options", nuggets: "nuggets", dexport: "transfer" },
     exploration: { plan: "exploration", people: "competencies", transfer: "transfer" },
     timesheet: { semaine: "timesheet", approbation: "approve", export: "transfer", projets: "spaces" },
     testing: { "": "testing", measures: "gains", plans: "cplans", verification: "approve", lists: "settings" },

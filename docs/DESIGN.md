@@ -131,7 +131,8 @@ fichiers produits ; un test refait le dessin et compare.
 
 - **Dans un écran** : `DA.icon("timesheet")` pour une icône, `DA.markImg("timesheet", classe)` pour une maquette, `DA.picture("hero", …)` pour une
   illustration. Les trois suivent le thème.
-- **Une page nouvelle d'un menu** reçoit son icône dans `PAGE_ICONS` (`static/js/tools/sketch.js`). Diamond n'y est pas : son menu reste sans icône.
+- **Une page nouvelle d'un menu** reçoit son icône dans `PAGE_ICONS` (`static/js/tools/sketch.js`). Celles de
+  Diamond y sont aussi, et non dans ses fichiers (D-F-051).
 - **La carte de l'Accueil** ne contient aucun mot. Les noms sont des liens posés dessus (`static/js/tools/sitemap.js`) : ils se traduisent et
   s'atteignent au clavier. Si une parcelle bouge, `tests/test_visual.py` demande de déplacer son nom.
 

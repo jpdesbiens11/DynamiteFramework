@@ -58,7 +58,10 @@ class VisualTest(unittest.TestCase):
         for path in (STATIC / "js").rglob("*.js"):
             asked |= set(re.findall(r'DA\.icon\("([a-z]+)"\)', path.read_text(encoding="utf-8")))
         self.assertTrue(asked <= ids, asked - ids)
-        self.assertNotIn("diamond:", pages.replace('"": "diamond"', ""))  # Diamond keeps its left panel as it came (D-F-032)
+        shell = read("js", "diamond", "diamond.js").split("nav: [", 1)[1].split("\n    ],", 1)[0]
+        views = set(re.findall(r'\["([a-z]+)", "', shell))
+        mine = re.search(r"\n    diamond: \{(.*?)\}", pages, re.S).group(1)
+        self.assertEqual(views, set(re.findall(r'(\w+): "', mine)))  # every page of Diamond has its icon (D-F-051)
 
     def test_04_drawings_follow_the_rules(self):
         """Well-formed, no word inside, nothing fetched, nothing the browser would have to run."""
