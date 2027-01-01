@@ -22,7 +22,7 @@ import sqlite3
 import zipfile
 from pathlib import Path
 
-from . import APP_VERSION, audit, db, modules, uploads, validate
+from . import APP_VERSION, audit, db, modules, space_ids, uploads, validate
 from .errors import ApiError
 from .files import RawFile
 
@@ -197,6 +197,7 @@ def api_delete(ctx):
             chunk = ids[i:i + 500]
             ctx.conn.execute('DELETE FROM "{}" WHERE rowid IN ({})'.format(t, ",".join("?" * len(chunk))), chunk)
     ctx.conn.execute("DELETE FROM projects WHERE id = ?", (project_id,))
+    space_ids.retire(ctx.conn, project_id, ctx.user["id"])
     ctx.conn.execute("INSERT OR REPLACE INTO retired_project_keys (key, name, retired_at, backup) VALUES (?, ?, ?, ?)",
                      (project["key"], project["name"], db.utc_now(), name))
     folder = Path(ctx.data_dir) / "attachments" / str(project_id)
@@ -243,8 +244,8 @@ def restore(ctx, data, key=None, name=None, skip_conflicts=False):
     # the Space itself coming back under its own key keeps its ticket counter: nothing is reused
     ctx.conn.execute("DELETE FROM retired_project_keys WHERE key = ?", (key,))
     new_pid = ctx.conn.execute(
-        "INSERT INTO projects (key, name, description, next_ticket_number, is_archived, created_at) VALUES (?, ?, ?, ?, 0, ?)",
-        (key, (name or old["name"])[:100], old.get("description", ""), old.get("next_ticket_number", 1), db.utc_now())).lastrowid
+        "INSERT INTO projects (id, key, name, description, next_ticket_number, is_archived, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)",
+        (space_ids.next_id(ctx.conn), key, (name or old["name"])[:100], old.get("description", ""), old.get("next_ticket_number", 1), db.utc_now())).lastrowid
     info = _tables(ctx.conn)
     present = [t for t in tables if t in info]
     maps = {"projects": {old["id"]: new_pid}}
