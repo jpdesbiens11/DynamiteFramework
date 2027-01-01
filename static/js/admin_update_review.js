@@ -113,26 +113,40 @@
         }
       }
 
-      async function decide(decision, body) {
+      /* JSB-2: a decision is about the step on screen (n). The next step appears at the same place: its buttons wait, so that the
+         second click of a double-click never approves what nobody has read. */
+      let sending = false;
+      let hold = false;
+      async function decide(n, decision, body) {
+        if (sending || hold) return;
+        sending = true;
+        panel.querySelectorAll("button").forEach((b) => { b.disabled = true; });
         try {
-          summary = await api.post(opts.base + "/" + current, Object.assign({ decision }, body || {}));
+          summary = await api.post(opts.base + "/" + n, Object.assign({ decision }, body || {}));
           const next = summary.steps.find((x) => x.status === "pending");
           if (decision === "approve" && next) current = next.n;
+          hold = true;
+          setTimeout(() => { hold = false; }, 800);
           drawStep();
-        } catch (err) { toast(err.message, "error"); }
+        } catch (err) {
+          toast(err.message, "error");
+          panel.querySelectorAll("button").forEach((b) => { b.disabled = false; });
+        } finally { sending = false; }
       }
 
       async function drawStep() {
         drawNav(); drawFoot();
         clear(panel);
         panel.append(el("p", { class: "muted" }, "Chargement de l'étape " + current + "…"));
+        const asked = current;
         let d;
-        try { d = await api.get(opts.base + "/" + current); } catch (err) { clear(panel); panel.append(el("p", { class: "form-error" }, err.message)); return; }
+        try { d = await api.get(opts.base + "/" + asked); } catch (err) { if (asked !== current) return; clear(panel); panel.append(el("p", { class: "form-error" }, err.message)); return; }
+        if (asked !== current) return;  // another step was chosen while this one was loading
         const s = d.step;
         const options = s.kind === "space" && s.options ? spaceOptions(s, d.types, d.fixed) : null;
         const reason = el("textarea", { rows: 3, placeholder: "Ce qui ne va pas (ce texte part dans le retour pour Claude)", "aria-label": "Raison du refus" });
         const refuseBox = el("div", { class: "up-refuse", hidden: true }, reason,
-          el("button", { type: "button", class: "btn btn-danger", onclick: () => decide("refuse", { comment: reason.value }) }, "Confirmer le refus"));
+          el("button", { type: "button", class: "btn btn-danger", onclick: () => decide(s.n, "refuse", { comment: reason.value }) }, "Confirmer le refus"));
         const closed = summary.closed;
         clear(panel);
         panel.append(el("div", null, el("h3", null, "Étape " + s.n + " / " + d.total + " — " + s.title, " ", DA.badge(STATUS[s.status][0], STATUS[s.status][1])),
@@ -140,7 +154,7 @@
           s.status !== "pending" && s.by ? el("p", { class: "muted" }, (s.status === "approved" ? "Approuvé" : "Refusé") + " par " + s.by + " le "
             + (s.at || "").replace("T", " ").slice(0, 16) + (s.comment ? " : « " + s.comment + " »" : "")) : null,
           closed ? null : el("div", { class: "form-actions" },
-            el("button", { type: "button", class: "btn btn-primary", onclick: () => decide("approve", options ? { options: options.read() } : null) },
+            el("button", { type: "button", class: "btn btn-primary", onclick: () => decide(s.n, "approve", options ? { options: options.read() } : null) },
               s.status === "approved" ? "Approuver de nouveau" : "Approuver cette étape"),
             el("button", { type: "button", class: "btn", onclick: () => { refuseBox.hidden = false; reason.focus(); } }, "Refuser…")),
           refuseBox));  // el() skips null parts (native append would print « null »)
