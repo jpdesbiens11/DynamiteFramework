@@ -324,6 +324,8 @@
             title: "Reprendre ce commentaire dans la synthèse client",
             onclick: () => A.promoteComment(issue, cm, url, reload) }, "→ Synthèse") : null,
           canDelete ? el("button", { type: "button", class: "link-btn", onclick: async () => {
+            const replies = issue.comments.some((x) => x.parent_comment_id === cm.id);
+            if (replies && !window.confirm("Supprimer ce commentaire et ses réponses ?")) return;
             try { await api.del(url + "/comments/" + cm.id); reload(); } catch (err) { toast(err.message, "error"); }
           } }, "Supprimer") : null),
         A.richText(cm.body));

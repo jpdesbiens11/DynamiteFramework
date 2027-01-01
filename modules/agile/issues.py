@@ -429,8 +429,16 @@ def api_delete_comment(ctx):
         raise ApiError(403, "Seul un administrateur peut supprimer une réponse importée.")
     if comment["author_id"] != ctx.user["id"] and not comment["external_author"] and role != "admin":
         raise ApiError(403, "Seul l'auteur ou un administrateur peut supprimer ce commentaire.")
+    replies = ctx.conn.execute(  # AGI-2: the database removes the whole thread under the comment
+        "WITH RECURSIVE below(id) AS (SELECT id FROM agile_comments WHERE parent_comment_id = ? UNION "
+        "SELECT x.id FROM agile_comments x JOIN below ON x.parent_comment_id = below.id) "
+        "SELECT author_id, external_author FROM agile_comments WHERE id IN (SELECT id FROM below)", (cid,)).fetchall()
+    others = sum(1 for r in replies if r["external_author"] or r["author_id"] != ctx.user["id"])
+    if others and role != "admin":
+        raise ApiError(409, "{} réponse(s) d'une autre personne sont sous ce commentaire : le supprimer les effacerait. Correctif : "
+                            "répondez avec votre correction, ou demandez à l'Admin du Space de supprimer le fil.".format(others))
     ctx.conn.execute("DELETE FROM agile_comments WHERE id = ?", (cid,))
-    c.log(ctx, "agile_comment_delete", "agile_comment", cid, {"issue": row["id"]})
+    c.log(ctx, "agile_comment_delete", "agile_comment", cid, {"issue": row["id"], "replies": len(replies)})
     return {"ok": True}
 
 
