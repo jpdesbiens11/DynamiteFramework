@@ -22,16 +22,23 @@
     location.hash = href;
   }
 
+  /* 0.7.0 (D-F-050): what each figure counts, as a small model beside it: the tool it comes from, or a sign */
+  const SIGNS = { news: "sign-news", changes: "sign-changemgmt", requirements: "goldmine", tickets: "sign-tickets", qa: "sign-comment", ccb: "agile", plan: "exploration", diamond_actions: "diamond",
+    headframe_actions: "headframe", timesheet: "timesheet", approvals: "sign-approve", audit: "sign-auditlist" };
+
+  const named = (s) => (s.module === "changes" ? "news" : s.key);  // « Nouveautés » and the « Changements » of Agile share the key « changes »
+
   function kpi(k) {
     return el("a", { class: "db-kpi db-kpi-" + (k.tone || "neutral"), href: "#/dashboard",
       title: "Voir la section", onclick: (ev) => {
         ev.preventDefault();
-        const target = document.getElementById("db-" + k.key);
+        const target = document.getElementById("db-" + named(k));
         if (!target) { if (k.href) location.hash = k.href; return; }
         target.scrollIntoView({ block: "start", behavior: "smooth" });
         target.classList.add("db-flash");
         setTimeout(() => target.classList.remove("db-flash"), 1200);
       } },
+    SIGNS[named(k)] ? DA.markImg(SIGNS[named(k)], "db-kpi-mark") : null,
     el("span", { class: "db-kpi-value" }, String(k.value)),
     el("span", { class: "db-kpi-label" }, k.label),
     k.note ? el("span", { class: "db-kpi-note" }, k.note) : null);
@@ -81,7 +88,7 @@
 
   function section(s, reload) {
     const more = s.total > s.items.length ? el("p", { class: "muted" }, "+ " + (s.total - s.items.length) + " " + DA.t("dash.more")) : null;
-    return el("section", { class: "db-section", id: "db-" + s.key },
+    return el("section", { class: "db-section", id: "db-" + named(s) },
       el("div", { class: "db-section-head" }, el("h2", null, s.title + " (" + s.total + ")"), listLinks(s)),
       s.items.length ? el("ul", { class: "db-items" }, s.items.map((it) => item(it, reload))) : el("p", { class: "muted" }, s.empty || DA.t("dash.none")),
       more);

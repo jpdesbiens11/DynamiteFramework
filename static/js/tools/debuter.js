@@ -74,6 +74,6 @@
   }
 
   DA.coreViews = DA.coreViews || {};
-  DA.coreViews.debuter = (main) => render(DA.moduleLayout(main, { mark: DA.mark("help"), label: "Débuter",
+  DA.coreViews.debuter = (main) => render(DA.moduleLayout(main, { mark: DA.mark("debuter"), label: "Débuter",
     nav: [["#/debuter", "Débuter", true], ["#/help", "Guide", false], ["#/dashboard", "Dashboard", false]] }));
 })();

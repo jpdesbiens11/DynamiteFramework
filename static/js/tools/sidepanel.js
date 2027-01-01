@@ -1,5 +1,5 @@
-/* Left panel of every module (D-A-040): width set by dragging its right edge, hidden / shown with the « ‹‹‹ » /
-   « ››› » button. Applied automatically to each .ag-layout (Agile, Goldmine, Testing, Exploration, Timesheet, Tools,
+/* Left panel of every module (D-A-040): width set by dragging its right edge, hidden / shown with the
+   button at its top right (0.7.0: the icon « fold »). Applied automatically to each .ag-layout (Agile, Goldmine, Testing, Exploration, Timesheet, Tools,
    Help...) and .dy-layout (Dynamite page tree) -- no module code. The width and the hidden state are kept per kind of
    layout in this browser (per-viewer convenience; storage may be unavailable, the defaults then apply). */
 (function () {
@@ -21,7 +21,6 @@
     layout.classList.toggle("side-collapsed", !!state.hidden);
     const button = layout.querySelector(":scope > .side-toggle");
     if (button) {
-      button.textContent = state.hidden ? ">>>" : "<<<";  // D-A-044: blue button, top-right corner of the panel
       button.title = state.hidden ? "Afficher le panneau de gauche" : "Masquer le panneau de gauche";
       button.setAttribute("aria-label", button.title);
       button.setAttribute("aria-expanded", String(!state.hidden));
@@ -37,7 +36,7 @@
     const state = load(kind);
     const button = DA.el("button", { type: "button", class: "side-toggle", onclick: () => {
       state.hidden = !state.hidden; save(kind, state); apply(layout, kind, state);
-    } });
+    } }, DA.icon("fold"));  // D-A-044: top-right corner of the panel; 0.7.0: the same drawing, turned round when the panel is hidden
     const handle = DA.el("div", { class: "side-handle", role: "separator", "aria-orientation": "vertical",
       "aria-label": "Largeur du panneau de gauche (glisser ou flèches)", tabindex: "0",
       onkeydown: (ev) => {

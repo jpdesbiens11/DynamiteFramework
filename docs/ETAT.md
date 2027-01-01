@@ -1,6 +1,6 @@
 # État du projet
 
-**Version 0.6.1** — Diamond étudie la situation actuelle ; une de ses fonctions devient en un clic un processus de Forge, l'atelier où l'on
+**Version 0.7.0** — Diamond étudie la situation actuelle ; une de ses fonctions devient en un clic un processus de Forge, l'atelier où l'on
 refait les processus et les outils, du relevé de l'existant à la réception. Avant tout cela, une page dit quels défis l'entreprise affronte. S'ouvre aussi sur GitHub, derrière un mot de passe admin.
 Essayée sur un poste de développement ; pas encore utilisée par une équipe réelle.
 
@@ -12,7 +12,14 @@ Essayée sur un poste de développement ; pas encore utilisée par une équipe r
   et échéancier (modèles et coûts, comparaison des branches, priorités et vagues, stratégie), sécurité (analyse de risques, DFMEA), pièce témoin (projets pilotes),
   travaux (formation, déploiement), réception (gains, satisfaction). Avec l'échafaudage, le guide en direct, les exports CSV, « ↔ IA » et
   le cadre transporté d'un Space à l'autre.
-- **Nouveau en 0.6.1** : des correctifs, aucun écran nouveau.
+- **Nouveau en 0.7.0** : les dessins de l'interface, refaits dans les deux thèmes (D-F-050).
+  - **Accueil montre le chantier** : chaque outil est sur sa parcelle, autour de ce que l'entreprise construit. Un clic sur un nom l'ouvre.
+    Sur un téléphone, les mêmes liens se rangent en deux colonnes ;
+  - **Une maquette par outil** en haut du menu de gauche et à côté de chaque chiffre du Dashboard ; l'échafaudage à la connexion et dans
+    « À propos », aussi en Terminal ; un plan et un crayon dans une page vide ;
+  - **De nouvelles icônes** dans la barre du haut et devant chaque page des menus. Elles remplacent les signes du clavier (▤, ↺, <<<) ;
+  - **Des cases à cocher dessinées**, avec un état pour « en partie » et un pour « verrouillé ». Celles de Diamond restent comme avant.
+- **Venu avec 0.6.1** : des correctifs, aucun écran nouveau.
   - **Le travail de chacun.** Deux personnes sur la même fiche : la seconde est avertie au lieu d'effacer la première. Un enregistrement
     qui échoue garde le texte tapé. Une date tapée au clavier s'enregistre entière. Supprimer son commentaire n'efface plus les
     réponses des autres ;
@@ -161,6 +168,9 @@ Essayée sur un poste de développement ; pas encore utilisée par une équipe r
   ouvertes dans chaque thème. Aucune page plus large que la fenêtre, aucune erreur de console en dehors des refus voulus (un formulaire vide,
   par exemple). Les formulaires modifiés, enregistrés sans changement puis avec un changement. Un cadre de DEMO importé dans un autre
   Space avec une ligne décochée. Un Space archivé, supprimé.
+- Les dessins de 0.7.0, avec DEMO rempli : 71 pages, en Carnet et en Terminal, à 1440 et à 860 px, et quatre pages à la largeur d'un téléphone.
+  Aucune image manquante, aucune page plus large que la fenêtre, aucune erreur de console. Chaque nom de la carte ouvre son outil. Six pages de
+  Diamond comparées à 0.6.1 : mêmes textes, mêmes menus, mêmes cases.
 - Ubuntu 24.04 (la base de Linux Mint 22) avec Python 3.12 et Spyder 5.5.1, par F5, deux fois, avec la version 0.5.0. Le serveur démarre aussi avec
   Python 3.10.
 

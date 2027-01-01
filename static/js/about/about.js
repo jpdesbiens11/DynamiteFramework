@@ -26,7 +26,7 @@
   function render(main) {
     clear(main);
     main.append(el("article", { class: "ab-page", "aria-labelledby": "ab-title" },
-      el("div", { class: "ab-art" }, el("img", { src: "/img/sketch/hero.svg", alt: "", width: 520, height: 380 })),
+      el("div", { class: "ab-art" }, DA.picture("hero", 360, 420)),
       el("p", { class: "ab-kicker" }, "Dynamite | Framework · logiciel libre · processus et co-intelligence"),
       el("h1", { id: "ab-title" }, "L'échafaudage de ce que vous construisez"),
       el("ul", { class: "ab-facts", "aria-label": "L'outil en bref" }, FACTS.map(([big, small]) =>

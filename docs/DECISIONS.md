@@ -54,6 +54,7 @@ de [DynamiteAgile](https://github.com/jpdesbiens11/Dynamite-Agile), dont le noya
 | D-F-046 | **Un commentaire qui porte la réponse d'une autre personne** se supprime par l'Admin du Space seulement | Les réponses partent avec lui, et elles ne sont pas à la personne qui le supprime |
 | D-F-047 | **Une mesure ne prouve que ce qu'elle a mesuré.** Un modèle compte pour les étapes où son outil travaille, un critère pour l'étape de son projet pilote. Si rien ne dit où, la mesure ne prouve que les risques qui ne nomment ni étape ni processus | Le même essai sert à beaucoup de mesures : sans cette règle, un modèle que personne n'utilise rendait « Contrôlé » le risque d'une étape |
 | D-F-048 | **L'import des Budget Lines prend un point de restauration du site**, pas une sauvegarde de Space | Ces codes servent à tous les Spaces. Ils sont rangés dans DEMO, et une sauvegarde de DEMO ne se restaure pas à côté de lui : elle n'aurait servi à rien |
+| D-F-050 | **Le même objet en deux formes.** En petit, une icône au trait pour ce qu'on clique : barre du haut, menus, boutons, cases à cocher. En grand, une maquette en volume pour ce qu'on regarde : connexion, Accueil, haut du menu de gauche, chiffres du Dashboard, pages vides. Les pages de Diamond gardent leurs menus et leurs cases ; seuls sa marque et son icône changent | À 18 px, une maquette est illisible ; en grand, une icône au trait fait vide. Le même objet partout : on l'apprend une fois |
 
 ## Choix de calcul à confirmer avec l'usage
 

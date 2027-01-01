@@ -90,7 +90,7 @@
       placeholder: "Rechercher partout…", "aria-label": "Rechercher" });
     quick.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); run(quick.value, opts); } });
     const details = el("details", { class: "ts-adv-box", open: !!(opts.adv || filtered || !query) },
-      el("summary", null, "⚙ Recherche avancée" + (filtered ? " (filtres actifs)" : "")));
+      el("summary", null, DA.icon("settings"), "Recherche avancée" + (filtered ? " (filtres actifs)" : "")));
     main.append(el("div", { class: "page-head ts-head" }, S().magnifier("ts-page-mark"),
       el("div", { class: "ts-head-main" }, el("h1", null, query ? "Recherche : « " + query + " »" : "Recherche"),
         el("div", { class: "ts-page-row" }, quick, el("button", { type: "button", class: "btn btn-primary", onclick: () => run(quick.value, opts) }, "Rechercher")),

@@ -232,7 +232,7 @@ pass: 80
 - [ ] NOT mot
 - [x] -mot
 - [ ] !mot
-## Que permet « ⚙ Recherche avancée » ?
+## Que permet « Recherche avancée » ?
 - [x] Choisir les Spaces et les types de résultats
 - [x] Titres seulement, dates, éléments ouverts seulement
 - [ ] Chercher dans les feuilles de temps des collègues
