@@ -69,7 +69,7 @@
       blocks: [["list", [
         "Tous les mots doivent apparaître : essayez moins de mots, ou un mot plus court (2 lettres minimum).",
         "Elle cherche dans tous vos Spaces : pages et commentaires, tickets et commentaires, requirements, needs, PR / ECN, questions client, tâches, idées, analyses, références, personnes, Audit. Les feuilles de temps (privées) ne sont pas couvertes.",
-        "« ⚙ Recherche avancée » : choisissez les Spaces et les types de résultats, titres seulement, dates, éléments ouverts seulement ; \"phrase exacte\" et -mot pour exclure.",
+        "« Recherche avancée » : choisissez les Spaces et les types de résultats, titres seulement, dates, éléments ouverts seulement ; \"phrase exacte\" et -mot pour exclure.",
         "Les accents et majuscules sont ignorés : « etancheite » trouve « Étanchéité »."]]] },
 
     { q: "Quelle est la différence entre Forge, Diamond, Goldmine, Agile et Exploration ?",

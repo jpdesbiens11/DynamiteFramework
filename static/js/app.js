@@ -107,7 +107,7 @@
     const hero = el("section", { class: "sk-hero", "aria-hidden": "true" },
       el("p", { class: "sk-hero-title" }, "Transformer l'entreprise, ", el("mark", null, "un processus"), " à la fois."),
       el("p", { class: "sk-hero-sub" }, "Les processus sont l'échafaudage ; ce qui monte au milieu, c'est ce que vous construisez pour votre client."),
-      el("img", { src: "/img/sketch/hero.svg", alt: "" }));
+      DA.picture("hero", 360, 420));
     root.append(el("main", { class: "auth-page sk-auth" }, hero, form));
     if (session.about.dev_mode && !session.about.prefill) {
       // D-B-091: development server shared on the local network, seen from another computer
@@ -315,10 +315,10 @@
     clear(main);
     main.classList.add("ag-main");
     const link = ([href, label, active]) => el("a", { class: "ag-nav-item" + (active ? " active" : ""), href,
-      "aria-current": active ? "page" : null }, label);
+      "aria-current": active ? "page" : null }, DA.pageIconOf(href), label);
     const admin = session.user && session.user.is_admin && (opts.admin || []).length
       ? el("div", { class: "ag-nav-admin", role: "group", "aria-label": "Admin" },
-        el("span", { class: "ag-nav-admin-title" }, "⚙ Admin"), opts.admin.map(link)) : null;
+        el("span", { class: "ag-nav-admin-title" }, DA.icon("admin"), "Admin"), opts.admin.map(link)) : null;
     const page = el("section", { class: "ag-page" });
     main.append(el("div", { class: "ag-layout" },
       el("aside", { class: "ag-sidebar" },
@@ -335,9 +335,9 @@
   DA.adminNav = function (items, active, href) {
     if (!session.user || !session.user.is_admin || !items.length) return null;
     return el("div", { class: "ag-nav-admin", role: "group", "aria-label": "Admin" },
-      el("span", { class: "ag-nav-admin-title" }, "⚙ Admin"),
+      el("span", { class: "ag-nav-admin-title" }, DA.icon("admin"), "Admin"),
       items.map(([view, label]) => el("a", { class: "ag-nav-item" + (active === view ? " active" : ""), href: href(view),
-        "aria-current": active === view ? "page" : null }, label)));
+        "aria-current": active === view ? "page" : null }, DA.pageIcon(document.documentElement.getAttribute("data-module"), view), label)));
   };
 
   /* D-B-087: when the tabs do not fit, only the active one keeps its label -- the others show their icon and their
@@ -380,7 +380,7 @@
     const main = renderShell("home");
     main.append(el("div", { class: "page-head" },
       el("h1", null, "Mes Spaces"),
-      el("p", { class: "muted" }, "Bonjour " + session.user.display_name + ".")));
+      el("p", { class: "muted" }, "Bonjour " + session.user.display_name + ".")), DA.siteMap(session));
 
     if (!session.projects.length) {
       main.append(el("div", { class: "empty" },

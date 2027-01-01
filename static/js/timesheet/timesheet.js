@@ -29,7 +29,7 @@
         el("div", { class: "ag-sidebar-mark" }, mark()),
         el("nav", { class: "ag-nav", "aria-label": "Timesheet" }, nav.map(([v, label]) =>
           el("a", { class: "ag-nav-item" + (view === v ? " active" : ""), href: "#/timesheet/" + v,
-            "aria-current": view === v ? "page" : null }, label)),
+            "aria-current": view === v ? "page" : null }, DA.pageIcon("timesheet", v), label)),
           DA.adminNav(adminItems, view, (v) => "#/timesheet/" + v))),
       page));
     return page;

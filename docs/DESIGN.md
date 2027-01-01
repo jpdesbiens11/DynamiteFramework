@@ -111,8 +111,30 @@ rapetisse ses lettres ; elle ne déborde pas.
 
 ## Icônes et marques
 
-`python3 tools/make_sketch_assets.py` redessine `static/img/icons.svg`, `icons-term.svg` et `static/img/marks*/` avec une graine
-fixe. On modifie ce script, jamais les fichiers produits ; un test refait le dessin et compare.
+Le même objet a deux formes (D-F-050). L'enclume de Forge est une icône au trait dans la barre du haut et une maquette dans son menu.
+
+| Ce que la personne fait | Forme | Exemples |
+|---|---|---|
+| Elle clique | Petite icône au trait, teintée de la couleur de l'outil | barre du haut, menus, boutons, cases à cocher |
+| Elle regarde | Maquette en volume, sur sa parcelle | connexion, Accueil, haut du menu, chiffres du Dashboard, page vide |
+
+Tout est du code : `python3 tools/make_sketch_assets.py` redessine `static/img/`, toujours au même résultat. On modifie le générateur, jamais les
+fichiers produits ; un test refait le dessin et compare.
+
+| Pour changer | Fichier |
+|---|---|
+| le tracé d'une icône | `tools/visual_icons.py` |
+| la couleur des icônes et les cases à cocher | `tools/visual_flat.py` |
+| la maquette d'un outil, le dessin d'une page vide | `tools/visual_models.py` |
+| l'échafaudage et la carte de l'Accueil | `tools/visual_site.py` |
+| la taille et la place à l'écran | `static/css/visual.css` |
+
+- **Dans un écran** : `DA.icon("timesheet")` pour une icône, `DA.markImg("timesheet", classe)` pour une maquette, `DA.picture("hero", …)` pour une
+  illustration. Les trois suivent le thème.
+- **Une page nouvelle d'un menu** reçoit son icône dans `PAGE_ICONS` (`static/js/tools/sketch.js`). Celles de
+  Diamond y sont aussi, et non dans ses fichiers (D-F-051).
+- **La carte de l'Accueil** ne contient aucun mot. Les noms sont des liens posés dessus (`static/js/tools/sitemap.js`) : ils se traduisent et
+  s'atteignent au clavier. Si une parcelle bouge, `tests/test_visual.py` demande de déplacer son nom.
 
 Les 93 pictogrammes de Forge viennent de `tools/forge_pictos.py`, dessinés par le même script dans `static/img/forge.svg` et
 `forge-term.svg`. `tests/test_forge_pictos.py` vérifie que chaque valeur des listes a le sien.

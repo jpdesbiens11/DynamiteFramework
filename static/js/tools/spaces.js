@@ -64,7 +64,7 @@
             toast(mine ? "Plus de Space par défaut." : key + " devient votre Space par défaut.", "success");
             rerender();
           } catch (err) { toast(err.message, "error"); }
-        } }, mine ? "★" : "☆");
+        } }, DA.icon("star"));
     },
 
     /* a drop-down of a module with its star */
@@ -106,7 +106,7 @@
           try { await save(""); forget(); toast("Space par défaut réinitialisé : chaque onglet s'ouvre sur la liste des Spaces.", "success");
             if (location.hash === at(module) + "/spaces") rerender(); else location.replace(at(module) + "/spaces"); }
           catch (err) { toast(err.message, "error"); }
-        } }, "↺ Réinitialiser le Space par défaut"));
+        } }, DA.icon("reset"), "Réinitialiser le Space par défaut"));
     },
 
     /* core lot v0.28 (D-B-103): the Space drop-down of a module's left panel, the same as Goldmine and Dynamite; it
@@ -118,7 +118,7 @@
     },
 
     allLink(module) {
-      return el("a", { class: "sp-all", href: at(module) + "/spaces" }, "▤ Tous les Spaces");
+      return el("a", { class: "sp-all", href: at(module) + "/spaces" }, DA.icon("allspaces"), "Tous les Spaces");
     },
 
     /* actions: [label, href | function, primary?] (null entries skipped) */

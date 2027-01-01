@@ -46,7 +46,7 @@
         DA.session.projects.map((p) => el("option", { value: p.key, selected: p.key === ctx.key }, p.key + " · " + p.name))), ctx.key) : null,
         ctx ? el("nav", { class: "ag-nav", "aria-label": "Generator" }, NAV.map(([v, label]) =>
           el("a", { class: "ag-nav-item" + (active === v ? " active" : ""), href: "#/codex/" + ctx.key + "/" + v,
-            "aria-current": active === v ? "page" : null }, label))) : null),
+            "aria-current": active === v ? "page" : null }, DA.pageIcon("generator", v), label))) : null),
       page));
     return page;
   }

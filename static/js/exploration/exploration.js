@@ -35,7 +35,7 @@
         DA.session.projects.map((p) => el("option", { value: p.key, selected: p.key === ctx.key }, p.key + " · " + p.name))), ctx.key) : null,
         ctx ? el("nav", { class: "ag-nav", "aria-label": "Exploration" }, nav.map(([v, label]) =>
           el("a", { class: "ag-nav-item" + (active === v ? " active" : ""), href: "#/exploration/" + ctx.key + "/" + v,
-            "aria-current": active === v ? "page" : null }, label))) : null,
+            "aria-current": active === v ? "page" : null }, DA.pageIcon("exploration", v), label))) : null,
         ctx ? DA.spaces.allLink("exploration") : DA.spaces.sidebar("exploration", (k) => "#/exploration/" + k + "/plan")),  // D-B-098
       page));
     return page;
@@ -146,7 +146,7 @@
     const meetingBtn = el("button", { type: "button", class: "btn btn-small" + (st.compact ? " btn-primary" : ""), "aria-pressed": String(st.compact),
       title: "Cache les colonnes de détail : drapeau, ID et nom de la task seulement, pour les réunions",
       "data-new": "0.60.137-meeting-view", onclick: () => { st.compact = !st.compact; meetingBtn.classList.toggle("btn-primary", st.compact);
-        meetingBtn.setAttribute("aria-pressed", String(st.compact)); draw(); } }, "▤ Vue réunion");
+        meetingBtn.setAttribute("aria-pressed", String(st.compact)); draw(); } }, DA.icon("comment"), "Vue réunion");
     const moneyBtn = el("button", { type: "button", class: "btn btn-small" + (st.money ? " btn-primary" : ""), "aria-pressed": String(st.money),
       title: "Colonnes Effort et Coût de chaque task, totaux par phase", "data-new": "0.60.139-money-columns",
       onclick: () => { st.money = !st.money; moneyBtn.classList.toggle("btn-primary", st.money); moneyBtn.setAttribute("aria-pressed", String(st.money)); draw(); } },

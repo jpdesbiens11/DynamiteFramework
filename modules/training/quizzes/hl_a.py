@@ -28,10 +28,10 @@ pass: 80
 - [x] Il devient votre Space par défaut : chaque onglet s'ouvre directement sur lui
 - [ ] Il devient le Space de tous les membres de l'équipe
 - [ ] Il est ajouté à vos favoris de la palette seulement
-> « ↺ Réinitialiser le Space par défaut », en bas de la liste, ramène à la liste des Spaces.
+> « Réinitialiser le Space par défaut », en bas de la liste, ramène à la liste des Spaces.
 ## Comment masquer le panneau de gauche d'un outil ?
 - [ ] Double-cliquer sur le titre de l'outil
-- [x] Bouton bleu « <<< » (« >>> » pour le rouvrir), ou glisser son bord pour le redimensionner
+- [x] Bouton en haut à droite du panneau (le même bouton le rouvre), ou glisser son bord pour le redimensionner
 - [ ] Il ne se masque pas ; seul un administrateur peut le retirer
 ## Qu'est-ce que le Space DEMO ?
 - [ ] Le Space où l'on déclare les heures de formation

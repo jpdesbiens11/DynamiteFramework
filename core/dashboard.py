@@ -69,7 +69,7 @@ def api_dashboard(ctx):
             section["mine"] = False
             for item in section["items"]:
                 item.pop("action", None)
-    kpis = [dict(s["kpi"], href=s.get("href"), key=s["key"]) for s in sections if s.get("kpi")]
+    kpis = [dict(s["kpi"], href=s.get("href"), key=s["key"], module=s["module"]) for s in sections if s.get("kpi")]
     people = None
     if ctx.user["is_admin"]:
         people = db.rows(ctx.conn.execute("SELECT id, display_name FROM users WHERE is_active = 1 ORDER BY display_name").fetchall())

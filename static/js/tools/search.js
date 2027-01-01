@@ -96,13 +96,13 @@
       list.append(items.length
         ? [el("div", { class: "ts-recent-head" }, "Recherches récentes"),
           ...items.map((q) => el("button", { type: "button", class: "menu-item ts-recent-item", role: "option",
-            onclick: (ev) => { ev.stopPropagation(); list.hidden = true; input.value = q; go(q); } }, "↺ " + q)),
+            onclick: (ev) => { ev.stopPropagation(); list.hidden = true; input.value = q; go(q); } }, DA.icon("history"), q)),
           el("hr"), el("button", { type: "button", class: "menu-item ts-recent-clear",
             onclick: (ev) => { ev.stopPropagation(); forget(); showRecent(); } }, "Effacer l'historique")]
         : [el("p", { class: "ts-recent-empty" }, "Cherche partout : pages et commentaires, tickets, requirements, needs, tests, PR / ECN, "
           + "questions client, tasks, idées, analyses, références, personnes.")]);
       list.append(el("button", { type: "button", class: "menu-item ts-adv-link",
-        onclick: (ev) => { ev.stopPropagation(); list.hidden = true; location.hash = "#/search/?adv=1"; } }, "⚙ Recherche avancée…"));
+        onclick: (ev) => { ev.stopPropagation(); list.hidden = true; location.hash = "#/search/?adv=1"; } }, DA.icon("settings"), "Recherche avancée…"));
       open();
     }
     async function suggest() {
@@ -123,7 +123,7 @@
         "Voir tous les résultats (" + data.total + ") ↵"),
       el("button", { type: "button", class: "menu-item ts-adv-link",
         onclick: (ev) => { ev.stopPropagation(); list.hidden = true; location.hash = hashFor(query) + "?adv=1"; } },
-      "⚙ Recherche avancée…"));
+      DA.icon("settings"), "Recherche avancée…"));
       open();
     }
 
