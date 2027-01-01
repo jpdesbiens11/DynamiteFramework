@@ -30,8 +30,8 @@ from .files import RawFile
 
 BASE = Path(__file__).resolve().parent.parent
 ROOT = "Dynamite_Framework"
-CODE_DIRS = ("core", "modules", "static", "tools", "tests", "deploy", "docs", ".claude")  # .claude: shared skills (D-B-093)
-TOP_FILES = re.compile(r"^[A-Za-z0-9_.-]+\.(py|md|txt|bat|sh|cfg|toml)$|^\.gitignore$")
+CODE_DIRS = ("core", "modules", "static", "tools", "tests", "deploy", "docs", ".claude", ".devcontainer")  # .claude: shared skills (D-B-093)
+TOP_FILES = re.compile(r"^[A-Za-z0-9_.-]+\.(py|md|txt|bat|sh|cfg|toml)$|^\.gitignore$|^LICENSE$")
 SKIP = re.compile(r"(^|/)(__pycache__|\.git|data)(/|$)|\.(pyc|pyo|db|sqlite|db-wal|db-shm)$"
                   r"|^\.claude/settings\.local\.json$")  # personal Claude Code settings never travel
 MAX_ZIP_MB = 60
@@ -48,7 +48,7 @@ résultat, et pose une question à la fois si une demande est ambiguë.
 
 ## Contexte
 - Version en ligne : **{version}** (exportée le {date} par {who}).
-- Le zip contient le **code seulement** : `{root}/` (core, modules, static, tools, tests, deploy, docs, .claude). Les
+- Le zip contient le **code seulement** : `{root}/` (core, modules, static, tools, tests, deploy, docs, .claude, .devcontainer). Les
   données (`data/`) restent sur le serveur ; `UPDATE_CONTEXT.json` et `SCHEMA.sql` décrivent la base sans son contenu.
 - Pour tout écran ou style : suivre `docs/DESIGN.md`.
 
@@ -164,7 +164,10 @@ def api_export(ctx):
 def _members(z):
     """{relative path: ZipInfo} of the code in the zip (root folder optional), refusing anything unsafe."""
     names = [i for i in z.infolist() if not i.is_dir()]
-    prefix = ROOT + "/" if names and all(i.filename.startswith(ROOT + "/") for i in names) else ""
+    # one folder around everything, whatever its name: « DynamiteFramework-main/ » from GitHub, « Dynamite_Framework/ » from here
+    tops = {i.filename.split("/")[0] if "/" in i.filename else "" for i in names}
+    top = tops.pop() if len(tops) == 1 else ""
+    prefix = top + "/" if top not in ("", "..", "data") + CODE_DIRS else ""
     out, problems = {}, []
     for info in names:
         rel = info.filename[len(prefix):]
