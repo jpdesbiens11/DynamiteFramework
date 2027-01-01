@@ -164,7 +164,7 @@ def plan_import(conn, project_id, sheets):
         if q is None:
             add(line, ref, "refused", "Référence inconnue. Correctif : ne modifiez pas la colonne « Réf. ».")
             continue
-        if ref in twice:  # CON-4: numbered before 0.5.1
+        if ref in twice:  # CON-4: numbered before 0.6.1
             same = [x for x in all_items if x["ref"] == ref and v["Question"] and x["question"] == v["Question"]]
             if len(same) != 1:
                 add(line, ref, "refused", "Deux questions portent cette référence. Correctif : saisissez la réponse dans Goldmine, sur la bonne question.")

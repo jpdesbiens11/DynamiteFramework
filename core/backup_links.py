@@ -2,7 +2,7 @@
 
 An account has another number on another site: the manifest names the accounts and the weeks the rows point to, and a restore
 links by sign-in name. The same site recognises its own accounts by number and creation time, even renamed since. A person who
-has no account here gets nothing linked: never someone else. Backups made before 0.5.1 have no names and link by number,
+has no account here gets nothing linked: never someone else. Backups made before 0.6.1 have no names and link by number,
 only to an account or a week that already existed the day of the backup."""
 from . import db
 from .errors import ApiError

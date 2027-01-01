@@ -2595,5 +2595,12 @@
 "Se reconnecter": "Sign in again",
 "Ticket d'un Space que vous n'avez pas": "Ticket of a Space you do not have",
 "Lignes non écrites": "Lines not written",
-"$# ligne(s) n'ont pas été écrites, souvent parce qu'elles citent une ligne décochée.": "$# line(s) were not written, often because they cite an unticked line."
+"$# ligne(s) n'ont pas été écrites, souvent parce qu'elles citent une ligne décochée.": "$# line(s) were not written, often because they cite an unticked line.",
+"Aucune modification demandée. Correctif : envoyez « score », « comment » ou les deux.": "No change requested. Fix: send “score”, “comment” or both.",
+"Ce Space a changé depuis l'aperçu : rien n'est appliqué. Correctif : refaites l'aperçu, puis relisez-le.": "This Space has changed since the preview: nothing is applied. Fix: run the preview again, then read it again.",
+"Ce Space porte la bibliothèque de toute la plateforme (formations, Test Base, listes, compétences, codes de temps) : le supprimer la retirerait à tout le monde. Correctif : ⚙ Admin → Spaces → « Cacher pour tous ».": "This Space holds the library of the whole platform (lessons, Test Base, lists, competencies, time codes): deleting it would take it away from everybody. Fix: ⚙ Admin → Spaces → “Hide from everyone”.",
+"Cette feuille a été modifiée et soumise de nouveau depuis que vous l'avez ouverte : rien n'est décidé. Correctif : rechargez la page et relisez-la.": "This time sheet was changed and submitted again since you opened it: nothing is decided. Fix: reload the page and read it again.",
+"Cette sélection contient des heures qui ne sont pas approuvées : elle ne vaut pas attestation. Pour un document à signer, refaites le rapport avec « Approuvées seulement ».": "This selection contains hours that are not approved: it is not an attestation. For a document to sign, run the report again with “Approved only”.",
+"Deux questions portent cette référence. Correctif : saisissez la réponse dans Goldmine, sur la bonne question.": "Two questions carry this reference. Fix: enter the answer in Goldmine, on the right question.",
+"L'ancien code est resté en place, complet.": "The previous code stayed in place, complete."
 }

@@ -1,6 +1,6 @@
 # État du projet
 
-**Version 0.6.0** — Diamond étudie la situation actuelle ; une de ses fonctions devient en un clic un processus de Forge, l'atelier où l'on
+**Version 0.6.1** — Diamond étudie la situation actuelle ; une de ses fonctions devient en un clic un processus de Forge, l'atelier où l'on
 refait les processus et les outils, du relevé de l'existant à la réception. Avant tout cela, une page dit quels défis l'entreprise affronte. S'ouvre aussi sur GitHub, derrière un mot de passe admin.
 Essayée sur un poste de développement ; pas encore utilisée par une équipe réelle.
 
@@ -12,7 +12,23 @@ Essayée sur un poste de développement ; pas encore utilisée par une équipe r
   et échéancier (modèles et coûts, comparaison des branches, priorités et vagues, stratégie), sécurité (analyse de risques, DFMEA), pièce témoin (projets pilotes),
   travaux (formation, déploiement), réception (gains, satisfaction). Avec l'échafaudage, le guide en direct, les exports CSV, « ↔ IA » et
   le cadre transporté d'un Space à l'autre.
-- **Nouveau en 0.6.0** :
+- **Nouveau en 0.6.1** : des correctifs, aucun écran nouveau.
+  - **Le travail de chacun.** Deux personnes sur la même fiche : la seconde est avertie au lieu d'effacer la première. Un enregistrement
+    qui échoue garde le texte tapé. Une date tapée au clavier s'enregistre entière. Supprimer son commentaire n'efface plus les
+    réponses des autres ;
+  - **Ce que chacun voit.** Un invité, un membre et un responsable reçoivent ce que leurs droits permettent, aussi dans la traduction du
+    contenu, les révisions, la recherche et les tickets liés ;
+  - **Sauvegardes et restaurations.** Un Space restauré retrouve les personnes par leur nom d'utilisateur, ne compte jamais deux fois leurs
+    heures, et dit ce qu'il n'a pas pu reprendre. Une sauvegarde précède les imports dans un Space (voir les limites). Le numéro d'un Space
+    supprimé n'est plus redonné ;
+  - **Mise à jour.** Elle s'installe en entier ou pas du tout, et le zip de « Code → Download ZIP » est accepté. Dans la revue, un clic vaut une
+    décision, sur l'étape affichée ;
+  - **Forge.** Un risque n'est « Contrôlé » que par une preuve faite au même endroit. Un risque sans cote n'est ni faible ni moyen. « À investir »
+    ne compte que les outils neufs, et une étape qui perd de l'argent descend. Un cadre venu d'ailleurs arrive sans les décisions ni les taux
+    de l'autre équipe, et les lignes non écrites sont dites ;
+  - **Serveur.** Un envoi trop gros ou une connexion qui n'envoie rien ne le bloque plus. Un réglage mal écrit est refusé au démarrage,
+    avec son correctif.
+- **Venu avec 0.6.0** :
   - **Diamond est relié à Forge.** Dans l'arbre et dans la structure fonctionnelle, la fiche d'une fonction a un bouton, « Créer dans Forge » :
     sa version en co-intelligence devient un processus, avec ses étapes, ses activités, ses outils et ses risques. L'originale ne bouge pas.
     Ce que Diamond ne sait pas (heures, coût, délai) reste vide. Le gain et le délai reviennent à côté de la fonction, estimés, mesurés ou
@@ -96,7 +112,7 @@ Essayée sur un poste de développement ; pas encore utilisée par une équipe r
   - « ↔ IA » en mode **Survol de l'entreprise**, et le client, le taux, le message et la décision dans le cadre transporté.
 - Les autres modules repris : Dynamite, Agile, Goldmine, Testing, Exploration, Tools, Training, Timesheet, Generator, aide et recherche.
 - Français et anglais, sept thèmes, Space DEMO fictif (une équipe qui programme des solveurs).
-- Une suite de plus de 800 tests (`python3 tools/run_tests.py`).
+- Une suite de plus de 1 000 tests (`python3 tools/run_tests.py`).
 
 ## Ce qui a été vérifié, et sur quoi
 
@@ -141,6 +157,10 @@ Essayée sur un poste de développement ; pas encore utilisée par une équipe r
 - Des données créées par 0.5.0, ouvertes par 0.6.0 : DEMO reçoit ses liens, ses deux nouvelles branches et ses défis, et finit comme un DEMO neuf.
 - Un Space d'entreprise entière, exporté par 0.5.0, importé dans 0.6.0, puis un fichier de treize défis par « ↔ IA » : rien d'autre ne
   bouge. Le même fichier importé deux fois ne change rien la seconde fois. Le tout exporté puis importé ailleurs : identique.
+- Les correctifs de 0.6.1, avec DEMO rempli : 57 pages en français, en Carnet et en Terminal, à 1440 et à 860 px, et une soixantaine de fenêtres
+  ouvertes dans chaque thème. Aucune page plus large que la fenêtre, aucune erreur de console en dehors des refus voulus (un formulaire vide,
+  par exemple). Les formulaires modifiés, enregistrés sans changement puis avec un changement. Un cadre de DEMO importé dans un autre
+  Space avec une ligne décochée. Un Space archivé, supprimé.
 - Ubuntu 24.04 (la base de Linux Mint 22) avec Python 3.12 et Spyder 5.5.1, par F5, deux fois, avec la version 0.5.0. Le serveur démarre aussi avec
   Python 3.10.
 
@@ -154,6 +174,10 @@ dans un résultat de recherche).
 - Un processus reçu ne change pas l'étude : Diamond décrit l'ancienne façon de faire jusqu'à ce qu'une personne la mette à jour.
 - Le responsable et l'échéance d'un risque de Diamond ne passent pas dans Forge : les deux listes n'ont pas les mêmes personnes.
 - Dans « Comparer les branches », le délai se lit à côté du classement ; il n'y entre pas.
+- Deux personnes sur la même fiche : Diamond garde sa propre façon, la dernière enregistrée l'emporte. Un script qui écrit sans dire ce qu'il
+  avait lu écrase aussi.
+- Un risque est encore dit « Contrôlé » par la mesure d'un outil qui n'est placé dans aucune activité, même sans rapport.
+- L'import des Budget Lines de Timesheet ne prend pas encore de sauvegarde avant d'écrire.
 - La force d'un défi est un jugement. La page compte les faits et leurs sources, elle ne dit pas qu'ils suffisent.
 - Dans DEMO, la storyline, les niveaux de compétence et les matrices de Pugh de Diamond sont vides : c'est à vous d'essayer. Une lampe de
   bureau, l'exemple d'origine, se charge en un clic dans un Space sans fonction.
