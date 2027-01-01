@@ -2592,5 +2592,6 @@
 "Semaines approuvées qui perdent des heures : $#.": "Approved weeks that lose hours: $#.",
 "Les vacances prises sur ce Space reviendraient dans la banque de chacun. Correctif : laissez-le archivé.": "Vacation taken on this Space would go back to the bank of each person. Fix: leave it archived.",
 "Mots de passe de l'essai remplacés": "Trial passwords replaced",
-"Se reconnecter": "Sign in again"
+"Se reconnecter": "Sign in again",
+"Ticket d'un Space que vous n'avez pas": "Ticket of a Space you do not have"
 }

@@ -248,7 +248,7 @@
     return el("li", { class: "ag-row" },
       el("span", { class: "ag-link-type" }, A.LINK_LABELS[link.link_type][link.direction]),
       target, el("span", { class: "ag-row-title" }, link.title),
-      A.statusBadge(link.status_name, link.status_category),
+      link.hidden ? null : A.statusBadge(link.status_name, link.status_category),
       editable ? el("button", { type: "button", class: "icon-btn", "aria-label": "Supprimer le lien",
         onclick: async () => {
           try { await api.del(url + "/links/" + link.id); reload(); } catch (err) { toast(err.message, "error"); }
@@ -292,7 +292,7 @@
         ? el("ul", { class: "ag-rows" }, issue.implemented_by.map((t) => el("li", { class: "ag-row" },
           el("a", { class: "ag-key", href: "#/agile/" + t.project_key + "/issue/" + t.number }, t.key),
           el("span", { class: "ag-row-title" }, t.title),
-          A.statusBadge(t.status_name, t.status_category))))
+          t.hidden ? null : A.statusBadge(t.status_name, t.status_category))))
         : el("p", { class: "muted" }, "Aucun ticket ne l'implémente pour l'instant."));
   }
 

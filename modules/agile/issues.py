@@ -187,6 +187,8 @@ def api_get(ctx):
         "JOIN agile_statuses s ON s.id = o.status_id JOIN projects p ON p.id = o.project_id "
         "WHERE l.target_id = ?",
         (row["id"], row["id"])).fetchall())
+    for name in ("links", "treats", "treated_by"):
+        c.hide_foreign(conn, ctx.user, project_id, issue.get(name) or [])
     for link in issue["links"]:
         link["key"] = "{}-{}".format(link["project_key"], link["number"])
     issue["comments"] = db.rows(conn.execute(
@@ -210,7 +212,7 @@ def api_get(ctx):
             "JOIN agile_statuses s ON s.id = si.status_id "
             "WHERE l.target_id = ? AND l.link_type = 'implements' ORDER BY p.key, si.number",
             (row["id"],)).fetchall())
-        for imp in issue["implemented_by"]:
+        for imp in c.hide_foreign(conn, ctx.user, project_id, issue["implemented_by"]):
             imp["key"] = "{}-{}".format(imp["project_key"], imp["number"])
         from . import goldmine  # local import: goldmine imports this module
         issue["requirement"] = goldmine.fields_of(conn, row["id"])

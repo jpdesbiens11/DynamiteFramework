@@ -105,17 +105,20 @@ def api_approvals(ctx):
         r["status_label"] = catalog.STATUSES[r["status"]]
         r["entries"] = weeks.entries(ctx.conn, r["id"])
         if guest:
-            r["entries"] = [e for e in r["entries"] if e["project_id"] in spaces]
+            r["entries"] = [e for e in r["entries"] if e["project_id"] in spaces and e["task_key"] not in (leave.VACATION, leave.HEALTH)]
             r["total"] = sum(e["hours"] for e in r["entries"])
             if not r["entries"]:
                 continue
-        r["leave"] = leave.week_summary(ctx.conn, r["user_id"], r["entries"])
+            r.update(note="", decided_by=None, decided_at=None)  # IDR-3: what was worked on the Space, nothing of the person's file
+        else:
+            r["leave"] = leave.week_summary(ctx.conn, r["user_id"], r["entries"])
         out.append(r)
     return {"weeks": out, "statuses": catalog.STATUSES, "is_admin": bool(ctx.user["is_admin"]), "read_only": guest}
 
 
 def api_decide(ctx):
     week_id = validate.int_param(ctx.params, "wid")
+    db.begin_write(ctx.conn)  # the sheet read here is the one decided
     week = ctx.conn.execute("SELECT * FROM timesheet_weeks WHERE id = ?", (week_id,)).fetchone()
     if week is None:
         raise ApiError(404, "Feuille de temps introuvable.")
@@ -128,6 +131,9 @@ def api_decide(ctx):
     allowed = {"approve": ("submitted",), "return": ("submitted", "approved"), "reopen": ("approved", "submitted")}
     if week["status"] not in allowed[action]:
         raise ApiError(409, "Action impossible sur une feuille « {} ».".format(catalog.STATUSES[week["status"]]))
+    if ctx.body.get("submitted_at") not in (None, week["submitted_at"]):  # CON-6: what the manager has on screen
+        raise ApiError(409, "Cette feuille a été modifiée et soumise de nouveau depuis que vous l'avez ouverte : rien n'est décidé. Correctif : "
+                            "rechargez la page et relisez-la.")
     if action == "approve":
         problems = weeks.problems(weeks.entries(ctx.conn, week_id))
         if problems:
