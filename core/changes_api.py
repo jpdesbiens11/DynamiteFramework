@@ -79,7 +79,7 @@ def mark_new(conn, user_id, lines, visit):
 
 
 def lines_of(ctx, project, since):
-    items = changes.scan(ctx.conn, {project["id"]: project["key"]}, since)
+    items = changes.scan(ctx.conn, {project["id"]: project["key"]}, since, user=ctx.user)
     return changes.group(items)
 
 
@@ -114,7 +114,7 @@ def _public(ln):
 
 def count(conn, user, project):
     visit = seen_at(conn, user["id"], project["id"])
-    items = changes.scan(conn, {project["id"]: project["key"]}, visit[0] or _ago(FIRST_VISIT_DAYS))
+    items = changes.scan(conn, {project["id"]: project["key"]}, visit[0] or _ago(FIRST_VISIT_DAYS), user=user)
     lines = mark_new(conn, user["id"], changes.group(items), visit)
     news = [ln for ln in lines if ln["new"]]
     return {"new": len(news), "people": sorted({ln["initials"] for ln in news})}

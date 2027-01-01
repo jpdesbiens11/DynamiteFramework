@@ -270,7 +270,7 @@ class AppHandler(BaseHTTPRequestHandler):
             try:
                 if work is not None:
                     ctx.conn = work
-                result = handler(ctx)
+                result = guest.scrub(session, handler(ctx))
             finally:
                 if work is not None:
                     work.rollback()

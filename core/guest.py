@@ -59,6 +59,14 @@ def guard(session, method, path):
         raise ApiError(403, READ_ONLY)
 
 
+def scrub(session, result):
+    """IDR-7: the lists of members a guest receives keep the names shown on screen, never the sign-in names."""
+    if session is None or not isinstance(result, dict) or not is_guest(session):
+        return result
+    return {key: [{k: v for k, v in person.items() if k != "username"} if isinstance(person, dict) else person for person in value]
+            if key in ("members", "people") and isinstance(value, list) else value for key, value in result.items()}
+
+
 def _account(conn):
     """The `invite` account, created on first use; its password is random and never shown (nobody signs in with it)."""
     row = conn.execute("SELECT * FROM users WHERE username = ?", (USERNAME,)).fetchone()

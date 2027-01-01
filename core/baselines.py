@@ -205,6 +205,15 @@ def public(rec):
     return out
 
 
+def _for(user, rec):
+    """SEC-5: a Space one may not open is never named. Everyone gets how many Spaces a revision holds; administrators, which ones."""
+    spaces = rec.get("spaces") or []
+    rec = dict(rec, space_count=len(spaces))
+    if not user["is_admin"]:
+        del rec["spaces"]
+    return rec
+
+
 # --------------------------------------------------------------------------
 # API
 # --------------------------------------------------------------------------
@@ -213,7 +222,7 @@ def api_list(ctx):
     recs = records(ctx.data_dir)
     high = high_water(ctx.data_dir)
     view = prefs.get(ctx.conn, ctx.user["id"]).get("baseline_view") or ""
-    return {"baselines": [public(r) for r in reversed(recs)], "next": label(next_auto(high)),
+    return {"baselines": [_for(ctx.user, public(r)) for r in reversed(recs)], "next": label(next_auto(high)),
             "last": label(high) if high else None, "view": view if find(ctx.data_dir, view) else "",
             "can_create": bool(ctx.user["is_admin"]), "folder": "data/{}/".format(FOLDER),
             "bytes_total": sum(r.get("bytes", 0) for r in recs)}

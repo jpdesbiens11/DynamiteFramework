@@ -174,7 +174,7 @@ def run(conn, user, q, space_keys=None):
                 continue
             for hit in hook(conn, projects, q) or []:
                 results.append(dict(hit, module=key))
-    if not space_keys:
+    if not space_keys and not permissions.is_guest(user):  # IDR-7: neither the accounts nor the internal observations
         results += [dict(h, module="platform") for h in _people(conn, q) + _audits(conn, q)]
     return results
 

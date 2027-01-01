@@ -99,7 +99,8 @@ def guest_projects(conn):
         return set()
     if not value.get("enabled"):
         return set()
-    return {p for p in value.get("projects", []) if isinstance(p, int)}
+    chosen = {p for p in value.get("projects", []) if isinstance(p, int)}
+    return {r["id"] for r in conn.execute("SELECT id FROM projects WHERE is_archived = 0") if r["id"] in chosen}  # IDR-6: archived = closed
 
 
 def demo_hidden(conn):
