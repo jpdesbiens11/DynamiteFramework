@@ -86,7 +86,7 @@ html:is([data-sketch], [data-term]) .sp-start { background-position: right 1rem 
 .sm-plot { position: absolute; display: flex; align-items: flex-end; justify-content: center; width: 10.6%; height: 17%; transform: translate(-50%, -100%);
   text-decoration: none; }
 .sm-mark { display: none; }
-.sm > .new-tag { position: absolute; top: .4rem; left: 0; }
+.sm > .new-tag { position: absolute; top: 65.5%; left: 55.53%; margin: 0; transform: translate(-50%, -50%); }  /* on the front of the middle plot */
 .sm-name { padding: .12rem .55rem; border: 1.5px solid var(--graphite, var(--line)); border-radius: 7px; background: var(--surface); color: var(--ink);
   font-size: .82rem; font-weight: 650; line-height: 1.3; white-space: nowrap; transition: transform .18s ease, background-color .15s ease; }
 .sm-plot:is(:hover, :focus-visible) .sm-name { transform: translateY(-3px); background: color-mix(in srgb, var(--sm-acc, var(--acc, #ffd23f)) 55%, var(--surface)); }
@@ -104,14 +104,14 @@ html[data-sketch] .sm-plot[data-key="training"] { --sm-acc: var(--hl-pink); }
 html[data-sketch] .sm-plot[data-key="timesheet"] { --sm-acc: var(--hl-teal); }
 
 @media (min-width: 1180px) {  /* the map on the left, the Spaces beside it */
-  .content:has(> .sm) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 330px); column-gap: 2rem; align-items: start; align-content: start; }
+  .content:has(> .sm) { display: grid; grid-template-columns: minmax(0, 1030px) minmax(280px, 1fr); column-gap: 2rem; align-items: start; align-content: start; }
   .content:has(> .sm) > :not(.sm, .project-list, .empty) { grid-column: 1 / -1; }
-  .content:has(> .sm) > .project-list { grid-template-columns: 1fr; }
+  .content:has(> .sm) > .project-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 360px)); }
 }
 @media (max-width: 760px) {  /* the same links, in two columns, each with its model */
   .sm { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .5rem; }
   .sm-ground { display: none; }
-  .sm > .new-tag { position: static; justify-self: start; align-self: center; }
+  .sm > .new-tag { position: static; transform: none; justify-self: start; align-self: center; }
   .sm-plot { position: static; transform: none; width: auto; height: auto; align-items: center; justify-content: flex-start; gap: .4rem; padding: .3rem; min-height: 44px; }
   .sm-mark { display: block; width: 64px; height: auto; }
 }

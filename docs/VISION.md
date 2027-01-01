@@ -75,7 +75,7 @@ personnes qui programment les algorithmes soient plus efficaces. Elle a du softw
 |---|---|
 | **Repris** | Dynamite, Agile, Goldmine, Exploration, Testing, Tools, Training, Timesheet ; **Diamond**, tel quel, depuis 0.4.0. Comptes et rôles, Spaces, sauvegardes et points de restauration, thèmes, français / anglais, recherche, « Changements », « ↔ IA », Paquet IA, mise à jour du code, aide, mise en réseau et HTTPS |
 | **Adapté** | Exemples, formation, FAQ et visite guidée (des processus au lieu d'un objet) ; sujet « Processus » dans Testing ; codes de temps T-01 à T-06 ; assistant à lecture seule « Bob le mineur », qui lit Forge et Diamond |
-| **Laissé** | Le Space de démonstration du robot Rover ; le site web, les installateurs en une commande et la mise à jour en ligne, à refaire pour ce projet |
+| **Laissé** | Le Space de démonstration du robot Rover ; le site web et les installateurs en une commande, à refaire pour ce projet |
 | **Nouveau** | Le module **Forge** et le dessin de l'échafaudage |
 
 Le nom **Forge**, depuis 0.5.0 : l'échafaudage est l'entreprise en rénovation, et la forge, l'atelier à son pied où l'on fabrique de

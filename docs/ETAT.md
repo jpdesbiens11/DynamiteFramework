@@ -1,6 +1,6 @@
 # État du projet
 
-**Version 0.7.0** — Diamond étudie la situation actuelle ; une de ses fonctions devient en un clic un processus de Forge, l'atelier où l'on
+**Version 0.7.1** — Diamond étudie la situation actuelle ; une de ses fonctions devient en un clic un processus de Forge, l'atelier où l'on
 refait les processus et les outils, du relevé de l'existant à la réception. Avant tout cela, une page dit quels défis l'entreprise affronte. S'ouvre aussi sur GitHub, derrière un mot de passe admin.
 Essayée sur un poste de développement ; pas encore utilisée par une équipe réelle.
 
@@ -12,7 +12,12 @@ Essayée sur un poste de développement ; pas encore utilisée par une équipe r
   et échéancier (modèles et coûts, comparaison des branches, priorités et vagues, stratégie), sécurité (analyse de risques, DFMEA), pièce témoin (projets pilotes),
   travaux (formation, déploiement), réception (gains, satisfaction). Avec l'échafaudage, le guide en direct, les exports CSV, « ↔ IA » et
   le cadre transporté d'un Space à l'autre.
-- **Nouveau en 0.7.0** : les dessins de l'interface, refaits dans les deux thèmes (D-F-050).
+- **Nouveau en 0.7.1** :
+  - **La plateforme se met à jour depuis ⚙ Administration** → « Update et sauvegardes » : « Vérifier maintenant » lit les versions dans le dépôt
+    public, montre ce que chacune apporte, puis installe la dernière après un point de restauration. Une installation faite avec git avance
+    par git (D-F-052) ;
+  - **Accueil** : sur un grand écran, les Spaces se placent juste à côté du chantier, et l'étiquette [new] est sur sa parcelle.
+- **Venu avec 0.7.0** : les dessins de l'interface, refaits dans les deux thèmes (D-F-050).
   - **Accueil montre le chantier** : chaque outil est sur sa parcelle, autour de ce que l'entreprise construit. Un clic sur un nom l'ouvre.
     Sur un téléphone, les mêmes liens se rangent en deux colonnes ;
   - **Une maquette par outil** en haut du menu de gauche et à côté de chaque chiffre du Dashboard ; l'échafaudage à la connexion et dans
@@ -225,4 +230,4 @@ dans un résultat de recherche).
    mécanique et hardware).
 6. Vue de lecture de Forge sur téléphone, pour répondre à la satisfaction et suivre une vague.
 7. Lien vers DynamiteAgile, seulement s'il est demandé : aujourd'hui les deux sont autonomes.
-8. Site web, installateur en une commande, mise à jour en ligne.
+8. Site web, installateur en une commande.

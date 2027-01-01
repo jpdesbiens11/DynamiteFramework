@@ -1,0 +1,21 @@
+{"versions": [
+  {"version": "0.7.1", "date": "2027-01-01",
+   "summary": {"fr": "La plateforme se met à jour depuis la page Administration.", "en": "The platform updates itself from the Administration page."},
+   "changes": ["« Vérifier maintenant » lit les versions dans le dépôt public, montre ce que chacune apporte, puis installe la dernière.",
+               "Une installation faite avec git est mise à jour par git : « git pull » continue de marcher.",
+               "Accueil : les Spaces se placent à côté du chantier sur un grand écran."]},
+  {"version": "0.7.0", "date": "2027-01-01",
+   "summary": {"fr": "Les dessins de l'interface, refaits dans les deux thèmes.", "en": "The drawings of the interface, redone in both themes."},
+   "changes": ["Accueil montre le chantier : chaque outil est sur sa parcelle, un clic sur son nom l'ouvre.",
+               "De nouvelles icônes dans la barre du haut et dans les menus, et une maquette par outil."]},
+  {"version": "0.6.2", "date": "2027-01-01",
+   "summary": {"fr": "DEMO vous suit d'un onglet à l'autre.", "en": "DEMO follows you from one tab to the next."},
+   "changes": ["Sans Space par défaut, l'exemple reste ouvert quand on change d'outil."]},
+  {"version": "0.6.1", "date": "2027-01-01",
+   "summary": {"fr": "Des correctifs pour le travail à plusieurs, les sauvegardes, les droits et Forge.",
+               "en": "Fixes for working together, backups, permissions and Forge."},
+   "changes": ["Deux personnes sur la même fiche : la seconde est avertie au lieu d'effacer la première.",
+               "Une sauvegarde précède chaque import.",
+               "Un risque de Forge n'est « Contrôlé » que par une preuve faite au même endroit.",
+               "Un réglage mal écrit dans data/config.json empêche le démarrage, et le message dit quoi corriger."]}
+]}

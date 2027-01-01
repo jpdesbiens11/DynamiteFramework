@@ -22,6 +22,7 @@
     ["Sauvegarder, récupérer ou ajouter des Spaces", "data"], ["Déménager le site sur un autre serveur", "site"]];
 
   DA.adminUpdate = {
+    restart: (done) => (done.restarting ? ". Redémarrage…" : ". Arrêtez la plateforme, puis repartez-la (dans Spyder : carré rouge, puis F5)."),
     async render(body, sub) {
       const part = PARTS.some(([k]) => k === sub) ? sub : "framework";
       const content = el("div");
@@ -108,7 +109,7 @@
       apply: () => api.post("/api/update/apply", { token: r.token }),
       onApplied: (done) => {
         toast("Version " + done.version + " installée. Copie du code : " + done.backup + " ; point de restauration des données : "
-          + done.point + (done.restarting ? ". Redémarrage…" : "."), "success");
+          + done.point + DA.adminUpdate.restart(done), "success");
         if (done.restarting) setTimeout(() => location.reload(), 8000);
       },
     });
@@ -118,7 +119,7 @@
     if (!confirm("Revenir au code de la version " + version + " ? Les données restent telles qu'elles sont.")) return;
     try {
       const done = await api.post("/api/update/rollback", { backup });
-      toast("Code de la " + done.version + " restauré" + (done.restarting ? ". Redémarrage…" : "."), "success");
+      toast("Code de la " + done.version + " restauré" + DA.adminUpdate.restart(done), "success");
       if (done.restarting) setTimeout(() => location.reload(), 8000);
     } catch (err) { toast(err.message, "error"); }
   }

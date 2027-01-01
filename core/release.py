@@ -21,9 +21,8 @@ FORMAT = "dynamite-framework-release"
 MANIFEST = "docs/RELEASE.json"
 CHANGES = "UPDATE_CHANGES.json"  # read by the review, never written in the code (core/update._members)
 RELEASES = re.compile(r"^docs/releases/(\d+\.\d+\.\d+)\.json$")
-SITE = "https://github.com/jpdesbiens11/DynamiteFramework"  # no versions page yet: the public repository
+SITE = "https://github.com/jpdesbiens11/DynamiteFramework"  # the public repository: its versions are in docs/versions.json (core/update_github.py)
 PAGES = {"fr": SITE, "en": SITE}
-LISTING = False  # no site publishes the list of versions yet: the online update needs « release_site » in data/config.json
 
 
 def version_tuple(text):

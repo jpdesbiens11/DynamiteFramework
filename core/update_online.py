@@ -1,16 +1,16 @@
 """Online update (0.60.36, D-O-045): for a server that is on the Internet, an administrator may let the portal look at
-the project's website itself, see what each newer version brings, approve, and follow the installation live.
+the project's repository itself, see what each newer version brings, approve, and follow the installation live.
 
 Off by default -- the platform rule stays « no outbound call »; switching it on is an administrator's choice,
 journalled (⚙ Admin → Update et sauvegardes → Framework). When on, and only when an administrator asks:
-  check   GET <site>/updates/versions.json (the listing the website publishes, tools/build_release.py): the newer
-          versions with their summary and changes -- enough to judge whether the update is worth it;
+  check   the newer versions with their summary and changes -- enough to judge whether the update is worth it: in the
+          public repository on GitHub (core/update_github.py, D-F-052), or <release_site>/updates/versions.json;
   start   every newer version read and ticked (D-B-094: never a one-click update), then a background job:
-          download the package (progress by bytes) -> SHA-256 of the listing -> the usual checks of an official package
-          (manifest, structure, syntax: core/update.check) -> code backup and restore point of the data -> new code
+          download the code (progress by bytes) -> its fingerprint -> the usual checks
+          (structure, syntax: core/update.check) -> code backup and restore point of the data -> new code
           written (data/ never touched) -> restart; the page follows /progress (percent, step, live lines) and,
           after the restart, /api/about until the new version answers.
-The site is release.SITE, or config « release_site » (a mirror, a test server). HTTPS with certificate checks.
+Config « release_site » (a mirror, a test server) replaces GitHub. HTTPS with certificate checks.
 """
 import datetime as dt
 import hashlib
@@ -21,8 +21,9 @@ import urllib.request
 from pathlib import Path
 from types import SimpleNamespace
 
-from . import APP_VERSION, audit, db, permissions, release
+from . import APP_VERSION, audit, code_files, db, permissions, release
 from . import update as U
+from . import update_github as github
 from .errors import ApiError
 
 CHUNK = 64 * 1024
@@ -91,7 +92,7 @@ def _state(ctx):
         job = dict(_job, lines=list(_job["lines"][-40:]))
     return {"enabled": bool(s.get("enabled")), "current": APP_VERSION, "site": _site(ctx.config), "last_check": s.get("last_check", ""),
             "latest": listing.get("latest", ""), "date": listing.get("date", ""), "bytes": listing.get("bytes", 0),
-            "sha256": listing.get("sha256", ""), "newer": _newer(listing) if listing else [], "job": job}
+            "sha256": listing.get("sha256", ""), "commit": listing.get("commit", ""), "newer": _newer(listing) if listing else [], "job": job}
 
 
 def api_get(ctx):
@@ -109,21 +110,8 @@ def api_set(ctx):
     return _state(ctx)
 
 
-def _need_listing(ctx):
-    """D-F-008: no site publishes the list of the versions of Dynamite Framework yet, and the one of DynamiteAgile would
-    install another product: only an administrator's « release_site » opens the online update."""
-    if not release.LISTING and not ctx.config.get("release_site"):
-        raise ApiError(409, "Aucun site ne publie encore la liste des versions de Dynamite Framework. Correctif : prenez la nouvelle version "
-                            "dans le dépôt ({}), puis « Vérifier un zip de mise à jour… » ; ou donnez « release_site » dans data/config.json."
-                            .format(release.SITE))
-
-
-def api_check(ctx):
-    permissions.require_admin(ctx.user)
-    _need_listing(ctx)
-    s = _settings(ctx)
-    if not s.get("enabled"):
-        raise ApiError(409, "La vérification en ligne est coupée. Correctif : activez « Vérifier les mises à jour en ligne » (ce serveur doit avoir accès à Internet).")
+def _site_listing(ctx):
+    """The list published by the site an administrator chose (« release_site » in data/config.json)."""
     url = _site(ctx.config) + "updates/versions.json"
     try:
         with _open(url) as r:
@@ -140,6 +128,15 @@ def api_check(ctx):
         raise ApiError(502, "Liste des versions incomplète ({}) : nom du paquet, taille ou empreinte SHA-256 absent ou invalide ; "
                             "rien n'est installé sans eux. Correctif : réessayez plus tard, ou installez le paquet à la main."
                             .format(url))
+    return listing
+
+
+def api_check(ctx):
+    permissions.require_admin(ctx.user)
+    s = _settings(ctx)
+    if not s.get("enabled"):
+        raise ApiError(409, "La vérification en ligne est coupée. Correctif : activez « Vérifier les mises à jour en ligne » (ce serveur doit avoir accès à Internet).")
+    listing = _site_listing(ctx) if ctx.config.get("release_site") else github.listing(_open)
     s.update(listing=listing, last_check=dt.datetime.now().strftime("%Y-%m-%d %H:%M"))
     _save(ctx, s)
     audit.log_action(ctx.conn, ctx.user["id"], "update_online_checked", "update", None,
@@ -158,53 +155,85 @@ def _say(step=None, percent=None, line=None, **extra):
         _job.update(extra)
 
 
+def _download(url, total):
+    """The package, never longer than the size published (`total`; 0: GitHub gives none, MAX_PACKAGE then)."""
+    parts, got = [], 0
+    with _open(url) as r:
+        while True:
+            chunk = r.read(CHUNK)
+            if not chunk:
+                break
+            parts.append(chunk)
+            got += len(chunk)
+            if got > (total or MAX_PACKAGE):  # 0.60.83 (D-O-089)
+                raise RuntimeError("le paquet dépasse la taille {} ({} Ko) : rien n'a été modifié.".format(
+                    "publiée" if total else "permise", (total or MAX_PACKAGE) // 1024))
+            _say(percent=2 + 58 * got / (total or max(got * 1.5, 8 * 1024 * 1024)))
+    return b"".join(parts)
+
+
+def _from_site(cfg, listing):
+    total = int(listing["bytes"])
+    _say("Téléchargement du paquet", 2, "Téléchargement de {} ({} Ko)".format(listing["package"], total // 1024))
+    data = _download(_site(cfg) + "updates/" + listing["package"], total)
+    _say("Vérification de l'empreinte", 62, "Reçu : {} Ko".format(len(data) // 1024))
+    digest = hashlib.sha256(data).hexdigest()
+    if digest != listing["sha256"]:
+        raise RuntimeError("l'empreinte SHA-256 du paquet ({}…) n'est pas celle publiée ({}…) : rien n'a été modifié.".format(
+            digest[:12], listing["sha256"][:12]))
+    _say(None, 66, "Empreinte SHA-256 conforme : " + digest[:16] + "…")
+    return data
+
+
+def _from_github(root, listing):
+    """(zip, what puts the code in place or None): D-F-052."""
+    short = listing["commit"][:7]
+    if github.cloned(root):
+        _say("Téléchargement par git", 10, "Ce dossier vient de git : git prend le commit " + short)
+        data = github.fetch_clone(root, listing)
+        _say(None, 66, "Commit {} reçu et vérifié par git".format(short))
+        return data, lambda: github.move_clone(root, listing)
+    _say("Téléchargement du code", 2, "Téléchargement du commit {} sur GitHub".format(short))
+    data = _download(github.package(listing), 0)
+    _say("Vérification de l'empreinte", 62, "Reçu : {} Ko".format(len(data) // 1024))
+    tree = github.tree_of(data)
+    if tree != listing["tree"]:
+        raise RuntimeError("l'empreinte du code reçu ({}…) n'est pas celle du commit ({}…) : rien n'a été modifié. Correctif : réessayez."
+                           .format(tree[:12], listing["tree"][:12]))
+    _say(None, 66, "Contenu conforme au commit {} : empreinte {}…".format(short, tree[:16]))
+    return data, None
+
+
 def _run(user, cfg, data_dir, ip, listing):
-    url = _site(cfg) + "updates/" + listing["package"]
     try:
-        _say("Téléchargement du paquet", 2, "Téléchargement de {} ({} Ko)".format(listing["package"], int(listing.get("bytes", 0)) // 1024))
-        parts, got = [], 0
-        total = int(listing["bytes"])
-        with _open(url) as r:
-            while True:
-                chunk = r.read(CHUNK)
-                if not chunk:
-                    break
-                parts.append(chunk)
-                got += len(chunk)
-                if got > total:  # 0.60.83 (D-O-089): never more than the size published
-                    raise RuntimeError("le paquet dépasse la taille publiée ({} Ko) : rien n'a été modifié.".format(total // 1024))
-                if total:
-                    _say(percent=2 + 58 * got / total)
-        data = b"".join(parts)
-        _say("Vérification de l'empreinte", 62, "Reçu : {} Ko".format(len(data) // 1024))
-        digest = hashlib.sha256(data).hexdigest()
-        if digest != listing["sha256"]:
-            raise RuntimeError("l'empreinte SHA-256 du paquet ({}…) n'est pas celle publiée ({}…) : rien n'a été modifié.".format(
-                digest[:12], listing["sha256"][:12]))
-        _say(None, 66, "Empreinte SHA-256 conforme : " + digest[:16] + "…")
-        _say("Contrôles du paquet officiel", 70, "Manifeste, structure, syntaxe de chaque fichier…")
+        root = U._cfg_root(SimpleNamespace(config=cfg, data_dir=data_dir))
+        code_files.require_writable(root)
+        data, write = _from_github(root, listing) if listing.get("commit") else (_from_site(cfg, listing), None)
+        _say("Contrôles du code", 70, "Structure, syntaxe de chaque fichier…")
         with db.connect() as conn:
             ctx = SimpleNamespace(conn=conn, user=user, config=cfg, data_dir=data_dir, ip=ip, query={}, body={})
             report = U.check(U._cfg_root(ctx), data)
             if report["problems"]:
                 raise RuntimeError("paquet refusé : " + " | ".join(report["problems"][:5]))
+            if report["version"] != listing["latest"]:
+                raise RuntimeError("le code reçu est la version {}, pas {} : rien n'a été modifié.".format(report["version"], listing["latest"]))
             _say(None, 78, "Paquet {} conforme : {} fichier(s) ajouté(s), {} modifié(s), {} retiré(s)".format(
                 report["version"], len(report["added"]), len(report["changed"]), len(report["removed"])))
             _say("Sauvegarde du code et des données, puis écriture du nouveau code", 82,
                  "Copie du code actuel et point de restauration des données…")
-            result = U._apply(ctx, data, "applied")
+            result = U._apply(ctx, data, "applied", write=write)
         _say(None, 94, "Nouveau code écrit ; copie de l'ancien : " + result["backup"])
         if result.get("restarting"):
             _say("Redémarrage du serveur", 96, "Redémarrage… la page attend la nouvelle version.", state="restarting")
         else:
-            _say("Terminé", 100, "Mise à jour appliquée (redémarrez le service pour charger le nouveau code).", state="done")
+            _say("Nouveau code en place : arrêtez la plateforme, puis repartez-la", 100,
+                 "Dans Spyder : le carré rouge de la console, puis F5. Ensuite, rechargez cette page.", state="done")
     except Exception as exc:  # noqa: BLE001
         _say("Arrêtée", None, "Erreur : {}".format(exc), state="error", error=str(exc))
 
 
 def api_start(ctx):
     permissions.require_admin(ctx.user)
-    _need_listing(ctx)
     s = _settings(ctx)
     listing = s.get("listing") or {}
     if not s.get("enabled") or not listing:

@@ -47,7 +47,11 @@ Un paquet reçu s'importe au même endroit : « Données » → « Importer un p
 
 ## Prendre une nouvelle version
 
-Arrêtez la plateforme, puis :
+Dans la plateforme : ⚙ **Administration** → « Update et sauvegardes » → « Vérifier les mises à jour en ligne », puis **Vérifier maintenant**.
+Lisez ce que chaque version apporte, cochez « Lu », approuvez. Un point de restauration est pris d'abord, et la page revient toute seule.
+Depuis Spyder, elle vous demande de redémarrer : le carré rouge, puis F5.
+
+Ou dans le terminal. Arrêtez la plateforme, puis, dans le dossier où vous l'avez mise :
 
 ```bash
 cd ~/DynamiteFramework && git pull
