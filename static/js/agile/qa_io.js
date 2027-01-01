@@ -56,7 +56,7 @@
   A.qaReopenDialog = function (q, done, cancelling) {
     const note = el("textarea", { rows: 3, maxlength: 4000, placeholder: cancelling ? "Pourquoi la question n'a plus lieu d'être…" : "Ce qui manque ou ce qui ne convient pas…" });
     let close = null;
-    const form = el("form", { class: "form", onsubmit: (ev) => { ev.preventDefault(); close(); done(note.value); } },
+    const form = el("form", { class: "form", onsubmit: async (ev) => { ev.preventDefault(); if (await done(note.value)) close(); } },
       el("p", { class: "muted" }, "La raison est gardée dans l'historique signé de " + q.ref + "."),
       field("Raison", note),
       el("div", { class: "form-actions" }, el("button", { type: "button", class: "btn", onclick: () => close() }, "Annuler"),

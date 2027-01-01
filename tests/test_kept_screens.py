@@ -18,6 +18,12 @@ class KeptScreens(unittest.TestCase):
     def test_the_note_of_a_returned_week_is_closed_after_the_answer(self):
         self.assertIn('if (await decide("return", note.value)) close();', self.read("timesheet/manage.js"))
 
+    def test_a_dialog_closes_after_the_answer(self):
+        pugh = self.read("agile/pugh.js")
+        self.assertEqual((pugh.count("if (await act(") + pugh.count("if (await run("), "close();\n      act(" in pugh), (4, False))
+        self.assertIn("if (await done(note.value)) close();", self.read("agile/qa_io.js"))
+        self.assertNotIn('toast(err.message, "error"); refresh(); }', self.read("timesheet/timesheet.js"))
+
     def test_someone_gone_stays_in_the_list(self):
         self.assertIn("(n'est plus membre)", self.read("exploration/plan_people.js"))
         self.assertIn("(compte désactivé)", self.read("admin_extra.js"))

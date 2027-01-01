@@ -120,8 +120,8 @@
     }
     async function action(kind, note) {
       const done = { close: " close.", reopen: " rouverte.", cancel: " annulée.", revert: " : retour à « Répondue »." }[kind];
-      try { await api.post(base(ctx) + "/qa/" + q.id + "/" + kind, { note: note || "" }); toast(q.ref + done, "success"); onChange(q.id); }
-      catch (err) { toast(err.message, "error"); }
+      try { await api.post(base(ctx) + "/qa/" + q.id + "/" + kind, { note: note || "" }); toast(q.ref + done, "success"); onChange(q.id); return true; }
+      catch (err) { toast(err.message, "error"); return false; }
     }
     function reopen() { A.qaReopenDialog(q, (note) => action("reopen", note)); }
     function cancel() { A.qaReopenDialog(q, (note) => action("cancel", note), true); }

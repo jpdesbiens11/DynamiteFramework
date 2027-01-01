@@ -80,8 +80,9 @@
     try {
       state.data = await api[method](base(ctx) + "/" + state.data.matrix.id + path, body);
       if (done) toast(done, "success");
-    } catch (err) { toast(err.message, "error"); }
+    } catch (err) { toast(err.message, "error"); draw(holder, ctx, state); return false; }
     draw(holder, ctx, state);
+    return true;
   }
 
   function draw(holder, ctx, state) {
@@ -237,10 +238,9 @@
     const note = el("textarea", { rows: 3, maxlength: 1000 });
     note.value = s ? s.note : "";
     let close = null;
-    const form = el("form", { class: "ag-form", onsubmit: (ev) => {
+    const form = el("form", { class: "ag-form", onsubmit: async (ev) => {
       ev.preventDefault();
-      close();
-      run("put", "/score", { criterion_id: k.id, concept_id: c.id, score: s ? s.score : "", note: note.value });
+      if (await run("put", "/score", { criterion_id: k.id, concept_id: c.id, score: s ? s.score : "", note: note.value })) close();  // the text stays until it is saved (JSA-3)
     } }, el("p", { class: "muted" }, k.key + " · " + k.title + " — " + c.name), field("Note (pourquoi ce +, S ou −)", note),
     s ? null : el("p", { class: "muted" }, "Choisissez d'abord +, S ou − : la note accompagne une case notée."),
     el("div", { class: "form-actions" }, el("button", { type: "button", class: "btn", onclick: () => close() }, "Annuler"),
@@ -255,10 +255,9 @@
     const description = el("textarea", { rows: 3, maxlength: 4000 });
     description.value = m.description;
     let close = null;
-    const form = el("form", { class: "ag-form", onsubmit: (ev) => {
+    const form = el("form", { class: "ag-form", onsubmit: async (ev) => {
       ev.preventDefault();
-      close();
-      act(holder, ctx, state, "patch", "", { title: title.value, description: description.value }, "Matrice mise à jour.");
+      if (await act(holder, ctx, state, "patch", "", { title: title.value, description: description.value }, "Matrice mise à jour.")) close();  // the text stays until it is saved (JSA-3)
     } }, field("Title", title), field("Description", description),
     el("div", { class: "form-actions" }, el("button", { type: "button", class: "btn", onclick: () => close() }, "Annuler"),
       el("button", { type: "submit", class: "btn btn-primary" }, "Enregistrer")));
@@ -271,10 +270,9 @@
     description.value = c.description || "";
     let close = null;
     const path = "/concepts/" + c.id;
-    const form = el("form", { class: "ag-form", onsubmit: (ev) => {
+    const form = el("form", { class: "ag-form", onsubmit: async (ev) => {
       ev.preventDefault();
-      close();
-      act(holder, ctx, state, "patch", path, { name: name.value, description: description.value }, "Concept mis à jour.");
+      if (await act(holder, ctx, state, "patch", path, { name: name.value, description: description.value }, "Concept mis à jour.")) close();  // the text stays until it is saved (JSA-3)
     } }, field("Nom", name), field("Description", description),
     el("div", { class: "form-actions" },
       el("button", { type: "button", class: "btn btn-danger", onclick: () => {
@@ -298,11 +296,10 @@
       c.name + " — net " + state.data.totals[c.id].net + " (rang " + state.data.totals[c.id].rank + ")")));
     const note = el("textarea", { rows: 4, maxlength: 4000, placeholder: "Pourquoi ce concept : forces, risques acceptés, suites" });
     let close = null;
-    const form = el("form", { class: "ag-form", onsubmit: (ev) => {
+    const form = el("form", { class: "ag-form", onsubmit: async (ev) => {
       ev.preventDefault();
-      close();
-      act(holder, ctx, state, "patch", "", { status: "decided", decision_concept_id: Number(chosen.value), decision_note: note.value },
-        "Décision enregistrée.");
+      if (await act(holder, ctx, state, "patch", "", { status: "decided", decision_concept_id: Number(chosen.value), decision_note: note.value },
+        "Décision enregistrée.")) close();  // the text stays until it is saved (JSA-3)
     } }, field("Concept retenu", chosen), field("Rationale", note),
     el("p", { class: "muted" }, "La matrice passe en lecture seule (journalisé) ; « Rouvrir » la rend de nouveau modifiable."),
     el("div", { class: "form-actions" }, el("button", { type: "button", class: "btn", onclick: () => close() }, "Annuler"),

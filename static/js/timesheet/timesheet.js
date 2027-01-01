@@ -151,7 +151,7 @@
         placeholder: "Ex. revue du câblage du prototype 3", "aria-label": "Description" });
       const save = async (changes) => {
         try { await api.patch("/api/timesheet/entries/" + e.id, changes); refresh(); }
-        catch (err) { toast(err.message, "error"); refresh(); }
+        catch (err) { toast(err.message, "error"); }  // what was typed stays: changed again, it is sent again (JSA-3)
       };
       day.addEventListener("change", () => save({ work_date: day.value }));
       project.addEventListener("change", () => save({ project_id: Number(project.value) }));
