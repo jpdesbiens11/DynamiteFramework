@@ -8,7 +8,7 @@ Guards refuse a transition whose preconditions are missing and say what to
 fill in (D-A-031). These types live in the "change" bucket: they never
 appear on the Agile board, backlog or ticket list, only in Change Management.
 """
-from core import db
+from core import db, edits
 from core.errors import ApiError
 from core.files import RawFile
 
@@ -208,10 +208,13 @@ def _change_issue(ctx, project_id, roles):
 
 
 def api_update_fields(ctx):
+    was = edits.take(ctx)
     project_id, access_role = c.access(ctx, "editor")
     row, role = _change_issue(ctx, project_id, ("pr", "bug", "ecn"))
     c.require_edit(ctx, access_role, row)
     allowed = cf.ECN_FIELDS if role == "ecn" else cf.PROBLEM_FIELDS
+    last = ctx.conn.execute("SELECT user_id FROM agile_history WHERE issue_id = ? ORDER BY id DESC LIMIT 1", (row["id"],)).fetchone()
+    edits.check(ctx.conn, was, ctx.body, cf.fields_of(ctx.conn, row["id"]), {k: v[0] for k, v in cf.FIELDS.items()}, last["user_id"] if last else None)
     changed = cf.save_fields(ctx, row["id"], cf.clean(ctx.body, allowed))
     if changed:
         c.log(ctx, "goldmine_change_fields", "agile_issue", row["id"], {"fields": changed})

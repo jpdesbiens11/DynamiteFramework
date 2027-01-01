@@ -64,15 +64,22 @@
     const phases = el("datalist", { id: "ex-phases" }, [...new Set(data.tasks.map((x) => x.phase).filter(Boolean))].map((p) => el("option", { value: p })));
 
     let close = null;
-    async function submit(ev) {
-      ev.preventDefault();
-      error.textContent = "";
+    function read() {
       const body = follow && !admin ? {} : Object.assign({ code: code.value, phase: phase.value, title: title.value,
         description: description.value, duration_weeks: weeks.value, start_date: imposed.value || null, predecessors: preds.value,
         country: country.value(), skill: skill.value(), effort_hours: effort.value === "" ? null : effort.value,
         costs: costs.value() }, buy.body(),
       EX.ownerBody(owner.value));
       if (follow) Object.assign(body, { status: status.value, progress: progress.value, note: note.value });
+      return body;
+    }
+    const changed = DA.edits(read, task, [["owner_id", "assignee_id"], ["status", "progress"],
+      ["kind", "duration_weeks", "burst_weeks", "lead_weeks", "receipt_weeks"]]);
+    async function submit(ev) {
+      ev.preventDefault();
+      error.textContent = "";
+      const body = task ? changed() : read();
+      if (!body) { close(); return; }
       try {
         if (task) await api.patch(EX.base(ctx) + "/tasks/" + task.id, body);
         else await api.post(EX.base(ctx) + "/tasks", body);

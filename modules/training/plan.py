@@ -7,7 +7,7 @@ after the employee passed the topic's test (when it has one) and the manager wro
 """
 import datetime as dt
 
-from core import audit, db, permissions, validate
+from core import audit, db, edits, permissions, validate
 from core.errors import ApiError
 from core.objectives import relation
 
@@ -126,10 +126,12 @@ def api_create_topic(ctx):
 def api_update_topic(ctx):
     if not _can_manage_topics(ctx.conn, ctx.user):
         raise ApiError(403, "Réservé aux administrateurs et aux Admin du Space TRAINING.")
+    was = edits.take(ctx)
     tid = validate.int_param(ctx.params, "tid")
     row = ctx.conn.execute("SELECT * FROM training_topics WHERE id = ?", (tid,)).fetchone()
     if row is None:
         raise ApiError(404, "Topic introuvable.")
+    edits.check(ctx.conn, was, ctx.body, row, {"title": "Titre", "content": "Contenu", "quiz_md": "Test", "reference": "Référence"})
     values = _topic_values(ctx.conn, ctx.body, row)
     if values:
         values["updated_at"] = db.utc_now()

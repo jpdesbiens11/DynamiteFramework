@@ -26,8 +26,10 @@
       const boxes = p.evidence.map((e) => el("label", { class: "tb-ev" }, el("input", { type: "checkbox", checked: chosen.has(e.id), disabled: !live,
         onchange: (ev) => { ev.target.checked ? chosen.add(e.id) : chosen.delete(e.id); save(); } }), " " + e.name));
       const save = run(async () => {
-        await api.put(url("/bundles/" + b.id + "/results/" + t.test_id), { result: sel.value, note: note.value, evidence: [...chosen] }); reload();
+        const body = changed();
+        if (body) { await api.put(url("/bundles/" + b.id + "/results/" + t.test_id), body); reload(); }
       });
+      const changed = DA.edits(() => ({ result: sel.value, note: note.value, evidence: [...chosen].sort((x, y) => x - y) }), cur);
       sel.addEventListener("change", save); note.addEventListener("change", save);
       return el("tr", null, el("td", null, el("a", { class: "ag-key", href: T.href("test/" + t.test_id) }, t.test_id), " " + t.title),
         el("td", { class: "tb-res tb-" + (RESULT_CLASS[cur.result] || "none") }, sel), el("td", null, note),
@@ -49,12 +51,14 @@
       const serial = el("input", { type: "text", maxlength: 80, value: b ? b.serial : "", placeholder: "Numéro de série (facultatif)" });
       const note = el("textarea", { rows: 2, maxlength: 2000 }); note.value = b ? b.note : "";
       const error = el("p", { class: "form-error", role: "alert" });
+      const read = () => ({ proto: proto.value, serial: serial.value, note: note.value });
+      const changed = DA.edits(read, b);
       let close = null;
       const form = el("form", { class: "ag-form", onsubmit: async (ev) => {
         ev.preventDefault();
         try {
-          const body = { proto: proto.value, serial: serial.value, note: note.value };
-          if (b) await api.patch(url("/bundles/" + b.id), body); else await api.post(url("/bundles"), body);
+          const body = b ? changed() : read();
+          if (!b) await api.post(url("/bundles"), body); else if (body) await api.patch(url("/bundles/" + b.id), body);
           close(); reload();
         } catch (err) { error.textContent = err.message; }
       } }, field("Prototype testé (identifiant)", proto), field("Numéro de série", serial), field("Note (configuration, firmware, conditions)", note), error,

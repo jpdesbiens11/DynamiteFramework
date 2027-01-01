@@ -57,9 +57,10 @@
       if (long.includes(name)) f.classList.add("gm-wide");
       return f;
     });
+    const changed = DA.edits(() => Object.fromEntries(names.map((n) => [n, inputs[n].type === "checkbox" ? inputs[n].checked : inputs[n].value])), v);
     const save = el("button", { type: "button", class: "btn btn-primary btn-small", onclick: async () => {
-      const body = {};
-      names.forEach((n) => { body[n] = inputs[n].type === "checkbox" ? inputs[n].checked : inputs[n].value; });
+      const body = changed();
+      if (!body) { toast("Aucun changement.", "success"); return; }
       save.disabled = true;
       try {
         const res = await api.put(issueUrl(ctx, issue) + "/change", body);

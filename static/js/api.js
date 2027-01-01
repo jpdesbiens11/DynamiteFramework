@@ -266,6 +266,27 @@
     return word && ADDRESS[word] ? "#/" + ADDRESS[word] + rest : "";
   }
 
+  /* CON-1: what a person changed in a form, and what those fields held when it was opened (« was »). The server refuses the change (409)
+     when a colleague changed the same field since, and a field nobody touched is not sent: nobody's work is erased without a word.
+       const changed = DA.edits(() => ({ title: title.value, note: note.value }), item);   // once the form is filled
+       const body = changed();                                                            // null: nothing changed
+     item: the record as the server gave it. together: fields that only make sense as a group, sent whole when one changes. */
+  function edits(read, item, together) {
+    const first = read();
+    const known = (key) => (item && key in item ? item[key] : first[key]);
+    return function () {
+      const now = read();
+      const keys = new Set(Object.keys(now).filter((key) => JSON.stringify(now[key]) !== JSON.stringify(first[key])));
+      if (!keys.size) return null;
+      const was = {};
+      keys.forEach((key) => { was[key] = known(key) === undefined ? null : known(key); });
+      (together || []).forEach((group) => { if (group.some((key) => keys.has(key))) group.forEach((key) => { if (key in now) keys.add(key); }); });
+      const body = { was };
+      keys.forEach((key) => { body[key] = now[key]; });
+      return body;
+    };
+  }
+
   window.DA = {
     api: {
       get: (url) => request("GET", url),
@@ -279,6 +300,6 @@
     setCsrf(token) { state.csrf = token; },
     onUnauthorized: null,
     ApiError, unreachable, el, clear, field, badge, roleBadge, table, toast, modal, formatDate, initials,
-    registerModule, loadModuleAssets, prefetchModuleAssets, views, addressOf, keyOf, movedAddress,
+    registerModule, loadModuleAssets, prefetchModuleAssets, views, edits, addressOf, keyOf, movedAddress,
   };
 })();

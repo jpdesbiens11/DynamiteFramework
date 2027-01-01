@@ -76,12 +76,14 @@
       };
       const eq = DA.gt.chipPicker(LI.equipment, t.equipment, { placeholder: "+ Ajouter un équipement (liste centrale)…", label: "Ajouter un équipement", empty: "Aucun équipement" });
       const fn = DA.gt.chipPicker(LI.function, t.functions, { placeholder: "+ Ajouter une fonction…", label: "Ajouter une fonction", empty: "Aucune fonction" });
+      const changed = DA.edits(() => Object.assign(Object.fromEntries(Object.entries(f).map(([k, i]) => [k, i.value])),
+        { equipment: eq.value(), functions: fn.value() }), t);
       const error = el("p", { class: "form-error", role: "alert" });
       body.append(el("form", { class: "ag-form ag-block", onsubmit: async (ev) => {
         ev.preventDefault();
         try {
-          const res = await api.patch(T.api("/api/testing/tests/" + encodeURIComponent(t.test_id)),
-            Object.assign(Object.fromEntries(Object.entries(f).map(([k, i]) => [k, i.value])), { equipment: eq.value(), functions: fn.value() }));
+          const body = changed();
+          const res = body ? await api.patch(T.api("/api/testing/tests/" + encodeURIComponent(t.test_id)), body) : { changed: [] };
           toast(res.changed.length ? "Test enregistré." : "Aucun changement.", "success");
           reload();
         } catch (err) { error.textContent = err.message; }

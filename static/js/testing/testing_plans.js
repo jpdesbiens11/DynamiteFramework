@@ -61,9 +61,11 @@
     purpose.value = p.purpose || "";
     const docno = el("input", { type: "text", maxlength: 40, value: p.docno || "", placeholder: p.code });
     const rev = el("input", { type: "text", maxlength: 10, value: p.rev || "A" });
+    const changed = DA.edits(() => Object.assign({ title: title.value, purpose: purpose.value, docno: docno.value, rev: rev.value },
+      draft ? { location: loc.value } : {}), p);
     const save = el("button", { type: "button", class: "btn btn-small", onclick: async () => {
-      const body = { title: title.value, purpose: purpose.value, docno: docno.value, rev: rev.value };
-      if (draft) body.location = loc.value;
+      const body = changed();
+      if (!body) { toast("Aucun changement.", "success"); return; }
       try { await api.patch(T.api("/api/testing/plans/" + code), body); toast("Plan enregistré.", "success"); reload(); } catch (err) { toast(err.message, "error"); }
     } }, "Enregistrer");
     const move = (to) => async () => {
