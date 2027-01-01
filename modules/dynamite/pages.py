@@ -42,11 +42,12 @@ def _parent(conn, project_id, value, own_id=None):
     except (TypeError, ValueError):
         raise ApiError(400, "Page parente invalide.")
     parent = _page(conn, project_id, parent_id)
-    walk = parent
-    while walk is not None:  # refuse a cycle: a page under its own descendant
+    walk, seen = parent, set()
+    while walk is not None and walk["id"] not in seen:  # refuse a cycle: a page under its own descendant
         if own_id is not None and walk["id"] == own_id:
             raise ApiError(400, "Déplacement impossible : une page ne peut pas aller sous sa propre "
                                 "sous-page. Correctif : choisissez un parent hors de cette branche.")
+        seen.add(walk["id"])
         walk = conn.execute("SELECT * FROM dynamite_pages WHERE id = ?", (walk["parent_id"],)).fetchone() \
             if walk["parent_id"] else None
     return parent["id"]
@@ -112,8 +113,9 @@ def api_get(ctx):
     page = _page(conn, project_id, validate.int_param(ctx.params, "page"))
     version = conn.execute("SELECT * FROM dynamite_versions WHERE page_id = ? AND version = ?",
                            (page["id"], page["current_version"])).fetchone()
-    crumbs, walk = [], page
-    while walk["parent_id"]:
+    crumbs, walk, seen = [], page, {page["id"]}
+    while walk["parent_id"] and walk["parent_id"] not in seen:  # CON-5: two pages under each other never turn for ever
+        seen.add(walk["parent_id"])
         walk = conn.execute("SELECT id, title, parent_id FROM dynamite_pages WHERE id = ?",
                             (walk["parent_id"],)).fetchone()
         crumbs.insert(0, {"id": walk["id"], "title": walk["title"]})
@@ -201,6 +203,7 @@ def api_move(ctx):
     project_id = _pid(ctx)
     permissions.require_project_role(ctx.conn, ctx.user, project_id, "editor")
     conn = ctx.conn
+    db.begin_write(conn)
     page = _page(conn, project_id, validate.int_param(ctx.params, "page"))
     parent_id = _parent(conn, project_id, ctx.body.get("parent_id"), own_id=page["id"])
     position = conn.execute("SELECT COALESCE(MAX(position), -1) + 1 FROM dynamite_pages WHERE project_id = ? "
