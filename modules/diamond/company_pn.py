@@ -15,6 +15,7 @@ import re
 from core import audit, db, validate
 from core.errors import ApiError
 
+from . import ai_io as IO
 from . import functions as F
 
 MAX_BYTES, MAX_PNS = 600_000, 3000
@@ -73,6 +74,7 @@ def parse(text):
     """{rows: [{line, pn, rev, designation, supplier, material}], problems: [...]} -- nothing written."""
     if len(str(text or "").encode("utf-8")) > MAX_BYTES:
         raise ApiError(413, "Fichier trop gros ({} Ko au plus). Correctif : exportez seulement les pièces du produit.".format(MAX_BYTES // 1000))
+    IO.readable(str(text or ""))
     rows = _rows(text)
     if not rows:
         raise ApiError(400, "Fichier vide. Correctif : un CSV avec au moins la colonne PN.")

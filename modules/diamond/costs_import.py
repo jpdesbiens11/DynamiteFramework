@@ -17,6 +17,7 @@ import re
 from core import db
 from core.errors import ApiError
 
+from . import ai_io as IO
 from . import costs as C
 from . import functions as F
 
@@ -59,6 +60,7 @@ def parse(text):
     """{currency, volumes, nre: [...], lines: [...], problems: [...]} from the file, nothing written."""
     out = {"currency": None, "volumes": None, "nre": [], "lines": [], "problems": []}
     section = None
+    IO.readable(text)
     for n, row in enumerate(_rows(text), 1):
         if not any(row):
             section = None if section in ("summary", "volumes") else section

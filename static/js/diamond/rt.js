@@ -147,7 +147,7 @@
         apply.disabled = !boxes.length;
       } catch (err) { if (mine === run) { DA.clear(result); result.append(el("p", { class: "form-error", role: "alert" }, err.message)); } }
     }
-    file.addEventListener("change", async () => { if (file.files[0]) { text.value = await file.files[0].text(); check(); } });
+    file.addEventListener("change", async () => { if (file.files[0]) { text.value = (await DA.agile.readCsvFile(file.files[0])).text; check(); } });
     text.addEventListener("change", check);
     apply.addEventListener("click", async () => {
       const n = boxes.filter(([, b]) => b.checked).length;

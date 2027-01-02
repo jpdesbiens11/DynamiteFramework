@@ -17,6 +17,7 @@ import math
 from core import audit, db
 from core.errors import ApiError
 
+from . import ai_io as IO
 from . import char_spec as SP
 from . import process as PR
 
@@ -80,6 +81,7 @@ def parse(text, default_date):
     """Values from text: one per line, « valeur », « valeur ; date », « valeur ; date ; lot » or a CSV with a header
     (Valeur / Value, Date, Lot / Échantillon / Série). Returns ([(value, date, sample)], problems)."""
     text = str(text or "").lstrip("\ufeff")
+    IO.readable(text)
     first = text.split("\n", 1)[0]
     # the separator: « ; » or a tab when there is one; a comma only when the first line is a header (« Valeur,Date,Lot ») --
     # otherwise « 2,05 » is one value with a decimal comma, never two cells

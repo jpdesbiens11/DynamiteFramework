@@ -74,7 +74,7 @@
     const result = el("div");
     const apply = el("button", { type: "button", class: "btn btn-primary", disabled: true }, "Appliquer la sélection");
     let boxes = [], close = () => {}, run = 0;
-    file.addEventListener("change", async () => { if (file.files[0]) { text.value = await file.files[0].text(); check(); } });
+    file.addEventListener("change", async () => { if (file.files[0]) { text.value = (await DA.agile.readCsvFile(file.files[0])).text; check(); } });
     async function check() {
       const mine = ++run;
       DA.clear(result);
