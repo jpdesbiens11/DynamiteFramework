@@ -1,7 +1,7 @@
 """What Forge says to the core (0.1.0): the search of the top bar, « Changements », the Dashboard, Bob le mineur."""
 from urllib.parse import quote
 
-from . import labels as L, model
+from . import crud, labels as L, model
 from .tables import T
 
 SEARCHED = {"processes": ("name", ("purpose", "area", "customer", "notes")), "steps": ("name", ("description", "notes")),
@@ -23,7 +23,7 @@ def search(conn, projects, q):
             named = table.called(dict(r))
             h = q.hit("process", q.score(code, named, tuple(r[o] for o in others)), space, "{} {}".format(code, named),
                       "#/forge/{}/{}".format(space, table.page), r[others[0]], r["updated_at"], extra=table.one)
-            if h:
+            if h and not crud.archived_above(conn, key, r):  # the pages no longer show it
                 hits.append(dict(h, focus=code))
     return hits
 
