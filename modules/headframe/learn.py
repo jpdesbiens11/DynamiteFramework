@@ -10,7 +10,7 @@ from core.errors import ApiError
 from . import api, crud  # api: loaded by name only, it reads the model that calls attach()
 from .tables import T
 
-FEW = 3  # below, « 1 person passed » would point at somebody: the count is hidden
+FEW = 3  # below, « 1 person passed » would point at somebody: the count is hidden, whoever started; nobody at all points at no one
 
 
 def attach(conn, pid, data):
@@ -28,10 +28,11 @@ def attach(conn, pid, data):
             parsed, problems = quiz.parse(t["quiz_md"]) if t["quiz_md"].strip() else ({"questions": []}, [])
             f["topic"] = {"id": t["id"], "code": t["code"], "title": t["title"], "content": t["content"], "reference": t["reference"], "quiz_md": t["quiz_md"],
                           "questions": 0 if problems else len(parsed["questions"]), "started": t["started"] if t["started"] >= FEW else None,
-                          "passed": t["passed"] if t["started"] >= FEW else None}
+                          "passed": t["passed"] if t["started"] >= FEW and not 0 < t["passed"] < FEW else None}
         f["hours_total"] = round(f["people"] * f["hours"], 1) if f["people"] is not None and f["hours"] is not None else None
         f["cost"] = round(f["hours_total"] * rate, 2) if f["hours_total"] is not None and rate is not None else None
-        f["left"] = max(0, f["people"] - (f["trained"] or 0)) if f["people"] is not None else None
+        trained = 0 if f["trained"] is None and f["status"] == "planned" else f["trained"]  # not begun: every place is still to fill; begun and not counted: unknown
+        f["left"] = max(0, f["people"] - trained) if f["people"] is not None and trained is not None else None
 
 
 def without_answers(ctx, pid, data):

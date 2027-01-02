@@ -69,7 +69,7 @@ class FiguresTest(AiCase):
         table, who = self.slide("change")["blocks"][:2]
         self.assertEqual((table["rows"][0][2]["text"], table["rows"][0][2]["sub"]), ("10 → 9", "1 activité chiffrée sur 4"))
         self.assertIn("1 activité chiffrée sur 4", who["title"])
-        self.assertEqual([r["total"].replace("\xa0", " ") for r in who["rows"]], ["10 h", "9 h"])
+        self.assertEqual([r["total"].replace("\xa0", " ") for r in who["rows"]], ["100 h", "90 h"])  # ten times a year
         row = self.model()["branches"]["rows"][0]
         self.assertEqual((row["hours"]["before"], row["hours"]["target"], row["hours"]["today"], row["year"]["today"]), (10, 9, 75, 750))  # the panel of Diamond reads the first two
 

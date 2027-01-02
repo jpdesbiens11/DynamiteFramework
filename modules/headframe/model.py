@@ -228,12 +228,12 @@ def open_risks(data, step_ids):
     return out + [d["code"] for d in data["fmea"] if d["high"] and d["control"] != "passed" and d["step_id"] in ids]
 
 
-def _share(activities, field, hours):
-    """Hours of one run by who does the work: {actor: hours}."""
+def _share(activities, field, hours, times):
+    """Hours by who does the work: {actor: hours}. times: {step id: how many runs to count}."""
     out = {}
     for a in activities:
         if a[field] != "none":
-            out[a[field]] = round(out.get(a[field], 0) + (a[hours] or 0), 4)
+            out[a[field]] = round(out.get(a[field], 0) + (a[hours] or 0) * times[a["step_id"]], 4)
     return out
 
 
@@ -275,6 +275,10 @@ def totals(data):
     balance = round((money or 0) + (time_money or 0), 2) if money is not None or time_money is not None else None
     acts = data["activities"]
     both = [a for a in acts if None not in C.both_hours(a)]  # who works today and in the target: the same activities on each side (JSA-9)
+    runs = {p["id"]: p["runs_per_year"] for p in data["processes"]}
+    times = {e["id"]: runs[e["process_id"]] for e in data["steps"]}
+    by_year = bool(both) and all(times[a["step_id"]] is not None for a in both)  # a yearly study and a daily answer only add up over a year
+    times = times if by_year else dict.fromkeys(times, 1)
     return {"hours_year": total(data["steps"], "hours_year"), "measured_year": total(data["steps"], "measured_year"),
             "time_money_year": time_money, "client_year": round(sum(client), 2) if client else None,
             "client_value": round(sum(theirs), 2) if theirs else None,
@@ -283,7 +287,7 @@ def totals(data):
             "tool_cost_year": tool_cost, "investment": invest, "money_year": money, "balance_year": balance,
             "payback_months": round(12 * invest / balance, 1) if invest and (balance or 0) > 0 else None,
             "kinds": {k: dict(v, estimated=round(v["estimated"], 2), measured=round(v["measured"], 2)) for k, v in kinds.items()},
-            "actors_before": _share(both, "actor_before", "hours_before"), "actors_after": _share(both, "actor_after", "hours_after"),
+            "actors_by_year": by_year, "actors_before": _share(both, "actor_before", "hours_before", times), "actors_after": _share(both, "actor_after", "hours_after", times),
             "activities_known": sum(e["hours"]["known"] for e in data["steps"]), "activities": len(acts),
             "high_risks": sum(1 for r in data["risks"] + data["fmea"] if r["high"]),
             "open_high_risks": sum(1 for r in data["risks"] + data["fmea"] if r["high"] and r["control"] != "passed")}

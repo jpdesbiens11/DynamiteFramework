@@ -3,6 +3,7 @@ import csv
 import io
 import unittest
 
+from core import db
 from tests.test_headframe_ai_api import GOOD, AiCase
 
 
@@ -139,6 +140,65 @@ class ProvenSomewhereTest(HonestCase):
         self.start(s)
         self.prove("step", s, (20,), (5,))
         self.assertNotIn("notez les heures réelles", self.advice("compare"))
+
+
+class SlidesTest(HonestCase):
+    def test_no_cheapest_option_while_the_work_of_people_has_no_price(self):
+        tool = self.add("tools", name="Agent", kind="agent")
+        self.add("options", name="Modèle local", place="pc", tool_id=tool, setup_hours=200, admin_hours=40, data_ok="yes")
+        self.web(tool, seats=1)
+        slide, row = self.slide("models"), lambda: next(r for r in self.block("models", "table")[0]["rows"] if r[0]["code"] == "M-1")
+        self.assertEqual([c["sub"].replace("\xa0", " ").replace("\u202f", " ") for c in row()[2:5]], ["+ 40 h", "+ 200 h", "+ 1 640 h"])
+        self.assertEqual(([b["type"] for b in slide["blocks"]], "non compté" in slide["note"]), (["table"], True))
+        self.call("PUT", "/settings", {"hourly_rate": 100})
+        slide = self.slide("models")
+        self.assertEqual((slide["blocks"][1]["items"][0]["code"], "non compté" in slide["note"], {c["sub"] for c in row()[2:5]}), ("M-2", False, {""}))
+
+    def test_a_date_and_a_source_are_said_of_all_the_prices_or_counted(self):
+        first = self.web()
+        self.add("options", name="Poste déjà là", place="pc")  # no price: nothing to check
+        self.assertIn("2026-12-01", self.slide("models")["note"])
+        self.web(price_date="", source="")
+        self.assertIn("Prix datés : 1 sur 2 · Sources notées : 1 sur 2", self.slide("models")["note"].replace("\xa0", " "))
+        self.call("PATCH", "/options/{}".format(first), {"source": ""})
+        self.assertIn("Sources notées : 0 sur 2", self.slide("models")["note"].replace("\xa0", " "))
+
+    def test_the_hours_of_training_say_what_they_leave_out(self):
+        f = self.add("trainings", title="Juger une réponse", people=10, hours=2)
+        hours = lambda: next(i for i in self.block("learn", "tiles")[0]["items"] if i["label"] == "Heures de formation")["sub"]
+        self.assertEqual(hours(), "pour tous")
+        self.add("trainings", title="Écrire une demande", people=50)
+        self.assertEqual(hours(), "1 formation(s) chiffrée(s) sur 2")
+        left = lambda **change: (self.call("PATCH", "/trainings/{}".format(f), change), self.one("trainings", f)["left"])[1]
+        self.assertEqual([left(status="planned"), left(status="running"), left(trained=4), left(trained=0)], [10, None, 6, 10])  # begun, and nobody counted: unknown
+
+    def test_who_does_the_work_adds_up_over_a_year(self):
+        processes = []
+        for name, runs, hours, actor in (("Étude annuelle", 1, 100, "human"), ("Réponse au client", 1000, 1, "ai")):
+            p = self.add("processes", name=name, runs_per_year=runs)
+            s = self.add("steps", process_id=p, name=name)
+            self.add("activities", step_id=s, name=name, actor_before="human", hours_before=hours, actor_after=actor, hours_after=hours, checkpoint="Une personne relit.")
+            processes.append(p)
+
+        def target():
+            b = self.block("change", "shares")[0]
+            return "par an" in b["title"], {p["key"]: p["value"] for p in b["rows"][1]["parts"]}
+        self.assertEqual(target(), (True, {"human": 100, "ai": 1000}))
+        self.call("PATCH", "/processes/{}".format(processes[0]), {"runs_per_year": None})
+        self.assertEqual(target(), (False, {"human": 100, "ai": 1}))  # a year is unknown: one run of each, and the title says so
+
+
+class FewPeopleTest(HonestCase):
+    def test_fewer_than_three_who_passed_stay_hidden(self):
+        f = self.add("trainings", title="Juger", people=5)
+        topic = self.call("POST", "/trainings/{}/topic".format(f), {"content": "Une page."})["topic"]
+        people = [self.person("apprenti{}".format(n)).uid for n in range(4)]
+        seen = lambda: [self.one("trainings", f)["topic"][k] for k in ("started", "passed")]
+        for passed, want in ((0, 0), (1, None), (2, None), (3, 3)):
+            with db.connect() as conn:
+                conn.execute("DELETE FROM training_items WHERE topic_id = ?", (topic,))
+                conn.executemany("INSERT INTO training_items (user_id, topic_id, year, quiz_passed, created_at, updated_at) VALUES (?, ?, 2026, ?, '', '')", [(u, topic, int(n < passed)) for n, u in enumerate(people)])
+            self.assertEqual(seen(), [4, want])
 
 
 if __name__ == "__main__":
