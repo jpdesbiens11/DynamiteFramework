@@ -1,1 +1,12 @@
-{}
+{
+"Ce projet n'est plus ouvert aux feuilles de temps : le code de cette plage ne se change plus. Correctif : gardez-le, ou choisissez un autre projet.": "This project is no longer open to timesheets: the code of this range can no longer be changed. Fix: keep it, or choose another project.",
+"Champ expectation réservé à votre gestionnaire : ce qu'il attend, c'est lui qui l'écrit. Correctif : créez l'objectif sans ce champ.": "The expectation field belongs to your manager, who writes what is expected. Fix: create the objective without this field.",
+"JSON illisible : des listes ou des objets imbriqués sans fin. Correctif : gardez quelques niveaux seulement.": "Unreadable JSON: lists or objects nested without end. Fix: keep only a few levels.",
+"JSON invalide. Correctif : envoyez un objet JSON en UTF-8.": "Invalid JSON. Fix: send a JSON object in UTF-8.",
+"La leçon n'aurait plus rien. Correctif : gardez un contenu, un lien ou un test.": "The lesson would have nothing left. Fix: keep a content, a link or a test.",
+"Les cases déjà notées comparent chaque concept à la référence actuelle : elles ne voudraient plus rien dire contre une autre. Correctif : « Nouveau tour » repart avec la nouvelle référence et des cases à noter ; ce tour-ci reste comme il est.": "The cells already scored compare each concept with the current reference: against another one they would mean nothing. Fix: « New round » starts from the new reference with cells to score; this round stays as it is.",
+"Retour de tout le site à un point en cours : rien n'a été enregistré. Correctif : reconnectez-vous dans un instant, puis recommencez.": "The whole site is going back to a point: nothing was saved. Fix: sign in again in a moment, then start over.",
+"Une mise à jour est déjà en cours, ou le site redémarre. Correctif : attendez une dizaine de secondes, puis rechargez la page.": "An update is already running, or the site is restarting. Fix: wait about ten seconds, then reload the page.",
+"Votre propre adresse de récupération se change avec votre mot de passe. Correctif : menu à votre nom → « Courriel de récupération ».": "Your own recovery address is changed with your password. Fix: menu at your name → “Recovery e-mail”.",
+"Vérifiez le numéro, ou videz « key » pour créer le ticket avec le numéro suivant. Un numéro aussi haut ferait sauter la numérotation de tous les tickets suivants.": "Check the number, or empty « key » to create the ticket with the next number. Such a high number would make the numbering of every later ticket jump."
+}
