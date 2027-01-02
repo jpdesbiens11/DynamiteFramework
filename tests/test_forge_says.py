@@ -117,6 +117,16 @@ class DeckTest(SaysCase):
         self.assertEqual(status, 200)
 
 
+    def test_a_revision_gives_its_own_powerpoint_and_stays_read_only(self):
+        self.tree()
+        person = self.person("vue{}".format(self.pid), {self.pid: "editor"})
+        label = self.admin("POST", "/api/baselines", {"title": "Avant"})[1]["baseline"]["label"]
+        self.assertEqual(person("POST", "/api/baselines/view", {"label": label})[0], 200)
+        status, file = person("POST", self.base + "/strategy.pptx", {})
+        self.assertEqual((status, file[:2]), (200, "PK"))
+        self.assertEqual(person("POST", self.base + "/processes", {"name": "Non"})[0], 409)
+
+
 class BobTest(SaysCase):
     def test_bob_reads_every_action_late_first(self):
         me = self.model()["members"][0]["id"]
