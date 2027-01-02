@@ -37,6 +37,52 @@ class HonestCase(AiCase):
         return wave
 
 
+class AnAiIsAnAiTest(HonestCase):
+    def test_an_agent_behind_automatic_has_the_checks_of_an_ai(self):
+        _p, s, a = self.tree()
+        agent, script = self.add("tools", name="Agent", kind="agent", data_rule="Code public"), self.add("tools", name="Script", kind="automation")
+        self.call("PATCH", "/steps/{}".format(s), {"leaves": "nothing"})
+
+        def told(actor, tool):
+            self.call("PATCH", "/activities/{}".format(a), {"actor_after": actor, "tools_after": [tool], "checkpoint": ""})
+            m = self.model()
+            checks = m["rollout"]["steps"][0]["checks"]
+            return m["activities"][0]["ai_acts"], m["steps"][0]["leak"], checks["target"]["state"], checks["pilot"]["state"], "personne ne vérifie" in self.advice("compare")
+        self.assertEqual(told("ai", agent), (True, "alone", "stop", "todo", True))
+        self.assertEqual(told("auto", agent), told("ai", agent))
+        self.assertEqual(told("auto", script), (False, "", "ok", "skip", False))  # a test bench is no AI
+        self.call("PATCH", "/activities/{}".format(a), {"actor_after": "auto", "tools_after": [agent], "checkpoint": "Une personne relit un cas sur dix."})
+        self.assertEqual(self.block("change", "list")[0]["items"][0]["code"], "A-1")
+
+
+class GivenUpTest(HonestCase):
+    def test_a_tool_given_up_is_to_be_replaced(self):
+        _p, _s, a = self.tree()
+        tool = self.add("tools", name="Assistant", kind="assistant", annual_cost=5000, data_rule="Code public")
+        self.call("PATCH", "/activities/{}".format(a), {"tools_after": [tool]})
+        self.call("PATCH", "/tools/{}".format(tool), {"status": "adopted"})
+        self.assertEqual((self.check("tool")["state"], "abandonné" in self.advice("compare")), ("ok", False))
+        hours = self.model()["totals"]["hours_year"]
+        self.call("PATCH", "/tools/{}".format(tool), {"status": "dropped"})
+        left = self.check("tool")
+        self.assertEqual((left["state"], left["page"], left["focus"], "O-1" in left["text"]), ("todo", "compare", "A-1", True))
+        self.assertIn("A-1 : compte sur un outil abandonné", self.advice("compare"))
+        self.assertEqual(self.model()["totals"]["hours_year"], hours)  # the figures are those a person typed: they are not changed for them
+        self.call("PATCH", "/activities/{}".format(a), {"tools_before": [tool]})  # given up, in use today: the target still counts on it
+        self.assertEqual(self.check("tool")["state"], "todo")
+
+    def test_a_gain_of_a_pilot_that_stopped_is_said(self):
+        pilot = self.add("pilots", name="Essai")
+        g = self.add("gains", title="Une étude de plus", kind="client_revenue", amount=50000, confidence=100, evidence="Devis", pilot_id=pilot)
+        self.tree()
+        said = lambda: "G-1 : relié à un projet pilote arrêté" in self.advice("gains")
+        self.assertFalse(said())
+        self.call("PATCH", "/pilots/{}".format(pilot), {"stage": "done", "decision": "stop"})
+        self.assertEqual((said(), self.model()["totals"]["balance_year"]), (True, 50000))
+        self.prove("gain", g, after=(48000,))
+        self.assertFalse(said())  # it came all the same
+
+
 class ProvenSomewhereTest(HonestCase):
     def test_a_gain_or_a_delay_is_a_proof_of_the_step(self):
         for kind in ("gain", "lead"):

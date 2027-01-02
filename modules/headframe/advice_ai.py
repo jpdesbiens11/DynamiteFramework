@@ -9,7 +9,7 @@ def _codes(rows, limit=5):
 
 
 def build(d, say):
-    with_ai = {a["step_id"] for a in d["activities"] if a["actor_after"] in ("both", "ai")}
+    with_ai = {a["step_id"] for a in d["activities"] if a["ai_acts"]}
     waves = {w["id"]: w for w in d["waves"]}
     _fit(d, say, with_ai)
     _options(d, say)

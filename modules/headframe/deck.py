@@ -246,7 +246,7 @@ def change(d, n):
          if p["hours"]["known"] else _cell("à mesurer", num=True),
          _cell("{} → {}".format(n.num(p["lead_before"]), "à fixer" if p["lead_target"] is None else n.num(p["lead_target"])) if p["lead_before"] is not None else "à mesurer", num=True)]
         for p in rows[:ROWS]]}] + _more(rows, ROWS) + _who(d, n)
-    kept = [{"code": a["code"], "text": _cut(a["checkpoint"])} for a in d["activities"] if a["actor_after"] in ("both", "ai") and a["checkpoint"]]
+    kept = [{"code": a["code"], "text": _cut(a["checkpoint"])} for a in d["activities"] if a["ai_acts"] and a["checkpoint"]]
     blocks += _list("Ce qu'une personne vérifie", kept, max(2, ROWS - len(rows)))
     return {"key": "change", "title": "Ce qui change dans le travail", "lead": "D'aujourd'hui à la cible, avec toujours une personne qui vérifie.", "blocks": blocks,
             "note": "Heures d'une fois du processus : une estimation, tant que Testing ne les a pas prouvées." if any(p["hours"]["known"] for p in rows) else

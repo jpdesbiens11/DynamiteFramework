@@ -29,7 +29,7 @@
   function side(ui, a, when) {
     const m = ui.m, who = a["actor_" + when], guard = when === "after" && ["both", "ai", "auto"].includes(who);
     return el("td", { class: "hf-side" }, el("div", { class: "hf-side-in" }, H.figure(m, who, "l"), el("div", null, el("strong", null, m.labels.actors[who]), who === "none" ? null : el("div", { class: "hf-with" }, H.toolChips(m, a["tools_" + when], ui)),
-      guard ? a.checkpoint ? el("div", { class: "hf-sign hf-check", "data-tip": "Contrôle humain" }, H.picto("verify"), el("span", null, a.checkpoint)) : H.sign("risk", "Contrôle humain à écrire", "s", "hf-missing") : null)));
+      !guard ? null : a.checkpoint ? el("div", { class: "hf-sign hf-check", "data-tip": "Contrôle humain" }, H.picto("verify"), el("span", null, a.checkpoint)) : a.ai_acts ? H.sign("risk", "Contrôle humain à écrire", "s", "hf-missing") : null)));
   }
 
   function hours(a) {

@@ -92,6 +92,11 @@ class KeepsTest(unittest.TestCase):
         self.assertEqual(self.leak("client", [("idea", "inside")], actor="ai"), ([], ""))  # inside, with what belongs to the client: the experts keep nothing there
         self.assertEqual(self.leak("pieces", out, actor="ai"), (["O-1"], ""))
 
+    def test_an_ai_that_runs_by_itself_is_an_ai(self):
+        """« Automatisé » with an agent as its tool: the same checks as « IA ». With a script, none."""
+        inside = [("idea", "inside")]
+        self.assertEqual([self.leak("nothing", inside, actor="auto", kind=kind)[1] for kind in ("agent", "assistant", "automation", "software")], ["alone", "alone", "", ""])
+
 
 FIELDS = ("seats seat_month requests_month tokens_in tokens_out price_in price_out fixed_month hour_price hours_month purchase life_years power_w power_price "
           "setup_hours admin_hours fx memory_gb memory_need price_date").split()
