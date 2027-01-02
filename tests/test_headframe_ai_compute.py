@@ -206,6 +206,11 @@ class SlideNumbersTest(unittest.TestCase):
         self.assertEqual([en.num(1610.4, 0), en.money(-13484), en.hours(65.6), en.percent(90)], ["1,610", "−$13,484", "65.6\u00a0h", "90%"])
         self.assertEqual([fr.num(None), fr.money(None), fr.hours(None)], ["—"] * 3)
 
+    def test_a_half_goes_up_as_on_the_screen(self):
+        fr, en = deck.Numbers("fr", "CAD"), deck.Numbers("en", "CAD")
+        self.assertEqual([fr.num(0.5, 0), fr.num(2.5, 0), fr.num(3.25), fr.num(2.25), fr.num(1.005, 2), fr.num(-2.25), fr.num(7)], ["1", "3", "3,3", "2,3", "1,01", "−2,3", "7"])
+        self.assertEqual([fr.num(-0.04), fr.money(-0.3), en.money(-0.3), en.money(-0.5)], ["0", "0\u00a0$", "$0", "−$1"])
+
     def test_a_long_text_is_cut_between_two_words(self):
         self.assertEqual(deck._cut("un cas pour chaque erreur que rien ne voit", 24), "un cas pour chaque…")
         self.assertEqual(deck._cut("un cas pour chaque erreur", 19), "un cas pour chaque…")  # the limit falls right after a word

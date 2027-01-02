@@ -11,7 +11,7 @@
     const people = (key) => {
       const x = s[key];
       const sub = x.change !== null ? [el("span", null, H.signed(x.change)), " ", el("span", null, "depuis l'avant")] : x.last !== null ? el("span", null, "Reprendre la mesure") : el("span", null, "Pas encore mesurée");
-      return [x.last === null ? "—" : H.num(x.last) + " / 10", sub, x.change === null ? "" : x.change <= -1 ? "bad" : x.change > 0 ? "good" : ""];
+      return [x.last === null ? "—" : H.num(x.now) + " / 10", sub, x.change === null ? "" : x.change <= -1 ? "bad" : x.change > 0 ? "good" : ""];
     };
     const e = people("employees"), c = people("customers");
     const wave = m.waves.find((w) => w.status === "active"), next = m.waves.find((w) => w.status === "planned");

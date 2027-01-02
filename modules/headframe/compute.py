@@ -175,6 +175,12 @@ def criterion_met(c):
     return c["measured"] <= c["target"] if c["direction"] == "down" else c["measured"] >= c["target"]
 
 
+def _mark(rows):
+    """(mean of these marks weighted by the number of answers, that number)"""
+    weight = sum(p["responses"] or 1 for p in rows)
+    return sum(p["score"] * (p["responses"] or 1) for p in rows) / weight, weight
+
+
 def satisfaction(pulses):
     """{audience: {phases: {phase: {score, count, responses}}, last, last_date, now, change}}. now: the mark to show beside « change », which compares like
     with like: each process measured before, then during or after, with itself. Nothing compares yet: now is the mean of the latest phase."""
@@ -185,10 +191,18 @@ def satisfaction(pulses):
         for phase in L.PHASES:
             rows = [p for p in mine if p["phase"] == phase]
             if rows:
-                weight = sum(p["responses"] or 1 for p in rows)
-                phases[phase] = {"score": round(sum(p["score"] * (p["responses"] or 1) for p in rows) / weight, 1), "count": len(rows),
+                phases[phase] = {"score": round(_mark(rows)[0], 1), "count": len(rows),
                                  "responses": sum(p["responses"] or 0 for p in rows)}
-        now = phases.get("after") or phases.get("during")
+        places, pairs = {}, []
+        for p in mine:
+            places.setdefault(p.get("process_id"), {}).setdefault(p["phase"], []).append(p)
+        for here in places.values():
+            then = here.get("after") or here.get("during")
+            if then and "before" in here:
+                pairs.append((_mark(here["before"])[0],) + _mark(then))
+        people = sum(n for _b, _t, n in pairs)
+        latest = next((phases[k]["score"] for k in ("after", "during", "before") if k in phases), None)
         out[audience] = {"phases": phases, "last": mine[-1]["score"] if mine else None, "last_date": mine[-1]["date"] if mine else "",
-                         "change": round(now["score"] - phases["before"]["score"], 1) if now and "before" in phases else None}
+                         "now": round(sum(t * n for _b, t, n in pairs) / people, 1) if pairs else latest,
+                         "change": round(sum((t - b) * n for b, t, n in pairs) / people, 1) if pairs else None}
     return out

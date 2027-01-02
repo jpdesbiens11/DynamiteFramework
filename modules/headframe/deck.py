@@ -9,6 +9,7 @@ company does not need its slide. Only two things are typed: the message
 and the decision asked for. A slide too full for its page gets smaller letters, on the screen as in the file (0.2.1, D-F-025).
 """
 import re
+from decimal import ROUND_HALF_UP, Decimal
 
 from . import costs, labels as L, scaffold
 
@@ -28,7 +29,7 @@ class Numbers:
     def num(self, v, digits=1):
         if v is None:
             return "—"
-        text = "{:,.{}f}".format(abs(v), digits)
+        text = "{:,.{}f}".format(Decimal(repr(abs(v))).quantize(Decimal(1).scaleb(-digits), ROUND_HALF_UP), digits)  # a half goes up, as in the browser
         if digits:
             text = text.rstrip("0").rstrip(".")
         text = text if self.en else text.replace(",", "\u202f").replace(".", ",")
@@ -41,7 +42,7 @@ class Numbers:
         if v is None:
             return "—"
         if self.en:
-            return ("−" if v < 0 else "") + self.symbol + ("\u00a0" if len(self.symbol) > 1 else "") + self.num(abs(v), digits)
+            return ("−" if self.num(v, digits).startswith("−") else "") + self.symbol + ("\u00a0" if len(self.symbol) > 1 else "") + self.num(abs(v), digits)
         return self.num(v, digits) + "\u00a0" + self.symbol
 
     def percent(self, v):
@@ -85,8 +86,8 @@ def _people(d, n):
     for key, label in (("employees", "Satisfaction des employés"), ("customers", "Satisfaction des clients")):
         s = d["satisfaction"][key]
         change = s["change"]
-        out.append(_tile(label, "—" if s["last"] is None else n.num(s["last"]) + " / 10",
-                         "à mesurer avant de changer" if s["last"] is None else "point de départ" if change is None else "écart : " + ("+" if change > 0 else "") + n.num(change),
+        out.append(_tile(label, "—" if s["now"] is None else n.num(s["now"]) + " / 10", "à mesurer avant de changer" if s["now"] is None else
+                         ("point de départ" if list(s["phases"]) == ["before"] else "sans départ à comparer") if change is None else "écart : " + ("+" if change > 0 else "") + n.num(change),
                          "" if change is None else "bad" if change <= -1 else "good" if change > 0 else ""))
     return out
 

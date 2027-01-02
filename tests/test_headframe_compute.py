@@ -155,6 +155,16 @@ class PeopleTest(unittest.TestCase):
         self.assertEqual(s["employees"]["change"], -1.0)
         self.assertIsNone(s["customers"]["change"])
 
+    def test_satisfaction_shows_the_mark_that_its_change_compares(self):
+        def sat(*rows):
+            s = C.satisfaction([{"number": n, "audience": "employees", "phase": phase, "score": score, "responses": 10, "date": "2026-01-0{}".format(n), "process_id": place} for n, (phase, score, place) in enumerate(rows, 1)])["employees"]
+            return s["now"], s["change"]
+        self.assertEqual(sat(("before", 7, None), ("during", 4, None), ("during", 8, None)), (6, -1))  # « 8 / 10, −1 »: two different things
+        self.assertEqual(sat(("before", 9, 1), ("before", 4, 2), ("during", 5, 2)), (5, 1))  # the only one asked again is happier
+        self.assertEqual(sat(("before", 4, 1), ("during", 9, 2)), (9, None))  # two different processes say nothing of each other
+        self.assertEqual(sat(("before", 6, 1), ("during", 5, 1), ("after", 8, 1)), (8, 2))
+        self.assertEqual((sat(("before", 6, 1)), sat()), ((6, None), (None, None)))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
