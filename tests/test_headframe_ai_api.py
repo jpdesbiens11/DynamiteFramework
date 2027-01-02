@@ -67,11 +67,11 @@ class OptionTest(AiCase):
         self.call("PUT", "/settings", {"hourly_rate": 100})
         tool = self.add("tools", name="Assistant", kind="assistant")
         first, second = self.web(tool, setup_hours=3), self.web(tool, name="Autre", seat_month=30)
-        self.assertTrue(self.call("POST", "/options/{}/choose".format(first))["cost_written"])
-        self.assertEqual((self.one("tools", tool)["annual_cost"], self.one("tools", tool)["setup_cost"]), (1200, 300))
+        self.assertTrue(self.call("POST", "/options/{}/choose".format(first))["cost_known"])
+        self.assertEqual((self.one("tools", tool)["annual"], self.one("tools", tool)["setup"]), (1200, 300))
         self.call("POST", "/options/{}/choose".format(second))  # one at a time: the first goes back to the comparison
         self.assertEqual([self.one("options", i)["status"] for i in (first, second)], ["idea", "chosen"])
-        self.assertEqual(self.one("tools", tool)["annual_cost"], 1800)
+        self.assertEqual((self.one("tools", tool)["annual"], self.one("tools", tool)["annual_cost"]), (1800, None))  # 0.7.3: read where it stands, never copied
 
     def test_neither_the_form_nor_the_rule_on_data_can_be_bypassed(self):
         self.tree()
@@ -89,8 +89,8 @@ class OptionTest(AiCase):
         self.tree()
         tool = self.add("tools", name="Assistant", kind="assistant")
         o = self.add("options", name="API sans prix", place="api", tool_id=tool, data_ok="yes")
-        self.assertFalse(self.call("POST", "/options/{}/choose".format(o))["cost_written"])
-        self.assertIsNone(self.one("tools", tool)["annual_cost"])
+        self.assertFalse(self.call("POST", "/options/{}/choose".format(o))["cost_known"])
+        self.assertIsNone(self.one("tools", tool)["annual"])
         self.assertIn("le coût reste inconnu", self.advice("options"))
 
     def test_only_what_answers_the_same_need_is_compared(self):

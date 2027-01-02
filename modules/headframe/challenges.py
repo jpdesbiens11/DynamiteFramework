@@ -54,7 +54,7 @@ def figures(data, known, rows):
     lead = [f["lead"] for f in parts if f["lead"]["before"] is not None or f["lead"]["target"] is not None]
     for e in steps:
         fact, n = known["steps"][e["id"]], runs[e["process_id"]]
-        today = fact["hours"]["before"]
+        today = fact["hours"]["today"]
         parts.append(dict(fact, year=dict(fact["year"], today=None if today is None or n is None else round(today * n, 1))))
     budget = [p["budget"] for p in data["pilots"] if p["id"] in {i for c in rows for i in c["pilots"]} and p["budget"] is not None]
     if not parts and not budget:

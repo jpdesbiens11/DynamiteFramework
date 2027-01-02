@@ -12,6 +12,8 @@ the plan's rate is the default (a task without a country, a country without its 
 cost: its effort shared equally between its countries, each share at its country's rate; every total adds them up.
 0.60.140 (D-O-153): non-HR costs of the tasks (nonhr.py) by tag; program = HR + non-HR; the cost contingency (reserve)
 is a percentage of the program.
+0.7.3 (D-F-054): a country without a rate has no HR cost (None, « — » on screen), never 0 $; the total keeps what is known and
+says the hours it leaves out (`unrated`). The plan's rate of 0 is « not given yet »: a real rate of 0 is written for its country.
 """
 import datetime as dt
 import json
@@ -110,8 +112,8 @@ def clean_settings(body):
 
 
 def rate_of(code, settings):
-    """Hourly rate of a country: its own, otherwise the plan's (default) rate."""
-    return settings.get("country_rates", {}).get(code or "", settings["hourly_rate"])
+    """Hourly rate of a country: its own, otherwise the plan's (default) rate; None while nobody has given one."""
+    return settings.get("country_rates", {}).get(code or "", settings["hourly_rate"] or None)
 
 
 def effort(task, settings):
@@ -127,22 +129,28 @@ def _group(groups, code):
     return groups.setdefault(code, {"code": code, "tasks": 0, "hours": 0.0, "cost": 0.0, "non_hr": 0.0, "moved": 0.0, "tags": {}})
 
 
+def _hr(cost, hours, unrated):
+    """An HR cost where some hours may have no rate: what is known, or None when nothing of it is."""
+    return None if unrated and unrated >= hours else round(cost, 2)
+
+
 def summary(tasks, start, settings):
     """Totals for the folding « Synthèse » panel at the top of the Gantt."""
-    groups = {}
+    groups, without = {}, 0.0  # the hours that no rate prices
     for t in tasks:
         t["effort"] = round(effort(t, settings), 1)
         t["effort_auto"] = t.get("effort_hours") in (None, "")
         # 0.60.138-139 (D-O-151/152): a task of several countries shares its effort equally, each share at its rate
         codes = countries.codes(t.get("country")) or [""]
-        cost = 0.0
+        cost = unrated = 0.0
         for code in codes:
-            share = t["effort"] / len(codes)
+            share, rate = t["effort"] / len(codes), rate_of(code, settings)
             g = _group(groups, code)
             g["tasks"] += 1
             g["hours"] += share
-            g["cost"] += share * rate_of(code, settings)
-            cost += share * rate_of(code, settings)
+            g["cost"] += share * (rate or 0)
+            cost += share * (rate or 0)
+            unrated += share if rate is None else 0
         for x in t.get("costs") or []:  # 0.60.141 (D-O-154): non-HR per country, line by line
             targets = [x["country"]] if x.get("country") else codes
             for code in targets:
@@ -152,35 +160,39 @@ def summary(tasks, start, settings):
                 g["tags"][x["category"]] = g["tags"].get(x["category"], 0.0) + part
                 if x.get("country") and x["country"] not in codes:
                     g["moved"] += part  # borne by this country for a task of another country
-        t["cost"] = round(cost, 2)
-        t["rate"] = round(cost / t["effort"], 2) if t["effort"] else rate_of(codes[0], settings)
+        without += unrated
+        t["cost"], t["unrated"] = _hr(cost, t["effort"] - 1e-6, unrated), round(unrated, 1)
+        t["rate"] = None if unrated else round(cost / t["effort"], 2) if t["effort"] else rate_of(codes[0], settings)
     hours = sum(t["effort"] for t in tasks)
     first = min([dt.date.fromisoformat(t["start"]) for t in tasks] + [start])
     finish = max([dt.date.fromisoformat(t["end"]) for t in tasks] + [start])
     span = (finish - first).days
     buffer = round(span * settings["contingency_pct"] / 100)
-    cost = sum(t["cost"] for t in tasks)
+    cost = _hr(sum(t["cost"] or 0 for t in tasks), hours - 1e-6, without)
     non_hr = round(sum(t.get("non_hr") or 0 for t in tasks), 2)
-    program = cost + non_hr
+    program = None if cost is None and not non_hr else (cost or 0) + non_hr
+    reserve = (program or 0) * settings["cost_contingency_pct"] / 100
     by_country = sorted(groups.values(), key=lambda g: (g["code"] == "", -(g["cost"] + g["non_hr"])))
     for g in by_country:
         g["label"] = countries.label(g["code"]) or "Sans pays"
         g["hours"] = round(g["hours"], 1)
-        g["cost"] = round(g["cost"], 2)
+        g["rate"] = rate_of(g["code"], settings)
+        g["unrated"] = g["hours"] if g["rate"] is None else 0.0
+        g["cost"] = _hr(g["cost"], g["hours"], g["unrated"])
         g["non_hr"] = round(g["non_hr"], 2)
         g["moved"] = round(g["moved"], 2)
-        g["total"] = round(g["cost"] + g["non_hr"], 2)
+        g["total"] = None if g["cost"] is None and not g["non_hr"] else round((g["cost"] or 0) + g["non_hr"], 2)
         g["tags"] = [{"code": c, "label": nonhr.CATEGORIES[c][0], "amount": round(g["tags"][c], 2)}
                      for c in nonhr.CATEGORIES if g["tags"].get(c)]
-        g["rate"] = rate_of(g["code"], settings)
     critical = [t for t in tasks if t.get("critical")]
     return {"hours": round(hours, 1), "person_weeks": round(hours / settings["hours_per_week"], 1),
-            "cost": round(cost, 2), "non_hr": non_hr, "non_hr_by_tag": nonhr.compile_(tasks), "program": round(program, 2),
-            "cost_contingency": round(program * settings["cost_contingency_pct"] / 100, 2),
-            "cost_total": round(program * (1 + settings["cost_contingency_pct"] / 100), 2),
+            "cost": cost, "unrated": round(without, 1), "non_hr": non_hr, "non_hr_by_tag": nonhr.compile_(tasks),
+            "program": None if program is None else round(program, 2),
+            "cost_contingency": None if program is None else round(reserve, 2),
+            "cost_total": None if program is None else round(program + reserve, 2),
             "start": first.isoformat(), "finish": finish.isoformat(), "weeks": round(span / 7, 1),
             "buffer_days": buffer, "buffer_weeks": round(buffer / 7, 1),
             "finish_with_contingency": (finish + dt.timedelta(days=buffer)).isoformat(),
             "weeks_with_contingency": round((span + buffer) / 7, 1),
             "critical_count": len(critical), "by_country": by_country,
-            "priced": bool(settings["hourly_rate"] or any(settings.get("country_rates", {}).values()) or non_hr)}
+            "priced": bool(settings["hourly_rate"] or settings.get("country_rates") or non_hr)}

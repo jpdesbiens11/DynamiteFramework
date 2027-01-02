@@ -23,7 +23,7 @@ TEXT = {
            "schedule": "Calendrier", "start": "Début", "finish": "Fin prévue", "weeks": "{} semaines", "buffer": "Contingence calendrier",
            "buffer_value": "+ {} sem.", "buffer_hint": "{} % de la durée", "finish_c": "Fin avec contingence",
            "weeks_total": "{} semaines au total", "critical": "{} task(s) critique(s)", "no_rate_chip": "taux horaire à définir",
-           "tasks": "{} task(s)", "rate": "{} h x {} /h"},
+           "tasks": "{} task(s)", "rate": "{} h x {} /h", "unrated": "{} h sans taux horaire"},
     "en": {"title": "Summary — effort, HR cost and schedule", "hr": "Human resources", "effort": "Total effort",
            "pw": "{} person-weeks", "hr_cost": "HR Cost", "no_rate": "Enter the hourly rates (per country)",
            "others": "others ", "non_hr": "Material and services (non-HR)", "no_tag": "No non-HR cost", "lines": "{} line(s) · {} task(s)",
@@ -33,7 +33,7 @@ TEXT = {
            "schedule": "Schedule", "start": "Start", "finish": "Planned finish", "weeks": "{} weeks", "buffer": "Schedule contingency",
            "buffer_value": "+ {} wk", "buffer_hint": "{} % of the duration", "finish_c": "Finish with contingency",
            "weeks_total": "{} weeks in all", "critical": "{} critical task(s)", "no_rate_chip": "hourly rate to set",
-           "tasks": "{} task(s)", "rate": "{} h x {} /h"},
+           "tasks": "{} task(s)", "rate": "{} h x {} /h", "unrated": "{} h without an hourly rate"},
 }
 COUNTRY_EN = {"Sans pays": "No country"}
 TW, GAP, GROUP_GAP = 150.0, 8.0, 18.0
@@ -51,6 +51,8 @@ def num(value, digits=1, lang="fr"):
 
 
 def money(value, currency="CAD", lang="fr"):
+    if value is None:  # nobody knows it: never « 0 $ » (0.7.3, D-F-054)
+        return "—"
     amount = num(round(float(value or 0)), 0, lang)
     sign = SYMBOL[lang].get(currency)
     if lang == "fr":
@@ -96,7 +98,18 @@ def wrap_lines(text, font, size, room, most=2):
 
 def rate_line(settings, cur, lang):
     own = ["{} {}".format(c, num(v, 2, lang)) for c, v in sorted((settings.get("country_rates") or {}).items())]
-    return " · ".join(own + [(TEXT[lang]["others"] if own else "") + num(settings.get("hourly_rate"), 2, lang)]) + " " + cur + "/h"
+    if settings.get("hourly_rate"):
+        own.append((TEXT[lang]["others"] if own else "") + num(settings["hourly_rate"], 2, lang))
+    return " · ".join(own) + " " + cur + "/h" if own else ""
+
+
+def unrated(box, lang):
+    """« 200 h sans taux horaire »: the hours that a figure of money leaves out, or nothing."""
+    return TEXT[lang]["unrated"].format(num(box["unrated"], 0, lang)) if box.get("unrated") else ""
+
+
+def _said(*parts):
+    return " · ".join(p for p in parts if p)
 
 
 def country_label(g, lang):
@@ -153,12 +166,12 @@ def _group_width(group):
 
 def _card_lines(g, sm, cur, lang):
     T = TEXT[lang]
-    lines = [("hr", T["hr_cost"], money(g["cost"], cur, lang)), ("hint", T["rate"].format(num(g["hours"], 0, lang), num(g["rate"], 2, lang)), ""),
+    lines = [("hr", T["hr_cost"], money(g["cost"], cur, lang)), ("hint", unrated(g, lang) or T["rate"].format(num(g["hours"], 0, lang), num(g["rate"], 2, lang)), ""),
              ("nonhr", "Non-HR" if lang == "en" else "Non-RH", money(g["non_hr"], cur, lang) if g["non_hr"] else "—")]
     lines += [("tag", tag_label(t["code"], t["label"], lang), money(t["amount"], cur, lang)) for t in g.get("tags") or []]
     if g.get("moved"):
         lines.append(("moved", T["moved"], money(g["moved"], cur, lang)))
-    if sm.get("program"):
+    if sm.get("program") and g["total"] is not None:
         lines.append(("share", T["share"].format(num(100 * g["total"] / sm["program"], 1, lang)), ""))
     return lines
 
@@ -200,14 +213,14 @@ def groups(sm, settings, lang):
     """The groups of the screen, in its order: [{title, tiles: [(label, value, hint, cls, flag code or None)]} | {title, cards}]."""
     T, cur = TEXT[lang], settings.get("currency") or "CAD"
     m = lambda v: money(v, cur, lang)  # noqa: E731
-    priced = sm.get("priced")
+    priced, without = sm.get("priced"), unrated(sm, lang)
     lands = [g for g in sm.get("by_country") or [] if g["hours"] or g["non_hr"]]
     tags = sm.get("non_hr_by_tag") or []
     out = [{"title": T["hr"], "tiles": [
         (T["effort"], num(sm.get("hours"), 0, lang) + " h", T["pw"].format(num(sm.get("person_weeks"), 1, lang)), "", None),
-        (T["hr_cost"], m(sm.get("cost")) if priced else "—", rate_line(settings, cur, lang) if priced else T["no_rate"], "", None)]
-        + [(country_label(g, lang), m(g["cost"]), "{} h x {} /h · {}".format(num(g["hours"], 0, lang), num(g["rate"], 2, lang),
-                                                                             T["tasks"].format(g["tasks"])), "country", g["code"])
+        (T["hr_cost"], m(sm.get("cost")) if priced else "—", _said(rate_line(settings, cur, lang), without) if priced and sm.get("cost") is not None else T["no_rate"], "", None)]
+        + [(country_label(g, lang), m(g["cost"]), _said(unrated(g, lang) or T["rate"].format(num(g["hours"], 0, lang), num(g["rate"], 2, lang)),
+                                                        T["tasks"].format(g["tasks"])), "country", g["code"])
            for g in lands if g["hours"]]}]
     out.append({"title": T["non_hr"], "tiles": [
         (tag_label(g["code"], g["label"], lang), m(g["amount"]), T["lines"].format(g["lines"], g["tasks"]), "tag", None) for g in tags]
@@ -216,9 +229,9 @@ def groups(sm, settings, lang):
     if lands:
         out.append({"title": T["by_country"], "cards": lands})
     out.append({"title": T["program"], "tiles": [
-        (T["program_cost"], m(sm.get("program")) if priced else "—", T["program_hint"].format(m(sm.get("cost")), m(sm.get("non_hr"))), "", None),
+        (T["program_cost"], m(sm.get("program")) if priced else "—", _said(T["program_hint"].format(m(sm.get("cost")) if priced else "—", m(sm.get("non_hr"))), without), "", None),
         (T["reserve"], m(sm.get("cost_contingency")) if priced else "—", T["reserve_hint"].format(num(settings.get("cost_contingency_pct"), 0, lang)), "", None),
-        (T["cost_total"], m(sm.get("cost_total")) if priced else "—", "", "main", None)]})
+        (T["cost_total"], m(sm.get("cost_total")) if priced else "—", without, "main", None)]})
     out.append({"title": T["schedule"], "tiles": [
         (T["start"], date(sm.get("start"), lang), "", "", None),
         (T["finish"], date(sm.get("finish"), lang), T["weeks"].format(num(sm.get("weeks"), 1, lang)), "", None),
@@ -234,7 +247,8 @@ def draw(wr, sm, settings, lang="fr"):
     wr.text(wr.left, wr.y - 12, T["title"], "B", 12, S.INK)
     x = wr.left + width(clean(T["title"]), "B", 12) + 12
     for text, color in ((num(sm.get("hours"), 0, lang) + " h", S.INK),
-                        (money(sm.get("cost_total"), cur, lang) if sm.get("priced") else T["no_rate_chip"], S.INK),
+                        (money(sm["cost_total"], cur, lang) if sm.get("priced") and sm.get("cost_total") is not None else T["no_rate_chip"], S.INK),
+                        (unrated(sm, lang) if sm.get("priced") and sm.get("cost_total") is not None else "", S.WARN),
                         (date(sm.get("start"), lang) + " – " + date(sm.get("finish_with_contingency"), lang), S.INK),
                         (T["critical"].format(sm["critical_count"]) if sm.get("critical_count") else "", S.DANGER)):
         if text:

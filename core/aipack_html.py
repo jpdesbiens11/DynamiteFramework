@@ -2,7 +2,7 @@
 
 read(text, key, folder, files) -> (title, markdown, images {path: (bytes, mime)})
 
-Kept: h1-h6 (h4-h6 become level 3), p, div, br, b / strong, i / em, u / ins, s / del / strike, code, a href (web or platform),
+Kept: h1-h6 (h4-h6 become level 3), p, div, br, b / strong, i / em, u / ins, s / del / strike, code, sup / sub, a href (web or platform),
 ul / ol / li with their levels, table / tr / th / td (first row = header), blockquote, pre, hr, img. An image is a file of the
 package (src relative to the page, or to the root of the .zip) or a data: URI (PNG, JPEG, GIF, WebP). Scripts, styles, forms and
 everything else are left out: the page is rebuilt from text, never from the HTML itself. A [[CODE]] typed in the text is a link.
@@ -13,7 +13,7 @@ import posixpath
 import re
 from html.parser import HTMLParser
 
-from . import uploads
+from . import signs, uploads
 from .aipack_tree import Tree
 
 SKIP = {"script", "style", "noscript", "template", "svg", "math", "iframe", "object", "button", "select", "textarea", "form"}
@@ -30,6 +30,7 @@ class _Html(HTMLParser):
         self.folder, self.files, self.base = folder, files, base
         self.images = {}
         self.marks = []
+        self.raised = []          # stack of « sup » / « sub »
         self.links = []
         self.lists = []           # stack of « ol » / « ul »
         self.skip = 0
@@ -93,6 +94,8 @@ class _Html(HTMLParser):
             self.pre = []
         elif tag in INLINE:
             self.marks.append(INLINE[tag])
+        elif tag in ("sup", "sub"):
+            self.raised.append(tag)
         elif tag == "a":
             self.links.append(attrs.get("href") or None)
         elif tag == "br":
@@ -138,6 +141,8 @@ class _Html(HTMLParser):
             self.marks.reverse()
             self.marks.remove(INLINE[tag])
             self.marks.reverse()
+        elif tag in ("sup", "sub") and self.raised:
+            self.raised.pop()
         elif tag == "a" and self.links:
             self.links.pop()
         elif re.match(r"^h[1-6]$", tag):
@@ -171,12 +176,15 @@ class _Html(HTMLParser):
             self.title += data
             return
         if self.pre is not None:
-            self.pre.append(data)
+            self.pre.append(signs.script(data, self.raised[-1], self.pre[-1] if self.pre else "") if self.raised else data)
             return
         text = re.sub(r"\s+", " ", data)
         if text:
             href = next((h for h in reversed(self.links) if h), None)
-            self.tree.text(text, self.marks, href)
+            if self.raised:
+                self.tree.script(text, self.raised[-1], self.marks, href)
+            else:
+                self.tree.text(text, self.marks, href)
 
 
 def read(text, key, folder, files=(), base=""):

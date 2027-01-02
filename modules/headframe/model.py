@@ -132,6 +132,10 @@ def build(conn, pid, today=None):
         a["tools_after"] = [x["tool_id"] for x in links if x["activity_id"] == a["id"] and x["state"] == "after"]
     waves = {w["id"]: w for w in data["waves"]}
     reality.attach(conn, pid, data)  # the measures of Testing: « proof », and « real », the value in force (0.2.0, D-F-019)
+    for o in data["options"]:  # what a model costs where it runs (0.2.0, D-F-017), then what each tool costs, the option kept for it first
+        o["cost"] = costs.cost(o, s["hourly_rate"], today)
+    options.price(data)
+    unpriced = _unpriced(data)
     shares = C.tool_shares(data["tools"], data["activities"], links)
     for g in data["gains"]:
         g["value"], g["is_measured"] = C.gain_value(dict(g, measured=g["real"]))
@@ -139,7 +143,9 @@ def build(conn, pid, today=None):
     for e in data["steps"]:
         p = procs[e["process_id"]]
         e["area"] = p["area"] or "Sans fonction"
-        e["hours"] = C.step_hours([dict(a, hours_measured=a["real"]) for a in data["activities"] if a["step_id"] == e["id"]])
+        here = [a for a in data["activities"] if a["step_id"] == e["id"]]
+        e["hours"] = C.step_hours([dict(a, hours_measured=a["real"], change=reality.change(a)) for a in here])
+        e["tools_unpriced"] = [t["code"] for t in unpriced if any(t["id"] in a["tools_after"] for a in here)]
         rate = p["hourly_rate"] if p["hourly_rate"] is not None else s["hourly_rate"]
         ready = e["hours"]["known"] > 0
         e["hours_year"], e["time_money_year"] = C.yearly(e["hours"]["saved"], p["runs_per_year"], rate) if ready else (None, None)
@@ -161,7 +167,7 @@ def build(conn, pid, today=None):
     data["functions"] = fit.functions(data["steps"], {e["id"]: procs[e["process_id"]]["runs_per_year"] for e in data["steps"]}, s["wave_limit"])
     for p in data["processes"]:
         mine = [e for e in data["steps"] if e["process_id"] == p["id"]]
-        p["hours"] = {k: round(sum(e["hours"][k] for e in mine), 4) for k in ("before", "target", "saved", "known", "total", "measured", "saved_measured")}
+        p["hours"] = {k: round(sum(e["hours"][k] for e in mine), 4) for k in ("before", "target", "saved", "known", "total", "known_before", "known_target", "measured", "saved_measured")}
         p["hours_year"] = round(sum(e["hours_year"] or 0 for e in mine), 2) if any(e["hours_year"] is not None for e in mine) else None
 
     # ---- risks and DFMEA
@@ -195,14 +201,12 @@ def build(conn, pid, today=None):
         p["criteria"] = [dict(c, met=C.criterion_met(dict(c, measured=c["real"]))) for c in data["criteria"] if c["pilot_id"] == p["id"]]
         p["rules"] = C.dilemma(p) if p["mode_now"] == "disruptive" else []
         p["apart"] = bool(p["separate_team"]) and p["mode_now"] == "disruptive" and p["stage"] != "done"  # it does not wait for the waves (0.3.0, D-F-027)
-    for o in data["options"]:  # what a model costs where it runs (0.2.0, D-F-017)
-        o["cost"] = costs.cost(o, s["hourly_rate"], today)
     data["compared"] = options.compared(data)
     keeps.attach(data)  # what may leave the company, and what contradicts it (0.3.0, D-F-028)
     learn.attach(conn, pid, data)  # who learned what, with Training (0.2.0, D-F-018)
     data["satisfaction"] = C.satisfaction(data["pulses"])
     data["areas"] = C.rank_areas([e for e in data["steps"] if not e["wave_id"]], s["wave_limit"])  # what a wave holds is already chosen
-    data["totals"] = dict(totals(data), **reality.proven(data))
+    data["totals"] = dict(totals(data), tools_unpriced=[t["code"] for t in unpriced], **reality.proven(data))
     data["rollout"] = rollout.build(data)
     study.origins(conn, pid, data)  # what comes from Diamond, and the branches compared (0.6.0, D-F-037)
     known = branches.facts(data)
@@ -234,10 +238,10 @@ def _share(activities, field, hours):
 
 
 def _unpriced(data):
-    """Codes of the new tools of the target whose yearly cost nobody knows yet: the total of the tools is not complete without them."""
+    """The new tools of the target whose yearly cost nobody knows yet: the total of the tools is not complete without them."""
     before = {t for a in data["activities"] for t in a["tools_before"]}
     after = {t for a in data["activities"] for t in a["tools_after"]}
-    return [t["code"] for t in data["tools"] if t["id"] in after - before and t["status"] != "dropped" and t["annual_cost"] is None]
+    return [t for t in data["tools"] if t["id"] in after - before and t["status"] != "dropped" and t["annual"] is None]
 
 
 def totals(data):
@@ -253,14 +257,16 @@ def totals(data):
         k["measured"] += g["measured"] or 0
     # a sum of nothing is unknown, not zero: 0 $ is said only when someone wrote 0
     tools = [t for t in data["tools"] if t["status"] != "dropped"]
-    priced = any(t["annual_cost"] is not None for t in tools)
+    priced = any(t["annual"] is not None for t in tools)
     tool_cost = round(sum(e["tool_cost_year"] for e in data["steps"]), 2) if priced else None
     paid = [g["measured"] if g["measured"] is not None else g["amount"] for g in gains if g["kind"] == "investment"]
     before, after = ({i for a in data["activities"] for i in a[k]} for k in ("tools_before", "tools_after"))
     new = [t for t in tools if t["id"] in after - before]  # FGA-10: what the target adds, as tool_shares counts it
-    spent = [v for v in [t["setup_cost"] for t in new] + paid if v is not None]
+    spent = [v for v in [t["setup"] for t in new] + paid if v is not None]
     invest = round(sum(spent), 2) if spent else None
     time_money = total(data["steps"], "time_money_year")
+    hoped = C.estimate(gains)  # FGA-1: beside « mesuré » and « prouvé », an estimate without what was measured since; the tools are in none of the three
+    counted = [e for e in data["steps"] if e["hours_year"] is not None]
     known = [g for g in gains if g["value"] is not None]  # a gain without an amount waits for one
     signed = [g["value"] for g in known if g["sign"]]
     client = [g["value"] for g in known if g["kind"].startswith("client_") and g["sign"]]
@@ -268,13 +274,16 @@ def totals(data):
     money = round(sum(signed) - (tool_cost or 0), 2) if signed or tool_cost else None  # free tools alone say nothing of what the change brings
     balance = round((money or 0) + (time_money or 0), 2) if money is not None or time_money is not None else None
     acts = data["activities"]
+    both = [a for a in acts if None not in C.both_hours(a)]  # who works today and in the target: the same activities on each side (JSA-9)
     return {"hours_year": total(data["steps"], "hours_year"), "measured_year": total(data["steps"], "measured_year"),
             "time_money_year": time_money, "client_year": round(sum(client), 2) if client else None,
-            "client_value": round(sum(theirs), 2) if theirs else None, "tools_unpriced": _unpriced(data),
+            "client_value": round(sum(theirs), 2) if theirs else None,
+            "estimated_money": None if hoped is None and time_money is None else round((hoped or 0) + (time_money or 0), 2),
+            "activities_counted": sum(e["hours"]["known"] for e in counted), "hours_unrated": round(sum(e["hours_year"] for e in counted if e["time_money_year"] is None), 2),
             "tool_cost_year": tool_cost, "investment": invest, "money_year": money, "balance_year": balance,
             "payback_months": round(12 * invest / balance, 1) if invest and (balance or 0) > 0 else None,
             "kinds": {k: dict(v, estimated=round(v["estimated"], 2), measured=round(v["measured"], 2)) for k, v in kinds.items()},
-            "actors_before": _share(acts, "actor_before", "hours_before"), "actors_after": _share(acts, "actor_after", "hours_after"),
+            "actors_before": _share(both, "actor_before", "hours_before"), "actors_after": _share(both, "actor_after", "hours_after"),
             "activities_known": sum(e["hours"]["known"] for e in data["steps"]), "activities": len(acts),
             "high_risks": sum(1 for r in data["risks"] + data["fmea"] if r["high"]),
             "open_high_risks": sum(1 for r in data["risks"] + data["fmea"] if r["high"] and r["control"] != "passed")}

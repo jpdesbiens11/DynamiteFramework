@@ -12,6 +12,7 @@
 .ex-chip-done { color: var(--ok); }
 .ex-chip-doing { color: var(--exploration); }
 .ex-chip-late { color: var(--danger); }
+.ex-chip-warn { color: var(--warn); }
 
 /* Table + timeline (0.60.137, D-O-150): one scroll box; the header row sticks to the top, the task columns
    (one sticky cell per row, laid out as a CSS grid) stick to the left, the timeline pans under them. */

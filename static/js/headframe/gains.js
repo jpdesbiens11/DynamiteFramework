@@ -15,7 +15,7 @@
     if (!rows.length) return null;
     const max = Math.max(...rows.map(([, v]) => Math.abs(v)));
     const low = rows.some(([, v]) => v < 0);
-    return el("figure", { class: "hf-balance" + (low ? "" : " hf-balance-up") }, el("figcaption", null, el("strong", null, "Par an, une fois tout déployé")), rows.map(([label, v, picto]) => {
+    return el("figure", { class: "hf-balance" + (low ? "" : " hf-balance-up") }, el("figcaption", null, el("strong", null, "Par an, une fois tout déployé"), H.lacks(H.unpaid(t.tools_unpriced))), rows.map(([label, v, picto]) => {
       const bar = el("span", { class: "hf-bal-bar " + (v < 0 ? "hf-bal-neg" : "hf-bal-pos") });
       bar.style.width = (100 * Math.abs(v) / max).toFixed(1) + "%";
       const value = el("span", { class: "hf-bal-n" }, H.money(m, v));
@@ -29,16 +29,16 @@
   /* 0.2.0 (D-F-019): three words that are never mixed */
   function truth(ui) {
     const m = ui.m, t = m.totals, add = (a, b) => (a === null && b === null ? null : (a || 0) + (b || 0));
-    const group = (title, picto, show, values) => {
+    const group = (title, picto, show, values, lack) => {
       const top = Math.max(...values.map((v) => Math.abs(v || 0)));
-      return top ? el("div", { class: "hf-s-bars" }, el("h4", { class: "hf-sign" }, H.picto(picto), el("span", null, title)), [["estimate", "Estimé"], ["measure", "Mesuré"], ["proof", "Prouvé dans Testing"]].map(([sign, label], i) => {
+      return top ? el("div", { class: "hf-s-bars" }, el("h4", { class: "hf-sign" }, H.picto(picto), el("span", null, title), H.lacks(lack)), [["estimate", "Estimé"], ["measure", "Mesuré"], ["proof", "Prouvé dans Testing"]].map(([sign, label], i) => {
         const bar = el("span");
         bar.style.width = (100 * Math.max(0, values[i] || 0) / top).toFixed(1) + "%";
         return el("div", { class: "hf-s-bar" }, H.sign(sign, label), el("span", { class: "hf-s-track" }, values[i] ? bar : null), el("strong", null, show(values[i])));
       })) : null;
     };
-    const parts = [group("Heures par an", "hours", (v) => (v === null ? "—" : H.num(v, 0) + " h"), [t.hours_year, t.measured_year, t.proven_year]),
-      group("Argent par an", "money", (v) => H.money(m, v), [t.balance_year, t.measured_money, add(t.proven_money, t.proven_gains)])].filter(Boolean);
+    const parts = [group("Heures par an", "hours", (v) => (v === null ? "—" : H.num(v, 0) + " h"), [t.hours_year, t.measured_year, t.proven_year], H.counted(t.activities_counted, t.activities)),
+      group("Argent par an", "money", (v) => H.money(m, v), [t.estimated_money, t.measured_money, add(t.proven_money, t.proven_gains)], t.tool_cost_year || t.tools_unpriced.length ? "avant le coût des outils" : null)].filter(Boolean);
     return parts.length ? el("section", null, el("h2", { "data-new": "F0.2.0-truth" }, "De l'estimation à la preuve"), el("div", { class: "hf-balance hf-truth" }, parts),
       el("p", { class: "muted" }, "Estimé : un espoir. Mesuré : une valeur notée ici. Prouvé : mesuré avant et après dans Testing, puis conclu par une personne.")) : null;
   }
@@ -55,7 +55,8 @@
       const m = ui.m, t = m.totals, compact = !!ui.sel;
       const heads = ["Gain", "Nature", "Par an", compact ? null : "Confiance", "Compte pour", "Mesuré", compact ? null : "D'où"].filter(Boolean);
       const from = (g) => { const e = m.steps.find((x) => x.id === g.step_id), p = m.pilots.find((x) => x.id === g.pilot_id); return [e && e.code, p && p.code].filter(Boolean).join(", ") || "—"; };
-      return [el("div", { class: "hf-tiles" }, H.tile("Solde par an", H.money(m, t.balance_year), t.balance_year === null ? "aucun chiffre noté" : el("span", null, "temps libéré compris ; ", el("span", null, H.money(m, t.money_year)), " sans lui"), "", null, "balance"), H.tile("Temps libéré", t.hours_year === null ? "—" : H.num(t.hours_year, 0) + " h", t.hours_year === null ? "à mesurer" : t.time_money_year === null ? "taux horaire à donner" : H.money(m, t.time_money_year), "", null, "hours"),
+      return [el("div", { class: "hf-tiles" }, H.tile("Solde par an", H.money(m, t.balance_year), t.balance_year === null ? "aucun chiffre noté" : el("span", null, "temps libéré compris ; ", el("span", null, H.money(m, t.money_year)), " sans lui", H.lacks(H.unpaid(t.tools_unpriced), t.time_money_year !== null && t.hours_unrated ? H.num(t.hours_unrated, 0) + " h sans taux horaire" : null)), "", null, "balance"),
+        H.tile("Temps libéré", t.hours_year === null ? "—" : H.num(t.hours_year, 0) + " h", t.hours_year === null ? "à mesurer" : el("span", null, t.time_money_year === null ? "taux horaire à donner" : H.money(m, t.time_money_year), H.lacks(H.counted(t.activities_counted, t.activities))), "", null, "hours"),
         H.tile("Gains face aux clients", H.money(m, t.client_year), H.clientNote(m), "", null, "sales"), H.tile("À investir, une fois", H.money(m, t.investment), t.investment === null ? "aucun montant noté" : t.payback_months === null ? "" : el("span", null, "remboursé en ", H.num(t.payback_months), " mois, si tout se réalise"), "", null, "invest")),
       truth(ui), balance(ui), el("p", { class: "hf-note" }, "Une heure libérée ne devient de l'argent que si elle sert à autre chose : décidez à quoi, avec l'équipe."),
       m.gains.length ? el("section", null, el("h2", null, "Les gains notés"), H.table(heads, m.gains.map((g) => H.rowOpen(el("tr", { class: ui.sel && ui.sel.id === g.id ? "hf-sel" : "" }, el("td", null, el("span", { class: "hf-step-of" }, H.mark(H.drawn("gains", g.kind), m.labels.gain_kinds[g.kind], "l"), el("span", null, H.code(g), " ", el("strong", null, g.title), g.evidence ? el("div", { class: "muted" }, g.evidence) : null))),

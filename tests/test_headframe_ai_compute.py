@@ -247,7 +247,8 @@ class SlideNumbersTest(unittest.TestCase):
         self.assertEqual([deck._list("Titre", list("abc"), n) for n in (3, 2)], [[{"type": "list", "title": "Titre", "items": list("abc")}],
                                                                                  [{"type": "list", "title": "Titre", "items": list("ab")}, {"type": "more", "count": 1}]])
         self.assertEqual(deck._list("Titre", [], 3), [])
-        totals = dict.fromkeys(("hours_year", "measured_year", "proven_year", "balance_year", "time_money_year", "measured_money", "proven_money", "proven_gains"))
+        totals = dict(dict.fromkeys(("hours_year", "measured_year", "proven_year", "estimated_money", "measured_money", "proven_money", "proven_gains", "tool_cost_year")),
+                      tools_unpriced=[], activities=1, activities_counted=1)
         gain = lambda i: {"code": "G-{}".format(i), "title": "Un gain", "kind": next(iter(deck.L.GAIN_KINDS)), "value": None, "sign": 1, "evidence": ""}
         for hours, gains, blocks in ((None, 5, [("table", 5)]), (None, 8, [("table", 6), ("more", 2)]), (40, 5, [("bars", 3), ("table", 3), ("more", 2)])):
             made = deck.gains({"totals": dict(totals, hours_year=hours), "gains": [gain(i) for i in range(gains)]}, deck.Numbers("fr", "CAD"))

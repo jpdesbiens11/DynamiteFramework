@@ -13,6 +13,9 @@ html[data-term] { --a-human: #338ced; --a-both: #e76624; --a-ai: #00a888; --a-au
 a.hf-code { color: var(--agile); }
 .hf-grow { flex: 1; }
 .hf-missing { color: var(--danger); }
+.hf-lack { display: block; font-size: .8rem; font-weight: 400; color: var(--warn); }
+.hf-slides .hf-lack, .hf-sign > .hf-lack, figcaption > .hf-lack { display: inline; }
+figcaption > .hf-lack { margin-left: .5em; }
 .hf-toolbar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
 .hf-toolbar select { max-width: 32rem; }
 

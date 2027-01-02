@@ -117,6 +117,10 @@
   H.wave = (m, step) => { const w = m.waves.find((x) => x.id === step.wave_id); return w ? el("span", { class: "badge badge-" + ({ active: "info", done: "ok" }[w.status] || "neutral"), "data-tip": m.labels.wave_statuses[w.status] }, w.code) : null; };
   H.tile = (label, value, sub, tone, tip, picto) => el("div", { class: "hf-tile" + (tone ? " hf-tone-" + tone : "") + (picto ? " hf-tile-drawn" : ""), "data-tip": tip || null }, picto ? H.picto(picto, "xl") : null,
     el("div", { class: "hf-tile-words" }, el("span", { class: "hf-tile-label" }, label), el("strong", { class: "hf-tile-value" }, value), el("span", { class: "hf-tile-sub" }, sub)));
+  /* 0.7.3 (D-F-054): a total says what it leaves out, under its figure -- « 1 activité chiffrée sur 4 », « sans le coût de O-2 », « 12 h sans taux horaire » */
+  H.counted = (known, total) => (known >= total ? null : known + (known > 1 ? " activités chiffrées sur " : " activité chiffrée sur ") + total);
+  H.unpaid = (codes) => (codes.length ? "sans le coût de " + codes.slice(0, 4).join(", ") + (codes.length > 4 ? "…" : "") : null);
+  H.lacks = (...texts) => texts.filter(Boolean).map((text) => el("span", { class: "hf-lack" }, text));
   H.table = function (heads, rows) {  // a column of numbers has its title on the right too
     const node = DA.table(heads, rows);
     const first = rows.find((r) => r.children.length === heads.length);
@@ -207,6 +211,10 @@
 
   const same = (a, b) => JSON.stringify(a === null || a === undefined ? "" : Array.isArray(a) ? a : String(a)) === JSON.stringify(b === null || b === undefined ? "" : Array.isArray(b) ? b : String(b));
 
+  /* « 2,50 » in the form is the 2.5 of the server: an untouched figure never leaves, it would wipe out the correction of a colleague (0.7.3, FGB-8) */
+  const figure = (v) => { const text = String(v === null || v === undefined ? "" : v).replace(/\s/g, "").replace(",", "."); return text === "" || Number.isNaN(Number(text)) ? text : Number(text); };
+  H.unchanged = (kind, typed, kept) => (kind === "num" || kind === "int" ? figure(typed) === figure(kept) : same(typed, kept));
+
   /* the form of an artefact: only what changed leaves for the server */
   H.form = function (ui, table, item, preset) {
     const start = Object.assign({}, preset, item || {});
@@ -241,7 +249,7 @@
     form.addEventListener("submit", async (ev) => {
       ev.preventDefault();
       const body = {};
-      Object.entries(gets).forEach(([key, get]) => { const v = get(); if (!item || !same(v, item[key])) body[key] = v; });
+      Object.entries(gets).forEach(([key, get]) => { const v = get(); if (!item || !H.unchanged((ui.m.fields[table][key] || {}).kind, v, item[key])) body[key] = v; });
       if (item && !Object.keys(body).length) { DA.toast("Rien n'a changé.", "info"); return; }
       const res = table === "settings" ? await ui.run("put", "/settings", body, "Enregistré.")
         : id ? await ui.run("patch", "/" + table + "/" + id, body, "Enregistré.") : await ui.run("post", "/" + table, body, "Ajouté.");

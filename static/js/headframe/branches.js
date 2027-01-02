@@ -44,7 +44,7 @@
       el("div", { class: "hf-floor-name" }, H.picto(spec.picto, "xl"), el("div", null, spec.rank === 1 ? el("span", { class: "hf-first" }, H.picto("flag", "s"), el("span", null, "commencez ici")) : null,
         el("button", { type: "button", class: "hf-name-btn", onclick: (ev) => { ev.stopPropagation(); spec.go(); } }, spec.title), spec.sub)),
       el("div", { class: "hf-floor-load" }, b.year.today ? H.bricks(b.year.today, b.year.freed, spec.unit, 12) : el("span", { class: "hf-lot-void", "aria-hidden": "true" }), hours(b)),
-      el("div", { class: "hf-floor-money" }, H.amount(m, b.money.net, "par an"), real ? H.stamp(real[0], el("b", null, H.money(m, real[1]))) : null,
+      el("div", { class: "hf-floor-money" }, H.amount(m, b.money.net, "par an"), real ? [H.stamp(real[0], el("b", null, H.money(m, real[1]))), ...H.lacks(b.money.tools ? "avant le coût des outils" : null)] : null,
         b.money.invest ? el("span", { class: "hf-invest muted", "data-tip": "Mise en place des nouveaux outils, et le temps qu'il faut pour la rembourser" }, H.picto("invest", "s"), el("span", null, el("span", null, "investir ", H.money(m, b.money.invest)), b.money.payback !== null ? el("span", null, "remboursé en " + H.num(b.money.payback) + " mois") : null)) : null),
       spec.tools && spec.tools.length ? el("div", { class: "hf-hooks" }, spec.tools.map((t) => H.token(ui, t, t.share ? el("b", null, H.money(m, t.share)) : null))) : null);
     node.addEventListener("click", spec.go);

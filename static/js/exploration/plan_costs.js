@@ -18,12 +18,13 @@
 
     function paintTotal() {
       const other = lines.reduce((n, l) => n + (Number(String(l.amount.value).replace(",", ".")) || 0), 0);
-      const hr = task ? task.cost || 0 : 0;
+      const hr = task ? task.cost || 0 : 0, without = task ? EX.unrated(task) : null;
       clear(totals);
       totals.append(
-        el("div", null, el("span", null, "Coût RH"), el("strong", null, task ? EX.money(hr, cur) : "—")),
+        el("div", null, el("span", null, "Coût RH"), el("strong", null, task && task.cost !== null ? EX.money(hr, cur) : "—")),
+        without ? el("div", { class: "muted", "data-new": "F0.7.3-unrated-task" }, without) : "",
         el("div", null, el("span", null, "Non-RH"), el("strong", null, EX.money(other, cur))),
-        el("div", { class: "ex-costs-grand" }, el("span", null, "Total de la task"), el("strong", null, EX.money(hr + other, cur))));
+        el("div", { class: "ex-costs-grand" }, el("span", null, "Total de la task"), el("strong", null, task && task.cost === null && !other ? "—" : EX.money(hr + other, cur))));
     }
     function addLine(x) {
       const tag = el("select", { "aria-label": "Tag", disabled: !admin },

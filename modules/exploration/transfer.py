@@ -73,7 +73,7 @@ def _readme(project, start, people, assignees=None, settings=None):
     sheet.add()
     sheet.add(("Plan Start", xlsx.HEADER), (start, xlsx.DATE))
     if settings:  # 0.60.139 (D-O-152): the rates of the HR Cost column
-        sheet.add(("Default Hourly Rate", xlsx.HEADER), "{:g} {}/h".format(settings["hourly_rate"], settings["currency"]))
+        sheet.add(("Default Hourly Rate", xlsx.HEADER), "{:g} {}/h".format(settings["hourly_rate"], settings["currency"]) if settings["hourly_rate"] else "à définir")
         for code, rate in sorted(settings.get("country_rates", {}).items()):
             sheet.add(("Hourly Rate " + code, xlsx.HEADER), "{:g} {}/h ({})".format(rate, settings["currency"], countries.label(code)))
     sheet.add()
@@ -108,7 +108,8 @@ def _readme(project, start, people, assignees=None, settings=None):
                         + "), Description, Amount. Une feuille « Costs » à l'import remplace tous les coûts non-RH ; sans "
                         "elle (ou en CSV), ils restent tels quels."),
         ("HR Cost", "Calculé (ignoré à l'import) : effort × taux horaire du pays de la task (partagé à parts égales entre "
-                    "ses pays) ; taux par pays et taux par défaut réglés dans la Synthèse du plan."),
+                    "ses pays) ; taux par pays et taux par défaut réglés dans la Synthèse du plan. Vide tant qu'un de ses pays n'a pas "
+                    "de taux."),
         ("Type / Order / Lead Time / Receipt", "Achat avec délai fournisseur : Type « Achat », puis les semaines de "
                                                 "commande (soumission, bon de commande ; défaut 1), de délai fournisseur "
                                                 "(attente : aucune heure, aucun coût RH) et de réception / inspection "
@@ -159,7 +160,7 @@ def export_xlsx(conn, project):
                   {"f": "MAX({})".format(",".join(refs)), "v": xlsx.date_serial(begin), "s": xlsx.DATE},
                   {"f": "{0}{2}+ROUND({1}{2}*7,0)".format(col["Start"], col["duration_weeks"], r),
                    "v": xlsx.date_serial(end), "s": xlsx.DATE},
-                  t["status_label"], t["progress"], (t["note"], xlsx.WRAP), t["cost"], t["non_hr"], *_buy(t))
+                  t["status_label"], t["progress"], (t["note"], xlsx.WRAP), "" if t["unrated"] else t["cost"], t["non_hr"], *_buy(t))
     n = len(tasks) + 1
     sheet.widths = {0: 7, 1: 18, 2: 38, 3: 48, 4: 20, 5: 9, 6: 16, 7: 10, 8: 14, 9: 10, 10: 12, 11: 11, 12: 11,
                     13: 11, 14: 12, 15: 30, 16: 12, 17: 12, 18: 9, 19: 10, 20: 13, 21: 11}
@@ -200,7 +201,7 @@ def export_csv(conn, project_id):
     for t in tasks:
         writer.writerow([t["code"], t["phase"], t["title"], t["description"], _owner_label(t), t["country"],
                          t["skill"], t["effort_hours"] if t["effort_hours"] is not None else "", ", ".join(t["predecessors"]), t["duration_weeks"], t["start_date"] or "", t["start"],
-                         t["end"], t["status_label"], t["progress"], t["note"], t["cost"], t["non_hr"], *_buy(t)])
+                         t["end"], t["status_label"], t["progress"], t["note"], "" if t["unrated"] else t["cost"], t["non_hr"], *_buy(t)])
     return out.getvalue()
 
 

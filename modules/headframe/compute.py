@@ -1,8 +1,10 @@
 """The arithmetic of Forge, without a database (0.1.0): plain dictionaries in, figures out -- so that every rule can be read
 and tested on its own (tests/test_headframe_compute.py).
 
-  hours      one run of a process: before - target, over the activities whose two values are known (« known » of « total »);
+  hours      one run of a process: before - target, over the activities whose two values are known (« known » of « total »); the two sums that
+             compare are over these activities too (« known_before », « known_target »: an hour that nobody gave is not an hour won, D-F-054);
   a year     hours x runs per year; money = hours a year x hourly rate, None while no rate is given (never an invented rate);
+  measured   the difference of a concluded measure, whose « before » was measured too; else the hours of today less a value noted by hand;
   gains      amount x confidence; a measured amount replaces the estimate; what the CUSTOMER earns is shown apart;
   priority   value = the four criteria, each on a 0-1 scale against the best step, by their weights; priority = value / effort
              (the principle of WSJF, « weighted shortest job first »); the weights and the scales are a home choice, shown and
@@ -19,22 +21,26 @@ def _sum(values):
     return round(sum(values), 4)
 
 
+def both_hours(a):
+    """(today, in the target) of one activity; None: nobody said. What nobody does takes no time."""
+    return (0 if a["actor_before"] == "none" else a["hours_before"]), (0 if a["actor_after"] == "none" else a["hours_after"])
+
+
+def won(before, real, change=None):
+    """Hours really saved by one activity. change: the difference that a concluded measure found, with its own « before » (FGA-11)."""
+    if change is not None:
+        return change
+    return None if before is None or real is None else round(before - real, 4)
+
+
 def step_hours(activities):
     """Hours of one run of the process for a step."""
     before = [a["hours_before"] for a in activities if a["actor_before"] != "none" and a["hours_before"] is not None]
     target = [a["hours_after"] for a in activities if a["actor_after"] != "none" and a["hours_after"] is not None]
-    known, saved, measured, saved_measured = 0, 0.0, 0, 0.0
-    for a in activities:
-        b = 0 if a["actor_before"] == "none" else a["hours_before"]
-        t = 0 if a["actor_after"] == "none" else a["hours_after"]
-        if b is not None and t is not None:
-            known += 1
-            saved += b - t
-        if b is not None and a["hours_measured"] is not None:
-            measured += 1
-            saved_measured += b - a["hours_measured"]
-    return {"before": _sum(before), "target": _sum(target), "saved": round(saved, 4), "known": known, "total": len(activities),
-            "measured": measured, "saved_measured": round(saved_measured, 4)}
+    pairs = [(b, t) for b, t in map(both_hours, activities) if b is not None and t is not None]
+    real = [v for v in (won(both_hours(a)[0], a["hours_measured"], a.get("change")) for a in activities) if v is not None]
+    return {"before": _sum(before), "target": _sum(target), "saved": _sum(b - t for b, t in pairs), "known": len(pairs), "total": len(activities),
+            "known_before": _sum(b for b, _t in pairs), "known_target": _sum(t for _b, t in pairs), "measured": len(real), "saved_measured": _sum(real)}
 
 
 def yearly(hours, runs, rate):
@@ -53,9 +59,15 @@ def gain_value(g):
     return None if g["amount"] is None else sign * g["amount"] * g["confidence"] / 100.0, False
 
 
-def tool_shares(tools, activities, links, field="annual_cost"):
+def estimate(gains):
+    """The money a year that was hoped for: amount x confidence, whatever was measured since (FGA-1). None when nobody wrote an amount."""
+    told = [gain_value(dict(g, measured=None))[0] for g in gains if L.GAIN_SIGNS[g["kind"]] and g["amount"] is not None]
+    return round(sum(told), 2) if told else None
+
+
+def tool_shares(tools, activities, links, field="annual"):
     """{step_id: yearly cost of the tools its target uses}: the cost of a tool is split evenly between the steps that use it. The set-up of a tool
-    (field « setup_cost ») is split the same way (0.6.0)."""
+    (field « setup ») is split the same way (0.6.0)."""
     step_of = {a["id"]: a["step_id"] for a in activities}
     users = {}
     for link in links:

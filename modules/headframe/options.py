@@ -1,7 +1,9 @@
 """The option that was kept (0.2.0, D-F-017): « Retenir » a model and the place where it runs, for a tool of the target.
 
-A person decides: neither the form nor the import of « ↔ IA » can write this status. One option kept per tool: the one kept before goes back to the comparison. Its cost becomes the cost of the tool -- a year of use, and
-what is paid once -- so that the gains, the balance and the strategy count it. An unknown cost is never written as 0.
+A person decides: neither the form nor the import of « ↔ IA » can write this status. One option kept per tool: the one kept before goes back to the
+comparison. Its cost is the cost of the tool -- a year of use, and what is paid once -- so that the gains, the balance and the strategy count it. It is
+read where it stands, never copied (0.7.3, D-F-054): a price, a number of seats or a rate that changes is counted at once. The amounts typed on the card
+of the tool stay there, and count again when no option is kept. An unknown cost is never read as 0.
 """
 from core import audit
 from core.errors import ApiError
@@ -23,14 +25,9 @@ def api_choose(ctx):
     for other in others if option["tool_id"] else []:
         crud.update(conn, user, T["options"], dict(other), {"status": "idea"}, ctx.ip)
     crud.update(conn, user, T["options"], option, {"status": "chosen"}, ctx.ip)
-    cost = costs.cost(option, api.model.settings(conn, pid)["hourly_rate"])
-    written = False
-    if option["tool_id"] and cost["month"] is not None:
-        tool = crud.row(conn, pid, T["tools"], option["tool_id"])
-        written = crud.update(conn, user, T["tools"], tool, {"annual_cost": round(12 * (cost["month"] + cost["people_month"]), 2),
-                                                             "setup_cost": round(cost["first"] + cost["people_first"], 2)}, ctx.ip)
-    audit.log_action(conn, user, "headframe_options_choose", "headframe_options", option["id"], {"code": code, "cost_written": written}, ctx.ip)
-    return api.answer(ctx, pid, cost_written=written)
+    known = bool(option["tool_id"]) and costs.cost(option, api.model.settings(conn, pid)["hourly_rate"])["month"] is not None
+    audit.log_action(conn, user, "headframe_options_choose", "headframe_options", option["id"], {"code": code, "cost_known": known}, ctx.ip)
+    return api.answer(ctx, pid, cost_known=known)
 
 
 def api_status(ctx):
@@ -42,6 +39,18 @@ def api_status(ctx):
         raise ApiError(400, "Statut « {} » inconnu. Correctif : idea (à comparer) ou dropped (écartée).".format(status[:20]))
     crud.update(ctx.conn, ctx.user["id"], T["options"], option, {"status": status}, ctx.ip)
     return api.answer(ctx, pid)
+
+
+def price(data):
+    """Writes on every tool what it costs: « annual » and « setup », and « cost_of », the code of the option that says it (« »: the amounts of its card)."""
+    kept = {o["tool_id"]: o for o in data["options"] if o["status"] == "chosen" and o["tool_id"]}
+    for t in data["tools"]:
+        o = kept.get(t["id"])
+        t["cost_of"], t["annual"], t["setup"] = o["code"] if o else "", t["annual_cost"], t["setup_cost"]
+        if o:
+            c = o["cost"]
+            t["annual"] = None if c["month"] is None else round(12 * (c["month"] + c["people_month"]), 2)
+            t["setup"] = None if c["month"] is None else round(c["first"] + c["people_first"], 2)
 
 
 def compared(data):

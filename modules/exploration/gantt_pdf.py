@@ -119,17 +119,19 @@ def totals(items, settings, country, lang):
     """« 336 h · RH 43 360 $ · non-RH 22 000 $ » (plan_grid.js `total`): with a country filter, that country's share."""
     one = country if country and country != "-" else None
     rate = critical.rate_of(one, settings) if one else 0
-    hours = cost = other = 0.0
+    hours = cost = other = unrated = 0.0
     for t in items:
         if not one:
             hours, cost, other = hours + (t.get("effort") or 0), cost + (t.get("cost") or 0), other + (t.get("non_hr") or 0)
+            unrated += t.get("unrated") or 0
             continue
         n = max(1, len(countries.codes(t.get("country"))))
         hours += (t.get("effort") or 0) / n
-        cost += (t.get("effort") or 0) / n * rate
+        cost += (t.get("effort") or 0) / n * (rate or 0)
         other += (t.get("non_hr") or 0) / n
     W, cur = WORDS[lang], settings.get("currency") or "CAD"
     return SY.num(hours, 0, lang) + " h" + (" · {} {}".format(W["hr"], SY.money(cost, cur, lang)) if cost else "") + \
+        (" · " + SY.TEXT[lang]["unrated"].format(SY.num(unrated, 0, lang)) if cost and unrated else "") + \
         (" · {} {}".format(W["non_hr"], SY.money(other, cur, lang)) if other else "")
 
 
@@ -145,7 +147,7 @@ def values(t, settings, lang):
         "skill": (", ".join(_list(t.get("skill"))) or "—", "R", S.INK if t.get("skill") else S.MUTED),
         "duration": ("{} {}".format(SY.num(t.get("duration_weeks"), 1, lang), GD.WEEK[lang]), "R", S.INK),
         "effort": (SY.num(t.get("effort"), 0, lang) + " h", "R", S.MUTED if t.get("effort_auto") else S.INK),
-        "cost": (SY.money(t["cost"], cur, lang) if t.get("cost") else "—", "R", S.INK if t.get("cost") else S.MUTED),
+        "cost": (SY.money(t["cost"], cur, lang) + (" + ?" if t.get("unrated") else "") if t.get("cost") else "—", "R", S.INK if t.get("cost") else S.MUTED),
         "nonhr": (SY.money(t["non_hr"], cur, lang) if t.get("non_hr") else "—", "R", S.INK if t.get("non_hr") else S.MUTED),
         "start": (SY.date(t["start"], lang, False), "R", S.INK),
         "finish": (SY.date(t["end"], lang, False), "B" if t.get("late") else "R", S.DANGER if t.get("late") else S.INK),

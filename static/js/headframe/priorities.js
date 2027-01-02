@@ -15,12 +15,13 @@
     if (!m.areas.length) return el("p", { class: "muted" }, "Donnez un effort (1 à 5) aux étapes : l'ordre des fonctions apparaîtra ici.");
     return el("ol", { class: "hf-podium hf-sheet" }, m.areas.map((a, i) => {
       const bar = el("span", { class: "hf-podium-bar" });
+      const unpaid = H.unpaid([...new Set(m.steps.filter((e) => a.steps.includes(e.id)).flatMap((e) => e.tools_unpriced))]);
       bar.style.width = (100 * a.priority / top).toFixed(1) + "%";
       return el("li", { class: i === 0 ? "hf-podium-first" : "" }, el("span", { class: "hf-rank-medal", "aria-hidden": "true" }, String(i + 1)), H.picto(H.areaPicto(a.area), "xl"),
         el("div", { class: "hf-podium-words" }, el("div", null, el("strong", null, a.area), i === 0 ? el("span", { class: "hf-first" }, H.picto("flag", "s"), el("span", null, first)) : null),
           el("div", { class: "hf-podium-track" }, bar, el("strong", null, H.num(a.priority))),
           el("div", { class: "hf-podium-facts muted" }, H.sign("stairs", a.steps.length + " étape(s) hors vague", "s"), a.hours_year ? H.sign("hours", H.num(a.hours_year, 0) + " h par an", "s") : null,
-            a.money_year ? el("span", { class: "hf-sign", "data-tip": "Gains notés, moins le coût des outils. Le temps libéré n'y est pas compté." }, H.picto("money", "s"), el("span", null, H.money(m, a.money_year), " par an, outils payés")) : null)),
+            a.money_year ? el("span", { class: "hf-sign", "data-tip": "Gains notés, moins le coût des outils. Le temps libéré n'y est pas compté." }, H.picto("money", "s"), el("span", null, H.money(m, a.money_year), unpaid ? " par an" : " par an, outils payés"), H.lacks(unpaid)) : null)),
         ui.editable ? el("button", { type: "button", class: "btn btn-small" + (i === 0 ? " btn-primary" : ""), onclick: () => ui.run("post", "/waves/suggest", { area: a.area }, (r) => "Vague proposée : " + r.placed.join(", ") + ".") }, "Proposer une vague") : null);
     }));
   }

@@ -108,7 +108,7 @@
       task ? el("p", { class: "muted" }, "Planifiée du " + fmt(task.start) + " au " + fmt(task.end)
         + (task.late ? " — en retard" : "") + (task.critical ? " — sur le chemin critique" : " — marge " + task.slack_days + " j") + ".",
       // 0.60.139 (D-O-152): the cost of this line at the rate of its country
-      " Effort " + EX.num(task.effort, 1) + " h × " + EX.num(task.rate, 2) + " /h = " + EX.money(task.cost, (data.settings || {}).currency) + ".") : null,
+      " Effort " + EX.hrHow(task) + (task.unrated ? " ; coût RH " : " = ") + (task.cost === 0 ? EX.money(0, (data.settings || {}).currency) : EX.hrCost(task, (data.settings || {}).currency)) + ".") : null,
       el("div", { class: "form-row ex-row3" }, field("Status", status), field("Progress (%)", progress), field("Note de suivi", note))),
       costs.node),
       error,

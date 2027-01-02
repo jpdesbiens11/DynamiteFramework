@@ -196,7 +196,7 @@ class Sheet:
             marked = n in b.get("marked", ())
             out.append('<a:tr h="{}">{}</a:tr>'.format(int(heights[-1] * self.k), "".join(cell(i, _para(
                 ([self.run(c["code"] + "  ", 10, "muted")] if c["code"] else []) + [self.run(self.t(c["text"]), pt, c["tone"] if c["tone"] in ("good", "bad", "warn") else "ink", marked or bool(c["tone"]))],
-                "r" if numeric[i] else "l") + (_para([self.run(self.t(c["sub"]), 9.5, "muted")]) if c["sub"] else ""), "mark" if marked else "") for i, c in enumerate(r))))
+                "r" if numeric[i] else "l") + (_para([self.run(self.t(c["sub"]), 9.5, "muted")], "r" if numeric[i] else "l") if c["sub"] else ""), "mark" if marked else "") for i, c in enumerate(r))))
         i, h = self._id(), sum(heights)
         self.shapes.append(
             '<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="{0}" name="Tableau {0}"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr>'

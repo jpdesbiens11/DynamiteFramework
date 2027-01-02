@@ -29,7 +29,8 @@ def closed(proof):
     return bool(proof) and proof["state"] == "closed"
 
 
-def _change(item):
+def change(item):
+    """What its concluded measure found, before less after; None while nobody concluded, or when only one side was measured."""
     return item["proof"]["change"] if closed(item["proof"]) else None
 
 
@@ -38,13 +39,13 @@ def proven(data):
     their activities), so that an hour is never counted twice. A result below the promise counts for what it is, a loss as a loss."""
     hours, money, count, rate_known = None, None, 0, False
     for p in data["processes"]:
-        run = _change(p)
+        run = change(p)
         steps = [e for e in data["steps"] if e["process_id"] == p["id"]]
         p["proven_by"] = [p["proof"]["code"]] if run is not None else []
         for e in steps:
-            mine = _change(e)
+            mine = change(e)
             if mine is None:
-                parts = [(a["proof"]["code"], _change(a)) for a in data["activities"] if a["step_id"] == e["id"] and _change(a) is not None]
+                parts = [(a["proof"]["code"], change(a)) for a in data["activities"] if a["step_id"] == e["id"] and change(a) is not None]
                 mine, codes = (sum(c for _code, c in parts), [code for code, _c in parts]) if parts else (None, [])
             else:
                 codes = [e["proof"]["code"]]

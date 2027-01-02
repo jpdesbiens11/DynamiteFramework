@@ -8,15 +8,17 @@
   const H = DA.headframe;
   const ORDER = ["human", "both", "ai", "auto"];
 
-  /* the hours of one run, by who does the work: the lane of today, the lane of the target, and what the change frees */
-  function lanes(m, acts) {
+  /* the hours of one run, by who does the work: the lane of today, the lane of the target, and what the change frees. Both lanes hold the same
+     activities, those whose two hours are known: an hour that nobody gave is not an hour freed (JSA-9) */
+  function lanes(m, all) {
+    const both = (a) => (a.actor_before === "none" || a.hours_before !== null) && (a.actor_after === "none" || a.hours_after !== null), acts = all.filter(both);
     const sum = (who, hours) => ORDER.map((k) => [k, acts.filter((a) => a[who] === k).reduce((n, a) => n + (a[hours] || 0), 0)]);
     const rows = [["Aujourd'hui", sum("actor_before", "hours_before")], ["Dans la cible", sum("actor_after", "hours_after")]];
     const totals = rows.map(([, r]) => r.reduce((n, [, h]) => n + h, 0)), max = Math.max(...totals);
     if (!max) return null;
     const used = ORDER.filter((k) => rows.some(([, r]) => r.find((x) => x[0] === k)[1] > 0)), freed = totals[0] - totals[1];
     const wide = (node, h) => { node.style.width = (100 * h / max).toFixed(2) + "%"; return node; };
-    return el("figure", { class: "hf-sheet hf-lanes" }, el("figcaption", null, el("strong", null, "Heures de travail pour une fois, selon qui agit"), el("span", { class: "hf-legend" }, used.map((k) => H.actor(m, k)))),
+    return el("figure", { class: "hf-sheet hf-lanes" }, el("figcaption", null, el("strong", null, "Heures de travail pour une fois, selon qui agit"), H.lacks(H.counted(acts.length, all.length)), el("span", { class: "hf-legend" }, used.map((k) => H.actor(m, k)))),
       rows.map(([label, r], i) => el("div", { class: "hf-lane" }, el("span", { class: "hf-lane-name" }, label), el("div", { class: "hf-lane-track" }, r.filter(([, h]) => h > 0).map(([k, h]) => {
         const words = m.labels.actors[k] + " : " + H.num(h) + " h";
         return wide(el("span", { class: "hf-lane-part hf-a-" + k, role: "img", "aria-label": words, "data-tip": words }, H.picto(k), el("span", { "aria-hidden": "true" }, H.num(h) + " h")), h);
@@ -77,7 +79,7 @@
       const wait = p.lead_before === null && p.lead_target === null ? null : H.tile("Délai, de la demande à la livraison", el("span", null, p.lead_before === null ? "?" : H.num(p.lead_before), " → ", p.lead_target === null ? "?" : H.num(p.lead_target), " jours"),
         p.lead_measured === null ? "rien de mesuré encore" : el("span", null, "mesuré : ", H.num(p.lead_measured), " jours"), "", null, "delay");
       return [el("div", { class: "hf-toolbar" }, pick, el("a", { class: "btn btn-small", href: H.href(ui.ctx, "tree", p.code) }, "Modifier le processus")),
-        el("div", { class: "hf-tiles" }, H.tile("Pour une fois", p.hours.known ? H.signed(-p.hours.saved) + " h" : "—", el("span", null, String(p.hours.known), " activités chiffrées sur ", String(p.hours.total)), "", null, "hours"),
+        el("div", { class: "hf-tiles" }, H.tile("Pour une fois", p.hours.known ? H.signed(-p.hours.saved) + " h" : "—", H.counted(p.hours.known, p.hours.total) || "toutes les activités sont chiffrées", "", null, "hours"),
           H.tile("Par an", p.hours_year === null ? "—" : H.num(p.hours_year, 0) + " h libérées", p.runs_per_year === null ? "nombre de fois par an à donner" : el("span", null, H.num(p.runs_per_year, 0), " fois par an"), "", null, "repeat"), wait),
         lanes(m, acts), steps.length ? table(ui, steps) : el("p", { class: "muted" }, "Ce processus n'a pas encore d'étape.")];
     },

@@ -7,7 +7,7 @@ exactly like a .md page: the same checks, the same [[CODE]] links, the same imag
 """
 import re
 
-from . import aipack_links, aipack_mdout
+from . import aipack_links, aipack_mdout, signs
 
 LINK_OK = re.compile(r"^(https?://[^\s\"<>]+|#/[\w/.\-+]*)$")
 MAX_LEVEL = 3          # Dynamite headings: 1 to 3
@@ -41,6 +41,10 @@ class Tree:
             pos = m.end()
         if pos < len(text):
             self._run(text[pos:], names, link)
+
+    def script(self, text, side, marks=(), href=None):
+        """A raised (« sup ») or lowered (« sub ») run: 10 and « 6 » make 10⁶, never 106 (0.7.3, D-F-054)."""
+        self.text(signs.script(str(text or ""), side, self.inline[-1]["text"] if self.inline else ""), marks, href)
 
     def _run(self, text, names, link):
         marks = list(names) + ([{"type": "link", "href": link}] if link else [])

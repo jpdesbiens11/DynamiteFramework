@@ -1,4 +1,10 @@
 {"versions": [
+  {"version": "0.7.3", "date": "2027-01-02",
+   "summary": {"fr": "Des chiffres justes : ce qui n'est pas connu se voit.", "en": "Figures you can trust: what is not known shows."},
+   "changes": ["Forge : l'estimé, le mesuré et le prouvé se comparent enfin, et un total dit ce qu'il ne compte pas (« 2 activités chiffrées sur 4 », « sans le coût de O-2 »).",
+               "Forge : le coût d'un outil est celui de l'option retenue. L'écarter rend le coût tapé sur la fiche.",
+               "Exploration : des heures sans taux horaire ne valent plus 0 $. La Synthèse, le PDF et l'Excel disent combien il en manque.",
+               "PDF : 10⁶ s'écrit 10^6 et −40 reste −40. Les imports Word et HTML gardent les exposants et les indices."]},
   {"version": "0.7.1", "date": "2027-01-01",
    "summary": {"fr": "La plateforme se met à jour depuis la page Administration.", "en": "The platform updates itself from the Administration page."},
    "changes": ["« Vérifier maintenant » lit les versions dans le dépôt public, montre ce que chacune apporte, puis installe la dernière.",
