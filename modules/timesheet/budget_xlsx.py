@@ -163,7 +163,7 @@ def api_import(ctx):
     try:
         book = xlsx.read(upload.data, prefer=())
     except xlsx.XlsxError as exc:
-        raise ApiError(400, "{} Correctif : enregistrez le fichier au format .xlsx.".format(exc))
+        raise ApiError(400, exc.fixed("enregistrez le fichier au format .xlsx."))
     sets, taken = budget.structure(ctx.conn), set()
     items = [_compare(ctx.conn, it, sets, taken) for it in (_parse(n, rows) for n, rows in book.items()) if it]
     if not items:

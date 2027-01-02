@@ -211,7 +211,9 @@ def write(sheets):
 # Reader
 # --------------------------------------------------------------------------
 class XlsxError(ValueError):
-    pass
+    def fixed(self, how):
+        """The message with one « Correctif »: its own, or the one of the screen that reads the file."""
+        return str(self) if "Correctif" in str(self) else "{} Correctif : {}".format(self, how)
 
 
 def _q(tag):

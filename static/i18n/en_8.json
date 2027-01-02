@@ -528,6 +528,8 @@
 "{1} : {2} caractères au maximum. Correctif : raccourcissez.": "{1}: {2} characters at most. Fix: shorten it.",
 "{1} : {2} mesures au maximum. Correctif : concluez, puis ouvrez une nouvelle mesure.": "{1}: {2} measurements at most. Fix: conclude, then open a new measurement.",
 "{1} Correctif : enregistrez le fichier au format .xlsx (Classeur Excel).": "{1} Fix: save the file in .xlsx format (Excel Workbook).",
+"{1} Correctif : enregistrez le fichier au format .xlsx.": "{1} Fix: save the file in .xlsx format.",
+"{1} Correctif : utilisez le fichier exporté par « Exporter les Q&R ».": "{1} Fix: use the file exported by “Export the Q&As”.",
 "{1} PN au plus par Space. Correctif : seulement la nomenclature du produit.": "{1} PNs at most per Space. Fix: only the bill of materials of the product.",
 "{1} a modifié {2} pendant que cette fiche était ouverte chez vous. Rien n'est enregistré, pour ne pas effacer son travail. Correctif : copiez votre texte, rechargez la page, puis refaites votre changement.": "{1} changed {2} while you had this record open. Nothing is saved, so that their work is not erased. Fix: copy your text, reload the page, then make your change again.",
 "{1} absente de L{2}. Correctif : une opération de Diamond → Procédés.": "{1} is not on L{2}. Fix: an operation of Diamond → Process.",

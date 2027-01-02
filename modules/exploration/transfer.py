@@ -239,8 +239,7 @@ def read_file(data, filename=""):
         try:
             sheets = xlsx.read(data)
         except xlsx.XlsxError as exc:
-            raise ApiError(400, str(exc) if "Correctif" in str(exc) else
-                           "{} Correctif : enregistrez le fichier au format .xlsx (Classeur Excel).".format(exc))
+            raise ApiError(400, exc.fixed("enregistrez le fichier au format .xlsx (Classeur Excel)."))
         name = next((n for n in sheets if plan.norm(n) == "plan"), None) or next(iter(sheets), None)
         table = sheets.get(name) or []
         readme = next((sheets[n] for n in sheets if plan.norm(n) in ("lisez-moi", "readme", "parametres")), [])

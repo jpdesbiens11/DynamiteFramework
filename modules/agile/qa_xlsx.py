@@ -268,7 +268,7 @@ def api_import(ctx):
     try:
         sheets = xlsx.read(upload.data)
     except xlsx.XlsxError as exc:
-        raise ApiError(400, "{} Correctif : utilisez le fichier exporté par « Exporter les Q&R ».".format(exc))
+        raise ApiError(400, exc.fixed("utilisez le fichier exporté par « Exporter les Q&R »."))
     if SHEET not in sheets:
         hint = " (fichier de la version 0.19 : exportez de nouveau)" if any(n in sheets for n in LEGACY) else ""
         raise ApiError(400, "Aucune feuille « {} »{}. Correctif : renvoyez le fichier « Exporter les Q&R » sans renommer "
