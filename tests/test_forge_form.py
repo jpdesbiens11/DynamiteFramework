@@ -24,4 +24,8 @@ class FormTest(HeadframeCase):
         self.call("PATCH", "/risks/{}".format(risk), {"cause": "Fichier copié à la main"})
         self.assertEqual(self.model()["risks"][0]["owner_id"], person.uid)
 
+    def test_a_double_click_writes_once(self):
+        self.node("send_once.js")
+
+
 del HeadframeCase
