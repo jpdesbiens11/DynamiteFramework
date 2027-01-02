@@ -211,6 +211,8 @@ def api_item_update(ctx):
         _log(ctx, "diamond_cp_item_delete", "diamond_cp_items", row["id"], {"plan": plan["number"]})
         return payload(ctx.conn, ctx.user, pid)
     changes = _item_fields(ctx.conn, pid, plan, ctx.body)
+    if "operation_id" in changes and changes["operation_id"] != row["operation_id"]:
+        changes["seq"] = next_seq(ctx.conn, plan["id"], changes["operation_id"])  # its code follows its new operation, as in the import
     if changes:
         ctx.conn.execute("UPDATE diamond_cp_items SET {}, updated_at = ? WHERE id = ?".format(", ".join(k + " = ?" for k in changes)),
                          list(changes.values()) + [db.utc_now(), row["id"]])

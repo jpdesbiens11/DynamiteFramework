@@ -1,4 +1,5 @@
 """Diamond: what a person already wrote is not replaced, emptied or misread by an import, a deletion or a decision."""
+from core import db
 from tests.server import ServerCase
 
 
@@ -77,3 +78,52 @@ class KeptTextsTest(ServerCase):
         copy = ";" + row.split(";", 1)[1].replace("Modèle", "Copie")  # a row copied in the spreadsheet, its « Ligne » emptied
         self.assertEqual(self.post("/dfmea/import", {"file": "\n".join((head, row, copy)), "mode": "apply"})["applied"], {"new": 1, "update": 0})
         self.assertEqual(sorted(self.dfmea()), ["Copie", "Modèle"])
+
+    def test_the_pfmea_csv_tells_two_lines_with_the_same_code_apart(self):
+        for name in ("Prototype", "Production"):
+            _lid, (op,) = self.line(name, "Vissage")
+            self.post("/pfmea/rows", {"operation_id": op, "failure_mode": "Mode " + name})
+        rows = lambda: [(r["code"], r["line_number"], r["failure_mode"], r["cause"]) for r in self.get("/pfmea")["rows"]]  # noqa: E731
+        before = rows()
+        self.assertEqual([r[0] for r in before], ["PF-10.1", "PF-10.1"])
+        csv = self.get("/pfmea/export.csv")
+        self.assertEqual(self.post("/pfmea/import", {"file": csv})["counts"], {"new": 0, "update": 0, "same": 2, "refused": 0})
+        self.post("/pfmea/import", {"file": csv.replace("Mode Production;;", "Mode Production;;Vis usée"), "mode": "apply"})
+        self.assertEqual(rows(), [before[0], before[1][:3] + ("Vis usée",)])
+        for bad in (csv.replace("PF-10.1;L1", "PF-10.1;L2"),  # two rows of the file for one row of the PFMEA
+                    csv.replace("PF-10.1;L1", "PF-10.1;").replace("PF-10.1;L2", "PF-10.1;")):  # no line: which one?
+            self.assertEqual(self.post("/pfmea/import", {"file": bad, "mode": "apply"})["counts"]["refused"], 2)
+
+    def test_a_control_plan_row_takes_a_free_number_when_its_operation_changes(self):
+        lid, (op10, op20) = self.line("Ligne", "Vissage", "Collage")
+        plan = self.post("/cplans/plans", {"scope": "assembly", "line_id": lid})["created"]
+        for op, label in ((op10, "couple"), (op20, "temps")):
+            self.post("/cplans/plans/{}/items".format(plan), {"operation_id": op, "char_label": label})
+        items = lambda: [(i["code"], i["char_label"]) for i in self.get("/cplans")["plans"][0]["items"]]  # noqa: E731
+        second = self.get("/cplans")["plans"][0]["items"][1]["id"]
+        self.post("/cplans/items/{}".format(second), {"operation_id": op10}, "PATCH")
+        self.assertEqual(items(), [("CP-10.1", "couple"), ("CP-10.2", "temps")])
+        self.post("/cplans/items/{}".format(second), {"operation_id": op10, "sample": "5"}, "PATCH")  # the same operation: the same number
+        self.assertEqual(items()[1][0], "CP-10.2")
+        # two rows that already carry one code: the file cannot say which is which, nothing is written
+        with db.connect() as conn:
+            conn.execute("UPDATE diamond_cp_items SET seq = 1 WHERE id = ?", (second,))
+        csv = self.get("/cplans/export.csv")
+        self.assertEqual(self.post("/cplans/import", {"file": csv, "mode": "apply"})["counts"]["refused"], 2)
+        self.assertEqual([label for _code, label in items()], ["couple", "temps"])
+
+    def test_cost_lines_with_the_same_name_keep_their_own_price(self):
+        for price in (10, 99):
+            self.post("/costs/lines", {"name": "Visserie", "proto_unit": price})
+        self.post("/costs/lines", {"name": "Boîte", "proto_unit": 3})
+        prices = lambda: [(ln["name"], ln["proto_unit"]) for ln in self.get("/costs")["lines"]]  # noqa: E731
+        csv = self.get("/costs/export.csv")
+        seen = self.post("/costs/import", {"file": csv, "apply": False})["preview"]
+        self.assertEqual((seen["lines_new"], seen["lines_updated"], seen["problems"]), (0, 0, []))
+        edited = csv.replace("99", "98")
+        done = self.post("/costs/import", {"file": edited, "apply": True})
+        self.assertEqual(len(done["problems"]), 1)
+        self.assertEqual(prices(), [("Visserie", 10), ("Visserie", 99), ("Boîte", 3)])
+        twice = csv.replace("\n;Boîte;", "\n;Boîte;1;7;;;;;;\n;Boîte;")  # one line on the page, two in the file
+        self.assertEqual(len(self.post("/costs/import", {"file": twice, "apply": True})["problems"]), 1)
+        self.assertEqual(prices()[-1], ("Boîte", 3))

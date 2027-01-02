@@ -4,7 +4,8 @@ GET  …/pfmea/export.csv  every row of the PFMEA (validated, drafts, rejected),
 POST …/pfmea/import      the CSV edited in a spreadsheet, or the answer of an assistant (a ```json block whose keys are the
                          headers of the CSV; the keys of the generation prompt -- op, step, char, process_char, failure_mode,
                          effect, cause, cause_5m, prevention, detection, o, d, s -- are read too).
-A row names its PFMEA row by « Code »; « Ligne » (L1) and « Opération » (OP30) place it; « Product Characteristic » names the C-n.
+A row names its PFMEA row by « Code »; « Ligne » (L1) and « Opération » (OP30) place it -- and « Ligne » tells two rows of the same
+code apart (every assembly line starts at OP10); « Product Characteristic » names the C-n.
 The rules are those of the screen (pfmea.fields): the S of a C-n is inherited from the DFMEA and locked (a lower S is refused;
 an S equal to the inherited one changes nothing), the 5M class, ratings 1 to 10. A NEW row arrives as a DRAFT (D-O-114: never
 directly in the validated PFMEA); a change of an existing row is applied after the preview, where the person reads it. State,
@@ -110,8 +111,21 @@ def _wanted(row, cur, data):
     return body, changes
 
 
+def _same_code(row, code, found, rows):
+    """The one row a code names, when several lines have it: the row of « Ligne », named once in the file."""
+    line = lambda r: IO.number(IO.get(r, "Ligne", "Line")[1], "L")  # noqa: E731
+    hits = [r for r in found if r["line_number"] == line(row)]
+    twice = sum(1 for _n, r in rows if IO.get(r, "Code")[1].strip().upper() == code and line(r) == line(row)) > 1
+    if len(hits) != 1 or twice:
+        raise DIO.Refused("{} est le code de {} lignes ({}). Correctif : gardez la « Ligne » de l'export, ou changez cette ligne sur la page.".format(
+            code, len(found), ", ".join("L{}".format(r["line_number"] or "?") for r in found)))
+    return hits[0]
+
+
 def plan(conn, user, pid, rows):
-    current = {r["code"].upper(): r for r in PF.rows(conn, pid)}
+    current = {}
+    for r in PF.rows(conn, pid):
+        current.setdefault(r["code"].upper(), []).append(r)
     data = _context(conn, user, pid)
     out = []
     for n, row in rows:
@@ -120,7 +134,8 @@ def plan(conn, user, pid, rows):
         try:
             if code and code not in current:
                 raise DIO.Refused("{} n'existe pas dans ce PFMEA. Correctif : réexportez, ou videz « Code » pour créer une ligne.".format(raw))
-            cur = current.get(code)
+            found = current.get(code) or [None]
+            cur = found[0] if len(found) == 1 else _same_code(row, code, found, rows)
             body, changes = _wanted(row, cur, data)
             if cur is None and not (body.get("operation_id") and str(body.get("failure_mode") or "").strip()):
                 raise DIO.Refused("une nouvelle ligne demande son Opération (OP30) et son Failure Mode.")

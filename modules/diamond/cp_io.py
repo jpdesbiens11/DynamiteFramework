@@ -103,7 +103,11 @@ def plan(conn, user, pid, rows):
             p = plans.get(IO.number(raw_plan, "PC")) if ok and raw_plan.strip() else None
             if p is None:
                 raise DIO.Refused("plan « {} » introuvable. Correctif : PC-n d'un plan existant (créez le plan sur la page d'abord).".format(raw_plan.strip()))
-            cur = next((r for r in p["items"] if r["code"].upper() == code), None) if code else None
+            found = [r for r in p["items"] if r["code"].upper() == code] if code else []
+            if len(found) > 1:
+                raise DIO.Refused("{} est le code de {} lignes de {}. Correctif : sur la page, changez l'opération de l'une puis remettez-la "
+                                  "(elle prend un nouveau numéro), et réexportez.".format(code, len(found), p["code"]))
+            cur = found[0] if found else None
             if code and cur is None:
                 raise DIO.Refused("{} n'existe pas dans {}. Correctif : réexportez, ou videz « Code » pour créer une ligne.".format(code, p["code"]))
             body, changes = _wanted(row, cur, p, (d, chars, parts))
