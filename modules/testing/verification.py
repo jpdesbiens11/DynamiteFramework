@@ -1,7 +1,7 @@
 """Verification status of tests and Goldmine requirements, from the results of the test plans (0.60.91, D-O-097).
 
-A test's **verdict** comes from the latest result on each prototype (a later plan replaces an earlier one for the same
-prototype): Failed if any prototype failed, else Passed with derogation if any needed one, else Passed if at least one
+A test's **verdict** comes from the latest result on each prototype (a later plan, by its number, replaces an earlier one for the same
+prototype, even when a note or an evidence was added to the earlier one since): Failed if any prototype failed, else Passed with derogation if any needed one, else Passed if at least one
 passed, else Not run (abandoned results do not verify anything). A requirement's verdict combines the verdicts of the
 tests it cites in « Test Procedure »: Failed, Verified, Verified with derogation, Partially verified or Not run.
 Plans that were cancelled are ignored. Since 0.2.0 (D-F-019) a concluded measure (measures.py: before / after, run by run) is a result
@@ -17,7 +17,7 @@ SET_ASIDE = ("Rejected", "Obsolete")  # 0.60.99 (D-O-106): a rejected or replace
 
 def executions(conn, pid, test_id=None):
     """Every recorded result of the Space's plans (oldest first), optionally for one test."""
-    sql = ("SELECT r.test_id, r.result, r.note, r.criterion, r.updated_at AS at, b.proto, b.serial, p.code AS plan, p.status AS plan_status "
+    sql = ("SELECT r.test_id, r.result, r.note, r.criterion, r.updated_at AS at, b.proto, b.serial, p.id AS plan_rank, p.code AS plan, p.status AS plan_status "
            "FROM testing_results r JOIN testing_bundles b ON b.id = r.bundle_id JOIN testing_plans p ON p.id = b.plan_id "
            "WHERE p.project_id = ? AND p.status != 'cancelled' AND r.result != ''")
     args = [pid]
@@ -26,15 +26,30 @@ def executions(conn, pid, test_id=None):
         args.append(test_id)
     today = bundles.criteria(conn, pid)
     plans = [dict(r, result_label=bundles.RESULTS[r["result"]], **bundles.judged(r["criterion"], today.get(r["test_id"]))) for r in conn.execute(sql + " ORDER BY r.updated_at, r.id", args)]
-    timed = measures.executions(conn, pid, bundles.RESULTS, test_id)
-    return sorted(plans + timed, key=lambda r: r["at"]) if timed else plans
+    return in_order(plans + measures.executions(conn, pid, bundles.RESULTS, test_id))
+
+
+def _key(r):
+    return r["test_id"], r["proto"].lower()
+
+
+def in_order(rows):
+    """Oldest first. `at` is the last change of a result, a note included: for the same test and prototype, a result never comes
+    after the one of a later plan, whatever was touched since. A concluded measure (no plan_rank) stays at its date."""
+    before, placed = {}, []
+    for r in sorted(rows, key=lambda r: (r.get("plan_rank", 0), r["at"]), reverse=True):
+        at = r["at"]
+        if r.get("plan_rank"):
+            at = before[_key(r)] = min(at, before.get(_key(r), at))
+        placed.append((at, r.get("plan_rank", 0), r))
+    return [r for _at, _rank, r in sorted(placed, key=lambda x: x[:2])]
 
 
 def latest(rows):
-    """{(test_id, prototype): the row of executions() that decides for it}: the latest."""
+    """{(test_id, prototype): the row that decides for it}: the last of executions(), which are in order."""
     out = {}
     for r in rows:  # oldest first: a later row replaces the earlier one for the same prototype
-        key = (r["test_id"], r["proto"].lower())
+        key = _key(r)
         if r["result"] != "abandoned" or key not in out:  # HON-1: a test given up proves nothing, and erases nothing
             out[key] = r
     return out
