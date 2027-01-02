@@ -24,7 +24,7 @@ from collections import Counter
 
 from core import audit
 from core.errors import ApiError
-from core.files import RawFile
+from core.files import RawFile, csv_cell, csv_text
 
 MAX_TEXT = 800_000
 MAX_ROWS = 800
@@ -97,7 +97,7 @@ def read_rows(text):
     rows = []
     for i, r in enumerate(table[head_at + 1:], start=head_at + 2):
         if any(c.strip() for c in r):
-            rows.append((i, {h: cell(r[j]) if j < len(r) else "" for j, h in enumerate(head) if h}))
+            rows.append((i, {h: cell(csv_text(r[j])) if j < len(r) else "" for j, h in enumerate(head) if h}))
     return "csv", _cap(rows)
 
 
@@ -153,7 +153,7 @@ def csv_file(headers, rows, filename):
     out = io.StringIO()
     w = csv.writer(out, delimiter=";")
     w.writerow(headers)
-    w.writerows(rows)
+    w.writerows([csv_cell(v) for v in row] for row in rows)
     return RawFile(("﻿" + out.getvalue()).encode("utf-8"), filename, "text/csv")
 
 

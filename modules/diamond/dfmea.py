@@ -16,7 +16,7 @@ import io
 
 from core import audit, db, validate
 from core.errors import ApiError
-from core.files import RawFile
+from core.files import RawFile, csv_cell
 
 from . import actions as ACT
 from . import char_links as CHL
@@ -338,7 +338,7 @@ def api_export(ctx):
                 "Ticket Agile", "Risque projet", "Class", "Class Status", "Décision de classe", "Justification de la classe", "Code"])
     cust = CL.customer(ctx.conn, pid)  # 0.60.101 (D-O-108): the symbol of the Space's customer
     for r in _rows(ctx.conn, pid):
-        w.writerow([r["line"], r["higher"], r["focus"], r["lower"],
+        w.writerow(csv_cell(v) for v in [r["line"], r["higher"], r["focus"], r["lower"],
                     "F{} {}".format(r["function_number"], r["function_text"]) if r["function_number"] else "", r["requirement"],
                     r["failure_mode"], r["effect"], r["severity"] or "", r["cause"], r["prevention"], r["occurrence"] or "",
                     r["detection_ctrl"], "{} {}".format(r["test_code"], r["test_title"]) if r["test_code"] else "", r["detection"] or "", r["rpn"] or "", AP.AP_LABELS.get(r["ap"], ""), r["action"],

@@ -12,7 +12,7 @@ budget(settings, nre, lines, hours) -> the figures of the page, all in the curre
 import csv
 import io
 
-from core.files import RawFile
+from core.files import RawFile, csv_cell
 
 from . import costs as C
 from . import functions as F
@@ -110,13 +110,13 @@ def csv_text(conn, pid):
     w.writerow([])
     w.writerow(["NRE", "Intitulé", "Catégorie", "Phase", "Montant", "Base", "Fournisseur", "Notes"])
     for r in data["nre"]:
-        w.writerow(["NRE-{}".format(r["number"]), r["title"], L["categories"].get(r["category"], r["category"]), r["phase"],
+        w.writerow(csv_cell(v) for v in ["NRE-{}".format(r["number"]), r["title"], L["categories"].get(r["category"], r["category"]), r["phase"],
                     r["amount"] or "", L["bases"].get(r["basis"], r["basis"]), r["supplier"], r["notes"]])
     w.writerow([])
     vols = s["volumes"]
     w.writerow(["Pièce", "Désignation", "Quantité", "Prix prototype"] + ["Prix à {}".format(v) for v in vols] + ["Fournisseur", "Base", "Notes"])
     for ln in data["lines"]:
-        w.writerow([ln["code"], ln["name"], ln["qty"], ln["proto_unit"], ln["prod_1"], ln["prod_2"], ln["prod_3"], ln["supplier"],
+        w.writerow(csv_cell(v) for v in [ln["code"], ln["name"], ln["qty"], ln["proto_unit"], ln["prod_1"], ln["prod_2"], ln["prod_3"], ln["supplier"],
                     L["bases"].get(ln["basis"], ln["basis"]), ln["notes"]])
     return out.getvalue()
 
