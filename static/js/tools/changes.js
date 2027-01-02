@@ -6,7 +6,9 @@
   "use strict";
 
   const { api, el, clear, toast } = DA;
-  const state = { since: "visit", tab: "", who: "", source: "", news: false };
+  const state = { space: "", since: "visit", tab: "", who: "", source: "", news: false };
+  const SINCE = ["visit", "7", "30", "90", "all"];
+  let turn = 0;  // the last filter chosen wins over a slower answer
   const SOURCES = { "": ["à la main", "neutral"], ai: ["IA", "info"], import: ["fichier", "neutral"] };
 
   function when(ts) {
@@ -73,9 +75,17 @@
       el("td", { class: "chg-state" }, ln.new ? DA.badge("New", "warn") : el("span", { class: "muted" }, ln.seen ? "Vu" : "—"), seen));
   }
 
+  /* A person, a tab or a revision belongs to one Space: another Space starts without them (the lists would not show them) */
+  function enter(key) {
+    if (state.space === key) return;
+    Object.assign(state, { space: key, tab: "", who: "", since: SINCE.includes(state.since) ? state.since : "visit" });
+  }
+
   async function draw(page, key) {
+    const mine = ++turn;
     let data;
-    try { data = await api.get(query(key)); } catch (err) { clear(page); page.append(el("p", { class: "form-error" }, err.message)); return; }
+    try { data = await api.get(query(key)); } catch (err) { if (mine !== turn) return; clear(page); page.append(el("p", { class: "form-error" }, err.message)); return; }
+    if (mine !== turn) return;
     const redraw = () => draw(page, key);
     clear(page);
     const allSeen = el("button", { type: "button", class: "btn btn-primary", "data-new": "0.60.120-changes-seen",
@@ -118,6 +128,7 @@
       el("ul", { class: "chg-spaces" }, projects.map((p) => el("li", null, el("a", { href: "#/changes/" + p.key }, p.key + " · " + p.name)))));
       return;
     }
+    enter(key);
     draw(page, key);
   }
 

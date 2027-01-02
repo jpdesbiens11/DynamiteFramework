@@ -45,8 +45,9 @@
       const pick = (boxes) => boxes.filter((b) => b.checked).map((b) => b.value);
       const sp = pick(spaceBoxes.map((l) => l.querySelector("input")));
       const ty = pick(typeBoxes);
+      const everywhere = !sp.length || sp.length === spaces.length;  // said as such: without it, the default Space alone is searched
       run(words.value, {
-        spaces: sp.length && sp.length < spaces.length ? sp.join(",") : "",
+        spaces: everywhere ? "" : sp.join(","), all: everywhere ? "1" : "",
         types: ty.length && ty.length < typeBoxes.length ? ty.join(",") : "",
         in: where.value, since: since.value, until: until.value, open: openOnly.checked ? "1" : "", sort: sort.value, adv: "1" });
     };
