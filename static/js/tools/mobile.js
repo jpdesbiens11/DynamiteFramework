@@ -52,12 +52,12 @@
 
   document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") close(); });
   window.addEventListener("hashchange", close);
-  // the top bar is rebuilt on every page: dress it as soon as it is there; a rotation that crosses the width redraws
+  // the top bar is rebuilt on every page: dress it as soon as it is there. 0.7.4: a rotation that crosses the width changes it alone
   document.addEventListener("DOMContentLoaded", () => {
     const app = document.getElementById("app");
     if (app) new MutationObserver(setup).observe(app, { childList: true });
     setup();
   });
-  PHONE.addEventListener("change", () => window.dispatchEvent(new HashChangeEvent("hashchange")));
+  PHONE.addEventListener("change", () => { DA.refreshTopbar(); setup(); });
   DA.phone = () => PHONE.matches;
 })();

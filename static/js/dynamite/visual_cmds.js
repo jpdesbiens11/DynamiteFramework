@@ -1,6 +1,6 @@
 /* Dynamite - visual editor, part 2: editing commands on the surface
-   (D-B-006). Text formatting goes through the browser (execCommand, which
-   keeps Ctrl+Z working); blocks the browser does not know (panels, tables,
+   (D-B-006). Each one calls step() first: Ctrl+Z takes it back (undo.js,
+   0.7.4). Text formatting goes through the browser (execCommand); blocks it does not know (panels, tables,
    tickets, images, status, table of contents, sub-pages) are built with
    render(doc, {editable: true}) -- never from an HTML string. */
 (function () {
@@ -75,6 +75,7 @@
       saved = r.cloneRange();
     }
     const changed = () => { normalize(); hooks.changed(); };
+    const step = () => hooks.step();  // just before the page changes
 
     function emptyPara() { return el("p", null, el("br")); }
     function isEmptyP(n) { return !!n && n.tagName === "P" && !n.textContent.trim() && !n.querySelector("[data-status]"); }
@@ -99,6 +100,7 @@
     /* Put a block after the caret's block (replacing it if it is an empty line). */
     function insertBlock(node, caretTarget) {
       const blk = currentBlock();
+      step();
       if (blk && isEmptyP(blk)) blk.replaceWith(node);
       else if (blk) blk.after(node);
       else surface.append(node);
@@ -110,13 +112,14 @@
       return node;
     }
 
-    function exec(command, value) { restore(); document.execCommand(command, false, value); changed(); }
+    function exec(command, value) { restore(); step(); document.execCommand(command, false, value); changed(); }
 
     function sameBlock(r) { return blockOf(r.startContainer) === blockOf(r.endContainer); }
     function wrapSelection(makeWrapper, strip) {
       const r = range();
       if (!r || r.collapsed) { toast("Sélectionnez d'abord le texte à mettre en forme.", "info"); return; }
       if (!sameBlock(r)) { toast("Sélectionnez du texte dans un seul paragraphe.", "info"); return; }
+      step();
       const frag = r.extractContents();
       frag.querySelectorAll(strip).forEach((n) => n.replaceWith(...n.childNodes));
       const wrapper = makeWrapper();
@@ -139,7 +142,7 @@
     function inlineCode() {
       const r = range();
       const code = r && r.startContainer.parentElement && r.startContainer.parentElement.closest("code");
-      if (code && inSurface(code) && !code.closest("pre")) { code.replaceWith(...code.childNodes); changed(); return; }
+      if (code && inSurface(code) && !code.closest("pre")) { step(); code.replaceWith(...code.childNodes); changed(); return; }
       wrapSelection(() => el("code"), "code");
     }
 
@@ -152,12 +155,13 @@
       if (vals === null) { restore(); return; }
       const url = vals[0].trim();
       restore();
-      if (!url) { if (anchor) anchor.replaceWith(...anchor.childNodes); changed(); return; }
+      if (!url) { if (anchor) { step(); anchor.replaceWith(...anchor.childNodes); } changed(); return; }
       if (!LINK_RE.test(url)) { toast("Lien refusé : il commence par http://, https:// ou #/ (page interne).", "error"); return; }
-      if (anchor) { anchor.setAttribute("href", url); changed(); return; }
+      if (anchor) { step(); anchor.setAttribute("href", url); changed(); return; }
       const rr = range();
       if (rr && rr.collapsed) {
         const a = el("a", { href: url }, url);
+        step();
         rr.insertNode(a);
         caretAfter(a);
         changed();
@@ -172,10 +176,11 @@
       existing ? "Modifier" : "Insérer");
       if (!vals || !vals[0].trim()) { restore(); return; }
       const node = DY.inline([{ type: "status", text: vals[0].trim().slice(0, 40), color: vals[1] }], { editable: true })[0];
-      if (existing) { existing.replaceWith(node); changed(); return; }
+      if (existing) { step(); existing.replaceWith(node); changed(); return; }
       restore();
       const r = range();
       if (!r) return;
+      step();
       r.deleteContents();
       r.insertNode(node);
       const space = document.createTextNode(" ");
@@ -204,6 +209,7 @@
       const vals = await ask("Légende de l'image", [{ label: "Légende (texte alternatif)", value: figure.dataset.alt || "", max: 300,
         hint: "Lue par les lecteurs d'écran et affichée sous l'image." }], "Appliquer");
       if (vals === null) return;
+      step();
       figure.replaceWith(editable({ type: "image", id: Number(figure.dataset.id), alt: vals[0].trim() }));
       changed();
     }
@@ -214,6 +220,7 @@
       const node = editable({ type: "panel", kind, content: [] });
       const body = node.querySelector(".dy-panel-body");
       if (blk && blk.tagName === "P" && !isEmptyP(blk) && blk.parentNode === surface) {
+        step();
         blk.replaceWith(node);
         body.append(blk);
         if (!node.nextElementSibling) node.after(emptyPara());
@@ -247,6 +254,7 @@
     const tableOps = {
       addRow() {
         const c = cellInfo(); if (!c) return;
+        step();
         const tr = el("tr", null, Array.from(c.tr.cells).map(() => el("td", null, el("br"))));
         c.tr.after(tr);
         caretInto(tr.cells[Math.max(0, c.col)], false);
@@ -254,6 +262,7 @@
       },
       addCol() {
         const c = cellInfo(); if (!c) return;
+        step();
         Array.from(c.table.rows).forEach((row) => {
           const cell = el(isHeaderRow(c.table, row) ? "th" : "td", null, el("br"));
           const ref = row.cells[c.col];
@@ -263,6 +272,7 @@
       },
       delRow() {
         const c = cellInfo(); if (!c) return;
+        step();
         if (c.table.rows.length === 1) { c.table.remove(); changed(); return; }
         if (isHeaderRow(c.table, c.tr)) c.table.dataset.header = "false";
         c.tr.remove();
@@ -270,12 +280,14 @@
       },
       delCol() {
         const c = cellInfo(); if (!c) return;
+        step();
         Array.from(c.table.rows).forEach((row) => { if (row.cells[c.col]) row.cells[c.col].remove(); });
         if (!c.table.rows[0] || !c.table.rows[0].cells.length) c.table.remove();
         changed();
       },
       toggleHeader() {
         const c = cellInfo(); if (!c) return;
+        step();
         const on = c.table.dataset.header !== "true";
         c.table.dataset.header = on ? "true" : "false";
         Array.from(c.table.rows[0].cells).forEach((cell) => {

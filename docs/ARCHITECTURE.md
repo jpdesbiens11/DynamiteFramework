@@ -45,6 +45,24 @@ personnes qui importent au même moment attendent leur tour au lieu de recevoir 
 champs changés et, sous `was`, ce qu'ils contenaient à l'ouverture. Le serveur les compare avec `core/edits.py` (`take`, puis `check`) et
 répond 409 si un collègue a changé l'un d'eux.
 
+**Le texte en cours n'est jamais perdu** (D-F-055). `static/js/tools/unsaved.js` suit ce qu'une personne tape ; un écran n'a rien à déclarer
+tant que son texte est dans un champ.
+
+| Ce que l'écran fait | Ce qu'il appelle |
+|---|---|
+| Se vider pour se redessiner | `DA.unsaved.renew(zone)` au lieu de `clear(zone)` ; le routeur le fait pour la même adresse |
+| Afficher plusieurs champs pareils | `data-keep="ligne-12"` sur chacun, ou sur leur ligne |
+| Garder du texte dans le script (éditeur, liste d'articles, fiche de Forge) | `DA.unsaved.hold(clé, zone, { dirty, says, get })`, puis `held(clé)` au dessin suivant |
+| Fermer une fiche, en ouvrir une autre | `if (!DA.unsaved.ask(zone)) return;` (les dialogues de `DA.modal` le font seuls) |
+| Tout redessiner (langue, préférence) | `if (!DA.unsaved.mayRedraw()) return;` |
+| Avoir un champ qui ne s'enregistre pas (recherche, filtre) | `type="search"`, ou `data-unsaved="no"` |
+
+Un texte est enregistré quand le serveur l'a accepté : `api.js` montre chaque écriture à `DA.unsaved.sending`. `signin_over.js` pose la connexion sur la
+page quand la session expire ; une autre personne qui se connecte ne voit rien de la première.
+
+**Le mode Source** (`static/js/dynamite/syntax.js`) écrit une page et la relit identique : `tests/js/source_mode.js` le vérifie sur des pages tirées au
+hasard. Une forme nouvelle dans l'éditeur entre dans `parse`, dans `serialize` et dans ce test.
+
 **Ce que la traduction du contenu peut montrer.** `core/i18n_private.py` nomme les tables dont les textes restent à une personne ou à
 Procédés ; `tests/test_i18n_private.py` échoue quand une table nouvelle n'a pas encore sa place.
 

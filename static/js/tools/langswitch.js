@@ -12,6 +12,7 @@
       "data-tip": other === "en" ? "English interface" : "Interface en français",
       onclick: async (ev) => {
         ev.stopPropagation();
+        if (!DA.unsaved.mayRedraw()) return;
         try {
           await DA.savePrefs({ language: other });
           window.dispatchEvent(new HashChangeEvent("hashchange"));  // the same page, drawn again in the new language

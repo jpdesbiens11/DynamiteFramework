@@ -35,17 +35,25 @@
   let field = null, start = -1, items = [], index = 0, pending = 0;
 
   function close() { box.hidden = true; field = null; items = []; }
-  function choose(i) {
-    if (!field || !items[i]) return;
-    const value = field.value, caret = field.selectionStart;
-    const insert = "@" + items[i].username + " ";
-    field.value = value.slice(0, start) + insert + value.slice(caret);
-    const pos = start + insert.length;
-    field.setSelectionRange(pos, pos);
-    field.dispatchEvent(new Event("input", { bubbles: true }));
-    field.focus();
-    close();
+  /* the « @… » that ends at the caret; null when there is none, or when something is selected */
+  function typing(t) {
+    return t.selectionStart !== t.selectionEnd ? null : /(^|[\s(])@([\w.-]{0,30})$/.exec(t.value.slice(0, t.selectionStart));
   }
+  const follows = () => { const m = field && typing(field); return !!m && field.selectionStart - m[2].length - 1 === start; };
+  function choose(i) {
+    if (!field || !items[i] || !follows()) { close(); return; }
+    const t = field, caret = t.selectionStart, insert = "@" + items[i].username + " ";
+    close();
+    t.focus();
+    t.setSelectionRange(start, caret);
+    // 0.7.4 (JSC-2): written as if typed, so that Ctrl+Z takes the name back
+    if (!document.execCommand("insertText", false, insert)) {
+      t.setRangeText(insert, start, caret, "end");
+      t.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+  }
+  /* the caret went elsewhere in the text: the list has nothing to complete any more, and Enter is a new line again */
+  document.addEventListener("selectionchange", () => { if (!box.hidden && !follows()) close(); });
   function draw() {
     box.textContent = "";
     items.forEach((p, i) => {
@@ -73,14 +81,13 @@
     const t = ev.target;
     if (!(t instanceof HTMLTextAreaElement || (t instanceof HTMLInputElement && (t.type === "text" || t.type === "search")))) return;
     if (t.closest(".mention-off")) return;
-    const before = t.value.slice(0, t.selectionStart);
-    const m = /(^|[\s(])@([\w.-]{0,30})$/.exec(before);
+    const m = typing(t);
     if (!m) { if (field === t) close(); return; }
-    field = t; start = before.length - m[2].length - 1; index = 0;
+    field = t; start = t.selectionStart - m[2].length - 1; index = 0;
     const ticket = ++pending;
     try {
       const r = await DA.api.get("/api/mentions/people?q=" + encodeURIComponent(m[2]));
-      if (ticket !== pending || field !== t) return;
+      if (ticket !== pending || field !== t || !follows()) return;
       items = r.people;
       if (!box.isConnected) document.body.append(box);
       place(t);
@@ -97,6 +104,8 @@
       ev.preventDefault();
       choose(index);
     } else if (ev.key === "Escape") {
+      ev.preventDefault();
+      ev.stopImmediatePropagation();  // it closes the list, not the dialog around the field
       close();
     }
   }, true);
@@ -130,7 +139,8 @@
       panel.append(el("div", { class: "db-messages-head" },
         el("h2", null, "Messages", !sent && !done && data.unread ? el("span", { class: "mention-count db-inline" }, String(data.unread)) : null),
         tabs,
-        !sent && !done && data.unread ? el("button", { type: "button", class: "link-btn", onclick: async () => { await markRead({ all: true }); DA.refreshView && DA.refreshView(); } },
+        !sent && !done && data.unread ? el("button", { type: "button", class: "link-btn", onclick: async () => {
+          try { await markRead({ all: true }); DA.refreshView && DA.refreshView(); } catch (err) { DA.toast(err.message, "error"); } } },
           "Tout marquer comme lu") : null));
       if (!list.length) {
         panel.append(el("p", { class: "muted" }, sent
@@ -160,7 +170,8 @@
           catch (err) { DA.toast(err.message, "error"); }
         } }, "Acknowledge");
       const replyBox = (m) => {
-        const text = el("textarea", { rows: 3, maxlength: 9000, "aria-label": "Votre réponse à " + (m.author || "") });
+        const text = el("textarea", { rows: 3, maxlength: 9000, "aria-label": "Votre réponse à " + (m.author || ""), "data-keep": "message-" + m.id,
+          oninput: () => { box.hidden = false; } });  // 0.7.4: an answer given back by a new drawing opens its box
         const box = el("div", { class: "db-reply", hidden: true }, text,
           el("p", { class: "muted" }, "Enregistrée en commentaire sur place, signée par vous, avec « @" + m.author_username + " » ajouté à la fin."),
           el("div", { class: "form-actions" }, el("button", { type: "button", class: "btn btn-small btn-primary", onclick: async (ev) => {

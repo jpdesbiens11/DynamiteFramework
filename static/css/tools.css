@@ -231,3 +231,14 @@ tr.bl-current td { background: color-mix(in srgb, var(--ok) 8%, transparent); }
 .bl-search { min-width: 18rem; max-width: 100%; padding: .4rem .6rem; font: inherit; color: var(--ink); background: var(--surface);
   border: 1px solid var(--line); border-radius: var(--radius-sm, 6px); }
 .ts-scope { margin: .5rem 0 0; font-weight: 600; }
+
+/* Text that is never lost (0.7.4, D-F-055): the sign-in form over the page, and the text whose field is gone */
+.under-signin { display: none !important; }
+.signin-over { min-height: 100vh; color: var(--ink); }
+.kept-text { position: fixed; left: 1.25rem; bottom: 1.25rem; z-index: 190; width: min(30rem, calc(100vw - 2.5rem)); padding: .9rem 1rem;
+  background: var(--surface); color: var(--ink); border: 2px solid var(--warn); border-radius: var(--radius-lg, 10px); box-shadow: var(--shadow); }
+.kept-text + .kept-text { bottom: 2.5rem; }
+.kept-text p { margin: .3rem 0 .6rem; }
+.kept-text-area { width: 100%; resize: vertical; font: inherit; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line);
+  border-radius: var(--radius-sm, 6px); padding: .5rem .6rem; }
+.kept-text .form-actions { margin-top: .6rem; }

@@ -7,6 +7,7 @@
   "use strict";
   const { api, el, toast, modal, field } = DA;
   const T = (DA.testing = DA.testing || {});
+  const OPEN = new Set();  // the lists of evidence left open: a row that is saved draws the plan again (0.7.4)
   const RESULT_CLASS = { passed: "ok", derogation: "warn", failed: "danger", abandoned: "neutral" };
 
   T.execution = function (p, code, reload) {
@@ -22,7 +23,7 @@
       const sel = el("select", { "aria-label": "Résultat " + t.test_id, disabled: !live },
         el("option", { value: "" }, "— à saisir —"), Object.entries(p.result_labels).map(([k, v]) => el("option", { value: k, selected: k === cur.result }, v)));
       const note = el("input", { type: "text", maxlength: 4000, value: cur.note, disabled: !live, placeholder: "Justification (dérogation, échec, abandon)", "aria-label": "Note " + t.test_id });
-      const chosen = new Set(cur.evidence);
+      const chosen = new Set(cur.evidence), row = b.id + "/" + t.test_id;
       const boxes = p.evidence.map((e) => el("label", { class: "tb-ev" }, el("input", { type: "checkbox", checked: chosen.has(e.id), disabled: !live,
         onchange: (ev) => { ev.target.checked ? chosen.add(e.id) : chosen.delete(e.id); save(); } }), " " + e.name));
       const save = run(async () => {
@@ -33,11 +34,11 @@
       sel.addEventListener("change", save); note.addEventListener("change", save);
       return el("tr", null, el("td", null, el("a", { class: "ag-key", href: T.href("test/" + t.test_id) }, t.test_id), " " + t.title),
         el("td", { class: "tb-res tb-" + (RESULT_CLASS[cur.result] || "none") }, sel), el("td", null, note),
-        el("td", null, boxes.length ? el("details", null, el("summary", null, chosen.size + " preuve(s)"), boxes) : el("span", { class: "muted" }, "aucune")));
+        el("td", null, boxes.length ? el("details", { open: OPEN.has(row), ontoggle: (ev) => { if (ev.target.isConnected) OPEN[ev.target.open ? "add" : "delete"](row); } }, el("summary", null, chosen.size + " preuve(s)"), boxes) : el("span", { class: "muted" }, "aucune")));
     };
     const bundleBlock = (b) => {
       const done = p.test_rows.filter((t) => (b.results[t.test_id] || {}).result).length;
-      return el("section", { class: "tb-bundle" }, el("h3", null, "Proto " + b.proto + (b.serial ? " · S/N " + b.serial : "") + " — " + done + " / " + p.test_rows.length + " résultats"),
+      return el("section", { class: "tb-bundle", "data-keep": "bundle-" + b.id }, el("h3", null, "Proto " + b.proto + (b.serial ? " · S/N " + b.serial : "") + " — " + done + " / " + p.test_rows.length + " résultats"),
         b.note ? el("p", { class: "muted" }, b.note) : null,
         live ? el("div", { class: "tg-actions" }, el("button", { type: "button", class: "btn btn-small", onclick: () => bundleForm(b) }, "Modifier"),
           el("button", { type: "button", class: "btn btn-small", onclick: run(async () => {

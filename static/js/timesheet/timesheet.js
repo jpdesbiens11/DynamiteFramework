@@ -67,7 +67,12 @@
       const own = (data.meta.task_sets[(projects[pid] || { task_set: "pdp" }).task_set] || { tasks: [] }).tasks;
       return own.concat((data.meta.leave || []).filter((t) => !own.some((o) => o.key === t.key)));
     };
-    const refresh = () => { const holder = page; clear(holder); weekView(holder, w.start, goWeek); };
+    /* 0.7.4 (JSA-5): the whole week is drawn again only when a range comes or goes; a field that is saved changes its figures in place,
+       so the caret stays where it is */
+    const refresh = async () => {
+      try { await weekView(page, w.start, goWeek); } catch (err) { toast(err.message, "error"); }
+    };
+    DA.unsaved.renew(page);
 
     const jump = el("input", { type: "date", value: w.start, "aria-label": "Aller à la semaine du" });
     jump.addEventListener("change", () => { if (jump.value) goWeek(jump.value); });
@@ -95,15 +100,45 @@
       page.append(el("div", { class: "tt-banner" }, "Soumise : en attente d'approbation. Vous pouvez la retirer pour la modifier."));
     }
 
-    page.append(TS.leaveBanner(data.leave, false));
-    page.append(el("div", { class: "tt-days" }, data.days.map((d, i) => el("div",
+    const banner = el("div"), tiles = el("div", { class: "tt-days" }), total = el("strong"), hint = el("span", { id: "tt-submit-hint" });
+    page.append(banner, tiles);
+    const dayTiles = () => data.days.map((d, i) => el("div",
       { class: "tt-day" + (d === data.today ? " tt-today" : "") + (data.totals[d] > 0 ? " tt-day-filled" : "") },
       el("span", { class: "tt-day-label" }, data.day_labels[i]), el("strong", null, hours(data.totals[d])),
       editable && data.totals[d] > 0 ? el("button", { type: "button", class: "tt-day-copy", title: "Copier les plages de cette journée vers d'autres jours",
         onclick: () => TS.copyDaysDialog(data, data.entries.filter((e) => e.work_date === d).map((e) => e.id), d,
-          "les " + data.entries.filter((e) => e.work_date === d).length + " plage(s) du " + data.day_labels[i], refresh) }, "⧉ Copier la journée") : null))));
+          "les " + data.entries.filter((e) => e.work_date === d).length + " plage(s) du " + data.day_labels[i], refresh) }, "⧉ Copier la journée") : null));
+    const missing = () => data.entries.filter((e) => !e.description.trim()).length;
+    function figures() {
+      banner.replaceChildren(TS.leaveBanner(data.leave, false) || "");
+      tiles.replaceChildren(...dayTiles());
+      total.textContent = hours(data.total);
+      hint.className = missing() ? "tt-hint-bad" : "muted";
+      hint.textContent = missing() ? missing() + " description(s) manquante(s) — soumission bloquée" : "";
+    }
+    figures();
 
-    const missing = data.entries.filter((e) => !e.description.trim()).length;
+    /* the saves leave one after the other, in the order they were made; « Soumettre » waits for the last one */
+    const refused = new Set();
+    let saving = Promise.resolve(), left = 0;
+    function save(e, changes, done) {
+      left += 1;
+      saving = saving.then(async () => {
+        const what = e.id + Object.keys(changes)[0];
+        try {
+          Object.assign(e, (await api.patch("/api/timesheet/entries/" + e.id, changes)).entry);
+          refused.delete(what);
+          if (done) done();
+        } catch (err) { refused.add(what); toast(err.message, "error"); }  // what was typed stays: changed again, it is sent again (JSA-3)
+        left -= 1;
+        if (left) return;
+        try {
+          const now = await api.get("/api/timesheet/week?start=" + encodeURIComponent(w.start));
+          Object.assign(data, { totals: now.totals, total: now.total, leave: now.leave });
+          figures();
+        } catch (err) { toast(err.message, "error"); }
+      });
+    }
     const rows = data.entries.map((e) => entryRow(e));
     page.append(el("div", { class: "table-wrap tt-table-wrap" }, el("table", { class: "data tt-table" },
       el("thead", null, el("tr", null, ["Jour", "Space", "Budget Line", "Heures", "Description (obligatoire pour soumettre)", ""]
@@ -115,10 +150,9 @@
       "aria-describedby": "tt-submit-hint" }, "Soumettre la semaine");
     page.append(el("div", { class: "tt-footer" },
       editable && data.projects.length ? el("button", { type: "button", class: "btn", onclick: add }, "+ Ajouter une plage") : null,
-      el("span", { class: "tt-total" }, "Total de la semaine : ", el("strong", null, hours(data.total))),
+      el("span", { class: "tt-total" }, "Total de la semaine : ", total),
       el("span", { class: "tt-spacer" }),
-      editable ? el("span", { id: "tt-submit-hint", class: missing ? "tt-hint-bad" : "muted" },
-        missing ? missing + " description(s) manquante(s) — soumission bloquée" : "") : null,
+      editable ? hint : null,
       editable ? submitBtn : null,
       w.status === "submitted" ? el("button", { type: "button", class: "btn", onclick: recall }, "Retirer la soumission") : null));
     if (!data.projects.length) {
@@ -135,35 +169,37 @@
       const project = el("select", { "aria-label": "Space" }, data.projects.map((p) =>
         el("option", { value: p.id, selected: p.id === e.project_id }, p.key + " · " + p.name)));
       if (!projects[e.project_id]) project.prepend(el("option", { value: e.project_id, selected: true }, e.project_key + " (fermé)"));
-      const offered = tasksOf(e.project_id).filter((t) => t.active !== false || t.key === e.task_key);
-      const task = el("select", { "aria-label": "Budget Line" }, TS.taskOptions(offered,  // 0.60.107 (D-O-119): one group per sub-project
-        (t, text) => el("option", { value: t.key, selected: t.key === e.task_key, title: t.label }, t.key + " · " + text + (t.active === false ? " (inactif)" : ""))));
-      /* 0.60.20: a code that is no longer in the Funding Space of the Space (changed after the range was entered) is shown
-         as it is, and flagged -- the list no longer shows the first code instead, which made it look saved */
-      if (!offered.some((t) => t.key === e.task_key)) {
-        task.prepend(el("option", { value: e.task_key, selected: true, disabled: true },
-          e.task_key + " · hors du Funding Space — choisissez un code"));
-        task.classList.add("tt-missing");
-        task.setAttribute("data-new", "0.60.20-stale-code");
-      }
+      const task = el("select", { "aria-label": "Budget Line" });
+      const codes = () => {
+        const offered = tasksOf(e.project_id).filter((t) => t.active !== false || t.key === e.task_key);
+        clear(task);
+        task.append(...[TS.taskOptions(offered,  // 0.60.107 (D-O-119): one group per sub-project
+          (t, text) => el("option", { value: t.key, selected: t.key === e.task_key, title: t.label }, t.key + " · " + text + (t.active === false ? " (inactif)" : "")))].flat());
+        /* 0.60.20: a code that is no longer in the Funding Space of the Space (changed after the range was entered) is shown
+           as it is, and flagged -- the list no longer shows the first code instead, which made it look saved */
+        const stale = !offered.some((t) => t.key === e.task_key);
+        if (stale) {
+          task.prepend(el("option", { value: e.task_key, selected: true, disabled: true },
+            e.task_key + " · hors du Funding Space — choisissez un code"));
+          task.setAttribute("data-new", "0.60.20-stale-code");
+        }
+        task.classList.toggle("tt-missing", stale);
+      };
+      codes();
       const h = el("input", { type: "number", min: 0.25, max: 24, step: 0.25, value: e.hours, class: "tt-hours", "aria-label": "Heures" });
       const desc = el("input", { type: "text", maxlength: 300, value: e.description || null, class: "tt-desc" + (e.description.trim() ? "" : " tt-missing"),
         placeholder: "Ex. revue du câblage du prototype 3", "aria-label": "Description" });
-      const save = async (changes) => {
-        try { await api.patch("/api/timesheet/entries/" + e.id, changes); refresh(); }
-        catch (err) { toast(err.message, "error"); }  // what was typed stays: changed again, it is sent again (JSA-3)
-      };
-      day.addEventListener("change", () => save({ work_date: day.value }));
-      project.addEventListener("change", () => save({ project_id: Number(project.value) }));
-      task.addEventListener("change", () => save({ task_key: task.value }));
-      h.addEventListener("change", () => save({ hours: Number(h.value) }));
+      day.addEventListener("change", () => save(e, { work_date: day.value }));
+      project.addEventListener("change", () => save(e, { project_id: Number(project.value) }, codes));  // the other Space has its own list of codes
+      task.addEventListener("change", () => save(e, { task_key: task.value }, () => task.classList.remove("tt-missing")));
+      h.addEventListener("change", () => save(e, { hours: Number(h.value) }));
       desc.addEventListener("input", () => desc.classList.toggle("tt-missing", !desc.value.trim()));
-      desc.addEventListener("change", () => save({ description: desc.value }));
+      desc.addEventListener("change", () => save(e, { description: desc.value }));
       const del = el("button", { type: "button", class: "icon-btn", "aria-label": "Supprimer la plage", title: "Supprimer",
         onclick: async () => {
           try { await api.del("/api/timesheet/entries/" + e.id); refresh(); } catch (err) { toast(err.message, "error"); }
         } }, "×");
-      return el("tr", null, el("td", null, day), el("td", null, project), el("td", null, task),
+      return el("tr", { "data-keep": "range-" + e.id }, el("td", null, day), el("td", null, project), el("td", null, task),
         el("td", null, h), el("td", null, desc), el("td", { class: "tt-row-actions" },
           el("button", { type: "button", class: "icon-btn", "aria-label": "Copier la plage vers d'autres jours", title: "Copier vers d'autres jours",
             onclick: () => TS.copyDaysDialog(data, [e.id], e.work_date, "la plage « " + e.project_key + " · " + e.task_key + " · " + hours(e.hours) + " » du " + e.day_label, refresh) }, "⧉"),
@@ -177,16 +213,25 @@
       const mine = def ? data.projects.find((p) => p.key === def) : null;
       const pid = last && projects[last.project_id] ? last.project_id : (mine || data.projects[0]).id;
       try {
-        await api.post("/api/timesheet/entries", { work_date: day, project_id: pid,
+        const made = await api.post("/api/timesheet/entries", { work_date: day, project_id: pid,
           task_key: last && last.project_id === pid && tasksOf(pid).some((t) => t.key === last.task_key && t.active !== false) ? last.task_key : undefined, hours: 1, description: "" });  // 0.60.20: never an old code
-        refresh();
-        setTimeout(() => { const all = page.querySelectorAll(".tt-desc"); if (all.length) all[all.length - 1].focus(); }, 150);
+        await saving;
+        await refresh();
+        const line = page.querySelector('[data-keep="range-' + made.entry.id + '"] .tt-desc');
+        if (line) line.focus();
       } catch (err) { toast(err.message, "error"); }
     }
 
     async function submit() {
-      if (missing) {
-        toast("Soumission bloquée : " + missing + " plage(s) sans description (en rouge).", "error");
+      submitBtn.disabled = true;  // a line just typed is on its way to the server: it leaves before the week does
+      await saving;
+      submitBtn.disabled = false;
+      if (refused.size) {
+        toast("Semaine pas encore soumise : une valeur a été refusée. Correctif : corrigez-la, puis soumettez de nouveau.", "error");
+        return;
+      }
+      if (missing()) {
+        toast("Soumission bloquée : " + missing() + " plage(s) sans description (en rouge).", "error");
         const first = page.querySelector(".tt-missing");
         if (first) first.focus();
         return;

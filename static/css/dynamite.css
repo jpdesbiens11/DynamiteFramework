@@ -247,3 +247,11 @@
 .dy-mm-frame-text { fill: var(--ink); font-size: 11px; font-weight: 700; }
 .dy-mm-frame-split { stroke: var(--muted); stroke-dasharray: 4 3; }
 .dy-mm-stick { fill: var(--surface); stroke: var(--ink); stroke-width: 1.4; }
+
+/* « Source » cannot write a passage of this page as it is (0.7.4, D-F-055) */
+.dy-source-note { margin: .4rem 0 .8rem; padding: .7rem 1rem; color: var(--ink); background: color-mix(in srgb, var(--warn) 14%, var(--surface));
+  border: 1px solid var(--warn); border-radius: var(--radius-sm); }
+.dy-source-note[hidden] { display: none; }
+.dy-source-note p { margin: 0; }
+.dy-source-note blockquote { margin: .4rem 0; padding: 0 0 0 .8rem; border-left: 3px solid var(--warn); font-family: var(--mono); overflow-wrap: anywhere; }
+.dy-source-note .btn { margin-top: .5rem; }

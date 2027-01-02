@@ -73,7 +73,7 @@
       }
       const p = m.processes.find((x) => x.id === ui.memo.process) || m.processes[0];
       const pick = el("select", { "aria-label": "Processus" }, m.processes.map((x) => el("option", { value: String(x.id), selected: x.id === p.id }, x.code + " · " + x.name)));
-      pick.addEventListener("change", () => { ui.memo.process = Number(pick.value); ui.sel = null; ui.redraw(); });
+      pick.addEventListener("change", () => { if (!ui.leave()) { pick.value = String(p.id); return; } ui.memo.process = Number(pick.value); ui.sel = null; ui.redraw(); });
       const steps = m.steps.filter((e) => e.process_id === p.id), ids = steps.map((e) => e.id);
       const acts = m.activities.filter((a) => ids.includes(a.step_id));
       const wait = p.lead_before === null && p.lead_target === null ? null : H.tile("Délai, de la demande à la livraison", el("span", null, p.lead_before === null ? "?" : H.num(p.lead_before), " → ", p.lead_target === null ? "?" : H.num(p.lead_target), " jours"),

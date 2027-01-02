@@ -39,8 +39,9 @@
       "aria-multiline": "true", "aria-label": "Contenu de la page", spellcheck: "true" });
     const menu = el("div", { class: "dy-slash", role: "listbox", "aria-label": "Insérer un bloc", hidden: true });
     const wrap = el("div", { class: "dy-visual-wrap" }, surface, menu);
-    const hooks = { changed: () => {}, pickImage: () => options.pickImage(),
+    const hooks = { changed: () => {}, step: () => undo.step(), pickImage: () => options.pickImage(),
       aiImport: () => { cmd.saveSelection(); options.aiImport(); } };
+    const undo = DY.undoStack(surface, () => { selectAtom(null); closeMenu(); hooks.changed(); });
     const cmd = DY.visualCommands(surface, hooks);
     const items = slashItems(cmd, hooks);
     let selectedAtom = null;
@@ -131,6 +132,7 @@
       const sel = window.getSelection();
       const r = sel.getRangeAt(0);
       if (r.startContainer.nodeType === 3 && r.startOffset >= length) {
+        undo.step();
         r.setStart(r.startContainer, r.startOffset - length);
         r.deleteContents();
       }
@@ -143,6 +145,7 @@
       const blocks = doc.content || [];
       if (!blocks.length) return;
       const r = cmd.range();
+      undo.step();
       if (!r) {  // never focused: append at the end
         surface.append(...Array.from(DY.render(doc, { editable: true }).childNodes));
         cmd.normalize();
@@ -184,6 +187,7 @@
       if (files.length && !text.trim()) { options.uploadFiles(files); return; }
       const r = cmd.range();
       if (r && r.startContainer.parentElement && r.startContainer.parentElement.closest("pre")) {
+        undo.step();
         document.execCommand("insertText", false, text);
         return;
       }
@@ -232,6 +236,7 @@
       if (selectedAtom && (ev.key === "Backspace" || ev.key === "Delete")) {
         ev.preventDefault();
         const next = selectedAtom.nextElementSibling;
+        undo.step();
         selectedAtom.remove();
         selectAtom(null);
         cmd.normalize();
@@ -262,7 +267,9 @@
     document.addEventListener("selectionchange", onSelection);
     surface.addEventListener("blur", () => setTimeout(closeMenu, 150));
 
-    function setDoc(doc) {
+    /* how.undo: a change like another, which Ctrl+Z takes back; otherwise the page that is opened */
+    function setDoc(doc, how) {
+      if (how && how.undo) undo.step(); else undo.reset();
       clear(surface);
       surface.append(...Array.from(DY.render(doc, { editable: true }).childNodes));
       cmd.normalize();

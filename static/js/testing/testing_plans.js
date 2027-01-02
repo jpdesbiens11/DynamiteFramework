@@ -51,9 +51,16 @@
   };
 
   T.planView = async function (main, code) {
-    const [data, all] = await Promise.all([api.get(T.api("/api/testing/plans/" + code)), api.get(T.api("/api/testing/plans"))]);
+    const read = () => Promise.all([api.get(T.api("/api/testing/plans/" + code)), api.get(T.api("/api/testing/plans"))]);
+    /* 0.7.4: a result saved draws this page again, not the whole screen, and the line being typed stays (unsaved.js) */
+    const reload = async () => {
+      try { const fresh = await read(); DA.keepScroll(() => { DA.unsaved.renew(main); plan(main, code, fresh, reload); }); } catch (err) { toast(err.message, "error"); }
+    };
+    plan(main, code, await read(), reload);
+  };
+
+  function plan(main, code, [data, all], reload) {
     const p = data.plan;
-    const reload = () => window.dispatchEvent(new HashChangeEvent("hashchange"));
     const draft = p.status === "draft";
     const loc = el("select", { disabled: !draft, "aria-label": "Fournisseur" }, all.locations.map((l) => el("option", { value: l.code, selected: l.code === p.location }, l.label)));
     const title = el("input", { type: "text", maxlength: 200, value: p.title });
@@ -94,8 +101,8 @@
       el("p", { class: "tg-notice" }, "Le document reprend les procédures existantes du wiki et les fiches des tests ; tout le reste y est marqué "
         + "« À COMPLÉTER » à rédiger à la main." + (missing ? " " + missing + " test(s) sans procédure de sujet : leur procédure est à rédiger." : "")
         + (p.status === "results" && !p.has_results ? "" : "") + (p.status !== "closed" && p.status !== "cancelled" ? " La fermeture exige le PDF des résultats." : "")),
-      el("div", { class: "form-row" }, field("Fournisseur (Test Location)", loc), field("Titre", title)),
-      field("Objet de la campagne", purpose), el("div", { class: "form-row" }, field("No de document", docno), field("Révision", rev)),
+      el("div", { class: "form-row", "data-guard": "" }, field("Fournisseur (Test Location)", loc), field("Titre", title)),
+      field("Objet de la campagne", purpose), el("div", { class: "form-row", "data-guard": "" }, field("No de document", docno), field("Révision", rev)),
       el("div", { class: "form-actions tt-left" }, save),
       el("h2", null, "Tests du plan (" + p.test_rows.length + ")"),
       DA.table(["Test", "Title", "Standard · Section", "Method", "Procédure", "Status"], p.test_rows.map((t) => el("tr", null,
@@ -103,5 +110,5 @@
         el("td", null, (t.standard + " · " + t.section).replace(/ · $/, "")), el("td", null, t.method),
         el("td", null, t.has_procedure ? "Wiki" : el("span", { class: "tp-todo" }, "À rédiger")), el("td", null, T.statusBadge(t.status))))),
       p.status === "draft" || p.status === "cancelled" ? "" : T.execution(p, code, reload));  // 0.60.90 (D-O-096)
-  };
+  }
 })();

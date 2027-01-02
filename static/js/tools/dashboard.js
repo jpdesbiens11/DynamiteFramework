@@ -108,7 +108,7 @@
     DA.refreshView = reload;
     /* D-A-046: « Messages » (@mentions) at the top left -- personal, so never in the read-only « voir comme » mode */
     const messages = !data.viewing && DA.messagesPanel ? await DA.messagesPanel() : null;
-    clear(main);
+    DA.unsaved.renew(main);  // 0.7.4: an answer being written in « Messages » stays
     let picker = null;
     if (data.people) {
       picker = el("select", { class: "db-viewas", "aria-label": "Voir le Dashboard de" },
