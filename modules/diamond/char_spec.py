@@ -50,7 +50,10 @@ def limits(body, current):
             got[k], d = number(body.get(k), labels[k])
             decimals, typed = max(decimals, d), typed or got[k] is not None
     nominal = got["nominal"] if "nominal" in body else current.get("nominal")
-    if any(k in body for k in ("tol", "tol_plus", "tol_minus")):
+    by_tol = any(k in body for k in ("tol", "tol_plus", "tol_minus"))
+    if any(k not in body and current.get(k) is not None for k in ("nominal",) + (() if by_tol else ("lsl", "usl"))):
+        decimals = max(decimals, current.get("decimals") or 0)  # a value that stays is still written in full (0.7.6)
+    if by_tol:
         plus, minus = got.get("tol_plus", got.get("tol")), got.get("tol_minus", got.get("tol"))
         if nominal is None and (plus is not None or minus is not None):
             raise ApiError(400, "Une tolérance demande un nominal. Correctif : écrivez le nominal (ex. 2,0), ou les limites LSL / USL.")

@@ -18,6 +18,7 @@ from collections import Counter
 
 from core import db
 from core.errors import ApiError
+from core.files import csv_text
 
 from . import ai_io as IO
 from . import costs as C
@@ -46,7 +47,7 @@ def _rows(text):
         text = fence.group(1).strip()
     sample = "\n".join(text.splitlines()[:20])
     delimiter = max(";,\t", key=sample.count) if any(c in sample for c in ";,\t") else ";"
-    return [[c.strip() for c in row] for row in csv.reader(io.StringIO(text), delimiter=delimiter)]
+    return [[csv_text(c.strip()) for c in row] for row in csv.reader(io.StringIO(text), delimiter=delimiter)]
 
 
 def _money(value):

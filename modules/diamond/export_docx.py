@@ -69,7 +69,7 @@ def section_summary(data):
             ["Entrées / sorties du système", "{} / {}".format(sm["inputs"], sm["outputs"]), "la frontière du produit"],
             ["Flux de la structure", sm["flows"], "énergie, matière, information"],
             ["Pièces", sm["parts"], "{} intégrée(s) · {} fonction(s) à plusieurs pièces".format(ps["integrated"], ps["shared"])],
-            ["Risques projet", sm["risks"], "{} élevé(s) ou critique(s)".format(sm["risks_high"])],
+            ["Risques projet", sm["risks"], "{} élevé(s) ou critique(s), non fermé(s)".format(sm["risks_high"])],
             ["Lignes du DFMEA", sm["dfmea"], "AP High {} · Medium {} · Low {} · sans cotation {}".format(sm["ap"]["H"], sm["ap"]["M"], sm["ap"]["L"], sm["dfmea_unrated"])],
             ["Lignes avec essai clé", sm["dfmea_tested"], "Test Base du Space"]]
     primary = next((f for f in data["tree"] if f["level"] == 1 and f["in_tree"]), None)

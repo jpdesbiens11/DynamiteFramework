@@ -50,14 +50,14 @@
     let fence = null;
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
-      const t = line.trim();
+      const t = line.trim(), left = /^\s*/.exec(line)[0];  // what is indented under a step stays in it
       const f = t.match(/^(`{3,}|~{3,})\s*([\w+#.-]{0,20})/);
       if (fence) {
-        if (f && t.replace(/[`~]/g, "") === "" && t[0] === fence[0] && t.length >= fence.length) { out.push("```"); fence = null; }
+        if (f && t.replace(/[`~]/g, "") === "" && t[0] === fence[0] && t.length >= fence.length) { out.push(left + "```"); fence = null; }
         else out.push(line);
         continue;
       }
-      if (f) { fence = f[1]; out.push("```" + f[2]); continue; }
+      if (f) { fence = f[1]; out.push(left + "```" + f[2]); continue; }
       const callout = t.match(/^>\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*(.*)$/i);
       if (callout) {
         out.push(":::" + CALLOUTS[callout[1].toUpperCase()]);
@@ -71,11 +71,11 @@
       if ((m = t.match(/^(#{1,6})\s+(.*?)(?:\s+#+)?(?:\s*\{#[\w-]+\})?\s*$/))) {
         out.push("#".repeat(Math.min(3, m[1].length)) + " " + inlineMd(m[2], images));
       } else if ((m = line.match(/^\s*[-*+•]\s+\[([ xX])\]\s+(.*)$/))) {
-        out.push("- " + (m[1] === " " ? "☐ " : "☑ ") + inlineMd(m[2], images));
+        out.push(left + "- " + (m[1] === " " ? "☐ " : "☑ ") + inlineMd(m[2], images));
       } else if ((m = line.match(/^\s*[+•]\s+(.*)$/))) {
-        out.push("- " + inlineMd(m[1], images));
+        out.push(left + "- " + inlineMd(m[1], images));
       } else if ((m = line.match(/^\s*((?:[-*]|\d+[.)])\s+|>\s?)(.*)$/))) {
-        out.push(m[1] + inlineMd(m[2], images));  // list item or quote (nesting flattened)
+        out.push((m[1][0] === ">" ? "" : left) + m[1] + inlineMd(m[2], images));  // list item (its level kept) or quote
       } else if (/^(-{3,}|\*{3,}|_{3,})$/.test(t.replace(/\s/g, ""))) {
         out.push("---");
       } else {

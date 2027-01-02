@@ -312,6 +312,14 @@ def _cover(doc, size, toc, total):
     return wr.ops
 
 
+def _cut(text, size, room):
+    """The text on one line of `room` points: shortened with « … » when it is longer."""
+    text = clean(text)
+    while len(text) > 1 and width(text, "R", size) > room:
+        text = text[:-2].rstrip() + "…"
+    return text
+
+
 def _decorate(ops, n, total, size, meta, logo):
     W, H = size
     wr = Writer(size)
@@ -319,8 +327,10 @@ def _decorate(ops, n, total, size, meta, logo):
     if logo:
         wr.ops.append(b"q 34 0 0 34 %.2f %.2f cm /Logo Do Q" % (MARGIN, top - 38))
     when = meta.get("date") or dt.date.today().strftime("%d.%m.%Y")
+    page_no = "     Page : {} of {}".format(n, total)  # a long document type leaves 150 points to the title and the Space
+    kind = _cut(meta.get("doctype", ""), 8, W - 2 * MARGIN - 44 - 14 - 150 - width(page_no, "R", 8))
     right = [("Doc.-No. : " + meta.get("docno", "")) + "     Revision : " + meta.get("rev", "A") + "     Date : " + when,
-             meta.get("doctype", "") + "     Page : {} of {}".format(n, total)]
+             kind + page_no]
     room = W - 2 * MARGIN - 44 - max(width(clean(s), "R", 8) for s in right) - 14  # 0.60.124: a long title never runs into Doc.-No.
     title, tsize = clean(meta.get("title", ""))[:90], 11
     while tsize > 8 and width(title, "B", tsize) > room:
@@ -329,13 +339,15 @@ def _decorate(ops, n, total, size, meta, logo):
         title = title[:-2].rstrip() + "…"
     wr.text(MARGIN + 44, top - 16, title, "B", tsize, NAVY)
     if meta.get("subject"):
-        wr.text(MARGIN + 44, top - 30, clean(meta["subject"])[:110], "R", 8.5, MUTED)
+        wr.text(MARGIN + 44, top - 30, _cut(clean(meta["subject"])[:110], 8.5, room), "R", 8.5, MUTED)
     for i, s in enumerate(right):
         wr.text(W - MARGIN - width(clean(s), "R", 8), top - 14 - 12 * i, s, "R", 8, INK)
     wr.line(MARGIN, top - 44, W - MARGIN, top - 44, NAVY, 0.9)
     wr.line(MARGIN, MARGIN + 18, W - MARGIN, MARGIN + 18)
-    wr.text(MARGIN, MARGIN + 6, meta.get("footer") or FOOTER, "R", 7, MUTED)  # 0.60.143: English footer of the plan PDF
-    wr.text(W - MARGIN - width(clean(MARK), "B", 7), MARGIN + 6, MARK, "B", 7, MUTED)
+    foot, mark = meta.get("footer") or FOOTER, width(clean(MARK), "B", 7)  # 0.60.143: English footer of the plan PDF
+    wr.text(MARGIN, MARGIN + 6, foot, "R", 7, MUTED)
+    beside = MARGIN + width(clean(foot), "R", 7) + 10 <= W - MARGIN - mark  # on a portrait page the mark goes under the sentence
+    wr.text(W - MARGIN - mark, MARGIN + (6 if beside else -4), MARK, "B", 7, MUTED)
     return ops + wr.ops
 
 

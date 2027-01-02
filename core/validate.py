@@ -1,5 +1,6 @@
 """Small helpers to validate JSON request bodies and URL parameters."""
 import json
+import math
 import re
 
 from .errors import ApiError
@@ -8,11 +9,12 @@ MAX_INT = 2 ** 63 - 1  # what the database can hold
 HALF = re.compile("[\ud800-\udfff]")
 
 
-def json_value(text):
+def json_value(text, number=None):
     """The value of a JSON text that came from outside; ValueError when it is not JSON. What reads but cannot be kept or sent back is
-    refused here: nesting without end, and half a character (« \\ud83d » alone, left by a text cut in the middle of an emoji)."""
+    refused here: nesting without end, and half a character (« \\ud83d » alone, left by a text cut in the middle of an emoji).
+    `number` reads a decimal, NaN or 1e999; without it they pass, for the one who reads line by line to refuse that line."""
     try:
-        data = json.loads(text)
+        data = json.loads(text, parse_float=number, parse_constant=number)
     except RecursionError:
         raise ApiError(400, "JSON illisible : des listes ou des objets imbriqués sans fin. Correctif : gardez quelques niveaux seulement.")
     todo = [("", data)] if "\\ud" in text.lower() else []
@@ -46,6 +48,14 @@ def json_object(text, wanted=lambda data: True):
         if isinstance(data, dict) and wanted(data):
             return data
     return None
+
+
+def finite(text):
+    """A number of a JSON body. Python reads NaN, Infinity and 1e999, but no browser can read them back: refused at the door."""
+    value = float(text)
+    if not math.isfinite(value):
+        raise ApiError(400, "JSON invalide : {} n'est pas un nombre. Correctif : envoyez un nombre, ou null si la valeur est inconnue.".format(text[:40]))
+    return value
 
 
 def text(body, name, max_len, required=True):

@@ -37,13 +37,14 @@
 .dm-cost-add { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; align-items: center; }
 
 /* « Version investisseurs » : only a copy of the summary goes to paper (or to PDF from the print window) */
-.dm-print-host { display: none; }
+.dm-print-host, .dm-cost-incomplete { display: none; }
 @media print {
   body.dm-print-costs > *:not(.dm-print-host) { display: none !important; }
   body.dm-print-costs .dm-print-host { display: block; }
   body.dm-print-costs .dm-cost-summary { border: 0; padding: 0; }
   body.dm-print-costs .dm-cost-grid { grid-template-columns: 1fr; }
   body.dm-print-costs .dm-cost-checks { display: none; }
+  body.dm-print-costs .dm-cost-incomplete { display: block; }
   body.dm-print-costs .dm-cost-bar-fill, body.dm-print-costs .dm-cost-card { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 .dm-cost-fields input, .dm-cost-fields select, .dm-cost-edit input, .dm-cost-edit select { width: auto; }

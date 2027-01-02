@@ -71,7 +71,7 @@
         if (done.translations && DA.i18nReload) DA.i18nReload();
         area.append(el("div", { class: "info-box aip-done" },
           el("strong", null, "✓ Appliqué : " + done.applied.new + " nouveau(x), " + done.applied.update + " modifié(s)" + sh + "."),
-          el("p", null, "Sauvegarde du Space prise avant :", " " + done.backup + " ", "(⚙ Admin → Spaces → Sauvegardes)."),
+          el("p", null, "Sauvegarde du Space prise avant :", " " + done.backup + " ", "(⚙ Admin → Update et sauvegardes → Données)."),
           el("p", null, el("a", { href: "#/changes/" + key }, "Voir ces changements"), " · ",
             el("a", { href: "#/aipack/" + key, onclick: () => setTimeout(() => location.reload(), 50) }, "Exporter un nouveau paquet"))));
         if (DA.xref) DA.xref.forget(key);
@@ -96,20 +96,26 @@
 
   function card(key) {
     const area = el("div", { class: "aip-preview", "aria-live": "polite" });
-    let payload = null;
+    let turn = 0;  // the last file dropped: an answer that comes back for an earlier one is not shown
     const url = (mode, skip, confirm) => {
       const q = new URLSearchParams({ mode });
       if (skip && skip.length) q.set("skip", skip.join(","));
       if (confirm && confirm.length) q.set("confirm", confirm.join(","));
       return "/api/aipack/" + encodeURIComponent(key) + "/import?" + q.toString();
     };
-    const send = (mode, skip, confirm) => api.upload(url(mode, skip, confirm), payload);
     const look = async (blob, name) => {
-      payload = blob;
+      const mine = ++turn;
+      const send = (mode, skip, confirm) => api.upload(url(mode, skip, confirm), blob);  // « Appliquer » sends the file of its own preview
       clear(area);
       area.append(el("p", { class: "muted" }, "Lecture de « " + name + " » et répétition de chaque ligne…"));
-      try { preview(area, key, send, await send("preview")); }
-      catch (err) { clear(area); area.append(el("p", { class: "form-error" }, err.message)); }
+      try {
+        const seen = await send("preview");
+        if (mine === turn) preview(area, key, send, seen);
+      } catch (err) {
+        if (mine !== turn) return;
+        clear(area);
+        area.append(el("p", { class: "form-error" }, err.message));
+      }
     };
     const file = el("input", { type: "file", accept: ".zip,.json,.txt,.md,.docx,application/zip,application/json", hidden: true });
     file.addEventListener("change", () => {

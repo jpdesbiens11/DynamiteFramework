@@ -64,6 +64,13 @@
     setTimeout(done, 1500);
   }
 
+  /* On paper only: the block « À vérifier avant de présenter » is not printed, this line says what the totals leave out. */
+  function incomplete(n) {
+    const parts = [["prix en prototype manquants : ", n.proto], ["prix de production manquants : ", n.prod], ["NRE à chiffrer : ", n.nre]].filter((p) => p[1]);
+    return parts.length ? el("p", { class: "dm-cost-incomplete" }, el("strong", null, "Incomplet"), " — ",
+      parts.map(([label, count], i) => el("span", null, i ? " · " : "", el("span", null, label), String(count)))) : null;
+  }
+
   function summary(ctx, data) {
     const b = data.budget, s = data.settings, L = data.labels;
     const m = money(b.currency), m2 = money(b.currency, 2);
@@ -95,7 +102,7 @@
     const phases = Object.entries(b.nre_by_phase).filter(([, v]) => v).sort();
     const box = el("section", { class: "dm-cost-summary", "aria-label": "Synthèse" },
       el("div", { class: "dm-cost-print-title" }, el("h2", null, ctx.meta.project.name + " — budget du projet"),
-        el("p", { class: "muted" }, "Montants en " + b.currency + ". " + (s.notes || ""))),
+        el("p", { class: "muted" }, "Montants en " + b.currency + ". " + (s.notes || "")), incomplete(b.missing)),
       cards,
       el("div", { class: "dm-cost-grid" },
         el("div", null, el("h3", null, "Budget du projet"), budget),

@@ -28,6 +28,7 @@ import sqlite3
 from collections import Counter
 from urllib.parse import parse_qs
 
+from core import db
 from core.errors import ApiError
 
 from . import ai_io, rt_dup
@@ -376,8 +377,7 @@ def apply(rt, entries, skip, dry=False):
         steps += [(rt.sections[key], e) for e in todo if e["section"] == key and e["kind"] == "remove"]
     conn = rt.ctx.conn
     if dry:
-        if not conn.in_transaction:
-            conn.execute("BEGIN")
+        db.begin_write(conn)  # another save at the same moment waits its turn instead of refusing every line
         conn.execute("SAVEPOINT rt_dry")
     try:
         for i, (sec, e) in enumerate(steps):

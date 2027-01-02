@@ -27,7 +27,7 @@
       if (!chosen().length) { error.textContent = "Cochez au moins une brique à juger."; return; }
       try {
         const res = await api.post(D.base(ctx) + "/pugh", { title: title.value, description: description.value, concept_ids: chosen(),
-          concepts: columns.value.split("\n").map((x) => x.trim()).filter(Boolean).map((x) => x.slice(0, 80)) });
+          concepts: columns.value.split("\n").map((x) => x.trim()).filter(Boolean).map((x) => Array.from(x).slice(0, 80).join("")) });
         close();
         location.hash = A.href(ctx, "pugh/" + res.matrix.id);
       } catch (err) { error.textContent = err.message; }

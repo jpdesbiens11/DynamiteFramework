@@ -1,8 +1,9 @@
 """Paquet IA (0.60.144, D-O-157): what the AI hands back, read into one pack -- before any preview or write.
 
-read(ctx, key) -> {"doc": {section: [items]}, "sheets": [(name, json bytes)], "cards": [concept cards of .md files],
+read(ctx, key, sections) -> {"doc": {section: [items]}, "sheets": [(name, json bytes)], "cards": [concept cards of .md files],
                    "files": {path: (bytes, mime)}, "i18n": {French: English}, "warnings": [...]}
 
+sections: the names of the sections of the Space; a file or a part that bears one of them is that section, even with one object alone.
 The answer may be a .zip with any mix of
   - data/<section>.json (lists), or one JSON object {"tests": [...], "pages": [...], "sheets": [...], "traductions": {...}};
   - wiki pages: pages/*.md (Markdown with its header), *.docx (Word: headings, lists, tables, pictures) or *.html, at any depth:
@@ -20,8 +21,10 @@ import posixpath
 import re
 import zipfile
 import zlib
+from urllib.parse import unquote
 
 from . import uploads, validate
+from .aipack_md import images, map_images
 from .errors import ApiError
 
 MAX_ENTRIES, MAX_TOTAL_MB, MAX_FILE_MB = 3000, 400, 60
@@ -30,7 +33,7 @@ FRONT = re.compile(r"\A---\s*\n(.*?)\n---\s*\n?", re.S)
 CODE_HEAD = re.compile(r"^(\+?[A-Z]{1,4}-\d+|\+[\w.\-]+)(?:\s+(.*))?$")
 CARD = re.compile(r"^##\s*CB-\d+\.\d+\b", re.M)
 SHEET_FILE = re.compile(r"^CB-\d+(\.\d+)?", re.I)
-IMG_MD = re.compile(r"!\[([^\]\n]*)\]\(([^)\s]+)\)")
+CHARSET = re.compile(rb"charset\s*=\s*[\"']?\s*([\w\-]+)", re.I)
 PDF = "application/pdf"
 META = {"manifest.json", "codes.json", "_contexte.json", "a_traduire_en.json"}
 I18N_KEYS = ("traductions", "translations", "i18n", "traduction", "translation", "en")
@@ -39,9 +42,30 @@ PAGE_TEXT = (".md", ".markdown", ".txt")
 PAGE_RICH = (".docx", ".html", ".htm")
 
 
+def decode(body, name="", warnings=None):
+    """The text of a file: UTF-8 (or UTF-16 with its mark), else the encoding an HTML page announces, else Windows-1252, which is said."""
+    if body[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        return body.decode("utf-16", "replace")
+    try:
+        return body.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        pass
+    said = CHARSET.search(body[:4096])
+    try:
+        name_of = said.group(1).decode("ascii").lower() if said else ""
+        if name_of and name_of not in ("utf-8", "utf8", "iso-8859-1", "latin1", "us-ascii"):
+            return body.decode(name_of)
+    except (LookupError, UnicodeError):
+        said = None
+    if warnings is not None and not said:
+        warnings.append("« {} » n'est pas en UTF-8 : lu en Windows-1252. Correctif : vérifiez ses accents dans l'aperçu ; s'ils sont faux, "
+                        "enregistrez le fichier en UTF-8.".format(name))
+    return body.decode("cp1252", "replace")
+
+
 def _json(name, body, warnings):
     try:
-        return validate.json_value(body.decode("utf-8-sig", "replace") if isinstance(body, bytes) else body)
+        return validate.json_value(decode(body, name, warnings) if isinstance(body, bytes) else body)
     except (ValueError, ApiError) as err:
         warnings.append("« {} » illisible ({}) : laissé de côté.".format(name, str(err)[:200]))
         return None
@@ -59,23 +83,41 @@ def _head(stem):
     return "", stem
 
 
+def _unquoted(value):
+    """A value of the header without the quotes around it; those inside it stay (« Guide "express" »)."""
+    if len(value) < 2 or value[0] != '"' or value[-1] != '"':
+        return value
+    try:
+        return str(json.loads(value))
+    except ValueError:
+        return value[1:-1]
+
+
+def _header(text):
+    """({code, title, parent}, where the text begins) of a Markdown page; ({}, 0) without a header: « --- » may be a mere rule."""
+    meta, m = {}, FRONT.match(text)
+    for line in m.group(1).split("\n") if m else []:
+        k, _, v = line.partition(":")
+        if k.strip() in ("code", "title", "parent"):
+            meta[k.strip()] = _unquoted(v.strip())
+    return meta, m.end() if meta else 0
+
+
 def page_file(name, text):
     """{code, title, parent, body} of a Markdown page: its header, else its file name (« PG-12 Titre.md », « Titre.md »)."""
-    meta, body = {}, text
-    m = FRONT.match(text)
-    if m:
-        for line in m.group(1).split("\n"):
-            k, _, v = line.partition(":")
-            if k.strip() in ("code", "title", "parent"):
-                meta[k.strip()] = v.strip().strip('"')
-        body = text[m.end():]
+    meta, start = _header(text)
+    body = text[start:]
     code, title = _head(_stem(name))
     meta.setdefault("code", code)
-    first = re.match(r"\s*#\s+(.+)", body)
+    first = re.match(r"\s*#\s+(.+)", body) if not start else None
     if not meta.get("title"):  # no header: the first heading of the page (shown once, as its title), else its file name
-        meta["title"] = (first.group(1) if first and not m else title or _stem(name)).strip()[:200] or "Sans titre"
-        body = _no_title(body, meta["title"]) if not m else body
-    item = {"code": meta["code"], "title": meta["title"], "body": body, "_path": name}
+        meta["title"] = (first.group(1) if first else title or _stem(name)).strip()[:200] or "Sans titre"
+        body = _no_title(body, meta["title"]) if not start else body
+        if not first and meta["code"].startswith("PG-"):  # a shortened file name is not the title of a page that exists
+            del meta["title"]
+    item = {"code": meta["code"], "body": body, "_path": name}
+    if "title" in meta:
+        item["title"] = meta["title"]
     if "parent" in meta:
         item["parent"] = meta["parent"]
     return item
@@ -94,14 +136,27 @@ def _merge(pack, data, where):
     if not isinstance(data, dict):
         pack["warnings"].append("« {} » : un objet {{\"section\": [...]}} est attendu ; laissé de côté.".format(where))
         return
+    left = []
     for key, items in data.items():
         pairs = _i18n(items) if key.lower() in I18N_KEYS else None
+        if isinstance(items, dict) and key.lower() not in I18N_KEYS:  # one object alone: a list of one
+            items = [items]
         if pairs is not None:
             pack["i18n"].update(pairs)
         elif key == "sheets" and isinstance(items, list):
             pack["sheets"].append((where, json.dumps({"sheets": items}).encode("utf-8")))
         elif isinstance(items, list):
             pack["doc"].setdefault(key, []).extend(items)
+        elif items and not key.startswith("_"):
+            left.append(key)
+    if left:
+        pack["warnings"].append("« {} » : ni liste ni objet sous {} ; laissé de côté. Correctif : {{\"section\": [{{...}}]}}.".format(
+            where, ", ".join("« {} »".format(str(k)[:40]) for k in left[:8])))
+
+
+def _holds_sections(data, sections):
+    """{"tests": [{…}]}: an object that holds sections, not an item of one (an item may list codes under « tests »)."""
+    return any(k in sections and isinstance(v, list) and v and all(isinstance(x, dict) for x in v) for k, v in data.items())
 
 
 def _empty():
@@ -146,7 +201,7 @@ def _root(infos):
     return ""
 
 
-def read_zip(data, key):
+def read_zip(data, key, sections=()):
     from modules.diamond.concept_cards import parse_cards
     from . import aipack_docx, aipack_html
     entries, warnings = _entries(data)
@@ -166,23 +221,27 @@ def read_zip(data, key):
             continue
         if ext == ".json":
             got = _json(path, body, pack["warnings"])
-            pairs = _i18n(got)
             if got is None:
                 continue
+            name = low[:-5]
+            if isinstance(got, dict) and name in sections and not _holds_sections(got, sections) and "sheets" not in got:
+                got = [got]
+            pairs = _i18n(got)
             if pairs is not None and (isinstance(got, dict) or I18N_NAME.search(low)):  # text pairs only: the English
                 pack["i18n"].update(pairs)
             elif isinstance(got, list) and low == "sheets.json":
                 pack["sheets"].append((path, json.dumps({"sheets": got}).encode("utf-8")))
-            elif isinstance(got, list) and path.startswith("data/"):
-                pack["doc"].setdefault(low[:-5], []).extend(got)
+            elif isinstance(got, list) and (path.startswith("data/") or name in sections):
+                pack["doc"].setdefault(name, []).extend(got)
             else:
                 _merge(pack, got, path)
         elif ext in PAGE_TEXT:
-            text = body.decode("utf-8-sig", "replace")
-            if CARD.search(text) and not FRONT.match(text) and not path.lower().startswith("pages/"):
+            text = decode(body, path, pack["warnings"])
+            header = _header(text)[1]
+            if CARD.search(text) and not header and not path.lower().startswith("pages/"):
                 # concept cards (« ## CB-3.2 — … »); a page of the wiki may have such a title too: it has its header, or is in pages/
                 pack["cards"] += parse_cards(text)
-            elif "/" not in path and _answer_in(text, pack):
+            elif "/" not in path and not header and _answer_in(text, pack, sections):
                 continue
             elif path.startswith(("data/", "files/")):
                 left.append(path)
@@ -212,20 +271,23 @@ def read_zip(data, key):
 def _loose(pack):
     """The pictures and PDF that nothing of the answer uses. A concept sheet takes its own by its code (CB-4.2_croquis.png) or by the
     name it gives (« image », « pdf »)."""
-    bodies = " ".join(str(p.get("body") or "") for p in pack["doc"].get("pages") or [])
+    shown = {src for p in pack["doc"].get("pages") or [] if isinstance(p, dict) for src in images(str(p.get("body") or ""))}
     named = json.dumps([json.loads(body) for _name, body in pack["sheets"]] + [pack["cards"]], ensure_ascii=False, default=str)
-    return [path for path in pack["files"] if path not in bodies and not SHEET_FILE.match(path.rsplit("/", 1)[-1])
+    return [path for path in pack["files"] if path not in shown and not SHEET_FILE.match(path.rsplit("/", 1)[-1])
             and path.rsplit("/", 1)[-1] not in named]
 
 
-def _answer_in(text, pack):
-    """A .txt / .md at the root that holds the JSON answer: read as such."""
+def _answer_in(text, pack, sections):
+    """A .txt / .md at the root that holds the JSON answer: read as such. A page that only shows some JSON stays a page."""
     if "```json" not in text and not text.lstrip().startswith("{"):
         return False
     try:
         got = read_text(text)
     except ApiError:
         return False
+    if not (got["sheets"] or got["i18n"] or any(k in sections or not sections for k in got["doc"])):
+        return False
+    pack["warnings"] += got["warnings"]
     for k in ("doc", "sheets", "i18n"):
         if k == "doc":
             for sec, items in got["doc"].items():
@@ -244,18 +306,26 @@ def _rich(path, body, ext, key, pack, docx, html):
     while any(f.startswith(folder + "/") for f in pack["files"]):  # two pages of the same name keep each their own pictures
         n += 1
         folder = "{}-{}".format(base, n)
+    lost = {}
     try:
         if ext == ".docx":
-            got_title, md, images = docx.read(body, key, folder)
+            got_title, md, pictures = docx.read(body, key, folder, lost)
         else:
-            got_title, md, images = html.read(body.decode("utf-8-sig", "replace"), key, folder, pack["files"],
-                                              posixpath.dirname(path))
+            got_title, md, pictures = html.read(decode(body, path, pack["warnings"]), key, folder, pack["files"], posixpath.dirname(path), lost)
     except ApiError as err:
         pack["warnings"].append("« {} » : {}".format(path, err.message))
         return None
-    pack["files"].update(images)
-    return {"code": code, "title": (title if code else got_title or title or "Sans titre")[:200], "body": _no_title(md, got_title),
-            "_path": path}
+    pack["files"].update(pictures)
+    return dict(_rich_page(code, title, got_title, _no_title(md, got_title), lost, path, pack), _path=path)
+
+
+def _rich_page(code, title, got_title, md, lost, path, pack):
+    """The page of a Word or HTML file. A page that exists takes the title the document gives itself, never its shortened file name."""
+    if lost.get("said"):
+        pack["warnings"].append("« {} » : non repris dans la page : {}. Correctif : ajoutez-le dans la page après l'import (une image en PNG "
+                                "ou JPEG).".format(path, lost["said"]))
+    title = lost.get("named") if code.startswith("PG-") else (title if code else got_title or title) or "Sans titre"
+    return dict({"code": code, "body": md}, **({"title": title[:200]} if title else {}))
 
 
 def _no_title(md, title):
@@ -285,15 +355,21 @@ def _tree(pages, pack):
                 p["parent"] = owner["code"]
             elif code:
                 p["parent"] = code
-        p["body"] = IMG_MD.sub(lambda m: _near(m, folder, pack["files"]), p["body"])
+        p["body"] = map_images(p["body"], lambda src: _near(src, folder, pack["files"]))
+    for p in pack["doc"].get("pages") or []:  # data/pages.json: the paths start at the root
+        if isinstance(p, dict) and isinstance(p.get("body"), str):
+            p["body"] = map_images(p["body"], lambda src: _near(src, "", pack["files"]))
 
 
-def _near(m, folder, files):
-    src = m.group(2)
+def _near(src, folder, files):
+    """The path of the picture in the package: as written, next to the page, or with its « %20 » read."""
     if src in files or src.startswith(("http://", "https://")):
-        return m.group(0)
-    path = posixpath.normpath(posixpath.join(folder, src)).lstrip("./")
-    return "![{}]({})".format(m.group(1), path) if path in files else m.group(0)
+        return src
+    for name in (src, unquote(src)):
+        for path in (name, posixpath.normpath(posixpath.join(folder, name)).lstrip("./"), name.lstrip("./")):
+            if path in files:
+                return path
+    return src
 
 
 def _meta(listed, pages):
@@ -335,19 +411,20 @@ def _is_docx(data):
     return "word/document.xml" in names and "[Content_Types].xml" in names
 
 
-def read(ctx, key):
+def read(ctx, key, sections=()):
     data = getattr(getattr(ctx, "upload", None), "data", b"") or b""
     if not data:
         raise ApiError(400, "Aucun fichier reçu. Correctif : déposez le .zip rendu par l'assistant IA, ou collez sa réponse.")
     if data[:2] == b"PK":
         if _is_docx(data):
             from . import aipack_docx  # one Word page alone
-            title, md, images = aipack_docx.read(data, key, "files/pages/page")
+            lost = {}
+            title, md, pictures = aipack_docx.read(data, key, "files/pages/page", lost)
             name = getattr(ctx.upload, "filename", "") or "page.docx"
             code, stem_title = _head(_stem(name))
             pack = _empty()
-            pack["files"].update(images)
-            pack["doc"]["pages"] = [{"code": code, "title": (stem_title if code else title or stem_title)[:200] or "Sans titre", "body": md}]
+            pack["files"].update(pictures)
+            pack["doc"]["pages"] = [_rich_page(code, stem_title, title, md, lost, name, pack)]
             return pack
-        return read_zip(data, key)
-    return read_text(data.decode("utf-8-sig", "replace"))
+        return read_zip(data, key, sections)
+    return read_text(decode(data))

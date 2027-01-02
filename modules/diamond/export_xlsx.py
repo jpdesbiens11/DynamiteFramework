@@ -104,7 +104,7 @@ def synthese(book, kit, data):
                ("Entrées / sorties du système", "{} / {}".format(sm["inputs"], sm["outputs"]), "frontière du produit (boundary diagram)"),
                ("Flux de la structure", sm["flows"], "énergie, matière, information"),
                ("Pièces", sm["parts"], "{} intégrée(s) · {} fonction(s) à plusieurs pièces".format(data["part_stats"]["integrated"], data["part_stats"]["shared"])),
-               ("Risques projet", sm["risks"], "{} élevé(s) ou critique(s)".format(sm["risks_high"])),
+               ("Risques projet", sm["risks"], "{} élevé(s) ou critique(s), non fermé(s)".format(sm["risks_high"])),
                ("Lignes du DFMEA", sm["dfmea"], "AP High {} · Medium {} · Low {} · sans cotation {}".format(sm["ap"]["H"], sm["ap"]["M"], sm["ap"]["L"], sm["dfmea_unrated"])),
                ("Lignes avec essai clé (Test Base)", sm["dfmea_tested"], ""),
                ("Caractéristiques spéciales du DFMEA", "{} CC · {} SC".format(sm["classes"]["CC"], sm["classes"]["SC"]),  # 0.60.101

@@ -168,7 +168,7 @@ def fix_counter(conn, project_id):
 
 
 def before_import(ctx, pid):
-    """A full backup of the Space taken before an import writes in it, kept on the server (⚙ Admin → Spaces → Sauvegardes);
+    """A full backup of the Space taken before an import writes in it, kept on the server (⚙ Admin → Update et sauvegardes → Données);
     returns its file name."""
     name, data, _manifest = build(ctx, pid, reason="avant-import")
     name = _keep(ctx, name, data)

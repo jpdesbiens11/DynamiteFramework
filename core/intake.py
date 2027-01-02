@@ -57,7 +57,7 @@ def address(target):
 def json_object(raw):
     """The JSON object of a request."""
     try:
-        data = validate.json_value(raw.decode("utf-8"))
+        data = validate.json_value(raw.decode("utf-8"), validate.finite)
     except ValueError:  # not UTF-8, or not JSON
         raise ApiError(400, "JSON invalide. Correctif : envoyez un objet JSON en UTF-8.")
     if not isinstance(data, dict):

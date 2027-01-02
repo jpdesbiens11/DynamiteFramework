@@ -12,7 +12,7 @@ The team works as on a blackboard with post-its -- the AI is the blackboard -- a
              remove    a known code absent from a section that came back: the item leaves the Space (archived when the page
                        archives, deleted otherwise) -- only the sections present in the answer are compared;
              refused   what cannot hold (an unknown code, a link to nothing, a value out of its list), with its reason.
-  apply    the preview's ticked lines, in one transaction: a full backup of the Space first (⚙ Admin → Spaces → Sauvegardes),
+  apply    the preview's ticked lines, in one transaction: a full backup of the Space first (⚙ Admin → Update et sauvegardes → Données),
            then the sections in the order of their links (processes before their steps, steps before their activities), the removals last.
            Every write goes through the page's own route (its checks, its numbering, its journal): nothing is written here
            that the page itself would refuse.
@@ -271,6 +271,13 @@ def plan(rt, doc, removals=True, updates=True, foreign=False):
         current = {sec.code(r): r for r in rt.records(key)}
         seen, decided = set(), []
         by_key = {f.key: f for f in sec.fields}
+        ignored = {k for item in items if isinstance(item, dict) for k in item if k != "code" and k not in by_key and not str(k).startswith("_")}
+        if ignored:
+            warnings.append("{} : champ(s) inconnu(s), ignoré(s) : {}. Correctif : les noms des champs sont dans la consigne.".format(
+                sec.label, ", ".join(sorted(str(k)[:40] for k in ignored)[:8])))
+        odd = sum(not isinstance(item, dict) for item in items)
+        if odd:
+            warnings.append("{} : {} élément(s) laissé(s) de côté. Correctif : chaque élément est un objet {{\"champ\": valeur}}.".format(sec.label, odd))
         guard = rt_dup.Guard(sec, {} if foreign else current, items, lambda name, rec: _out_value(rt, by_key[name], rec))
         for n, item in enumerate(items, start=1):
             if not isinstance(item, dict):

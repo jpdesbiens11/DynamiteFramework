@@ -14,8 +14,8 @@ the drawing area, as on a sheet that has not been sketched yet.
 import base64
 import re
 import zlib
-from xml.sax.saxutils import escape
 
+from core.xmltext import escape
 from modules.dynamite.export_pdf import jpeg_info, pdf_string, png_to_rgb, width
 
 BULLET = re.compile(r"^[+−\-–?•*]+(?=\s|[^\d\s.,+−\-–?•*]|$)")  # « - cher » loses its dash, « −40 °C » keeps its sign
@@ -72,12 +72,15 @@ def layout(sheet, meta):
         it.append(("ellipse", cx, 132, rx, 24, RED, 1.8))
         it.append(("text", cx, 138, badge, 16, RED, False, "middle"))
     # the right column: + / − / ?
-    y = 196
+    y, cut = 196, False
     for sign, color, text in (("+", GREEN, sheet.get("pros")), ("−", RED, sheet.get("cons")), ("?", BLUE, sheet.get("questions"))):
         entries = _items(text)
         for entry in entries:
             for k, line in enumerate(_wrap(sign + " " + entry, 15, 330)):
                 if y > 600:
+                    if not cut:  # as the description: what does not fit is said
+                        it.append(("text", 750, min(y, 626), "…", 15, GRAY, False, "start"))
+                    cut = True
                     break
                 it.append(("text", 750 + (0 if k == 0 else 12), y, line, 15, color, False, "start"))
                 y += 24

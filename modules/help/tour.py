@@ -5,7 +5,8 @@ DEMO exercise of each step, and the one-time update of an existing DEMO Space.
 - TOPIC_CODES keeps the Training topic code of each chapter stable (HL-01…HL-11 were numbered in the 0.37 order:
   a training plan that already holds HL-09 « Timesheet » keeps it); new chapters get the next codes.
 - sync(): an existing DEMO gets one ticket per new chapter, its step tickets renumbered to the new order (keys
-  and statuses kept), and its wiki home rebuilt -- only if nobody has edited it. Idempotent, journalled (LocalApi).
+  and statuses kept), and its wiki home rebuilt -- only if nobody has edited it: a title or a description that a person changed stays
+  (_ours). Idempotent, journalled (LocalApi).
   0.5.0: the texts written when Forge had its former name take the new one, the same way (core/address.py).
 """
 import re
@@ -73,6 +74,12 @@ WEEKS = [("S1", "Semaine 1", "Découvrir : Help, réglages, Dashboard, Spaces", 
 SYSTEM_NOTES = ("Parcours DEMO", "Titre marqué [Sandbox]", "Parcours DEMO — tour du site 0.47.0", "Space renommé DEMO",
                 "Parcours HeadLamp", "Parcours HeadLamp — tour du site 0.47.0")  # 0.60.49: notes written before DEMO
 CHAPTER = re.compile(r"#/help/([a-z-]+)\)")
+STEP_HELP = re.compile(r"\n\nAide : Help → chapitre \d+ \(#/help/([a-z-]+)\)\.")  # the last line of a step ticket, whatever its title
+EPIC = re.compile(r"^Les \d+ étapes de la prise en main, dans l'ordre du guide Help\.$")
+_FORGE = ("Forge → DEMO : lisez la Vue d'ensemble et ses conseils, ouvrez Avant / après, puis dupliquez un processus, changez-y une activité "
+          "(qui, avec quel outil, combien d'heures) et archivez votre copie.")
+PAST = {"headframe": [_FORGE, _FORGE + " Finissez par « Où l'IA aide », « Modèles et coûts » (essayez « × 5 ») et « Stratégie » → Présenter."]}
+# ^ the exercises of the earlier versions: add the old text here when STEPS changes
 
 
 def number(chapter):
@@ -87,11 +94,28 @@ def ticket_fields(n, chapter, title, exercise):
 def step_tickets(conn, pid):
     """chapter id -> {number, title, description} of the existing step tickets of DEMO."""
     out = {}
-    for r in conn.execute("SELECT number, title, description FROM agile_issues WHERE project_id = ? AND title LIKE 'Étape %'",
-                          (pid,)).fetchall():
-        found = CHAPTER.search(r["description"] or "")
-        if found:
-            out.setdefault(key_of(found.group(1)), dict(r, key="DEMO-{}".format(r["number"])))
+    rows = conn.execute("SELECT number, title, description FROM agile_issues WHERE project_id = ? ORDER BY title NOT LIKE 'Étape %', number",
+                        (pid,)).fetchall()
+    for r in rows:  # a person may have given a step another title, or another text
+        text, step = r["description"] or "", r["title"].startswith("Étape ")
+        found = (CHAPTER if step else STEP_HELP).search(text)
+        chapter = key_of(found.group(1)) if found else next((c for c, title, _e in STEPS if step and _ours(c, {"title": r["title"]})), None)
+        if chapter:
+            out.setdefault(chapter, dict(r, key="DEMO-{}".format(r["number"])))
+    return out
+
+
+def _ours(chapter, fields):
+    """The fields {title, description} that still say what this version or an earlier one wrote: a person has not changed them."""
+    title, exercise = next(step[1:] for step in STEPS if step[0] == chapter)
+    exercises = {f(t) for t in [exercise] + PAST.get(chapter, []) for f in (str, former)}
+    out = {}
+    if "title" in fields and re.sub(r"^Étape \d+ — ", "", fields["title"]) in (title, former(title)):
+        out["title"] = fields["title"]
+    text = fields.get("description") or ""
+    last = STEP_HELP.search(text)
+    if last and last.end() == len(text) and text[:last.start()] in exercises:
+        out["description"] = fields["description"]
     return out
 
 
@@ -113,11 +137,13 @@ def sync(ctx, pid, hub_builder):
                 body["parent_number"] = epic["number"]
             have[chapter] = dict(api.post(base + "/issues", body), **fields)
             changed += 1
-        elif current["title"] != fields["title"] or current["description"] != fields["description"]:
-            api.patch(base + "/issues/{}".format(current["number"]), fields)
-            changed += 1
+        else:
+            stale = {k: fields[k] for k, v in _ours(chapter, {"title": current["title"], "description": current["description"]}).items() if v != fields[k]}
+            if stale:
+                api.patch(base + "/issues/{}".format(current["number"]), stale)
+                changed += 1
     wanted = "Les {} étapes de la prise en main, dans l'ordre du guide Help.".format(len(STEPS))
-    if epic and epic["description"] != wanted:
+    if epic and epic["description"] != wanted and EPIC.match(epic["description"] or ""):
         api.patch(base + "/issues/{}".format(epic["number"]), {"description": wanted})
     _refresh_hub(ctx, api, pid, have, hub_builder)
     _rename(ctx, api, pid)
