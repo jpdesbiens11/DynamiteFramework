@@ -33,7 +33,7 @@ RENAMED = {"Generator": "Reference Generator",  # old page title -> new (D-B-073
            # D-B-085: technical names in English
            "Matrice de Pugh": "Pugh Matrix", "Kepner-Tregoe (analyse de décision)": "Kepner-Tregoe (Decision Analysis)",
            "Storytelling (mise en récit)": "Storytelling", "Carte mentale (mind mapping)": "Mind Map"}
-OLD_NOTES = ("", "Création", "Modèle de base du projet", "Boîte à outils (D-B-065)")  # notes of generated versions (creation, 0.25 catalogue)
+OLD_NOTES = ("Boîte à outils (D-B-065)",)  # the note of the versions written by the 0.25 catalogue
 
 
 def faq_title(m):
@@ -84,9 +84,8 @@ def project_id(conn):
 
 def _generated(ctx, page_id):
     """True while every version was written by the start-up account with a generated note."""
-    rows = ctx.conn.execute("SELECT author_id, note FROM dynamite_versions WHERE page_id = ?", (page_id,)).fetchall()
-    return all(r["author_id"] == ctx.user["id"] and ((r["note"] or "") in OLD_NOTES or (r["note"] or "").startswith(GENERATED))
-               for r in rows)
+    from modules.dynamite import generated
+    return generated.untouched(ctx.conn, page_id, ctx.user["id"], GENERATED, OLD_NOTES)
 
 
 def _refresh(ctx, api, base, page_id, title, body):

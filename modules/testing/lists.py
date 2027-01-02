@@ -258,7 +258,7 @@ def bdc_page(rows):
 def ensure_bdc_page(ctx):
     """Create / refresh the product functions page under « Base de connaissances (BDC) » (DEMO)."""
     import json as _json
-    from modules.dynamite import content
+    from modules.dynamite import content, generated
     from modules.help import gtd
     from modules.help.local_api import LocalApi
     pid = gtd.project_id(ctx.conn)
@@ -275,9 +275,7 @@ def ensure_bdc_page(ctx):
         root = hub or next((p for p in pages if not p.get("parent_id")), None)
         api.post(base, {"title": BDC_TITLE, "parent_id": root["id"] if root else None, "body": body})
         return True
-    versions = ctx.conn.execute("SELECT author_id, note FROM dynamite_versions WHERE page_id = ?", (page["id"],)).fetchall()
-    if not all(v["author_id"] == ctx.user["id"] and ((v["note"] or "").startswith(GENERATED) or (v["note"] or "") in ("", "Création"))
-               for v in versions):
+    if not generated.untouched(ctx.conn, page["id"], ctx.user["id"], GENERATED):
         return False  # edited by hand: left alone
     full = api.get(base + "/{}".format(page["id"]))["page"]
     if full["title"] == BDC_TITLE and full.get("body") == _json.loads(content.validate(body)):
