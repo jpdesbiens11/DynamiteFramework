@@ -89,7 +89,7 @@ def build_steps(report):
 def _path(folder, token):
     token = re.sub(r"[^a-f0-9]", "", str(token or ""))[:32]
     if not token:
-        raise ApiError(404, "Revue introuvable.")
+        raise ApiError(404, "Revue introuvable. Correctif : vérifiez de nouveau le fichier.")
     return Path(folder) / (token + ".review.json")
 
 
@@ -130,7 +130,7 @@ def step_of(state, n):
     except (TypeError, ValueError):
         n = 0
     if not 1 <= n <= len(state["steps"]):
-        raise ApiError(404, "Étape {} introuvable : la revue a {} étape(s).".format(n, len(state["steps"])))
+        raise ApiError(404, "Étape {} introuvable : la revue a {} étape(s). Correctif : rechargez la page.".format(n, len(state["steps"])))
     return state["steps"][n - 1]
 
 
@@ -189,7 +189,7 @@ def decide(ctx, folder, state, n, decision, comment="", options=None, need_seen=
             "refusée" if state["refused"] else "appliquée"))
     step = step_of(state, n)
     if decision not in ("approve", "refuse"):
-        raise ApiError(400, "Décision « {} » inconnue (acceptées : approve, refuse).".format(decision))
+        raise ApiError(400, "Décision « {} » inconnue. Correctif : approve ou refuse.".format(str(decision)[:40]))
     comment = str(comment or "").strip()[:4000]
     if decision == "approve" and need_seen and ctx.user["username"] not in step["seen_by"]:
         raise ApiError(409, "Étape {} jamais ouverte par vous. Correctif : ouvrez-la et lisez ses différences avant de "

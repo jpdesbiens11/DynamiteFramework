@@ -106,7 +106,8 @@ def run(ctx, project):
     todo = [e for e in entries if e["kind"] in ("new", "update") and e["id"] not in skip]
     tr_todo = [x for x in tr_lines if (x["kind"] == "new" and x["id"] not in skip) or (x["kind"] == "update" and x["id"] in forced)]
     if not todo and not tr_todo and not (pack and _sheet_todo(ctx, pid, pack, sheet_skip)):
-        raise ApiError(400, "Rien à appliquer : toutes les lignes sont identiques, refusées ou décochées.")
+        raise ApiError(400, "Rien à appliquer : toutes les lignes sont identiques, refusées ou décochées. Correctif : cochez une ligne, "
+                            "ou corrigez celles qui sont refusées.")
     from . import backup
     saved = backup.before_import(ctx, pid)
     with audit.source("ai"):  # « Changements » of the Space: written by the AI (0.60.120, D-O-133)

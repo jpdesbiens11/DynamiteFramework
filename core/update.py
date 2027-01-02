@@ -179,16 +179,16 @@ def _members(z):
     for info in names:
         rel = info.filename[len(prefix):]
         if rel.startswith("/") or ".." in rel.split("/") or "\\" in rel:
-            problems.append("« {} » : chemin refusé (absolu ou « .. »).".format(info.filename))
+            problems.append("« {} » : chemin refusé (absolu ou « .. »). Correctif : retirez-le du zip.".format(info.filename))
         elif re.match(r"^data(/|$)", rel):
             problems.append("« {} » : le dossier data/ n'est jamais importé (les données restent sur le serveur). Correctif : "
                             "retirez-le du zip.".format(info.filename))
         elif SKIP.search(rel) or rel in ("UPDATE_PROMPT.md", "UPDATE_CONTEXT.json", "SCHEMA.sql", review.CHANGES_FILE) or rel.startswith(".github/"):
             continue
         elif "/" in rel and rel.split("/")[0] not in CODE_DIRS:
-            problems.append("« {} » : dossier inconnu (acceptés : {}).".format(info.filename, ", ".join(CODE_DIRS)))
+            problems.append("« {} » : dossier inconnu. Correctif : retirez-le du zip (acceptés : {}).".format(info.filename, ", ".join(CODE_DIRS)))
         elif "/" not in rel and not TOP_FILES.match(rel):
-            problems.append("« {} » : fichier de premier niveau refusé.".format(info.filename))
+            problems.append("« {} » : fichier de premier niveau refusé. Correctif : retirez-le du zip.".format(info.filename))
         else:
             out[rel] = info
     return out, problems
@@ -198,7 +198,7 @@ def check(root, data, back=False):
     """Report of an update zip against the code under `root`. `back`: a copy this server made of a code it already ran -- its version is
     older, and what the newer code no longer says is no danger."""
     if len(data) > MAX_ZIP_MB * 1048576:
-        raise ApiError(413, "Zip de {:.0f} Mo : {} Mo au maximum.".format(len(data) / 1048576, MAX_ZIP_MB))
+        raise ApiError(413, "Zip de {:.0f} Mo : {} Mo au maximum. Correctif : le code seul, sans le dossier data/.".format(len(data) / 1048576, MAX_ZIP_MB))
     try:
         z = zipfile.ZipFile(io.BytesIO(data))
     except zipfile.BadZipFile:
@@ -206,13 +206,13 @@ def check(root, data, back=False):
     files, problems = _members(z)
     for needed in ("app_dynamite_framework.py", "core/__init__.py"):
         if needed not in files:
-            problems.append("« {} » absent : ce zip n'est pas le code du site.".format(needed))
+            problems.append("« {} » absent : ce zip n'est pas le code du site. Correctif : importez le zip du code complet.".format(needed))
     version = ""
     if "core/__init__.py" in files:
         m = re.search(r'APP_VERSION\s*=\s*"([^"]+)"', z.read(files["core/__init__.py"]).decode("utf-8", "replace"))
         version = m.group(1) if m else ""
         if not version:
-            problems.append("APP_VERSION introuvable dans core/__init__.py.")
+            problems.append("APP_VERSION introuvable dans core/__init__.py. Correctif : remettez-la.")
         elif not back and _version_tuple(version) <= _version_tuple(APP_VERSION):
             problems.append("Version {} ≤ version en ligne {}. Correctif : Claude doit augmenter APP_VERSION.".format(version, APP_VERSION))
     for rel, info in files.items():
@@ -221,7 +221,7 @@ def check(root, data, back=False):
             try:
                 compile(text, rel, "exec")
             except SyntaxError as exc:
-                problems.append("{} ligne {} : erreur de syntaxe Python ({}).".format(rel, exc.lineno, exc.msg))
+                problems.append("{} ligne {} : erreur de syntaxe Python ({}). Correctif : corrigez cette ligne.".format(rel, exc.lineno, exc.msg))
             if not back and not rel.startswith("tests/"):  # only what the update ADDS: existing features and applied migrations stay
                 old = (root / rel).read_text("utf-8", "replace") if (root / rel).is_file() else ""
                 for found in sorted({m.group(0).upper() for m in DESTRUCTIVE.finditer(text)}):
@@ -347,7 +347,8 @@ def _place(ctx, data, action, back=False, write=None, tried=False):
     report = check(root, data, back)
     problems = report["problems"]
     if problems:
-        raise ApiError(409, "Mise à jour refusée — {} problème(s) : {}".format(len(problems), " | ".join(problems[:10])))
+        raise ApiError(409, "Mise à jour refusée — {} problème(s) : {} Correctif : donnez ce message à qui a préparé cette version.".format(
+            len(problems), " | ".join(problems[:10])))
     code_write.require_writable(root)
     if not tried:
         update_trial.required(ctx, report["zip"], report["files"], report["version"])
@@ -470,7 +471,7 @@ def api_rollback(ctx):
     name = Path(str(ctx.body.get("backup") or "")).name
     path = _dir(ctx, "backups") / name
     if not re.fullmatch(r"code_v[\w.]+_\d{8}-\d{6}\.zip", name) or not path.exists():
-        raise ApiError(404, "Sauvegarde de code « {} » introuvable.".format(name))
+        raise ApiError(404, "Sauvegarde de code « {} » introuvable. Correctif : rechargez la page.".format(name[:60]))
     return _apply(ctx, path.read_bytes(), "rollback", back=True)
 
 

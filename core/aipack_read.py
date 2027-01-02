@@ -117,7 +117,7 @@ def _entries(data):
         raise ApiError(415, "Ce fichier n'est pas un .zip lisible. Correctif : rendez le paquet de l'assistant tel quel, ou collez son bloc JSON.")
     infos = [i for i in z.infolist() if not i.is_dir() and not i.filename.startswith("__MACOSX")]
     if len(infos) > MAX_ENTRIES:
-        raise ApiError(413, "{} fichiers dans le .zip ; {} au plus.".format(len(infos), MAX_ENTRIES))
+        raise ApiError(413, "{} fichiers dans le .zip ; {} au plus. Correctif : rendez les fichiers en deux paquets.".format(len(infos), MAX_ENTRIES))
     if sum(i.file_size for i in infos) > MAX_TOTAL_MB * 1048576:
         raise ApiError(413, "Le .zip décompressé dépasse {} Mo. Correctif : rendez les fichiers en deux paquets.".format(MAX_TOTAL_MB))
     root = _root(infos)
@@ -317,7 +317,8 @@ def read_text(text):
     if not text.strip():
         raise ApiError(400, "Réponse vide. Correctif : déposez le .zip rendu par l'assistant, ou collez son bloc JSON.")
     if len(text) > MAX_TEXT:
-        raise ApiError(413, "Texte trop long ({} caractères au plus).".format(MAX_TEXT))
+        raise ApiError(413, "Texte trop long ({} caractères au plus). Correctif : importez la réponse en deux fois, ou déposez le .zip."
+                            .format(MAX_TEXT))
     data = validate.json_object(text)
     if data is not None:
         pack = _empty()

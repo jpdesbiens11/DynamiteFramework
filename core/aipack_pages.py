@@ -147,7 +147,7 @@ def _update(rt, item_id, body):
 
 
 def _remove(rt, item_id):
-    raise ApiError(409, "Une page ne quitte pas le Space par un paquet IA.")
+    raise ApiError(409, "Une page ne quitte pas le Space par un paquet IA. Correctif : ouvrez la page, puis archivez-la.")
 
 
 PAGES = Section(
