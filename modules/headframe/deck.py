@@ -247,8 +247,11 @@ def change(d, n):
          _cell("{} → {}".format(n.num(p["lead_before"]), "à fixer" if p["lead_target"] is None else n.num(p["lead_target"])) if p["lead_before"] is not None else "à mesurer", num=True)]
         for p in rows[:ROWS]]}] + _more(rows, ROWS) + _who(d, n)
     kept = [{"code": a["code"], "text": _cut(a["checkpoint"])} for a in d["activities"] if a["actor_after"] in ("both", "ai") and a["checkpoint"]]
+    alone = sum(1 for a in d["activities"] if a["actor_after"] in ("both", "ai") and not a["checkpoint"].strip())
+    told = ("D'aujourd'hui à la cible. Activités avec une IA, sans contrôle humain écrit : {}.".format(alone) if alone else
+            "D'aujourd'hui à la cible, avec toujours une personne qui vérifie." if kept else "D'aujourd'hui à la cible.")
     blocks += _list("Ce qu'une personne vérifie", kept, max(2, ROWS - len(rows)))
-    return {"key": "change", "title": "Ce qui change dans le travail", "lead": "D'aujourd'hui à la cible, avec toujours une personne qui vérifie.", "blocks": blocks,
+    return {"key": "change", "title": "Ce qui change dans le travail", "lead": told, "blocks": blocks,
             "note": "Heures d'une fois du processus : une estimation, tant que Testing ne les a pas prouvées." if any(p["hours"]["known"] for p in rows) else
                     "Les heures viendront de la première mesure."}
 
@@ -278,7 +281,10 @@ def models(d, n):
         return _models(d, n, rows, "") if rows else None
     names = {t["id"]: t["name"] for t in d["tools"]}
     top = sorted(groups, key=len, reverse=True)[:TOOLS]
-    return [_models(d, n, g, names.get(g[0]["tool_id"], "Sans outil précis")) for g in groups if g in top]
+    slides = [_models(d, n, g, names.get(g[0]["tool_id"], "Sans outil précis")) for g in groups if g in top]
+    others = [{"code": "", "text": names.get(g[0]["tool_id"], "Sans outil précis")} for g in groups if g not in top]
+    slides[-1]["blocks"] += _list("Comparés aussi, sans diapositive ici", others, TOOLS)
+    return slides
 
 
 def _models(d, n, rows, tool):

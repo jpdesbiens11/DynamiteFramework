@@ -64,4 +64,82 @@ class ArchivedAboveTest(SaysCase):
         self.assertEqual(found(), {"P-1", "E-1", "A-1", "D-1"})
 
 
+class SheetTest(SaysCase):
+    def test_a_negative_number_is_a_number(self):
+        _p, _s, a = self.tree()
+        self.call("PATCH", "/activities/{}".format(a), {"hours_before": 1, "hours_after": 3})
+        self.assertEqual(self.sheet("priorities")[0]["Heures par an"], "-20")
+        self.call("PATCH", "/activities/{}".format(a), {"name": "-1+1"})
+        self.assertEqual(self.sheet("compare")[0]["Nom"], "'-1+1", "a typed text is never a formula")
+
+    def test_a_proven_gain_says_so_in_the_sheet_and_in_the_prompt(self):
+        g = self.add("gains", title="Contrat", kind="client_kept", amount=1234567, confidence=50)
+        self.add("gains", title="Autre", kind="client_kept")
+        key = self.key()
+        ask = lambda path, body: self.admin("POST", "/api/testing/measures{}?space={}".format(path, key), body)
+        code = ask("", {"kind": "gain", "target": g})[1]["code"]
+        row = lambda: [self.sheet("gains")[0][k] for k in ("Prouvé dans Testing", "Mesure dans Testing")]
+        ask("/{}/samples".format(code), {"side": "after", "date": "2026-12-01", "value": 1234567})
+        self.assertEqual(row(), ["", code], "nobody has concluded yet")
+        self.assertEqual(ask("/{}/state".format(code), {"state": "closed", "conclusion": "Facture vue."})[0], 200)
+        self.assertEqual(row(), ["1234567", code])
+        self.assertEqual(self.sheet("gains")[1]["Prouvé dans Testing"], "")
+        prompt = json.dumps(self.call("GET", "/rt/prompt?sections=gains"))
+        self.assertIn("1234567", prompt)
+        self.assertNotIn("e+06", prompt)
+
+
+class DeckTest(SaysCase):
+    def slides(self, key):
+        return [s for s in self.call("GET", "/strategy")["slides"] if s["key"] == key]
+
+    def test_the_target_never_claims_a_check_nobody_wrote(self):
+        _p, _s, a = self.tree()
+        self.assertIn("toujours une personne qui vérifie", self.slides("change")[0]["lead"])
+        self.call("PATCH", "/activities/{}".format(a), {"checkpoint": ""})
+        lead = self.slides("change")[0]["lead"]
+        self.assertNotIn("toujours", lead)
+        self.assertRegex(lead, r"sans contrôle humain écrit\s: 1\b")
+        self.call("PATCH", "/activities/{}".format(a), {"actor_after": "human"})
+        self.assertNotIn("vérifie", self.slides("change")[0]["lead"])
+
+    def test_the_tools_compared_without_a_slide_are_named(self):
+        for letter in "ABCDE":
+            tool = self.add("tools", name="Outil " + letter, kind="assistant")
+            for n in (1, 2):
+                self.add("options", name="Option {}{}".format(letter, n), place="web", tool_id=tool)
+        slides = self.slides("models")
+        shown, last = " ".join(s["title"] for s in slides), json.dumps(slides[-1]["blocks"], ensure_ascii=False)
+        self.assertEqual(len(slides), 3)
+        for letter in "ABCDE":
+            self.assertIn("Outil " + letter, shown + last)
+        status, _file = self.admin("POST", self.base + "/strategy.pptx", {})
+        self.assertEqual(status, 200)
+
+
+class BobTest(SaysCase):
+    def test_bob_reads_every_action_late_first(self):
+        me = self.model()["members"][0]["id"]
+        self.add("risks", title="Faible", probability=2, impact=2, owner_id=me, due_date="2026-01-05", action="Relire")
+        self.add("risks", title="Plus tard", probability=2, impact=2, owner_id=me, due_date="2099-01-05", action="Trier")
+        self.add("risks", title="Fini", probability=2, impact=2, owner_id=me, action="Classer", action_status="done")
+        self.assertEqual([(a["code"], a["late"]) for a in self.bob()["actions"]], [("R-1", True), ("R-2", False)])
+
+    def test_an_unknown_amount_is_not_zero(self):
+        self.add("gains", title="Contrat gardé", kind="client_kept")
+        kind = self.bob()["figures"]["kinds"]["client_kept"]
+        self.assertEqual((kind["count"], kind["estimated"], kind["measured"]), (1, None, None))
+        self.add("gains", title="Autre", kind="client_kept", amount=1000, confidence=50)
+        self.assertEqual(self.bob()["figures"]["kinds"]["client_kept"]["estimated"], 500)
+
+    def test_the_month_of_a_model_counts_the_people_as_the_page_does(self):
+        tool = self.add("tools", name="Agent", kind="agent", data_rule="Rien du client")
+        option = self.add("options", name="Local", place="web", tool_id=tool, seats=1, seat_month=50, admin_hours=40, data_ok="yes")
+        self.call("POST", "/options/{}/choose".format(option))
+        month = lambda: [self.bob()["models_kept"][0][k] for k in ("month", "month_without_people", "people_counted")]
+        self.assertEqual(month(), [50, 50, False])
+        self.call("PUT", "/settings", {"hourly_rate": 100})
+        self.assertEqual(month(), [4050, 50, True])
+
+
 del HeadframeCase, SaysCase

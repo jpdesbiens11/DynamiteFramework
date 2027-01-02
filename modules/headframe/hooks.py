@@ -80,6 +80,11 @@ def bot_summary(conn, pid, key, link):
     ranked = sorted((e for e in d["steps"] if e["open"] and e["priority"] is not None), key=lambda e: -e["priority"])
     best = sorted((e for e in d["steps"] if e["advantage"]), key=lambda e: -e["advantage"])
     phase = {key: "{}. {}".format(n, name) for n, (key, name, *_) in enumerate(L.SITE, 1)}
+    # who does what, by when, as in Diamond: « Bob, qu'est-ce qui est en retard ? » -- whatever the level of the risk
+    actions = [{"code": r["code"], "action": r["action"] or r.get("title") or r.get("failure_mode"), "owner": r["owner_name"], "due": r["due_date"], "late": r["late"],
+                "status": L.ACTION_STATUSES[r["action_status"]], "ticket": r["ticket"]["key"] if r["ticket"] else "", "url": to(page, r["code"])}
+               for page in ("risks", "fmea") for r in d[page] if r["action_status"] != "done" and (r["action"].strip() or r["owner_id"])]
+    actions.sort(key=lambda a: (not a["late"], a["due"] or "9999"))
     return {"client": d["settings"]["client"], "builds": d["settings"]["builds"], "figures": d["totals"], "satisfaction": d["satisfaction"],
             "review": [dict(a, url=to(a["page"], a["focus"])) for a in d["advice"][:12]],
             "active_wave": {"code": active["code"], "name": active["name"], "steps": [steps[i]["name"] for i in active["steps"]],
@@ -96,7 +101,8 @@ def bot_summary(conn, pid, key, link):
             "only_in_diamond": [{"code": r["code"], "name": r["name"], "url": link("#/diamond/{}/ftree".format(key), r["code"])} for r in d["branches"]["rows"] if r["at"] != "site"][:12],
             "where_ai_helps": [{"code": e["code"], "name": e["name"], "area": e["area"], "advantage": e["advantage"], "ground": e["ground"]["score"],
                                 "how": L.FIT_HELP[e["ground"]["help"]], "url": to("fit", e["code"])} for e in best[:5]],
-            "models_kept": [{"code": o["code"], "name": o["name"], "where": L.PLACES[o["place"]], "month": o["cost"]["month"], "three_years": o["cost"]["year3"],
+            "models_kept": [{"code": o["code"], "name": o["name"], "where": L.PLACES[o["place"]], "month": None if o["cost"]["month"] is None else round(o["cost"]["month"] + o["cost"]["people_month"], 2),
+                             "month_without_people": o["cost"]["month"], "people_counted": o["cost"]["people_counted"], "three_years": o["cost"]["year3"],
                              "right_answers": o["real"], "url": to("options", o["code"])} for o in d["options"] if o["status"] == "chosen"],
             "rollout": [{"code": r["code"], "name": r["name"], "next": phase[r["next"]], "why": r["phases"][r["next"]]["text"], "url": to("rollout", r["code"])}
                         for r in d["rollout"]["steps"] if r["next"]][:12],
@@ -105,5 +111,6 @@ def bot_summary(conn, pid, key, link):
             "risks_to_act_on": [{"code": r["code"], "title": r.get("title") or r.get("failure_mode"), "control": L.CONTROL[r["control"]], "action": r["action"],
                                  "owner": r["owner_name"], "due": r["due_date"], "late": r["late"], "url": to(page, r["code"])}
                                 for page in ("risks", "fmea") for r in d[page] if r["high"] and r["control"] != "passed"][:12],
+            "actions": actions[:40],
             "pilots": [{"code": p["code"], "name": p["name"], "kind": L.PILOT_KINDS[p["kind"]], "mode": L.PILOT_MODES[p["mode_now"]], "stage": L.STAGES[p["stage"]],
                         "decision": L.DECISIONS[p["decision"]] if p["decision"] else "", "url": to("pilots", p["code"])} for p in d["pilots"][:10]]}
