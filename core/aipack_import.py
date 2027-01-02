@@ -80,9 +80,9 @@ def run(ctx, project):
     from . import aipack, aipack_i18n, aipack_links, aipack_read, xref
     from modules.headframe import rt as engine
     pid = project["id"]
-    got = aipack_read.read(ctx, project["key"])
-    doc, files, warnings = got["doc"], got["files"], got["warnings"]
     rt = aipack.trip(ctx, pid)
+    got = aipack_read.read(ctx, project["key"], set(rt.sections))
+    doc, files, warnings = got["doc"], got["files"], got["warnings"]
     rt.temp["_files"] = files
     entries, said = engine.plan(rt, doc, removals=False, updates=False)
     warnings += said + rt.temp.pop("_image_notes", [])

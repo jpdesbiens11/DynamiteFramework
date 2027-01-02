@@ -27,8 +27,8 @@ def _escape(text):
     text = re.sub(r"~~", r"\\~\\~", text)
     text = re.sub(r"\+\+", r"\\+\\+", text)
     text = text.replace("{{", "\\{\\{")
-    text = text.replace("[[", "\\[[")  # [[X]] typed as text stays text (a link to an artefact is a link mark)
-    text = re.sub(r"(?<![\[\\])\[(?!\[)([^\]\n]*)\]\(", r"\\[\1](", text)  # [x](y) typed as text is not a link
+    text = re.sub(r"\[(?=\[)", r"\\[", text)  # [[X]] typed as text stays text (a link to an artefact is a link mark)
+    text = text.replace("](", "]\\(")  # [x](y) typed as text is not a link
     text = re.sub(r"(?<![^\W_])_", r"\\_", text)  # _x_ typed as text is not italic (an « _ » after a letter stays)
     return text
 
@@ -81,8 +81,14 @@ def _run(node, key):
         body = _escape(core)
     body = _wrap(body, names - {"code"}, color)
     if link:
-        body = "[" + body.replace("]", "\\]") + "](" + link.replace(")", "%29") + ")"
+        words = body if "code" in names else re.sub(r"\\.|[\[\]]", lambda m: m.group(0) if len(m.group(0)) > 1 else "\\" + m.group(0), body)
+        body = "[" + words + "](" + target(link) + ")"
     return lead + body + tail
+
+
+def target(address):
+    """The address of a link or of an image: between « < » and « > » when it holds a space or a parenthesis."""
+    return "<" + address + ">" if re.search(r"[\s()]", address) else address
 
 
 def _split_space(text):
@@ -177,7 +183,7 @@ def _block(node, key, image):
         return [_line_safe(text)] if text else None
     if kind == "heading":
         text = inline(node.get("content"), key).strip()
-        return ["#" * int(node.get("level") or 1) + " " + (text or "…")]
+        return ["#" * int(node.get("level") or 1) + " " + (re.sub(r"(^|\s)(#+)$", r"\1\\\2", text) or "…")]
     if kind in ("bullet_list", "ordered_list"):
         lines = []
         for i, item in enumerate(node.get("items") or []):
@@ -189,11 +195,13 @@ def _block(node, key, image):
     if kind in ("quote", "panel"):
         inner = blocks(node.get("content"), key, image)
         head = ["[!" + CALLOUT.get(node.get("kind"), "NOTE") + "]"] if kind == "panel" else []
+        if kind == "quote" and inner and inner[0].startswith("[!"):  # typed by a person: not the mark of a panel
+            inner[0] = "\\" + inner[0]
         return [("> " + ln) if ln else ">" for ln in head + inner] or [">"]
     if kind == "code":
         text = node.get("text", "")
-        fence = "~~~~" if "```" in text else "```"
-        return [fence + (node.get("lang") or "")] + text.split("\n") + [fence]
+        fence = "~" * max(4, 1 + max(map(len, re.findall("~+", text)), default=0)) if "```" in text else "```"
+        return [fence + "-".join((node.get("lang") or "").split())] + text.split("\n") + [fence]
     if kind == "rule":
         return ["---"]
     if kind == "ticket":
@@ -201,9 +209,9 @@ def _block(node, key, image):
     if kind in ("toc", "children"):
         return ["{{" + kind + "}}"]
     if kind == "image":
-        alt = str(node.get("alt") or "").replace("]", ")").replace("\n", " ")
+        alt = re.sub(r"([\[\]\\])", r"\\\1", str(node.get("alt") or "").replace("\n", " "))
         src = image(node) if image else "files/img-{}.png".format(node.get("id"))
-        return ["![" + alt + "](" + src + ")"]
+        return ["![" + alt + "](" + target(src) + ")"]
     if kind == "table":
         return _table(node, key)
     return None
