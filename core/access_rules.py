@@ -135,11 +135,11 @@ def _new_passwords(conn, lines):
 def _apply_user(conn, ctx, number, fields, created, dry, passwords):
     from .admin import GUEST_RESERVED, USERNAME_RE  # local import: admin imports this module
     if len(fields) < 2:
-        return _entry(number, "refusée", "Il faut au moins « identifiant | nom affiché ».", False)
+        return _entry(number, "refusée", "Ligne trop courte. Correctif : au moins « identifiant | nom affiché ».", False)
     username = fields[0].lower()
     if not USERNAME_RE.match(username):
-        return _entry(number, "refusée", "Identifiant « {} » invalide : 2 à 32 minuscules, chiffres, point, tiret, "
-                                         "soulignement.".format(fields[0]), False)
+        return _entry(number, "refusée", "Identifiant « {} » invalide. Correctif : 2 à 32 caractères parmi minuscules, chiffres, point, tiret et "
+                                         "soulignement.".format(fields[0][:60]), False)
     name = fields[1][:80]
     is_admin = len(fields) > 2 and _norm(fields[2]) == "admin"
     active = not (len(fields) > 3 and _norm(fields[3]) == "inactif")
@@ -172,7 +172,7 @@ def _apply_user(conn, ctx, number, fields, created, dry, passwords):
                                          "gardez « admin | actif » sur votre ligne.", False)
     if losing and conn.execute("SELECT COUNT(*) FROM users WHERE is_admin = 1 AND is_active = 1 AND id <> ?",
                                (row["id"],)).fetchone()[0] == 0:
-        return _entry(number, "refusée", "Il doit rester au moins un administrateur actif.", False)
+        return _entry(number, "refusée", "Il doit rester au moins un administrateur actif. Correctif : nommez-en d'abord un autre.", False)
     if not changes:
         return _entry(number, "inchangé", username)
     if not dry:
@@ -197,7 +197,7 @@ def _user_id(conn, username, created, number):
 def _apply_field(conn, ctx, number, word, fields, created, dry):
     column, limit = TEXT_FIELDS[word]
     if len(fields) < 2:
-        return _entry(number, "refusée", "Format : {} identifiant | texte.".format(word), False)
+        return _entry(number, "refusée", "Ligne trop courte. Correctif : {} identifiant | texte.".format(word), False)
     uid, error = _user_id(conn, fields[0], created, number)
     if error:
         return error
@@ -211,14 +211,14 @@ def _apply_field(conn, ctx, number, word, fields, created, dry):
 
 def _apply_right(conn, ctx, number, fields, created, dry):
     if len(fields) < 3:
-        return _entry(number, "refusée", "Format : droit identifiant | CLÉ PROJET | lecteur, editeur, admin-projet ou aucun.", False)
+        return _entry(number, "refusée", "Ligne trop courte. Correctif : droit identifiant | CLÉ PROJET | lecteur, editeur, admin-projet ou aucun.", False)
     uid, error = _user_id(conn, fields[0], created, number)
     if error:
         return error
     project = conn.execute("SELECT id, key FROM projects WHERE key = ?", (fields[1].upper(),)).fetchone()
     if project is None:
-        return _entry(number, "ignorée", "Projet « {} » inexistant ici : créez-le d'abord (Administration → Projets), "
-                                         "puis réimportez.".format(fields[1]), False)
+        return _entry(number, "ignorée", "Projet « {} » inexistant ici. Correctif : créez-le d'abord (⚙ Admin → Spaces), "
+                                         "puis réimportez.".format(fields[1][:60]), False)
     word = _norm(fields[2])
     if word not in ROLE_WORDS:
         return _entry(number, "refusée", "Droit « {} » inconnu. Correctif : lecteur, editeur, admin-projet ou aucun.".format(fields[2]), False)
@@ -276,7 +276,8 @@ def api_default(ctx):
     try:
         return {"text": DEFAULT_FILE.read_text(encoding="utf-8")}
     except OSError:
-        raise ApiError(404, "Fichier deploy/utilisateurs_exemple.txt absent de cette installation.")
+        raise ApiError(404, "Fichier deploy/utilisateurs_exemple.txt absent de cette installation. Correctif : écrivez vos lignes, "
+                            "ou « Ouvrir un fichier… ».")
 
 
 def api_directory(ctx):

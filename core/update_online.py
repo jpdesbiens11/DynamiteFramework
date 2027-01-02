@@ -205,7 +205,7 @@ def _download(url, total):
             parts.append(chunk)
             got += len(chunk)
             if got > (total or MAX_PACKAGE):  # 0.60.83 (D-O-089)
-                raise RuntimeError("le paquet dépasse la taille {} ({} Ko) : rien n'a été modifié.".format(
+                raise RuntimeError("le paquet dépasse la taille {} ({} Ko) : rien n'a été modifié. Correctif : réessayez plus tard.".format(
                     "publiée" if total else "permise", (total or MAX_PACKAGE) // 1024))
             _say(percent=2 + 58 * got / (total or max(got * 1.5, 8 * 1024 * 1024)))
     return b"".join(parts)
@@ -218,8 +218,8 @@ def _from_site(cfg, listing):
     _say("Vérification de l'empreinte", 62, "Reçu : {} Ko".format(len(data) // 1024))
     digest = hashlib.sha256(data).hexdigest()
     if digest != listing["sha256"]:
-        raise RuntimeError("l'empreinte SHA-256 du paquet ({}…) n'est pas celle publiée ({}…) : rien n'a été modifié.".format(
-            digest[:12], listing["sha256"][:12]))
+        raise RuntimeError("l'empreinte SHA-256 du paquet ({}…) n'est pas celle publiée ({}…) : rien n'a été modifié. "
+                           "Correctif : réessayez plus tard.".format(digest[:12], listing["sha256"][:12]))
     _say(None, 66, "Empreinte SHA-256 conforme : " + digest[:16] + "…")
     return data
 
@@ -255,7 +255,8 @@ def _run(user, cfg, data_dir, ip, listing):
             if report["problems"]:
                 raise RuntimeError("paquet refusé : " + " | ".join(report["problems"][:5]))
             if report["version"] != listing["latest"]:
-                raise RuntimeError("le code reçu est la version {}, pas {} : rien n'a été modifié.".format(report["version"], listing["latest"]))
+                raise RuntimeError("le code reçu est la version {}, pas {} : rien n'a été modifié. Correctif : bouton « Vérifier "
+                                   "maintenant », puis réessayez.".format(report["version"], listing["latest"]))
             _say(None, 78, "Paquet {} conforme : {} fichier(s) ajouté(s), {} modifié(s), {} retiré(s)".format(
                 report["version"], len(report["added"]), len(report["changed"]), len(report["removed"])))
             _say("Essai de la nouvelle version sur une copie de vos données", 79, "Démarrage d'essai de la version " + report["version"] + "…")
@@ -278,16 +279,16 @@ def api_start(ctx):
     s = _settings(ctx)
     listing = s.get("listing") or {}
     if not s.get("enabled") or not listing:
-        raise ApiError(409, "Vérifiez d'abord en ligne (bouton « Vérifier maintenant »).")
+        raise ApiError(409, "Versions en ligne pas encore lues. Correctif : bouton « Vérifier maintenant ».")
     newer = [v["version"] for v in _newer(listing)]
     if not newer:
-        raise ApiError(409, "Ce portail est déjà à jour ({}).".format(APP_VERSION))
+        raise ApiError(409, "Ce portail est déjà à jour ({}). Correctif : rechargez la page.".format(APP_VERSION))
     read = {str(v) for v in ctx.body.get("read") or []}
     missing = [v for v in newer if v not in read]
     if missing:  # D-B-094: every version read before the update, never one click
         raise ApiError(400, "Version(s) pas encore lue(s) : {}. Correctif : cochez « Lu » sous chaque version.".format(", ".join(missing)))
     if not begin(listing["latest"]):
-        raise ApiError(409, "Une mise à jour est déjà en cours.")
+        raise ApiError(409, "Une mise à jour est déjà en cours. Correctif : attendez la fin, puis rechargez la page.")
     audit.log_action(ctx.conn, ctx.user["id"], "update_online_started", "update", None,
                      {"from": APP_VERSION, "to": listing["latest"], "versions": newer}, ctx.ip)
     user = {k: ctx.user[k] for k in ctx.user.keys()} if hasattr(ctx.user, "keys") else dict(ctx.user)

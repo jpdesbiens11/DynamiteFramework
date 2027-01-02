@@ -21,7 +21,7 @@ def api_list(ctx):
 def api_create(ctx):
     name = str(ctx.body.get("name", "")).strip()
     if not 2 <= len(name) <= 60:
-        raise ApiError(400, "Nom de la clé : de 2 à 60 caractères (ex. « Bob le mineur — Telegram »).")
+        raise ApiError(400, "Nom de la clé refusé. Correctif : de 2 à 60 caractères (ex. « Bob le mineur — Telegram »).")
     wanted = [str(k).strip().upper() for k in ctx.body.get("spaces") or [] if str(k).strip()]
     known = {r["key"] for r in ctx.conn.execute("SELECT key FROM projects WHERE is_archived = 0")}
     unknown = [k for k in wanted if k not in known]
@@ -29,7 +29,7 @@ def api_create(ctx):
         raise ApiError(400, "Spaces de la clé : {}. Correctif : cochez au moins un Space existant.".format(
             "inconnus : " + ", ".join(unknown) if unknown else "aucun"))
     if any(not re.fullmatch(r"[A-Z][A-Z0-9]{1,9}", k) for k in wanted):
-        raise ApiError(400, "Clé de Space invalide.")
+        raise ApiError(400, "Clé de Space invalide. Correctif : cochez les Spaces dans la liste.")
     token = bot.new_token(ctx.conn, ctx.user["id"], name, wanted)
     tid = ctx.conn.execute("SELECT id FROM bot_tokens WHERE prefix = ? ORDER BY id DESC LIMIT 1", (token[:12],)).fetchone()["id"]
     audit.log_action(ctx.conn, ctx.user["id"], "bot_token_create", "bot_token", tid, {"name": name, "spaces": wanted}, ctx.ip)

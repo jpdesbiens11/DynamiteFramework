@@ -29,7 +29,7 @@ CONTENT = [
 def _project(conn, pid):
     row = conn.execute("SELECT * FROM projects WHERE id = ?", (pid,)).fetchone()
     if row is None:
-        raise ApiError(404, "Space introuvable.")
+        raise ApiError(404, "Space introuvable. Correctif : rechargez la page.")
     return dict(row)
 
 

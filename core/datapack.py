@@ -141,7 +141,7 @@ def free_key(conn, key, taken=()):
         if (cand not in taken and not conn.execute("SELECT 1 FROM projects WHERE key = ?", (cand,)).fetchone()
                 and not conn.execute("SELECT 1 FROM retired_project_keys WHERE key = ?", (cand,)).fetchone()):
             return cand
-    raise ApiError(409, "Aucune clé libre pour {}.".format(key))
+    raise ApiError(409, "Aucune clé libre pour {}. Correctif : choisissez une autre clé.".format(key))
 
 
 def newer_schema(conn, manifest):
@@ -233,7 +233,7 @@ def _check_options(ctx, state, step, options):
     if action == "skip":
         return {"action": "skip", "key": step["options"]["key"], "types": []}
     if action != "new":
-        raise ApiError(400, "Choix « {} » inconnu pour le Space {} (acceptés : skip, new).".format(action, step["space"]))
+        raise ApiError(400, "Choix « {} » inconnu pour le Space {}. Correctif : skip ou new.".format(str(action)[:40], step["space"]))
     key = str(options.get("key") or "").strip().upper()
     from .admin import PROJECT_KEY_RE
     if not PROJECT_KEY_RE.match(key):
@@ -247,7 +247,7 @@ def _check_options(ctx, state, step, options):
     others = [s["options"]["key"] for s in state["steps"] if s["kind"] == "space" and s is not step
               and s["status"] == "approved" and s["options"]["action"] == "new"]
     if key in others:
-        raise ApiError(409, "La clé {} est déjà choisie pour un autre Space de cet import.".format(key))
+        raise ApiError(409, "La clé {} est déjà choisie pour un autre Space de cet import. Correctif : choisissez une autre clé.".format(key))
     known = {k for k, _l, _p in TYPES}
     types = [t for t in options.get("types") or [] if t in known and t not in SITE_ONLY]
     return {"action": "new", "key": key, "types": types}

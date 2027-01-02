@@ -101,7 +101,8 @@ def open_sealed(path, passphrase, fmt, label, optional=False):
     names = {i.filename for i in z.infolist() if not i.is_dir()} - {SEAL_FILE, MANIFEST_FILE}
     extra = sorted(names - set(files))
     if extra:
-        raise ApiError(403, "Fichier(s) ajouté(s) après le scellé : {}. Le paquet est refusé.".format(", ".join(extra[:5])))
+        raise ApiError(403, "Fichier(s) ajouté(s) après le scellé : {}. Le paquet est refusé. Correctif : refaites l'export.".format(
+            ", ".join(extra[:5])))
     for name, digest in files.items():
         if name not in names:
             raise ApiError(403, "« {} » manque dans le paquet. Correctif : refaites l'export.".format(name))
@@ -110,7 +111,8 @@ def open_sealed(path, passphrase, fmt, label, optional=False):
             for chunk in iter(lambda: handle.read(1 << 20), b""):
                 h.update(chunk)
         if h.hexdigest() != digest:
-            raise ApiError(403, "« {} » a été modifié depuis l'export (empreinte SHA-256 différente). Le paquet est refusé.".format(name))
+            raise ApiError(403, "« {} » a été modifié depuis l'export (empreinte SHA-256 différente). Le paquet est refusé. "
+                                "Correctif : refaites l'export.".format(name))
     return z, manifest
 
 
@@ -163,7 +165,7 @@ def new_token():
 def clean_token(token):
     token = re.sub(r"[^a-f0-9]", "", str(token or ""))[:32]
     if len(token) != 32:
-        raise ApiError(404, "Référence de transfert invalide.")
+        raise ApiError(404, "Référence de transfert invalide. Correctif : recommencez l'export ou l'import.")
     return token
 
 

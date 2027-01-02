@@ -71,7 +71,7 @@ def _row(conn, item_id):
         "LEFT JOIN users v ON v.id = a.updated_by LEFT JOIN users w ON w.id = a.assignee_id WHERE a.id = ?",
         (item_id,)).fetchone()
     if row is None:
-        raise ApiError(404, "Observation introuvable.")
+        raise ApiError(404, "Observation introuvable. Correctif : rechargez la page.")
     item = dict(row)
     item.update(kind_label=KINDS.get(item["kind"], item["kind"]),
                 priority_label=PRIORITIES.get(item["priority"], item["priority"]),
@@ -137,7 +137,7 @@ def api_image(ctx):
     item_id = validate.int_param(ctx.params, "aid")
     item = _row(ctx.conn, item_id)
     if item["created_by"] != ctx.user["id"] and not ctx.user["is_admin"]:
-        raise ApiError(403, "Seul l'auteur ou un administrateur joint la capture.")
+        raise ApiError(403, "Seul l'auteur ou un administrateur joint la capture. Correctif : demandez à l'un d'eux.")
     data = ctx.upload.data if ctx.upload else b""
     if not data:
         raise ApiError(400, "Aucune image reçue. Correctif : capturez ou collez (Ctrl+V) une image.")
@@ -161,11 +161,11 @@ def api_image(ctx):
 
 def api_get_image(ctx):
     if permissions.is_guest(ctx.user):
-        raise ApiError(404, "Pas de capture pour cette observation.")
+        raise ApiError(404, "Pas de capture pour cette observation. Correctif : rechargez la page.")
     row = ctx.conn.execute("SELECT image_sha, image_mime FROM ui_audits WHERE id = ?",
                            (validate.int_param(ctx.params, "aid"),)).fetchone()
     if row is None or not row["image_sha"]:
-        raise ApiError(404, "Pas de capture pour cette observation.")
+        raise ApiError(404, "Pas de capture pour cette observation. Correctif : rechargez la page.")
     try:
         data = _path(ctx.data_dir, row["image_sha"], row["image_mime"]).read_bytes()
     except OSError:

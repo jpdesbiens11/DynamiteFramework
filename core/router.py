@@ -209,13 +209,14 @@ class AppHandler(BaseHTTPRequestHandler):
                 raise ApiError(403, proxy.REFUSED)
             if not devshare.client_allowed(self.server.app_config, self.client_address[0]):
                 log.warning("Refused (not in the development sharing allow list): %s", self.client_address[0])
-                raise ApiError(403, "Accès refusé : ce poste n'est pas autorisé sur ce serveur de développement.")
+                raise ApiError(403, "Accès refusé : ce poste n'est pas autorisé sur ce serveur de développement. Correctif : demandez à "
+                                    "la personne qui l'a lancé d'ajouter votre adresse.")
             if path.startswith("/api/"):
                 self._handle_api(method)
             elif method == "GET":
                 self._serve_static(path)
             else:
-                raise ApiError(405, "Méthode non permise.")
+                raise ApiError(405, "Méthode non permise. Correctif : rechargez la page.")
         except ApiError as exc:
             self._send_json(exc.status, {"error": exc.message})
         except (BrokenPipeError, ConnectionResetError, TimeoutError):
@@ -224,7 +225,8 @@ class AppHandler(BaseHTTPRequestHandler):
             refused = intake.cannot_hold(exc) or (method in BODY_METHODS and intake.wrong_type(exc))
             if not refused or refused == intake.WRONG_TYPE:
                 log.exception("Unhandled error on %s %s", method, self.path)
-            self._send_json(400 if refused else 500, {"error": refused or "Erreur interne du serveur. Consultez le journal."})
+            self._send_json(400 if refused else 500, {"error": refused or "Erreur interne du serveur. Correctif : recommencez ; si cela revient, un "
+                                                      "administrateur consulte le journal du serveur."})
 
     def _handle_api(self, method):
         parts = urlsplit(self.path)
@@ -251,7 +253,7 @@ class AppHandler(BaseHTTPRequestHandler):
             features.guard(conn, parts.path)  # 0.60.103 (D-O-111): a part turned off answers 404, its data kept
             if access == "bot":  # 0.60.36 (D-O-044): an AI agent's key, read-only, no session (core/bot.py)
                 if method != "GET":
-                    raise ApiError(405, "Une clé d'agent ne fait que lire.")
+                    raise ApiError(405, "Une clé d'agent ne fait que lire. Correctif : une demande GET.")
                 ctx = RequestContext(conn, None, None, {}, params, query, self._peer()[0], self._peer()[1],
                                      self.server.app_config, self.server.data_dir)
                 ctx.bot = bot.authenticate(conn, self.headers.get("Authorization"))
@@ -296,13 +298,13 @@ class AppHandler(BaseHTTPRequestHandler):
             session = None  # D-B-090: a cookie taken from one computer does not open the session on another
         if access != "public":
             if session is None:
-                raise ApiError(401, "Authentification requise.")
+                raise ApiError(401, "Authentification requise. Correctif : connectez-vous.")
             if method != "GET":
                 self._check_csrf(session)
             if session["must_change_password"] and access != "pending_ok":
-                raise ApiError(403, "Vous devez d'abord changer votre mot de passe.")
+                raise ApiError(403, "Votre mot de passe est temporaire. Correctif : choisissez d'abord le vôtre.")
             if access == "admin" and not session["is_admin"]:
-                raise ApiError(403, "Réservé aux administrateurs.")
+                raise ApiError(403, "Réservé aux administrateurs. Correctif : demandez à un administrateur.")
             guest.guard(session, method, path)  # 0.60.63 (D-O-072): a guest reads, never writes
             if (method != "GET" and access != "pending_ok" and self.server.app_config.get("require_initials", True)
                     and not INITIALS_FREE.fullmatch(path) and not prefs.ensure_initials(conn, session["id"])):  # 0.60.19
@@ -330,17 +332,17 @@ class AppHandler(BaseHTTPRequestHandler):
                     return route, match.groupdict()
                 path_exists = True
         if path_exists:
-            raise ApiError(405, "Méthode non permise.")
-        raise ApiError(404, "Ressource introuvable.")
+            raise ApiError(405, "Méthode non permise. Correctif : rechargez la page.")
+        raise ApiError(404, "Ressource introuvable. Correctif : rechargez la page.")
 
     def _read_json(self):
         length = intake.length(self.headers)
         if length > MAX_JSON_BYTES:
-            raise ApiError(413, "Requête trop volumineuse.")
+            raise ApiError(413, "Requête trop volumineuse. Correctif : {} Mo au maximum ; coupez le texte en deux.".format(MAX_JSON_BYTES // 1048576))
         if length == 0:
             return {}
         if not self.headers.get("Content-Type", "").startswith("application/json"):
-            raise ApiError(415, "Contenu JSON attendu.")
+            raise ApiError(415, "Contenu JSON attendu. Correctif : en-tête « Content-Type: application/json ».")
         return intake.json_object(intake.read(self.rfile, length))
 
     def _read_upload(self, handler=None):
@@ -375,7 +377,7 @@ class AppHandler(BaseHTTPRequestHandler):
     def _check_csrf(self, session):
         sent = self.headers.get("X-CSRF-Token", "")
         if not hmac.compare_digest(sent.encode("utf-8", "replace"), session["csrf_token"].encode("utf-8")):  # bytes: an accent is no error
-            raise ApiError(403, "Jeton de sécurité invalide. Rechargez la page.")
+            raise ApiError(403, "Jeton de sécurité invalide. Correctif : rechargez la page.")
 
     # ------------------------------------------------------------------
     def _serve_static(self, path):
@@ -386,10 +388,10 @@ class AppHandler(BaseHTTPRequestHandler):
             target.relative_to(static_dir)  # Blocks ../ path traversal
             there = target.is_file()  # OSError: a name longer than the disk allows
         except (ValueError, OSError):
-            raise ApiError(404, "Fichier introuvable.")
+            raise ApiError(404, "Fichier introuvable. Correctif : vérifiez l'adresse.")
         content_type = STATIC_TYPES.get(target.suffix.lower())
         if content_type is None or not there:
-            raise ApiError(404, "Fichier introuvable.")
+            raise ApiError(404, "Fichier introuvable. Correctif : vérifiez l'adresse.")
         # 0.60.31 (D-O-039): ETag -> 304 when the browser already has the file; gzip for the text types
         entry = static_cache.get(target)
         fresh = static_cache.not_modified(entry, self.headers.get("If-None-Match"))

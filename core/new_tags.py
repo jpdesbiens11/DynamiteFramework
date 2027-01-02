@@ -18,7 +18,7 @@ def api_seen(ctx):
 def api_mark_seen(ctx):
     key = re.sub(r"[^A-Za-z0-9._-]", "", str(ctx.body.get("id") or ""))[:80]
     if not key:
-        raise ApiError(400, "Identifiant [new] manquant.")
+        raise ApiError(400, "Identifiant [new] manquant. Correctif : rechargez la page.")
     _values, seen = _seen(ctx.conn, ctx.user["id"])
     if key not in seen:
         from . import prefs  # 0.60.19: merge this one key, never the whole object (it brought old values back)

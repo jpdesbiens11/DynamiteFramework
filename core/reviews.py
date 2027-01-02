@@ -171,7 +171,7 @@ def _open_phase(conn, target, year, phase, labels):
     if phase not in PHASES:
         raise ApiError(404, "Étape inconnue. Correctif : start, mid ou end.")
     if _archived(conn, target, year):
-        raise ApiError(409, "Année {} archivée : lecture seule.".format(year))
+        raise ApiError(409, "Année {} archivée : lecture seule. Correctif : travaillez dans l'année suivante.".format(year))
     phases = _phases(conn, target, year)
     if phases[phase]["signed"]:
         raise ApiError(409, "L'étape « {} » est signée par les deux : lecture seule. Correctif : le gestionnaire peut la "
@@ -210,16 +210,18 @@ def api_item(ctx):
     phase = body.get("phase")
     labels = LABELS[profile.header(ctx.conn, target)["kind"]]
     if phase not in ("mid", "end"):
-        raise ApiError(400, "Les items se commentent à « {} » et à « {} ».".format(labels["mid"], labels["end"]))
+        raise ApiError(400, "Les items se commentent à « {} » et à « {} ». Correctif : choisissez l'une de ces deux étapes.".format(
+            labels["mid"], labels["end"]))
     _open_phase(ctx.conn, target, year, phase, labels)
     key = (str(body.get("item_type") or ""), body.get("item_id"))
     if not any(i["type"] == key[0] and str(i["id"]) == str(key[1]) for i in items(ctx.conn, target, year)):
-        raise ApiError(404, "Item introuvable pour cette année.")
+        raise ApiError(404, "Item introuvable pour cette année. Correctif : rechargez la page.")
     allowed = ITEM_FIELDS["self" if rel == "self" else "manager"]
     asked = [k for k in body if k in ("employee_comment", "manager_comment", "employee_verdict", "verdict")]
     refused = [k for k in asked if k not in allowed]
     if refused:
-        raise ApiError(403, "Champ(s) {} réservé(s) à {}.".format(", ".join(refused), "votre gestionnaire" if rel == "self" else "l'employé"))
+        raise ApiError(403, "Champ(s) {} réservé(s) à {}. Correctif : demandez-lui de les remplir.".format(
+            ", ".join(refused)[:60], "votre gestionnaire" if rel == "self" else "l'employé"))
     changes = {}
     for name in asked:
         if name.endswith("verdict"):
@@ -227,12 +229,13 @@ def api_item(ctx):
             if value and value not in VERDICTS:
                 raise ApiError(400, "Verdict « {} » inconnu. Correctif : {}.".format(value, ", ".join(VERDICTS)))
             if value and phase != "end":
-                raise ApiError(400, "Le verdict se donne à « {} ».".format(labels["end"]))
+                raise ApiError(400, "Le verdict se donne à « {} ». Correctif : attendez cette étape ; un commentaire s'écrit déjà.".format(
+                    labels["end"]))
             changes[name] = value
         else:
             changes[name] = validate.text(body, name, 4000, required=False)
     if not changes:
-        raise ApiError(400, "Aucune modification demandée.")
+        raise ApiError(400, "Aucune modification demandée. Correctif : changez au moins un champ, puis enregistrez.")
     now = db.utc_now()
     # DAT-16: the number of a lesson removed from a plan may come back for someone else's: what it left behind is not this person's
     ctx.conn.execute("DELETE FROM review_items WHERE item_type = ? AND item_id = ? AND NOT (user_id = ? AND year = ?)",
@@ -256,7 +259,8 @@ def api_phase(ctx):
     allowed = PHASE_FIELDS["self" if rel == "self" else "manager"]
     refused = [k for k in ctx.body if k not in allowed]
     if refused:
-        raise ApiError(403, "Champ(s) {} réservé(s) à {}.".format(", ".join(refused), "votre gestionnaire" if rel == "self" else "l'employé"))
+        raise ApiError(403, "Champ(s) {} réservé(s) à {}. Correctif : demandez-lui de les remplir.".format(
+            ", ".join(refused)[:60], "votre gestionnaire" if rel == "self" else "l'employé"))
     changes = {}
     for name in ctx.body:
         if name == "recommendation":
@@ -267,7 +271,7 @@ def api_phase(ctx):
         else:
             changes[name] = validate.text(ctx.body, name, 4000, required=False)
     if not changes:
-        raise ApiError(400, "Aucune modification demandée.")
+        raise ApiError(400, "Aucune modification demandée. Correctif : changez au moins un champ, puis enregistrez.")
     _ensure_phase(ctx.conn, target, year, phase)
     ctx.conn.execute("UPDATE review_phases SET {} WHERE user_id = ? AND year = ? AND phase = ?".format(", ".join(k + " = ?" for k in changes)),
                      list(changes.values()) + [target, year, phase])
@@ -282,7 +286,7 @@ def api_rating(ctx):
     year = _year(ctx)
     head = profile.header(ctx.conn, target)
     if rel != "manager":
-        raise ApiError(403, "La grille de stage est remplie par le gestionnaire (tuteur).")
+        raise ApiError(403, "La grille de stage est remplie par le gestionnaire (tuteur). Correctif : demandez-lui de la remplir.")
     if head["kind"] != "intern":
         raise ApiError(400, "La grille de compétences est réservée aux stagiaires. Correctif : type « Stagiaire » dans le profil.")
     _open_phase(ctx.conn, target, year, "end", LABELS["intern"])
@@ -339,11 +343,11 @@ def api_reopen(ctx):
     year = _year(ctx)
     phase = ctx.params.get("phase")
     if rel != "manager":
-        raise ApiError(403, "Seul le gestionnaire peut rouvrir une étape signée.")
+        raise ApiError(403, "Seul le gestionnaire peut rouvrir une étape signée. Correctif : demandez-lui de la rouvrir.")
     if phase not in PHASES:
-        raise ApiError(404, "Étape inconnue.")
+        raise ApiError(404, "Étape inconnue. Correctif : start, mid ou end.")
     if _archived(ctx.conn, target, year):
-        raise ApiError(409, "Année {} archivée : lecture seule.".format(year))
+        raise ApiError(409, "Année {} archivée : lecture seule. Correctif : travaillez dans l'année suivante.".format(year))
     later = PHASES[PHASES.index(phase):]
     ctx.conn.execute("UPDATE review_phases SET employee_signed_at = NULL, manager_signed_at = NULL WHERE user_id = ? AND year = ? "
                      "AND phase IN ({})".format(", ".join("?" * len(later))), [target, year] + list(later))

@@ -97,7 +97,8 @@ def _git(root, *args):
 def _must(root, *args):
     done = _git(root, *args)
     if done.returncode:
-        raise RuntimeError("git {} a échoué dans {} : {}".format(args[0], root, done.stderr.decode("utf-8", "replace").strip()[-400:]))
+        raise RuntimeError("git {} a échoué dans {} : {}. Correctif : corrigez ce que git signale dans ce dossier, puis réessayez.".format(
+            args[0], root, done.stderr.decode("utf-8", "replace").strip()[-400:].rstrip(".")))
     return done.stdout
 
 

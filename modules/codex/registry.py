@@ -114,7 +114,7 @@ def load(conn, project_id):
 def _one(conn, project_id, ref_id):
     row = conn.execute(SELECT + "WHERE r.id = ? AND r.project_id = ?", (ref_id, project_id)).fetchone()
     if row is None:
-        raise ApiError(404, "Référence introuvable dans ce projet.")
+        raise ApiError(404, "Référence introuvable dans ce projet. Correctif : rechargez la page.")
     return _decorate(row)
 
 

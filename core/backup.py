@@ -181,7 +181,7 @@ def before_import(ctx, pid):
 def _project_id(ctx):
     project_id = validate.int_param(ctx.params, "pid")
     if not ctx.conn.execute("SELECT 1 FROM projects WHERE id = ?", (project_id,)).fetchone():
-        raise ApiError(404, "Projet introuvable.")
+        raise ApiError(404, "Projet introuvable. Correctif : rechargez la page.")
     return project_id
 
 
@@ -268,7 +268,8 @@ def _read(data):
         raise ApiError(400, "Ce fichier n'est pas une sauvegarde de projet. Correctif : choisissez un .zip produit par "
                             "« Sauvegarder » (Administration → Projets).")
     if manifest.get("format") != FORMAT or manifest.get("format_version", 0) > FORMAT_VERSION:
-        raise ApiError(400, "Format de sauvegarde inconnu ou plus récent que cette version de la plateforme.")
+        raise ApiError(400, "Format de sauvegarde inconnu ou plus récent que cette version de la plateforme. Correctif : mettez d'abord le "
+                            "Framework à jour, puis restaurez.")
     if hashlib.sha256(raw).hexdigest() != manifest.get("sha256"):
         raise ApiError(400, "Sauvegarde corrompue (empreinte SHA-256 différente). Correctif : utilisez une autre copie.")
     return z, manifest, json.loads(raw)
@@ -403,10 +404,10 @@ api_restore_upload.transfer = True  # DAT-11: a Space with its evidence files is
 def _stored(ctx):
     name = ctx.params.get("name", "")
     if not NAME_RE.match(name):
-        raise ApiError(400, "Nom de sauvegarde invalide.")
+        raise ApiError(400, "Nom de sauvegarde « {} » invalide. Correctif : choisissez la sauvegarde dans la liste.".format(name[:60]))
     path = _backup_dir(ctx) / name
     if not path.exists():
-        raise ApiError(404, "Sauvegarde introuvable.")
+        raise ApiError(404, "Sauvegarde « {} » introuvable. Correctif : rechargez la page, puis choisissez-la dans la liste.".format(name))
     return path
 
 

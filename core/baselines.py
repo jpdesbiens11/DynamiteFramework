@@ -145,7 +145,7 @@ def create(data_dir, number_text, title, note, user):
     if not title:
         raise ApiError(400, "Titre obligatoire. Correctif : nommez la revue, ex. « Revue de conception PDR — BM3 ».")
     if len(title) > 160 or len(str(note or "")) > 2000:
-        raise ApiError(400, "Titre : 160 caractères au plus ; motif : 2000 au plus.")
+        raise ApiError(400, "Titre : 160 caractères au plus ; motif : 2000 au plus. Correctif : raccourcissez le texte.")
     base = folder(data_dir)
     with _lock:
         high = high_water(data_dir)
@@ -258,7 +258,7 @@ def api_verify(ctx):
     permissions.require_admin(ctx.user)
     rec = find(ctx.data_dir, ctx.params.get("label"))
     if rec is None:
-        raise ApiError(404, "Révision introuvable.")
+        raise ApiError(404, "Révision « {} » introuvable. Correctif : choisissez-la dans la liste.".format(str(ctx.params.get("label"))[:20]))
     problems = verify(ctx.data_dir, rec)
     audit.log_action(ctx.conn, ctx.user["id"], "baseline_verified", "baseline", None,
                      {"label": rec["label"], "ok": not problems}, ctx.ip)

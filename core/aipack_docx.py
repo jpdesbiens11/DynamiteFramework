@@ -40,7 +40,8 @@ def _xml(z, name):
     except KeyError:
         return None
     if info.file_size > MAX_XML:
-        raise ApiError(413, "Document Word trop gros ({} : plus de {} Mo de texte).".format(name, MAX_XML // 1048576))
+        raise ApiError(413, "Document Word trop gros ({} : plus de {} Mo de texte). Correctif : coupez-le en deux documents.".format(
+            name, MAX_XML // 1048576))
     try:
         return ET.fromstring(z.read(info))
     except ET.ParseError:

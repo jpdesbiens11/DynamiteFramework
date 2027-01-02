@@ -104,7 +104,8 @@ def api_login(ctx):
     """POST /api/login/guest -- opens a guest session (no password)."""
     value = settings(ctx.conn)
     if not value["enabled"]:
-        raise ApiError(403, "L'accès invité n'est pas ouvert sur ce serveur.")
+        raise ApiError(403, "L'accès invité n'est pas ouvert sur ce serveur. Correctif : connectez-vous avec un compte, "
+                            "ou demandez à un administrateur.")
     _rate(ctx.ip)
     user = _sync(ctx.conn, value)
     auth.purge_expired_sessions(ctx.conn)
@@ -136,11 +137,11 @@ def api_admin_put(ctx):
     if "projects" in ctx.body:
         raw = ctx.body.get("projects")
         if not isinstance(raw, list) or not all(isinstance(p, int) for p in raw):
-            raise ApiError(400, "Spaces invalides : une liste d'identifiants est attendue.")
+            raise ApiError(400, "Spaces invalides. Correctif : cochez-les dans la liste.")
         known = {r["id"] for r in ctx.conn.execute("SELECT id FROM projects WHERE is_archived = 0")}
         current["projects"] = sorted({p for p in raw if p in known})
     if current["enabled"] and not current["projects"]:
-        raise ApiError(400, "Choisissez au moins un Space visible par les invités avant d'ouvrir l'accès.")
+        raise ApiError(400, "Accès invité sans Space. Correctif : choisissez au moins un Space visible par les invités avant d'ouvrir l'accès.")
     ctx.conn.execute("INSERT INTO app_settings (key, value, updated_by, updated_at) VALUES ('guest', ?, ?, ?) "
                      "ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_by = excluded.updated_by, "
                      "updated_at = excluded.updated_at", (json.dumps(current), ctx.user["id"], db.utc_now()))
