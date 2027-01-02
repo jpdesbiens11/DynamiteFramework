@@ -178,7 +178,7 @@ def _members(z):
         elif re.match(r"^data(/|$)", rel):
             problems.append("« {} » : le dossier data/ n'est jamais importé (les données restent sur le serveur). Correctif : "
                             "retirez-le du zip.".format(info.filename))
-        elif SKIP.search(rel) or rel in ("UPDATE_PROMPT.md", "UPDATE_CONTEXT.json", "SCHEMA.sql", review.CHANGES_FILE):
+        elif SKIP.search(rel) or rel in ("UPDATE_PROMPT.md", "UPDATE_CONTEXT.json", "SCHEMA.sql", review.CHANGES_FILE) or rel.startswith(".github/"):
             continue
         elif "/" in rel and rel.split("/")[0] not in CODE_DIRS:
             problems.append("« {} » : dossier inconnu (acceptés : {}).".format(info.filename, ", ".join(CODE_DIRS)))

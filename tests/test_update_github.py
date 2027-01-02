@@ -87,7 +87,7 @@ class UpdateGitHubTest(ServerCase):
         (self.repo / "tools/run.sh").chmod(0o755)
         self.commit("first")
         git(self.place, "clone", "-q", str(self.repo), str(self.code))
-        write(self.repo, {"core/__init__.py": 'APP_VERSION = "%s"\n' % NEXT, "core/new.py": "N = 1\n", "docs/versions.json": json.dumps({"versions": [
+        write(self.repo, {"core/__init__.py": 'APP_VERSION = "%s"\n' % NEXT, "core/new.py": "N = 1\n", ".github/workflows/x.yml": "x: 1\n", "docs/versions.json": json.dumps({"versions": [
             {"version": NEXT, "date": "2030-01-01", "summary": {"fr": "Un essai."}, "changes": ["Une nouveauté."]},
             {"version": APP_VERSION, "date": "2027-01-01", "summary": {"fr": "Celle d'ici."}, "changes": []}]})})
         (self.repo / "core/old.py").unlink()
