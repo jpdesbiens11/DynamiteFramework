@@ -100,11 +100,14 @@ Un code est donné une fois et jamais réutilisé ; un élément archivé garde 
 ### Les règles de calcul
 
 - **Heures** : une exécution = somme (avant − cible) des activités dont les deux valeurs sont connues, avec leur compte
-  (« 5 activités chiffrées sur 6 »). Par an = × fréquence. Une mesure s'affiche à côté de l'estimation, sans la remplacer en silence.
+  (« 5 activités chiffrées sur 6 »). Aujourd'hui et la cible se comparent sur ces mêmes activités (`compute.both_hours`). Par an = × fréquence.
+  Une mesure s'affiche à côté de l'estimation, sans la remplacer en silence.
 - **Argent** : les heures ne deviennent de l'argent que si le Space donne un taux horaire. Un gain compte à sa confiance (%) ;
-  un montant mesuré remplace l'estimation. La valeur créée **chez le client** est montrée à part, hors du bilan.
+  dans le solde, un montant mesuré remplace l'estimation. Les trois barres estimé, mesuré et prouvé restent séparées, et toutes avant le coût
+  des outils (D-F-054). La valeur créée **chez le client** est montrée à part, hors du bilan.
 - **Outils** : le coût annuel d'un outil est partagé entre les étapes qui s'en servent dans la cible ; un outil abandonné, ou
-  déjà utilisé aujourd'hui, n'ajoute rien.
+  déjà utilisé aujourd'hui, n'ajoute rien. Ce coût est celui de l'option retenue, lu au moment d'afficher (`options.price`) ; sans option
+  retenue, celui que la fiche donne. Un outil sans coût est nommé à côté du solde (`tools_unpriced`).
 - **Priorité** = valeur ÷ effort. La valeur combine temps (30), argent (40), employés (15) et clients (15), chacun ramené à la
   meilleure étape. Les poids sont un choix maison, visible et modifiable dans « Réglages ». Sans effort, pas de rang. Une **fonction**
   est classée sur sa prochaine vague (`compute.next_wave`) : ses meilleures étapes, parmi celles qu'aucune vague ne tient déjà.

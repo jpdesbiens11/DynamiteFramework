@@ -16,7 +16,7 @@
     const e = people("employees"), c = people("customers");
     const wave = m.waves.find((w) => w.status === "active"), next = m.waves.find((w) => w.status === "planned");
     return el("div", { class: "hf-tiles" },
-      H.tile("Temps libéré par an", t.hours_year === null ? "—" : H.num(t.hours_year, 0) + " h", t.hours_year === null && t.measured_year === null ? "à mesurer" : el("span", null, "estimé ; ", el("span", null, t.measured_year === null ? "rien de mesuré encore" : H.num(t.measured_year, 0) + " h mesurées")), "", null, "hours"),
+      H.tile("Temps libéré par an", t.hours_year === null ? "—" : H.num(t.hours_year, 0) + " h", t.hours_year === null && t.measured_year === null ? "à mesurer" : el("span", null, "estimé ; ", el("span", null, t.measured_year === null ? "rien de mesuré encore" : H.num(t.measured_year, 0) + " h mesurées"), t.hours_year === null ? null : H.lacks(H.counted(t.activities_counted, t.activities))), "", null, "hours"),
       H.tile("Gains face aux clients, par an", H.money(m, t.client_year), el("span", null, H.clientNote(m)), "", null, "sales"),
       H.tile("Satisfaction des employés", e[0], e[1], e[2], null, "employee"), H.tile("Satisfaction des clients", c[0], c[1], c[2], null, "customer"),
       H.tile("Risques élevés à contrôler", String(t.open_high_risks), el("span", null, t.high_risks ? el("span", null, "sur ", String(t.high_risks), " risques élevés") : "aucun risque élevé noté"), t.open_high_risks ? "bad" : "good", null, t.open_high_risks ? "shield_no" : "shield_ok"),

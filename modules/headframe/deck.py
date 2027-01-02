@@ -98,17 +98,34 @@ def cover(d, n):
             "blocks": [{"type": "scaffold", "scaffold": scaffold.for_slide(d["scaffold"])}]}
 
 
+def counted(known, total):
+    """« 1 activité chiffrée sur 4 » beside a figure that leaves some out; nothing when they are all there (FGA-9, JSA-9)."""
+    return "" if known >= total else "{} activité{s} chiffrée{s} sur {}".format(known, total, s="s" if known > 1 else "")
+
+
+def unpaid(t):
+    """The new tools that no total can count yet: a balance says which ones."""
+    codes = t["tools_unpriced"]
+    return "sans le coût de " + ", ".join(codes[:4]) + (" et de {} autre(s)".format(len(codes) - 4) if len(codes) > 4 else "") if codes else ""
+
+
+def _said(*parts):
+    return " · ".join(p for p in parts if p)
+
+
 def _invest(t, n):
-    back = "remboursé en {} mois si tout se réalise".format(n.num(t["payback_months"])) if t["payback_months"] is not None else ""
+    back = _said("remboursé en {} mois si tout se réalise".format(n.num(t["payback_months"])), unpaid(t)) if t["payback_months"] is not None else ""
     return _tile("À investir, une fois", n.money(t["investment"]), "aucun montant noté" if t["investment"] is None else back)
 
 
 def essential(d, n):
     t = d["totals"]
-    freed = _tile("Temps libéré par an", n.hours(t["hours_year"]), "prouvé : " + n.hours(t["proven_year"]) if t["proven_year"] is not None else
-                  "à mesurer" if t["hours_year"] is None else "estimé")
-    balance = _tile("Solde par an, une fois déployé", n.money(t["balance_year"]), "estimé, temps libéré compris" if t["time_money_year"] is not None else
-                    "les heures restent à mesurer" if t["hours_year"] is None else "le taux horaire reste à donner")
+    part = counted(t["activities_counted"], t["activities"]) if t["hours_year"] is not None else ""
+    freed = _tile("Temps libéré par an", n.hours(t["hours_year"]), _said("prouvé : " + n.hours(t["proven_year"]) if t["proven_year"] is not None else
+                  "à mesurer" if t["hours_year"] is None else "estimé", part))
+    hoped = "estimé, sauf ce qui est mesuré" if any(g["is_measured"] and g["sign"] for g in d["gains"]) else "estimé"  # an amount measured replaces its estimate in the balance
+    balance = _tile("Solde par an, une fois déployé", n.money(t["balance_year"]), _said(hoped + ", temps libéré compris" if t["time_money_year"] is not None else
+                    "les heures restent à mesurer" if t["hours_year"] is None else "le taux horaire reste à donner", unpaid(t) if t["balance_year"] is not None else ""))
     risks = _tile("Risques élevés sans preuve", str(t["open_high_risks"]), "sur {} risques élevés".format(t["high_risks"]) if t["high_risks"] else "aucun risque élevé noté",
                   "bad" if t["open_high_risks"] else "")
     return {"key": "essential", "title": "L'essentiel en une page", "lead": "Ce qu'on attend, ce que ça coûte, ce qui reste à prouver.",
@@ -127,9 +144,11 @@ def winds(d, n):
         rows.append([_cell(_cut(c["title"], 80), code=c["code"]), _cell(L.FORCES[c["force"]] if c["force"] else "à juger", "bad" if (c["force"] or 0) >= L.STRONG else ""), _cell(L.HORIZONS[c["horizon"]]),
                      _cell(", ".join(codes[:4]) + (" + {}".format(len(codes) - 4) if len(codes) > 4 else "") if codes else "rien encore", "" if codes else "bad"),
                      _cell(n.money(money) if money is not None else n.hours(hours), num=True)])
+    left = unpaid(d["totals"])
+    told = "Par an : ce que rapportent les réponses, une fois les outils payés. Un processus qui répond à deux défis paraît sur deux lignes, et ne compte qu'une fois dans le total"
     return {"key": "winds", "title": "Pourquoi maintenant", "lead": "Ce qui arrive à l'entreprise, du plus fort au plus faible, et ce que ce chantier y répond.",
             "blocks": [{"type": "table", "head": ["Défi", "Force", "Quand", "Ce qui y répond", "Par an"], "wide": [5, 2, 2, 3, 1.8], "rows": rows}] + _more(d["challenges"], ROWS),
-            "note": "Par an : ce que rapportent les réponses, une fois les outils payés. Un processus qui répond à deux défis paraît sur deux lignes, et ne compte qu'une fois dans le total."}
+            "note": _said(told, left) if left else told + "."}
 
 
 def _apart(d):
@@ -202,11 +221,11 @@ def where(d, n):
 
 
 def _who(d, n):
-    """Who does the work, before and after: in hours of people, or in number of activities as long as nobody has given the hours."""
+    """Who does the work, before and after: in hours of people, over the activities where both are known, or in number of activities as long as nobody
+    has given the hours."""
     t, acts = d["totals"], d["activities"]
-    counted = [sum(t[k].values()) for k in ("actors_before", "actors_after")]
-    if all(counted):
-        title, show, sides = "Qui fait le travail, en heures de personnes", n.hours, (t["actors_before"], t["actors_after"])
+    if all(sum(t[k].values()) for k in ("actors_before", "actors_after")):
+        title, show, sides = _said("Qui fait le travail, en heures de personnes", counted(t["activities_known"], t["activities"])), n.hours, (t["actors_before"], t["actors_after"])
     else:
         title, show = "Qui fait le travail, en nombre d'activités", lambda v: "{} activité(s)".format(v)
         sides = [{k: sum(1 for a in acts if a[side] == k) for k in L.ACTORS if k != "none"} for side in ("actor_before", "actor_after")]
@@ -223,7 +242,8 @@ def change(d, n):
         return None
     blocks = [{"type": "table", "head": ["Processus", "Fois par an", "Heures par fois", "Délai (jours)"], "wide": [5, 1.6, 2.6, 2.6], "rows": [
         [_cell(_cut(p["name"], 80), code=p["code"]), _cell(n.num(p["runs_per_year"], 0), num=True),
-         _cell("{} → {}".format(n.num(p["hours"]["before"]), n.num(p["hours"]["target"])) if p["hours"]["known"] else "à mesurer", num=True),
+         _cell("{} → {}".format(n.num(p["hours"]["known_before"]), n.num(p["hours"]["known_target"])), num=True, sub=counted(p["hours"]["known"], p["hours"]["total"]))
+         if p["hours"]["known"] else _cell("à mesurer", num=True),
          _cell("{} → {}".format(n.num(p["lead_before"]), "à fixer" if p["lead_target"] is None else n.num(p["lead_target"])) if p["lead_before"] is not None else "à mesurer", num=True)]
         for p in rows[:ROWS]]}] + _more(rows, ROWS) + _who(d, n)
     kept = [{"code": a["code"], "text": _cut(a["checkpoint"])} for a in d["activities"] if a["actor_after"] in ("both", "ai") and a["checkpoint"]]
@@ -381,9 +401,9 @@ def gains(d, n):
     if not d["gains"] and t["hours_year"] is None:
         return None
     blocks = []
-    for title, show, values in (("Heures par an", n.hours, (t["hours_year"], t["measured_year"], t["proven_year"])),
-                                ("Argent par an", n.money, (t["balance_year"] if d["gains"] or t["time_money_year"] is not None else None, t["measured_money"],
-                                                            _add(t["proven_money"], t["proven_gains"])))):
+    tools = t["tool_cost_year"] or t["tools_unpriced"]  # the tools are in none of the three bars: an estimate without them would look smaller than its proof (FGA-1)
+    for title, show, values in ((_said("Heures par an", counted(t["activities_counted"], t["activities"])), n.hours, (t["hours_year"], t["measured_year"], t["proven_year"])),
+                                ("Argent par an, avant le coût des outils" if tools else "Argent par an", n.money, (t["estimated_money"], t["measured_money"], _add(t["proven_money"], t["proven_gains"])))):
         top = max([abs(v) for v in values if v is not None] or [0])
         if top:
             blocks.append({"type": "bars", "title": title, "items": [{"label": label, "value": round(100 * max(0, v or 0) / top), "text": show(v)}

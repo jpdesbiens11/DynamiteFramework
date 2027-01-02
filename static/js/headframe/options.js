@@ -163,12 +163,14 @@
     const m = ui.m, c = o.cost, tool = m.tools.find((t) => t.id === o.tool_id);
     const facts = c.month === null ? [] : [["Fixe, par mois", H.money(m, c.fixed, 2)], ["À l'usage, par mois", c.usage ? H.money(m, c.usage, 2) : null], ["Par demande", c.per_request === null ? null : H.money(m, c.per_request, 4)], ["Au départ", c.first ? H.money(m, c.first) : null],
       ["Achats en trois ans", c.renewals > 1 ? String(c.renewals) : null], ["Travail des gens, par mois", c.people_month ? H.money(m, c.people_month) : null], ["Mise en place par les gens", c.people_first ? H.money(m, c.people_first) : null]].filter(([, v]) => v);
-    const set = (status, said) => ui.run("post", "/options/" + o.id + "/status", { status }, said);
+    /* set aside, the option kept no longer says what the tool costs: what counts from now on is said */
+    const back = !tool || o.status !== "chosen" ? null : tool.annual_cost === null ? "Le coût de l'outil est de nouveau inconnu." : "Le coût noté sur la fiche de l'outil compte de nouveau, par an : " + H.money(m, tool.annual_cost);
+    const set = async (status, said) => { if (await ui.run("post", "/options/" + o.id + "/status", { status }, said) && back) DA.toast(back, "info"); };
     return el("div", { class: "hf-extra" }, el("h3", null, "Ce qu'elle coûte"), c.month === null ? el("p", { class: "hf-missing" }, "Coût inconnu : il manque ", c.missing.flatMap((k, i) => [i ? ", " : null, el("span", null, m.fields.options[k].label)]), ".")
       : el("dl", { class: "hf-facts" }, facts.flatMap(([k, v]) => [el("dt", null, k), el("dd", null, v)])), warnings(o).map((w) => el("p", { class: "hf-warn" }, w)),
     el("h3", null, "La décision ", DA.badge(m.labels.option_statuses[o.status], TONE[o.status])),
-    tool ? null : el("p", { class: "muted" }, "Rattachez-la à un outil : son coût s'y inscrira quand vous la retiendrez."),
-    ui.editable ? el("div", { class: "hf-wave-actions" }, o.status === "chosen" ? null : el("button", { type: "button", class: "btn btn-small btn-primary", disabled: o.data_ok === "no", onclick: () => ui.run("post", "/options/" + o.id + "/choose", {}, (r) => (r.cost_written ? o.code + " retenue. Son coût est inscrit sur l'outil." : o.code + " retenue.")) }, "Retenir"),
+    tool ? null : el("p", { class: "muted" }, "Rattachez-la à un outil : quand vous la retiendrez, son coût sera celui de l'outil."),
+    ui.editable ? el("div", { class: "hf-wave-actions" }, o.status === "chosen" ? null : el("button", { type: "button", class: "btn btn-small btn-primary", disabled: o.data_ok === "no", onclick: () => ui.run("post", "/options/" + o.id + "/choose", {}, (r) => (r.cost_known ? o.code + " retenue. Son coût est maintenant celui de l'outil." : o.code + " retenue.")) }, "Retenir"),
       o.status === "idea" ? null : el("button", { type: "button", class: "btn btn-small", onclick: () => set("idea", o.code + " remise à comparer.") }, "Remettre à comparer"),
       o.status === "dropped" ? null : el("button", { type: "button", class: "btn btn-small", onclick: () => set("dropped", o.code + " écartée.") }, "Écarter")) : null,
     !tool || H.isAi(tool) ? [el("h3", null, "Ses réponses sont-elles bonnes ?"), el("p", { class: "muted" }, "Donnez-lui des cas dont vous connaissez la réponse, et comptez. Un classement public ne dit rien de votre travail."), H.measure(ui, "option", o)] : null);

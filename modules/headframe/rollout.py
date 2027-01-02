@@ -82,7 +82,7 @@ def _tool(tools, options):
     if compared:
         rivals = {o["tool_id"] for o in compared}
         return _check("doing", "{} : {} option(s) à comparer".format(_codes([t for t in waiting if t["id"] in rivals]), len(compared)), "options", compared[0]["code"])
-    unknown = [t for t in waiting if t["annual_cost"] is None]
+    unknown = [t for t in waiting if t["annual"] is None]
     if unknown:
         return _check("todo", "Comparez les options de {}".format(_codes(unknown)), "tools", unknown[0]["code"])
     return _check("todo", "À essayer ou à adopter : {}".format(_codes(waiting)), "tools", waiting[0]["code"])  # its cost is known: only its status is left

@@ -40,8 +40,8 @@ class MoneyTest(unittest.TestCase):
         self.assertEqual(C.gain_value(dict(gain, amount=0)), (0, False))
 
     def test_the_cost_of_a_tool_is_split_between_its_steps(self):
-        tools = [{"id": 1, "annual_cost": 900, "status": "adopted"}, {"id": 2, "annual_cost": 500, "status": "dropped"},
-                 {"id": 3, "annual_cost": 700, "status": "adopted"}]
+        tools = [{"id": 1, "annual": 900, "status": "adopted"}, {"id": 2, "annual": 500, "status": "dropped"},
+                 {"id": 3, "annual": 700, "status": "adopted"}]
         acts = [activity(aid=1, step=1), activity(aid=2, step=2), activity(aid=3, step=2)]
         links = [{"state": "after", "activity_id": a, "tool_id": 1} for a in (1, 2, 3)]
         links += [{"state": "after", "activity_id": 1, "tool_id": 2}, {"state": "before", "activity_id": 1, "tool_id": 3},

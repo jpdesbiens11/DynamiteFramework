@@ -129,6 +129,7 @@ html[data-term] .hf-slide h2::before { content: none; }
 .hf-s-lead { font-size: 1.12em; color: var(--muted); }
 .hf-s-body { flex: 1; display: flex; flex-direction: column; gap: 1.05em; margin: 1.15em 0 .7em; }
 .hf-slide footer { display: flex; justify-content: space-between; gap: 2em; font-size: .78em; color: var(--muted); }
+.hf-slide footer span:last-child { white-space: nowrap; }
 .hf-slide .hf-code { font-size: .82em; }
 .hf-slide h4 { margin: 0 0 .5em; font-size: 1em; }
 .hf-s-big { margin: 0; padding: .7em .9em; border-left: .28em solid var(--agile); background: var(--surface-2); font-size: 1.6em; line-height: 1.3; }

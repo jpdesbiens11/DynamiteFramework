@@ -3,7 +3,7 @@
 read(data, key, folder) -> (title, markdown, images {path: (bytes, mime)})
 
 What a page of Dynamite can hold is kept: headings (Title, Heading 1-9 by the name of their style, so « Titre 1 » of a French Word
-too), paragraphs, bold / italic / underline / strike, links to the web or to the platform, bullet and numbered lists with their
+too), paragraphs, bold / italic / underline / strike, superscripts and subscripts (written 10⁶, CO₂, T_max), links to the web or to the platform, bullet and numbered lists with their
 levels (numbering.xml), tables (first row = header; merged cells left empty), quotes (« Quote » styles), code (« Code » styles),
 page breaks and rules, and the pictures (word/media, PNG, JPEG, GIF, WebP) where they stand. A [[CODE]] typed in the text is a link.
 Comments, footnotes, headers and footers, tracked deletions and text boxes are left out; a macro document is refused.
@@ -155,9 +155,15 @@ class _Doc:
         if font is not None and any("mono" in (font.get(W + k) or "").lower() or "courier" in (font.get(W + k) or "").lower()
                                     or "consolas" in (font.get(W + k) or "").lower() for k in ("ascii", "hAnsi")):
             marks.append("code")
+        raised = rpr.find(W + "vertAlign") if rpr is not None else None
+        side = {"superscript": "sup", "subscript": "sub"}.get(raised.get(W + "val")) if raised is not None else None
         for el in r:
-            if el.tag == W + "t":
+            if el.tag == W + "t" and side:
+                self.tree.script(el.text, side, marks, href)
+            elif el.tag == W + "t":
                 self.tree.text(el.text or "", marks, href)
+            elif el.tag == W + "noBreakHyphen":  # the minus of « -40 °C » that Word keeps on one line
+                self.tree.text("-", marks, href)
             elif el.tag in (W + "tab", W + "br", W + "cr"):
                 if el.tag == W + "br" and el.get(W + "type") == "page":
                     continue

@@ -1,6 +1,6 @@
 # État du projet
 
-**Version 0.7.2** — Diamond étudie la situation actuelle ; une de ses fonctions devient en un clic un processus de Forge, l'atelier où l'on
+**Version 0.7.3** — Diamond étudie la situation actuelle ; une de ses fonctions devient en un clic un processus de Forge, l'atelier où l'on
 refait les processus et les outils, du relevé de l'existant à la réception. Avant tout cela, une page dit quels défis l'entreprise affronte. S'ouvre aussi sur GitHub, derrière un mot de passe admin.
 Essayée sur un poste de développement ; pas encore utilisée par une équipe réelle.
 
@@ -12,7 +12,18 @@ Essayée sur un poste de développement ; pas encore utilisée par une équipe r
   et échéancier (modèles et coûts, comparaison des branches, priorités et vagues, stratégie), sécurité (analyse de risques, DFMEA), pièce témoin (projets pilotes),
   travaux (formation, déploiement), réception (gains, satisfaction). Avec l'échafaudage, le guide en direct, les exports CSV, « ↔ IA » et
   le cadre transporté d'un Space à l'autre.
-- **Nouveau en 0.7.2** : les mises à jour se font sans personne (D-F-053), une fois la case cochée dans ⚙ Administration → « Update et sauvegardes ».
+- **Nouveau en 0.7.3** : des correctifs, aucun écran nouveau. Un chiffre affiché dit maintenant ce qu'il compte (D-F-054).
+  - **Estimé, mesuré, prouvé** : trois montants faits de la même façon, avant le coût des outils. L'estimation garde son chiffre une fois le gain mesuré ;
+  - **Aujourd'hui et la cible** se comparent sur les mêmes activités, celles dont les deux temps sont donnés. Le nombre est écrit à côté :
+    « 2 activités chiffrées sur 4 », à l'écran et dans la présentation ;
+  - **Le coût d'un outil** est celui de l'option retenue. Ce qui est tapé sur sa fiche est gardé, et compte de nouveau si l'option est
+    écartée. Un solde nomme les outils dont le coût manque ;
+  - **Exploration** : des heures sans taux horaire n'ont pas de coût, au lieu de 0 $. La Synthèse, la grille, le PDF et l'Excel disent combien d'heures ;
+  - **Les PDF** de toute la plateforme écrivent 10^6, -40 °C, != et H2O au lieu de perdre le signe. Les imports Word et HTML gardent les
+    exposants, les indices et le trait d'union insécable (`core/signs.py`) ;
+  - **Deux personnes sur la même fiche de Forge** : un nombre à virgule auquel on ne touche pas ne repart plus, et n'efface plus la
+    correction de l'autre.
+- **Venu avec 0.7.2** : les mises à jour se font sans personne (D-F-053), une fois la case cochée dans ⚙ Administration → « Update et sauvegardes ».
   - **Installer les nouvelles versions toutes seules** : la plateforme lit le dépôt public toutes les dix minutes, et regarde son propre dossier
     (un `git pull`, des fichiers copiés). Elle attend deux minutes sans enregistrement, essaie la version sur une copie des données, prend un
     point de restauration, puis redémarre. Une version qui ne démarre pas laisse celle en place, et la page dit pourquoi ;

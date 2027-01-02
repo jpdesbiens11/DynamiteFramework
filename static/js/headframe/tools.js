@@ -18,7 +18,7 @@
       t.use ? el("p", { class: "hf-tool-use muted" }, t.use) : null,
       ai ? el("div", { class: "hf-tool-ai" }, t.autonomy ? H.stairs(t.autonomy, m.labels.autonomy[t.autonomy]) : H.sign("unknown", "Autonomie à décider", "s", "hf-missing"),
         t.data_rule ? el("span", { class: "hf-sign hf-tool-rule", "data-tip": t.data_rule }, H.picto("rule"), el("span", null, t.data_rule)) : H.sign("risk", "Règle sur les données à écrire avant l'usage", "s", "hf-missing")) : null,
-      el("div", { class: "hf-tool-foot" }, t.annual_cost === null ? el("span", { class: "muted" }, "prix à noter") : el("span", { class: "hf-price" }, el("strong", null, H.money(m, t.annual_cost)), el("span", null, "par an")),
+      el("div", { class: "hf-tool-foot" }, t.annual === null ? el("span", { class: "muted" }, t.cost_of ? "coût de l'option à compléter" : "prix à noter") : el("span", { class: "hf-price" }, el("strong", null, H.money(m, t.annual)), el("span", null, "par an")),
         el("span", { class: "hf-serves", "data-tip": "Nombre d'activités qui l'utilisent aujourd'hui, puis dans la cible" }, H.picto("link", "s"), el("span", null, before + " → " + after + " activités")))), () => ui.open("tools", t.id));
   }
 
@@ -27,6 +27,8 @@
     const options = ui.m.options.filter((o) => o.tool_id === t.id), months = (o) => (o.cost.month === null ? "coût à compléter" : H.money(ui.m, o.cost.month + o.cost.people_month, 0) + " par mois");
     return el("div", { class: "hf-extra" }, el("h3", null, "Ses options"), options.length ? el("ul", { class: "hf-plain" }, options.map((o) => el("li", null, el("a", { href: H.href(ui.ctx, "options", o.code) }, o.code), " ", el("span", null, o.name), " · ",
       el("span", { class: "muted" }, months(o)), o.status === "chosen" ? [" ", DA.badge(ui.m.labels.option_statuses.chosen, "ok")] : null))) : el("p", { class: "muted" }, "Un modèle, un endroit où il tourne, un prix : comparez-en au moins deux."),
+    t.cost_of ? el("p", { class: "hf-sign", "data-new": "F0.7.3-cost" }, H.picto("tag", "s"), el("span", null, el("span", null, "Son coût est celui de l'option retenue : "), el("strong", null, t.annual === null ? "à compléter" : H.money(ui.m, t.annual) + " par an"), ". ",
+      el("span", null, "Les montants tapés plus haut sont gardés ; ils compteront si aucune option n'est retenue."))) : null,
     el("p", null, el("a", { class: "btn btn-small", href: H.href(ui.ctx, "options") }, "Comparer les coûts")), el("h3", null, "Où il sert"), where.length ? el("ul", { class: "hf-plain" }, where.map((a) => el("li", null, el("a", { href: H.href(ui.ctx, "compare", a.code) }, a.code), " ", a.name, " ",
       el("span", { class: "muted" }, a.tools_before.includes(t.id) ? (a.tools_after.includes(t.id) ? "avant et après" : "avant") : "après")))) : el("p", { class: "muted" }, "Dans aucune activité encore : choisissez-le dans « Avant / après »."));
   };

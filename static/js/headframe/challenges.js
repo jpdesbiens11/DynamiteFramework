@@ -56,7 +56,7 @@
     return el("div", { class: "hf-tiles" },
       H.tile("Défis avec une réponse", w.answered + " / " + w.count, bare ? el("span", null, bare + " sans réponse") : "chacun a la sienne", bare ? "" : "good", null, "shield_ok"),
       H.tile("Heures libérées par an", (f && freed(f)) || "—", f && f.year.today !== null ? el("span", null, "sur " + H.num(f.year.today, 0) + " h aujourd'hui") : "à estimer", "", "Chaque processus compte une seule fois, même s'il répond à deux défis.", "hours"),
-      H.tile("Argent par an", money, real ? H.stamp(real[0], el("b", null, H.money(m, real[1]))) : f && f.money.net !== null ? H.stamp("estimated") : "à chiffrer", "", "Une fois les outils payés.", "money"),
+      H.tile("Argent par an", money, real ? [H.stamp(real[0], el("b", null, H.money(m, real[1]))), ...H.lacks(f.money.tools ? "avant le coût des outils" : null)] : f && f.money.net !== null ? H.stamp("estimated") : "à chiffrer", "", "Une fois les outils payés.", "money"),
       H.tile("Questions ouvertes", String(w.open), w.open ? el("a", { href: "#", onclick: (ev) => { ev.preventDefault(); document.getElementById("hf-questions").scrollIntoView({ block: "start" }); } }, "Les voir") : "rien à demander", "", null, "unknown"));
   }
 
@@ -75,7 +75,7 @@
     if (f.money.net !== null) out.push(aYear("money", H.money(m, f.money.net)));
     const lead = Array.isArray(f.lead) ? null : f.lead;
     if (lead && lead.before !== null && lead.target !== null) out.push(H.sign("delay", H.num(lead.before) + " → " + H.num(lead.target) + " jours", "s"));
-    if (real) out.push(H.stamp(real[0], el("b", null, H.money(m, real[1]))));
+    if (real) out.push(H.stamp(real[0], el("b", null, H.money(m, real[1]))), ...H.lacks(f.money.tools ? "avant le coût des outils" : null));
     else if (out.length) out.push(H.stamp("estimated"));
     return out.length ? el("div", { class: "hf-worth" }, out) : null;
   }
@@ -86,7 +86,7 @@
     const step = table === "steps" ? { year: { freed: r.hours_year }, money: { net: r.money_year, measured: null, proven: null }, lead: null } : null;
     const facts = branch ? worth(ui, branch) || el("span", { class: "hf-missing" }, "heures à noter") : step ? worth(ui, step)
       : table === "pilots" ? el("div", { class: "hf-worth" }, el("span", null, m.labels.stages[r.stage]), r.budget !== null ? H.sign("money", H.money(m, r.budget), "s") : null)
-        : table === "tools" ? el("div", { class: "hf-worth" }, el("span", null, m.labels.tool_kinds[r.kind]), r.annual_cost !== null ? aYear("tag", H.money(m, r.annual_cost)) : null)
+        : table === "tools" ? el("div", { class: "hf-worth" }, el("span", null, m.labels.tool_kinds[r.kind]), r.annual !== null ? aYear("tag", H.money(m, r.annual)) : null)
           : el("div", { class: "hf-worth" }, r.people ? H.sign("team", H.num(r.people, 0) + " personnes", "s") : null, r.hours ? H.sign("hours", H.num(r.hours) + " h", "s") : null);
     return el("li", null, H.picto(picto, "l"), el("div", null, el("a", { class: "hf-reply-name", href: H.href(ui.ctx, H.PAGE[table], r.code) }, H.name(r)), " ", el("span", { class: "muted" }, r.code), facts));
   }

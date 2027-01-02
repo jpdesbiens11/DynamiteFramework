@@ -30,7 +30,7 @@
     return node;
   }
   const opens = (ui, table, r) => el("button", { type: "button", class: "hf-name-btn hf-node-name", onclick: () => ui.open(table, r.id) }, r.name);
-  const change = (h) => (h.known ? el("span", { class: "hf-node-hours" }, H.split(h.before, h.target), el("span", null, H.num(h.before) + " h → " + H.num(h.target) + " h")) : el("span", { class: "hf-node-hours muted" }, "heures à noter"));
+  const change = (h) => (h.known ? el("span", { class: "hf-node-hours" }, H.split(h.known_before, h.known_target), el("span", null, H.num(h.known_before) + " h → " + H.num(h.known_target) + " h"), H.lacks(H.counted(h.known, h.total))) : el("span", { class: "hf-node-hours muted" }, "heures à noter"));
 
   function activity(ui, a) {
     const m = ui.m, hours = (v) => (v === null ? "?" : H.num(v)), tools = a.tools_after.map((id) => m.tools.find((t) => t.id === id)).filter(Boolean);

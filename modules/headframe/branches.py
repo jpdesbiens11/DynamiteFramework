@@ -13,7 +13,7 @@ outils coûteux ($$$) »): plain dictionaries in, figures out.
   tools       what a new one costs, the branches that share it, and what proves that it is worth its price.
 """
 from . import compute as C, labels as L
-from .reality import closed
+from .reality import change, closed
 
 DRIVERS = ("hours_year", "money_year", "employee_effect", "customer_effect")  # one of them known, and an effort: the step says something
 
@@ -25,9 +25,9 @@ def _sum(values):
 
 
 def _hours(h):
-    """One run: today, in the target, and once changed when every activity was timed; and the hours won."""
-    seen = h["known"] or h["before"] or h["target"]
-    return {"before": h["before"] if seen else None, "target": h["target"] if seen else None, "saved": h["saved"] if h["known"] else None, "known": h["known"], "total": h["total"],
+    """One run: today and in the target, over the activities where both are known as soon as there is one (JSA-9); all the hours noted for today; and the hours won."""
+    return {"before": h["known_before"] if h["known"] else h["before"] or None, "target": h["known_target"] if h["known"] else h["target"] or None,
+            "today": h["before"] if h["known"] or h["before"] else None, "saved": h["saved"] if h["known"] else None, "known": h["known"], "total": h["total"],
             "saved_measured": h["saved_measured"] if h["measured"] else None, "measured": h["measured"]}
 
 
@@ -76,16 +76,16 @@ def facts(data):
     for a in data["activities"]:
         acts.setdefault(a["step_id"], []).append(a)
     links = [{"activity_id": a["id"], "tool_id": t, "state": state} for a in data["activities"] for state in ("before", "after") for t in a["tools_" + state]]
-    setup = C.tool_shares(data["tools"], data["activities"], links, "setup_cost")
+    setup = C.tool_shares(data["tools"], data["activities"], links, "setup")
     gains, paid = _gains(data, {e["id"]: e["process_id"] for e in data["steps"]})
     nothing = {"estimated": [], "measured": [], "proven": []}
     phase = {r["id"]: r for r in data["rollout"]["steps"]}
     order = [key for key, *_ in L.SITE]
     out = {"processes": {}, "steps": {}, "activities": {}}
     for a in data["activities"]:
-        before, target = 0 if a["actor_before"] == "none" else a["hours_before"], 0 if a["actor_after"] == "none" else a["hours_after"]
+        before, target = C.both_hours(a)
         out["activities"][a["id"]] = {"hours": {"before": before, "target": target, "saved": None if before is None or target is None else round(before - target, 4), "real": a["real"],
-                                                "saved_measured": None if before is None or a["real"] is None else round(before - a["real"], 4)}, "proof": _codes([a["proof"]])}
+                                                "saved_measured": C.won(before, a["real"], change(a))}, "proof": _codes([a["proof"]])}
     for p in data["processes"]:
         mine, runs = steps.get(p["id"], []), p["runs_per_year"]
         rate = p["hourly_rate"] if p["hourly_rate"] is not None else data["settings"]["hourly_rate"]
@@ -161,13 +161,13 @@ def _tools(data):
     out = []
     for t in data["tools"]:
         used = {a["step_id"] for a in data["activities"] if t["id"] in a["tools_after"]}
-        known = [v for v in (t["annual_cost"], t["setup_cost"]) if v is not None]
+        known = [v for v in (t["annual"], t["setup"]) if v is not None]
         if t["status"] == "dropped" or t["id"] in today or (known and not any(known)) or (not known and not used):
             continue
         processes = {steps[s]["process_id"] for s in used}
         branches = [p["code"] for p in data["processes"] if p["id"] in processes]
-        out.append({"id": t["id"], "code": t["code"], "name": t["name"], "kind": t["kind"], "status": t["status"], "annual": t["annual_cost"], "setup": t["setup_cost"], "branches": branches,
-                    "share": round(t["annual_cost"] / len(branches), 2) if t["annual_cost"] and branches else None, "trial": _trial(data, used, processes)})
+        out.append({"id": t["id"], "code": t["code"], "name": t["name"], "kind": t["kind"], "status": t["status"], "annual": t["annual"], "setup": t["setup"], "branches": branches,
+                    "share": round(t["annual"] / len(branches), 2) if t["annual"] and branches else None, "trial": _trial(data, used, processes)})
     return sorted(out, key=lambda t: (t["annual"] is None and t["setup"] is None, -((t["annual"] or 0) + (t["setup"] or 0)), t["code"]))
 
 
