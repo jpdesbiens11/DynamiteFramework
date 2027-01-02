@@ -53,6 +53,7 @@ class Sheet:
         self.name = name[:31]
         self.rows = []          # list of lists of cells: (value, style) or {"f": formula, "v": cached, "s": style}
         self.widths = {}
+        self.hidden = set()     # column indexes written but not shown
         self.freeze = None      # "A2"
         self.autofilter = None  # "A1:L40"
         self.validations = []   # (sqref, [choices])
@@ -94,9 +95,9 @@ def _sheet_xml(sheet):
                 ' xSplit="{}"'.format(_col_index(col)) if col != "A" else "",
                 ' topLeftCell="{}" activePane="bottomRight" state="frozen"/>'.format(sheet.freeze)]
         out.append('<sheetViews><sheetView workbookViewId="0">{}</sheetView></sheetViews>'.format("".join(pane)))
-    if sheet.widths:
-        out.append("<cols>" + "".join('<col min="{0}" max="{0}" width="{1}" customWidth="1"/>'.format(i + 1, w)
-                                      for i, w in sorted(sheet.widths.items())) + "</cols>")
+    if sheet.widths or sheet.hidden:
+        out.append("<cols>" + "".join('<col min="{0}" max="{0}" width="{1}" customWidth="1"{2}/>'.format(
+            i + 1, sheet.widths.get(i, 10), ' hidden="1"' if i in sheet.hidden else "") for i in sorted(set(sheet.widths) | sheet.hidden)) + "</cols>")
     out.append("<sheetData>")
     for r, cells in enumerate(sheet.rows, start=1):
         xml = "".join(_cell_xml("{}{}".format(col_name(c), r), cell) for c, cell in enumerate(cells))

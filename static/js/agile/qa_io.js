@@ -95,6 +95,7 @@
     }
     function show(res) {
       clear(out);
+      if (res.warning) out.append(el("p", { class: "form-error", role: "alert", "data-new": "F0.7.3-qa-old-file" }, res.warning));
       out.append(el("div", { class: "qa-chips" }, Object.entries(res.summary).map(([k, n]) =>
         el("span", { class: "badge badge-" + (ACTIONS[k] || ["", "neutral"])[1] }, (ACTIONS[k] || [k])[0] + " : " + n))),
       res.lines.length ? DA.table(["Feuille", "Ligne", "Réf.", "Action", "Détail"], res.lines.map((l) => el("tr", null,

@@ -13,6 +13,9 @@
 « Importer les Q&R » (POST .../qa/import?dry_run=1): each line is compared
 with the register -- new question, new answer, status change, comment --
 dry run first, then applied, every change stamped « JJMMAAAA-INI ».
+The export also carries, in hidden columns, the answer, the status and the comment of that day: only what the client
+changed since is imported, whatever the team did meanwhile. A file sent before those columns existed is compared with
+the register of today, and the dry run says so.
 Importing the same file twice changes nothing. Every exported and imported
 workbook is archived (qa_register.py).
 """
@@ -31,6 +34,10 @@ SHEET = "Q&R"
 LEGACY = ("Requirements",)  # 0.19 package: still accepted
 HEAD = ["Réf.", "Requirement Key", "Requirement", "Requirement Statement", "Sens", "Question", "Posée le", "Posée par",
         "Réponse", "Répondue le", "Répondue par", "Status", "Commentaire / suivi", "Vos initiales", "Due Date", "Blocking"]
+# Hidden columns: the line as it was exported. The reference is repeated to notice a sort that left them behind.
+BASE = ["Export · Réf.", "Export · Réponse", "Export · Status", "Export · Suivi"]
+OLD_FILE = ("Ce fichier ne dit pas ce qu'il contenait le jour de l'export : il est comparé au registre d'aujourd'hui. Ce que l'équipe a changé "
+            "depuis peut donc passer pour une demande du client. Correctif : relisez chaque ligne avant d'appliquer, ou exportez de nouveau.")
 # D-B-085: headers of files exported before the English vocabulary (a customer may send one back)
 LEGACY_HEAD = {"Requirement Key": "Clé exigence", "Requirement": "Exigence", "Requirement Statement": "Énoncé de l'exigence",
                "Status": "Statut", "Due Date": "Échéance", "Blocking": "Bloquante"}
@@ -58,13 +65,14 @@ def api_client_package(ctx):
     project = conn.execute("SELECT name FROM projects WHERE id = ?", (project_id,)).fetchone()
     L, I = xlsx.LOCKED, xlsx.INPUT
     table = xlsx.Sheet(SHEET)
-    table.add(*[(h, xlsx.HEADER) for h in HEAD])
+    table.add(*[(h, xlsx.HEADER) for h in HEAD + BASE])
     for q in sorted(items, key=lambda x: (x["number"], x["direction"], x["seq"])):
         last_comment = next((e["text"] for e in reversed(history.get(q["id"], [])) if e["kind"] == "comment"), "")
         table.add((q["ref"], L), (q["req_key"], L), (q["req_title"], L), (q["req_statement"] or "", L),
                   (DIRECTION_LABEL[q["direction"]], L), (q["question"], L), (q["asked_stamp"], L), (q["asked_who"], L),
                   (q["answer"], I), (q["answered_stamp"], L), (q["answered_who"], L), (q["status_label"], I),
-                  (last_comment, I), ("", I), (q["due_date"] or "", L), ("Oui" if q["blocking"] else "", L))
+                  (last_comment, I), ("", I), (q["due_date"] or "", L), ("Oui" if q["blocking"] else "", L),
+                  (q["ref"], L), (q["answer"], L), (q["status_label"], L), (last_comment, L))
     first_empty = len(table.rows) + 1
     for _ in range(EMPTY_LINES):  # new client questions: key + question
         table.add(("", L), ("", I), ("", L), ("", L), ("Client → équipe", L), ("", I), ("", L), ("", L),
@@ -75,7 +83,8 @@ def api_client_package(ctx):
     table.validations.append(("B{}:B{}".format(first_empty, last), "='Requirements'!$A$2:$A${}".format(max(n_req + 1, 2))))
     table.conditional.append(("L2:L{}".format(last), [('$L2="Closed"', 1), ('$L2="Open"', 2), ('$L2="Cancelled"', 0)]))
     table.widths = {0: 11, 1: 11, 2: 26, 3: 40, 4: 12, 5: 50, 6: 14, 7: 16, 8: 50, 9: 14, 10: 16, 11: 12, 12: 40, 13: 9, 14: 11, 15: 9}
-    table.freeze, table.autofilter = "C2", "A1:P{}".format(last)
+    table.hidden = set(range(len(HEAD), len(HEAD) + len(BASE)))
+    table.freeze, table.autofilter = "C2", "A1:{}{}".format(xlsx.col_name(len(HEAD) + len(BASE) - 1), last)  # hidden columns are sorted too
     rng = "'{}'!{{}}2:{{}}{}".format(SHEET, last)
     summary = xlsx.Sheet("Synthèse")
     summary.add(("Synthèse des Q&R (se met à jour pendant la saisie)", xlsx.TITLE))
@@ -120,14 +129,14 @@ def _rows(sheet_rows):
     if not sheet_rows:
         return []
     heads = [_norm(h) for h in sheet_rows[0]]
-    col = {name: heads.index(_norm(name)) for name in HEAD if _norm(name) in heads}
+    col = {name: heads.index(_norm(name)) for name in HEAD + BASE if _norm(name) in heads}
     for name, old in LEGACY_HEAD.items():
         if name not in col and _norm(old) in heads:
             col[name] = heads.index(_norm(old))
     out = []
     for n, row in enumerate(sheet_rows[1:], start=2):
         get = lambda name: (str(row[col[name]]).strip() if name in col and col[name] < len(row) and row[col[name]] is not None else "")
-        values = {name: get(name) for name in HEAD}
+        values = {name: get(name) for name in HEAD + BASE}
         if any(values[k] for k in ("Réf.", "Question", "Réponse", "Commentaire / suivi")):
             out.append((n, values))
     return out
@@ -171,37 +180,44 @@ def plan_import(conn, project_id, sheets):
                 continue
             q = same[0]
         changed = False
-        answer = v["Réponse"]
-        if answer and answer != q["answer"]:
+        known = v[BASE[0]] == ref  # the file says what it held when it was exported
+        answer, comment, label = v["Réponse"], v["Commentaire / suivi"], v["Status"]
+        new_answer = bool(answer) and answer != q["answer"] and not (known and answer == v[BASE[1]])
+        if new_answer:
+            today = " (réponse actuelle : {})".format(q["answer"][:120]) if q["answer"] else ""
             if q["direction"] == "team":
-                add(line, ref, "answer", "Réponse du client : " + answer[:120], qa_id=q["id"], text=answer, who=who)
+                add(line, ref, "answer", "Réponse du client : " + answer[:120] + today, qa_id=q["id"], text=answer, who=who)
             else:
-                add(line, ref, "comment", "Le client propose de modifier la réponse de l'équipe : " + answer[:100], qa_id=q["id"],
+                add(line, ref, "comment", "Le client propose de modifier la réponse de l'équipe : " + answer[:100] + today, qa_id=q["id"],
                     text="Modification proposée par le client : " + answer, who=who, reopen=True)
             changed = True
-        comment = v["Commentaire / suivi"]
         last = next((e["text"] for e in reversed(history.get(q["id"], [])) if e["kind"] == "comment"), "")
-        if comment and comment != last:
+        if comment and comment != last and not (known and comment == v[BASE[3]]):
             add(line, ref, "comment", "Commentaire : " + comment[:120], qa_id=q["id"], text=comment, who=who)
             changed = True
-        label = v["Status"]
         if label:
             status = STATUS_BY_LABEL.get(qa._ascii(label).lower())
             if status is None:
                 add(line, ref, "refused", "Status « {} » inconnu. Correctif : {}.".format(label, ", ".join(qa.STATUSES.values())))
                 continue
             # the status after the answer / contested answer above, then the client's own choice if he changed it
-            after = "answered" if (answer and answer != q["answer"] and q["direction"] == "team") else (
-                "open" if (answer and answer != q["answer"]) else q["status"])
-            # an « Open » left untouched next to an answer that is already recorded is not a request to reopen
-            stale = status == "open" and q["status"] == "answered" and answer and answer == q["answer"]
-            if status != q["status"] and status != after and not stale:
+            after = q["status"] if not new_answer else "answered" if q["direction"] == "team" else "open"
+            if known:
+                untouched = status == STATUS_BY_LABEL.get(qa._ascii(v[BASE[2]]).lower())
+            else:  # an « Open » left untouched next to an answer that is already recorded is not a request to reopen
+                untouched = status == "open" and q["status"] == "answered" and bool(answer) and answer == q["answer"]
+            if status != q["status"] and status != after and not untouched:
                 add(line, ref, "status", "Status : {} → {}".format(q["status_label"], qa.STATUSES[status]), qa_id=q["id"],
                     status=status, who=who)
                 changed = True
         if not changed:
             add(line, ref, "unchanged", "Aucun changement.")
     return plan
+
+
+def is_old_file(sheets):
+    """True when the file has questions of the register but not the hidden columns of the export."""
+    return any(v["Réf."] and v[BASE[0]] != v["Réf."] for _line, v in _rows(sheets.get(SHEET, [])))
 
 
 def apply_plan(ctx, project_id, plan):
@@ -249,4 +265,5 @@ def api_import(ctx):
         archived = archive(ctx, project_id, "import_QR", upload.data)
         c.log(ctx, "goldmine_qa_import", "project", project_id, dict(summary, archive=archived))
     public = [{k: op[k] for k in ("sheet", "line", "ref", "action", "message")} for op in plan]
-    return {"dry_run": dry, "summary": summary, "lines": public, "applied": not dry, "archive": archived}
+    return {"dry_run": dry, "summary": summary, "lines": public, "applied": not dry, "archive": archived,
+            "warning": OLD_FILE if is_old_file(sheets) else ""}
