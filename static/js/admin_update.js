@@ -78,7 +78,7 @@
       el("td", null, h.by), el("td", null, "+" + h.added + " · ~" + h.changed + " · −" + h.removed),
       el("td", null, h.code_backup || ""),
       el("td", null, h.code_backup && h.available ? el("button", { type: "button", class: "link-btn",
-        onclick: () => rollback(h.code_backup, h.from) }, "Revenir à la " + h.from)
+        onclick: (ev) => rollback(h.code_backup, h.from, ev.currentTarget) }, "Revenir à la " + h.from)
         : el("span", { class: "muted" }, h.code_backup ? "copie effacée (3 gardées)" : ""))))) : el("p", { class: "muted" },
       "Aucune mise à jour appliquée depuis ce serveur."));
   }
@@ -115,12 +115,15 @@
     });
   }
 
-  async function rollback(backup, version) {
+  async function rollback(backup, version, button) {
     if (!confirm("Revenir au code de la version " + version + " ? Les données restent telles qu'elles sont.")) return;
+    button.disabled = true;  // until the page comes back: a second click would copy the code just put in place
+    let done = null;
     try {
-      const done = await api.post("/api/update/rollback", { backup });
+      done = await api.post("/api/update/rollback", { backup });
       toast("Code de la " + done.version + " restauré" + DA.adminUpdate.restart(done), "success");
       if (done.restarting) setTimeout(() => location.reload(), 8000);
     } catch (err) { toast(err.message, "error"); }
+    button.disabled = Boolean(done && done.restarting);
   }
 })();

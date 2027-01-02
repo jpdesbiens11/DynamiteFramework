@@ -84,8 +84,9 @@ def _drop(data_dir, names):
     return names
 
 
-def create(data_dir, reason, by="", label="", note="", keep=KEEP, auto=False):
-    """Copy the live database into a new point; returns its description. keep=None: no pruning (done by the caller)."""
+def create(data_dir, reason, by="", label="", note="", keep=KEEP, auto=False, version=None):
+    """Copy the live database into a new point; returns its description. keep=None: no pruning (done by the caller). `version`: the code that
+    wrote these data, when it is not this one."""
     if reason not in LABELS:
         raise ValueError("unknown restore point reason: " + reason)
     now = dt.datetime.now()
@@ -108,7 +109,7 @@ def create(data_dir, reason, by="", label="", note="", keep=KEEP, auto=False):
             left.unlink(missing_ok=True)
         raise
     meta = {"name": stem, "created_at": db.utc_now(), "ts": time.time(), "day": now.date().isoformat(), "local": now.strftime("%Y-%m-%d %H:%M"),
-            "reason": reason, "label": label or LABELS[reason], "by": by or "automatique", "version": APP_VERSION,
+            "reason": reason, "label": label or LABELS[reason], "by": by or "automatique", "version": version or APP_VERSION,
             "auto": bool(auto), "note": str(note or "")[:200], "spaces": spaces, "users": users, "audit_max_id": audit_max}
     path.with_suffix(".json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), "utf-8")
     if keep:

@@ -15,9 +15,12 @@ Examples:
 """
 import _thread
 import argparse
+import errno
 import logging
 import logging.handlers
 import os
+import socket
+import sqlite3
 import ssl
 import stat
 import sys
@@ -30,8 +33,8 @@ if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
 from core import APP_DESCRIPTION, APP_NAME, APP_VERSION  # noqa: E402
-from core import audit, auth, db, devshare, modules, router, startup, tls, update_auto  # noqa: E402
-from core.config import load_config  # noqa: E402
+from core import audit, auth, db, devshare, modules, router, start_point, startup, tls, update_auto  # noqa: E402
+from core.config import load_config, wrong_type  # noqa: E402
 
 DEFAULT_DATA_DIR = BASE_DIR / "data"
 STATIC_DIR = BASE_DIR / "static"
@@ -72,7 +75,7 @@ def parse_args(argv=None):
     parser.add_argument(
         "--prod", action="store_true",
         help="Force production mode for this run: random temporary admin "
-             "password, no pre-filled login, no example data.",
+             "password, no pre-filled login, only the fictitious DEMO Space.",
     )
     parser.add_argument(
         "--lan", action="store_true",
@@ -219,25 +222,58 @@ def stop_with_launcher():
     threading.Thread(target=watch, daemon=True).start()
 
 
+def cannot_write(data_dir, exc):
+    return ("Dossier de données {} impossible à écrire ({}). Correctif : donnez ce dossier, et tout ce qu'il contient, au compte qui lance le "
+            "serveur, ou choisissez-en un autre avec --data-dir.".format(data_dir, exc))
+
+
+def cannot_listen(cfg, exc):
+    """What keeps the server from opening its port, and what to change."""
+    where = "data/config.json, ou --host et --port au lancement"
+    if isinstance(exc, socket.gaierror) or exc.errno == errno.EADDRNOTAVAIL:
+        return ("Adresse « {} » (host) inconnue sur cet ordinateur ({}). Correctif : 127.0.0.1 pour ce poste seulement, 0.0.0.0 pour le réseau, "
+                "dans {}.".format(cfg["host"], exc, where))
+    if exc.errno == errno.EACCES:
+        return ("Port {} refusé par le système ({}). Correctif : un port au-dessus de 1023, dans {} ; ou donnez ce droit au service "
+                "(deploy/DEPLOIEMENT_VPS.md).".format(cfg["port"], exc, where))
+    return ("Port {} de {} déjà pris, ou refusé ({}). Correctif : fermez l'autre fenêtre de la plateforme ou le programme qui s'en sert, ou "
+            "choisissez un autre port dans {}.".format(cfg["port"], cfg["host"], exc, where))
+
+
 def main(argv=None):
     args = parse_args(argv)
     data_dir = args.data_dir if args.data_dir.is_absolute() else BASE_DIR / args.data_dir
     try:
         data_dir.mkdir(parents=True, exist_ok=True)
     except OSError as exc:
-        print("Cannot create data folder {}: {}".format(data_dir, exc), file=sys.stderr)
+        print(cannot_write(data_dir, exc), file=sys.stderr)
         return 1
 
-    setup_logging(data_dir)
+    try:
+        setup_logging(data_dir)
+    except OSError as exc:
+        print(cannot_write(data_dir, exc), file=sys.stderr)
+        return 1
     make_private(data_dir)
     cfg = load_config(data_dir)
     if args.host:
         cfg["host"] = args.host
     if args.port:
         cfg["port"] = args.port
+    problem = wrong_type("port", cfg["port"])
+    if problem:
+        log.error(problem)
+        return 1
 
-    db.init_db(data_dir / DB_FILENAME, modules.registered_schema(),
-               modules.registered_migrations())
+    start_point.take(data_dir, data_dir / DB_FILENAME)  # a version put in place by git: the data as the other one left them
+    try:
+        db.init_db(data_dir / DB_FILENAME, modules.registered_schema(),
+                   modules.registered_migrations())
+    except sqlite3.OperationalError as exc:
+        if "readonly" not in str(exc) and "unable to open" not in str(exc):
+            raise
+        log.error(cannot_write(data_dir, exc))
+        return 1
     log.info("%s v%s | Python %s | SQLite %s | data: %s", APP_NAME, APP_VERSION,
              sys.version.split()[0], db.sqlite_version(), data_dir)
 
@@ -293,15 +329,14 @@ def main(argv=None):
     try:
         server = router.create_server(cfg, STATIC_DIR, data_dir)
     except OSError as exc:
-        log.error("Cannot listen on %s:%s (%s). Is the port already in use?",
-                  cfg["host"], cfg["port"], exc)
+        log.error(cannot_listen(cfg, exc))
         return 1
 
     if cfg.get("tls_cert"):
         try:
             enable_tls(server, cfg, data_dir)
         except (OSError, ssl.SSLError) as exc:
-            log.error("TLS setup failed: %s", exc)
+            log.error("HTTPS non démarré : %s", exc)
             server.server_close()
             return 1
 

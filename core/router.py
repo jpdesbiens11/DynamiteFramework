@@ -15,7 +15,7 @@ from http import cookies
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from . import APP_VERSION, access_rules, admin, aipack, auth, changes_api, contact, features, guest, intake, mail, password_reset, backup, bot, bot_admin, update_online, proxy, static_cache, baseline_view, baselines, dashboard, datapack, db, devshare, members, mentions, modules, objectives, platform_config, prefs, profile, restorepoints, reviews, team, search, session_api, sitemove, space_i18n, spacecard, spacecopy, stamp, standstill, tls, ui_audit, update, xref
+from . import APP_VERSION, access_rules, admin, aipack, auth, changes_api, contact, features, guest, intake, mail, password_reset, backup, bot, bot_admin, update_online, proxy, static_cache, baseline_view, baselines, dashboard, datapack, db, devshare, members, mentions, modules, new_tags, objectives, platform_config, prefs, profile, restorepoints, reviews, team, search, session_api, sitemove, space_i18n, spacecard, spacecopy, stamp, standstill, tls, ui_audit, update, xref
 from .errors import ApiError
 
 # D-B-058: no write without the person's 3-letter traceability key, except to set it (and privacy events).
@@ -108,7 +108,7 @@ ROUTES = [(method, re.compile(pattern), handler, access)
           + features.ROUTES  # 0.60.103 (D-O-111): « Modules et fonctions »
           + space_i18n.ROUTES  # 0.60.108 (D-O-120): FR | EN of a Space's content
           + changes_api.ROUTES  # 0.60.120 (D-O-133): « Changements » of a Space
-          + aipack.ROUTES + xref.ROUTES  # 0.60.144 (D-O-157): « Paquet IA » of a Space, [[CODE]] links
+          + aipack.ROUTES + xref.ROUTES + new_tags.ROUTES  # 0.60.144 (D-O-157): « Paquet IA » of a Space, [[CODE]] links
           + modules.registered_routes()]
 
 
@@ -414,12 +414,12 @@ class AppHandler(BaseHTTPRequestHandler):
         if relative.startswith(APP_PREFIX) and target.suffix.lower() == ".html":
             for name, value in APP_HEADERS.items():  # lot v0.15: isolated offline tool
                 self.send_header(name, value)
-            for name, value in tls.transport_headers(self.server).items():
+            for name, value in tls.transport_headers(self.server, self._peer()[1]).items():
                 self.send_header(name, value)
         elif relative.endswith(WORKER_SUFFIX):
             for name, value in WORKER_HEADERS.items():  # core lot v0.32: background worker, own policy
                 self.send_header(name, value)
-            for name, value in tls.transport_headers(self.server).items():
+            for name, value in tls.transport_headers(self.server, self._peer()[1]).items():
                 self.send_header(name, value)
         else:
             self._send_security_headers()
@@ -468,7 +468,7 @@ class AppHandler(BaseHTTPRequestHandler):
                 self.send_header(name, value)
         for name, value in cors.items():
             self.send_header(name, value)
-        for name, value in tls.transport_headers(self.server).items():  # HSTS once HTTPS is on
+        for name, value in tls.transport_headers(self.server, self._peer()[1]).items():  # HSTS once HTTPS is on
             self.send_header(name, value)
 
 
