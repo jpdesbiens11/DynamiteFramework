@@ -268,6 +268,7 @@ class AppHandler(BaseHTTPRequestHandler):
             ctx.baseline = baseline_view.active(conn, session, self.server.data_dir) if access != "public" else None
             frozen = baseline_view.guard(method, parts.path, ctx.baseline)
             work = baseline_view.open_copy(self.server.data_dir, ctx.baseline, session["id"]) if frozen else None
+            modules.begin_write(conn, method, parts.path, handler)
             try:
                 if work is not None:
                     ctx.conn = work

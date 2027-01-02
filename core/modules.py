@@ -30,9 +30,10 @@ A module object is expected to expose, at minimum:
 To register a finished module, add its import at the top and change its
 manifest entry's "module" value -- nothing else in core/ needs to change.
 """
+import re
 from pathlib import Path
 
-from . import static_cache
+from . import db, static_cache
 from modules import agile, codex, dynamite, exploration, goldmine, testing, timesheet, toolbox, training
 from modules import help as help_module  # noqa: E402  (top-level package next to core/)
 from modules import about  # noqa: E402  D-B-108
@@ -113,6 +114,18 @@ def registered_routes():
         if entry["module"] is not None:
             routes += entry["module"].ROUTES
     return routes
+
+
+FILE_ONLY = re.compile(r".*(/export\.(pdf|docx)|\.pptx|/pdf|/docx)")  # a POST that only makes a file out of what it reads
+
+
+def begin_write(conn, method, path, handler):
+    """Called by the router before a write of a module: two people who act at the same moment take turns. Without it, both read the same
+    next number, or both see that no wave is running, before either of them writes. An upload and a file export work for long
+    seconds: they do not keep the others waiting, and take the lock at their first write."""
+    if (method != "GET" and handler.__module__.startswith("modules.") and not getattr(handler, "accepts_binary", False)
+            and not FILE_ONLY.fullmatch(path)):
+        db.begin_write(conn)
 
 
 def project_hooks():
