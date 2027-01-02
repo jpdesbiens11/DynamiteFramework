@@ -1,4 +1,6 @@
 """Diamond: what a person already wrote is not replaced, emptied or misread by an import, a deletion or a decision."""
+import json
+
 from core import db
 from tests.server import ServerCase
 
@@ -146,3 +148,20 @@ class KeptTextsTest(ServerCase):
             self.assertEqual(self.post(page + "/import", {"file": csv, "mode": "apply"})["counts"]["same"], 1)
         self.post("/characteristics/{}/archive".format(char), {"archived": False})
         self.assertEqual(named(), [False, False])
+
+    def test_deleting_a_part_says_what_goes_and_keeps_its_number(self):
+        for name in ("Vis", "Moteur"):
+            self.post("/structure/parts", {"name": name})
+        motor = self.get("/structure")["parts"][1]
+        self.assertEqual((motor["number"], motor["cost"], motor["pns"]), (2, None, []))
+        self.post("/costs/lines", {"part_id": motor["id"], "proto_unit": 480, "supplier": "Acme"})
+        self.post("/pn/bom", {"file": "PN;Révision\nX-1;C", "mode": "apply"})
+        self.post("/pn/parts/{}".format(motor["id"]), {"pn_ids": [self.get("/pn")["bom"][0]["id"]]}, "PUT")
+        motor = self.get("/structure")["parts"][1]
+        self.assertEqual((motor["cost"]["proto_unit"], motor["pns"]), (480, ["X-1 C"]))  # what the confirmation names
+        self.post("/structure/parts/{}/delete".format(motor["id"]))
+        with db.connect() as conn:
+            kept = json.loads(conn.execute("SELECT details FROM audit_log WHERE action = 'diamond_part_delete' ORDER BY id DESC").fetchone()[0])
+        self.assertEqual((kept["cost"]["proto_unit"], kept["cost"]["supplier"], kept["pns"]), (480, "Acme", ["X-1 C"]))
+        self.post("/structure/parts", {"name": "Aimant"})
+        self.assertEqual([(p["number"], p["name"]) for p in self.get("/structure")["parts"]], [(1, "Vis"), (3, "Aimant")])

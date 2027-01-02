@@ -59,7 +59,11 @@
     el("div", { class: "dm-actions" }, el("button", { type: "submit", class: "btn btn-small btn-primary" }, "Enregistrer"),
       el("button", { type: "button", class: "btn btn-small", onclick: () => { state.editing = null; state.redraw(); } }, "Annuler"),
       el("button", { type: "button", class: "btn btn-small btn-danger", onclick: () => {
-        if (window.confirm("Effacer " + code(p) + " « " + p.name + " » et ses " + p.functions.length + " lien(s) ? L'action est journalisée.")) {
+        const c = p.cost, money = (x) => String(x).replace(".", ",");
+        const lost = [c ? "sa ligne de coût" + (c.proto_unit != null ? " (prix en prototype : " + money(c.proto_unit) + ")" : "") : "",
+          p.pns.length ? "ses PN de l'entreprise (" + p.pns.join(", ") + ")" : ""].filter(Boolean);
+        if (window.confirm("Effacer " + code(p) + " « " + p.name + " » et ses " + p.functions.length + " lien(s) ? L'action est journalisée."
+          + (lost.length ? "\n\nSont effacés avec elle : " + lost.join(" ; ") + "." : ""))) {
           state.editing = null;
           run("/parts/" + p.id + "/delete", {});
         }
