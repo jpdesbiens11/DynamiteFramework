@@ -220,7 +220,7 @@ MIGRATIONS.append((7, """
 
 MIGRATIONS.append((8, measures.MIGRATION))
 MIGRATIONS.append((9, """
-    -- 0.7.3: the acceptance criterion a result was judged with, copied when the verdict is given; NULL = recorded before, not known.
+    -- 0.7.5: the acceptance criterion a result was judged with, copied when the verdict is given; NULL = recorded before, not known.
     ALTER TABLE testing_results ADD COLUMN criterion TEXT;
 """))
 

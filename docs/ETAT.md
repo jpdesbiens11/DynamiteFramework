@@ -1,6 +1,6 @@
 # État du projet
 
-**Version 0.7.4** — Diamond étudie la situation actuelle ; une de ses fonctions devient en un clic un processus de Forge, l'atelier où l'on
+**Version 0.7.5** — Diamond étudie la situation actuelle ; une de ses fonctions devient en un clic un processus de Forge, l'atelier où l'on
 refait les processus et les outils, du relevé de l'existant à la réception. Avant tout cela, une page dit quels défis l'entreprise affronte. S'ouvre aussi sur GitHub, derrière un mot de passe admin.
 Essayée sur un poste de développement ; pas encore utilisée par une équipe réelle.
 
@@ -12,7 +12,20 @@ Essayée sur un poste de développement ; pas encore utilisée par une équipe r
   et échéancier (modèles et coûts, comparaison des branches, priorités et vagues, stratégie), sécurité (analyse de risques, DFMEA), pièce témoin (projets pilotes),
   travaux (formation, déploiement), réception (gains, satisfaction). Avec l'échafaudage, le guide en direct, les exports CSV, « ↔ IA » et
   le cadre transporté d'un Space à l'autre.
-- **Nouveau en 0.7.4** : des correctifs, aucun écran nouveau. Le texte que l'on tape n'est plus perdu (D-F-055).
+- **Nouveau en 0.7.5** : des correctifs, aucun écran nouveau.
+  - **Testing** (D-F-056). Un résultat garde son critère ; l'écran et le Word disent s'il a changé depuis. Une note ajoutée à une vieille
+    campagne ne ramène plus son résultat ;
+  - **Agile** (D-F-057). Un status qui porte un contrôle garde son nom. Un fichier de questions renvoyé en retard n'apporte que ce que le client a
+    changé. L'export des heures prend les lignes fermées et les Spaces archivés qui ont des heures ;
+  - **Exploration** : une avancée de 33 %, 1,3 semaine ou 149,95 $ s'enregistrent de nouveau ;
+  - **PDF et paquet IA.** Une longue adresse reste dans sa colonne, et une case plus haute qu'une page s'imprime jusqu'au bout. Les images d'une
+    page importée ne sont plus remplacées par d'autres du Space ;
+  - **Serveur** (D-F-058). Un zip importé, ou un retour à une version d'avant, est essayé sur une copie des données avant de prendre la place.
+    `admin` / `admin` n'ouvre que sur l'ordinateur du serveur. [ORDINATEUR.md](ORDINATEUR.md) dit quoi faire si la plateforme ne démarre plus ;
+  - **Diamond** (D-F-059), sans écran nouveau : réimporter un CSV non changé ne change rien ; un fichier d'Excel garde ses accents ; le Cpk ne dépend
+    plus de la façon d'écrire les dates ; retirer une caractéristique ou effacer une pièce dit d'abord ce qui part avec ; les prix tapés l'un
+    après l'autre sont tous enregistrés ; un formulaire refusé garde son texte.
+- **Venu avec 0.7.4** : des correctifs, aucun écran nouveau. Le texte que l'on tape n'est plus perdu (D-F-055).
   - **Partir demande d'abord**, et la question montre le texte : un lien, ←, l'onglet, × et Échap sur un dialogue ou une fiche de Forge ;
   - **La page redessinée rend le texte** à son champ : un enregistrement à côté, FR | EN, une préférence. Si le champ n'existe plus, le texte
     s'affiche à part, avec un bouton « Copier » ;

@@ -14,7 +14,7 @@
   T.criterion = (r) => [
     typeof r.criterion !== "string" ? el("span", { class: "muted", title: "Le critère appliqué n'a pas été gardé avec ce résultat." }, "—")
       : r.criterion ? el("span", { class: "tb-criterion" }, r.criterion) : el("span", { class: "muted" }, "aucun critère dans la fiche"),
-    r.criterion_changed ? el("span", { class: "badge badge-warn", "data-new": "F0.7.3-criterion" }, CHANGED) : null];
+    r.criterion_changed ? el("span", { class: "badge badge-warn", "data-new": "F0.7.5-criterion" }, CHANGED) : null];
 
   T.executions = function (data) {
     return el("section", { "data-new": "0.60.91-test-executions" }, el("h2", null, "Exécutions (" + data.executions.length + ")"),

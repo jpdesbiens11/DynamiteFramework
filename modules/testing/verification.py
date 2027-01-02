@@ -50,7 +50,7 @@ def latest(rows):
     out = {}
     for r in rows:  # oldest first: a later row replaces the earlier one for the same prototype
         key = _key(r)
-        if r["result"] != "abandoned" or key not in out:  # HON-1: a test given up proves nothing, and erases nothing
+        if r["result"] != "abandoned" or key not in out:  # a test given up proves nothing, and erases nothing
             out[key] = r
     return out
 

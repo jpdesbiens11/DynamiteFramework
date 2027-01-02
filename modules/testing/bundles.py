@@ -8,7 +8,7 @@ reports, spreadsheets, photos, logs...) are dropped in bulk on the plan, then po
 A plan cannot be closed before every bundle is complete (see close_blockers): a result for each test, a note for any
 result other than Passed, and at least one evidence file behind every result except Abandoned.
 
-A result keeps the acceptance criterion it was judged with (0.7.3): a criterion changed later does not change what was proved.
+A result keeps the acceptance criterion it was judged with (0.7.5): a criterion changed later does not change what was proved.
 """
 import json
 

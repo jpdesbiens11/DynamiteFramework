@@ -1,4 +1,13 @@
 {"versions": [
+  {"version": "0.7.5", "date": "2027-01-02",
+   "summary": {"fr": "Des correctifs : un fichier réimporté ne change plus rien à tort, un résultat garde son critère, une version ne s'installe qu'une fois essayée.",
+               "en": "Fixes: a file imported again no longer changes anything by mistake, a result keeps its criterion, a version is installed only once tried."},
+   "changes": ["Testing : un résultat garde le critère avec lequel il a été jugé. Une note ajoutée à une vieille campagne ne ramène plus son résultat.",
+               "Agile : un fichier de questions renvoyé en retard n'apporte que ce que le client a changé. Un status qui porte un contrôle garde son nom.",
+               "Exploration : une task à 33 %, 1,3 semaine ou 149,95 $ s'enregistre de nouveau.",
+               "PDF : une longue adresse reste dans sa colonne, et une case plus haute qu'une page s'imprime jusqu'au bout.",
+               "Un zip importé est d'abord essayé sur une copie de vos données ; « admin / admin » n'ouvre que sur l'ordinateur du serveur.",
+               "Diamond : un CSV réimporté sans changement ne change rien, les mêmes mesures donnent toujours le même Cpk, et les prix tapés à la suite sont tous gardés."]},
   {"version": "0.7.4", "date": "2027-01-02",
    "summary": {"fr": "Le texte que vous tapez ne se perd plus.", "en": "The text you type is no longer lost."},
    "changes": ["Changer de page, fermer une fiche ou un onglet avec du texte non enregistré demande d'abord. La question montre le texte.",

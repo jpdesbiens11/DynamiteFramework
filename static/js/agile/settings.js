@@ -40,7 +40,7 @@
 
     const statusTable = DA.table(["Status", "Category", "Initial", ""], statuses.map((s) => el("tr", null,
       el("td", null, wf.controls[s.name] ? el("span", { title: "Ce nom porte un contrôle : " + wf.controls[s.name] + "." },
-        A.statusBadge(s.name, s.category), el("small", { class: "muted", "data-new": "F0.7.3-status-control" }, " contrôle"))
+        A.statusBadge(s.name, s.category), el("small", { class: "muted", "data-new": "F0.7.5-status-control" }, " contrôle"))
         : admin ? renameInput(s.name, (v) => run(ctx, api.patch(base(ctx) + "/statuses/" + s.id, { name: v })))
         : A.statusBadge(s.name, s.category)),
       el("td", null, admin ? selectFor(CATEGORIES, s.category,
@@ -61,7 +61,7 @@
       el("div", { class: "ag-block-head" }, el("h2", null, wf.name + (wf.is_default ? " (par défaut)" : "")),
         el("span", { class: "muted" }, "Utilisé par : " + usedBy)),
       el("h3", null, "Statuses"), Object.entries(wf.lost_controls).map(([name, what]) =>
-        el("p", { class: "form-error", "data-new": "F0.7.3-status-control" }, "Aucun status ne s'appelle « " + name + " » : ce contrôle ne se fait plus ("
+        el("p", { class: "form-error", "data-new": "F0.7.5-status-control" }, "Aucun status ne s'appelle « " + name + " » : ce contrôle ne se fait plus ("
           + what + "). Correctif : redonnez ce nom au status qui le remplace.")), statusTable);
     if (admin) panel.append(addStatusForm(ctx, wf));
     panel.append(el("h3", null, "Transitions"),
