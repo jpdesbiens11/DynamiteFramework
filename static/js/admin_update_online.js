@@ -1,6 +1,6 @@
 /* Admin → Update → Framework: « Mise à jour en ligne » (0.60.36, D-O-045). Off by default (the server makes no outbound
    call); an administrator switches it on for a server that is on the Internet. Then: « Vérifier maintenant » shows the
-   newer versions with their summary and changes, each to tick « Lu » (D-B-094: never one click); « Approuver et
+   newer versions with their summary and changes, each to tick « Lu » (D-B-094); « Approuver et
    installer » runs the job on the server, followed here live -- a bar in %, the current step, what happens line by
    line --, then the page waits for the restart and the new version. */
 (function () {
@@ -71,12 +71,31 @@
       el("div", { class: "actions" }, go, el("span", { class: "muted" }, " Le code d'avant et vos données sont sauvegardés d'abord ; rien n'est effacé.")));
   }
 
+  /* 0.7.2 (D-F-053): what the server does without being asked -- the new versions, and the copy of everything in another folder */
+  function alone(s, box, save) {
+    const where = el("input", { type: "text", value: s.copy || s.copy_default, "aria-label": "Dossier de la copie", spellcheck: "false",
+      onchange: () => { if (s.copy) save({ copy: where.value }); } });
+    return [el("label", { class: "check uo-toggle", "data-new": "F0.7.2-update-auto" }, box(s.auto, (on) => ({ auto: on })),
+      " Installer les nouvelles versions toutes seules"),
+    el("p", { class: "muted" }, "Une version publiée, ou du code plus récent mis dans le dossier de la plateforme : elle l'essaie sur une copie de vos données, "
+      + "prend un point de restauration, puis redémarre en quelques secondes, quand personne n'enregistre. Si la version ne démarre pas, celle en place continue."),
+    s.auto && s.auto_error ? el("p", { class: "form-error" }, "La version " + s.auto_error_version + " n'a pas pu s'installer toute seule (" + s.auto_error_at
+      + ") : " + s.auto_error) : "",
+    el("label", { class: "check uo-toggle", "data-new": "F0.7.2-update-copy" }, box(Boolean(s.copy), (on) => ({ copy: on ? where.value : "" })),
+      " Garder une copie complète sur cet ordinateur (Framework et données), dans ce dossier :"), where,
+    el("p", { class: "muted" }, "Faite après chaque nouvelle version, et dans l'heure quand quelque chose a été enregistré. Prête à démarrer, avec les comptes : "
+      + "gardez ce dossier pour vous."),
+    s.copy && s.copy_error ? el("p", { class: "form-error" }, "La copie n'a pas pu se faire : " + s.copy_error)
+      : s.copy ? el("p", { class: "muted" }, s.copy_at ? "Dernière copie : " + s.copy_at : "La première copie se fait dans la minute.") : ""];
+  }
+
   function draw(holder, s) {
     clear(holder);
-    const toggle = el("input", { type: "checkbox", checked: s.enabled, onchange: async () => {
-      try { draw(holder, await api.put("/api/admin/update/online", { enabled: toggle.checked })); }
-      catch (err) { toast(err.message, "error"); toggle.checked = !toggle.checked; }
-    } });
+    const save = async (body) => {
+      try { draw(holder, await api.put("/api/admin/update/online", body)); }
+      catch (err) { toast(err.message, "error"); draw(holder, s); }
+    };
+    const box = (on, body) => { const input = el("input", { type: "checkbox", checked: on, onchange: () => save(body(input.checked)) }); return input; };
     const progress = el("div", { class: "uo-progress" });
     const start = async (read) => {
       if (!window.confirm("Installer la version " + s.latest + " maintenant ? Le serveur redémarre à la fin (quelques secondes).")) return;
@@ -84,9 +103,10 @@
       catch (err) { toast(err.message, "error"); }
     };
     holder.append(el("h2", null, "Mise à jour en ligne"),
-      el("label", { class: "check uo-toggle" }, toggle, " Vérifier les mises à jour en ligne — ce serveur a accès à Internet"),
+      el("label", { class: "check uo-toggle" }, box(s.enabled, (on) => ({ enabled: on })), " Vérifier les mises à jour en ligne — ce serveur a accès à Internet"),
       el("p", { class: "muted" }, "Coupé, le serveur ne va jamais sur Internet (réseau fermé) : on télécharge alors le paquet à la main, "
-        + "ci-dessous. Activé, il ne va sur le site du projet (" + s.site + ") que lorsqu'un administrateur le demande."));
+        + "ci-dessous. Activé, il lit le site du projet (" + s.site + ") quand un administrateur le demande, ou seul si la case suivante est cochée."));
+    holder.append(...alone(s, box, save));
     if (s.enabled) {
       const result = el("div", { class: "uo-result" });
       holder.append(el("div", { class: "actions" },

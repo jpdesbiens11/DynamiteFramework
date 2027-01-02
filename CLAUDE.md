@@ -17,7 +17,7 @@ faire se refont en co-intelligence. Les deux existent et se complètent.
 
 - **Bibliothèque standard Python seulement**, JavaScript et CSS natifs. Pas de pip, npm, framework ni étape de build.
 - **Réseau fermé** : aucune ressource externe chargée, aucun appel sortant. Seule exception : la mise à jour en ligne, coupée au départ, qui
-  lit le dépôt public quand un administrateur le demande (D-F-052). La plateforme n'appelle pas d'IA : la personne
+  lit le dépôt public quand un administrateur le demande (D-F-052), ou seule s'il a coché la case (D-F-053). La plateforme n'appelle pas d'IA : la personne
   copie un prompt, puis importe la réponse (D-F-004).
 - **Aucune donnée saisie n'est perdue** : une migration ajoute, elle ne retire pas ; « Archiver » n'efface rien ; une
   sauvegarde du Space précède chaque import appliqué.

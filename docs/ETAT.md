@@ -23,6 +23,13 @@ Essayée sur un poste de développement ; pas encore utilisée par une équipe r
     exposants, les indices et le trait d'union insécable (`core/signs.py`) ;
   - **Deux personnes sur la même fiche de Forge** : un nombre à virgule auquel on ne touche pas ne repart plus, et n'efface plus la
     correction de l'autre.
+- **Venu avec 0.7.2** : les mises à jour se font sans personne (D-F-053), une fois la case cochée dans ⚙ Administration → « Update et sauvegardes ».
+  - **Installer les nouvelles versions toutes seules** : la plateforme lit le dépôt public toutes les dix minutes, et regarde son propre dossier
+    (un `git pull`, des fichiers copiés). Elle attend deux minutes sans enregistrement, essaie la version sur une copie des données, prend un
+    point de restauration, puis redémarre. Une version qui ne démarre pas laisse celle en place, et la page dit pourquoi ;
+  - **Garder une copie complète** (Framework et données) dans un autre dossier de l'ordinateur, prête à démarrer ;
+  - **`lancer_dev.py`** lance le serveur à part et le relance : dans Spyder, plus de carré rouge ni de F5 après une mise à jour ;
+  - une page restée ouverte l'apprend et se recharge au prochain changement de page, jamais pendant qu'on écrit.
 - **Venu avec 0.7.1** :
   - **La plateforme se met à jour depuis ⚙ Administration** → « Update et sauvegardes » : « Vérifier maintenant » lit les versions dans le dépôt
     public, montre ce que chacune apporte, puis installe la dernière après un point de restauration. Une installation faite avec git avance

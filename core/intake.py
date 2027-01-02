@@ -9,6 +9,7 @@ stay, and how many connections are open at once.
 import logging
 import socket
 import threading
+import time
 
 from .errors import ApiError
 
@@ -61,6 +62,8 @@ def write(stream, data):
 
 def received(handler):
     """The request is there, and the person may send it: its connection is no longer one that makes room."""
+    if getattr(handler, "command", "GET") not in ("GET", "HEAD"):
+        handler.server.last_write = time.monotonic()  # 0.7.2: an automatic update waits for a calm moment (core/update_auto.py)
     mark = getattr(handler.server, "request_received", None)
     if mark:
         mark(getattr(handler, "connection", None))
