@@ -27,7 +27,7 @@ const picker = sandbox.DA.timesheet.budgetPicker(data, () => {});
 check("a line closed during the month is still claimed", picker.selection(), { ok: true, tasks: "T-01,T-02", projects: "" });
 boxOf(picker.node, "BBB").checked = false;
 check("an archived Space that has hours keeps its own box", picker.selection().projects, "AAA");
-check("and says it is archived", /Fini \(archivé\)/.test(texts(picker.node)), true);
+check("and says it is archived", /Fini\s+\(archivé\)/.test(texts(picker.node)), true);
 check("an archived Space without hours is not offered", boxOf(picker.node, "OLD") === undefined, true);
 
 console.log(failures.length ? "FAILURES\n" + failures.join("\n") : "timesheet_export OK");

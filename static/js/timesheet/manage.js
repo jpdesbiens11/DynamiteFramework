@@ -241,7 +241,7 @@
       const box = el("input", { type: "checkbox", value: p.key, checked: true });
       box.addEventListener("change", onChange);
       return { box, node: el("label", { class: "tt-x tt-x-proj", title: p.name }, box, el("span", { class: "tt-x-code" }, p.key),
-        el("span", { class: "tt-x-label" }, p.name + (p.organism ? " · " + p.organism : "") + (p.is_archived ? " (archivé)" : ""))) };
+        el("span", { class: "tt-x-label" }, p.name + (p.organism ? " · " + p.organism : "") , p.is_archived ? el("span", { class: "muted" }, " (archivé)") : null)) };
     });
     const count = el("span", { class: "muted" });
     const presets = [["Réclamables", (b) => !!b.dataset.claimable], ["Toutes les Budget Lines", () => true], ["Aucun", () => false]]
