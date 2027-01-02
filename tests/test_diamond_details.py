@@ -1,9 +1,12 @@
 """Diamond, small things that gave a false or silent answer (0.7.6): a dimension rounded after one limit changed, an export that forgot
 functions, a total without a price, a file refused without its reason."""
+import csv
 import io
 import json
 import re
+import shutil
 import sqlite3
+import subprocess
 import unittest
 import urllib.request
 import xml.dom.minidom
@@ -12,10 +15,10 @@ from unittest import mock
 
 from core import db, pdf_doc, starter_diamond
 from core.errors import ApiError
-from modules.diamond import char_export, char_spec, concept_cards, concept_sheet_render, costs_budget, costs_prompt, rt
+from modules.diamond import bot, char_export, char_spec, concept_cards, concept_sheet_render, costs_budget, costs_import, costs_prompt, rt
 from modules.diamond import pdf_doc as diamond_pdf
 from tests.diamond_data import LAMPE
-from tests.server import ServerCase
+from tests.server import BASE_DIR, ServerCase
 
 
 class Values(unittest.TestCase):
@@ -182,6 +185,57 @@ class InASpace(ServerCase):
         with mock.patch.object(rt, "_step", step):
             self.ok("POST", "/rt/import", {"file": json.dumps(doc), "mode": "preview"})
         self.assertEqual(seen[:1], ["held"])
+
+    def test_6_a_closed_risk_is_no_longer_to_act_on(self):
+        for title in ("Fournisseur unique", "Norme changée"):
+            self.ok("POST", "/risks", {"title": title, "probability": 5, "impact": 5})
+        before = self.summary()
+        closed = next(r for r in self.ok("GET", "/risks")["risks"] if r["title"] == "Fournisseur unique")
+        self.ok("PATCH", "/risks/{}".format(closed["id"]), {"status": "closed"})
+        after = self.summary()
+        self.assertIn("Fournisseur unique", [r["title"] for r in before["risks_to_act_on"]])
+        self.assertNotIn("Fournisseur unique", [r["title"] for r in after["risks_to_act_on"]])
+        self.assertIn("Norme changée", [r["title"] for r in after["risks_to_act_on"]])
+        self.assertEqual((after["figures"]["risks_high"], after["figures"]["risks"]), (before["figures"]["risks_high"] - 1, before["figures"]["risks"]))
+
+    def summary(self):
+        with db.connect() as conn:
+            return bot.bot_summary(conn, self.pid, "AAA", lambda *a: "")
+
+    def test_7_a_text_that_begins_like_a_formula_stays_a_text_in_every_csv(self):
+        formula, list_ = '=HYPERLINK("http://exemple.invalid";"Voir")', "- un\n- deux"
+        self.ok("POST", "/risks", {"title": formula, "action": "-3", "probability": 1, "impact": 1})
+        row = self.ok("POST", "/dfmea/rows", {"failure_mode": formula, "cause": list_, "action": "+ serrer"})["rows"][-1]
+        self.ok("POST", "/pfmea/rows", {"failure_mode": formula, "cause": "@ vérifier"})
+        self.ok("POST", "/costs/nre", {"title": formula, "supplier": "+1 514 555-0100", "amount": "12,5"})
+        self.ok("POST", "/costs/lines", {"name": "-vis-", "notes": list_, "proto_unit": "2"})
+        texts = {name: self.raw("/" + name + "/export.csv").decode("utf-8-sig") for name in ("risks", "dfmea", "pfmea", "costs")}
+        for name, text in texts.items():
+            cells = [c for line in csv.reader(io.StringIO(text), delimiter=";") for c in line]
+            self.assertIn("'" + formula, cells, name)
+            self.assertEqual([c for c in cells if re.match(r"[=+@-](?![\d.,]+$)", c)], [], name)
+        self.assertIn("-3", [r["Action"] for r in csv.DictReader(io.StringIO(texts["risks"]), delimiter=";")])  # an amount stays an amount
+        # the same files, imported again: nothing changes
+        for name in ("dfmea", "pfmea"):
+            seen = self.ok("POST", "/{}/import".format(name), {"file": texts[name], "mode": "preview"})
+            self.assertEqual((seen["counts"]["new"], seen["counts"]["update"], seen["counts"]["refused"]), (0, 0, 0), [e for e in seen["entries"] if e["kind"] != "same"])
+        changed = texts["dfmea"].replace("'+ serrer", "'+ serrer fort")
+        self.ok("POST", "/dfmea/import", {"file": changed, "mode": "apply"})
+        now = next(r for r in self.ok("GET", "/dfmea")["rows"] if r["id"] == row["id"])
+        self.assertEqual((now["failure_mode"], now["cause"], now["action"]), (formula, row["cause"], "+ serrer fort"))
+        with db.connect() as conn:
+            plan = costs_import._plan(conn, self.pid, costs_import.parse(texts["costs"]))
+        self.assertNotIn("'" + formula, json.dumps(plan, ensure_ascii=False, default=str))
+        bodies = costs_import.parse(texts["costs"])
+        self.assertIn((formula, "+1 514 555-0100"), [(r["body"]["title"], r["body"]["supplier"]) for r in bodies["nre"]])
+        self.assertIn("-vis-", [r["body"]["name"] for r in bodies["lines"]])
+
+
+class NewPugh(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("node"), "needs Node")
+    def test_a_long_column_is_cut_between_two_characters(self):
+        done = subprocess.run(["node", str(BASE_DIR / "tests" / "js" / "pugh_columns.js")], capture_output=True, text=True, encoding="utf-8", timeout=60)
+        self.assertEqual(done.stdout.strip(), "pugh columns OK", done.stderr)
 
 
 if __name__ == "__main__":
