@@ -183,7 +183,7 @@ def _find(conn, project_id, prefix, row):
         "SELECT i.* FROM agile_issues i JOIN agile_requirements r ON r.issue_id = i.id "
         "WHERE i.project_id = ? AND r.external_id = ? COLLATE NOCASE", (project_id, ext)).fetchall()
     if len(matches) > 1:
-        raise csv_rows.RowError("ID externe « {} » porté par {} requirements.".format(ext, len(matches)),
+        raise csv_rows.RowError("ID externe « {} » porté par {} requirements.".format(ext[:60], len(matches)),
                                 "Indiquez la clé exacte dans « key », ou corrigez le doublon dans Goldmine.")
     return (matches[0], "ID externe") if matches else (None, "")
 
@@ -229,13 +229,8 @@ def _field_values(row, current):
                 one["kind"] = LABEL_TO_CODE["kind"].get(_norm(body["kind"]), body["kind"])
             cleaned.update({k: v for k, v in goldmine._clean(one, current).items() if k == field})
         except ApiError as exc:
-            message, fix = exc.message, "Corrigez la colonne « {} ».".format(field)
-            for marker in (" Correctif : ", " Valeurs acceptées", " Utilisez "):
-                if marker in message:
-                    message, rest = message.split(marker, 1)
-                    fix = (marker.strip(" :") + " " + rest).replace("Correctif ", "", 1).strip()
-                    break
-            problems.append((message.strip(), fix))
+            message, _, fix = exc.message.partition(" Correctif : ")
+            problems.append((message, fix or "Corrigez la colonne « {} ».".format(field)))
     return cleaned, problems
 
 
@@ -394,7 +389,8 @@ def _keep_map(ctx):
     """{excel line: set of fields to keep} sent back after the preview."""
     keep = ctx.body.get("keep") or {}
     if not isinstance(keep, dict):
-        raise ApiError(400, "« keep » doit associer un numéro de ligne à une liste de champs.")
+        raise ApiError(400, "« keep » doit associer un numéro de ligne à une liste de champs. Correctif : relancez l'import "
+                            "depuis l'écran Goldmine.")
     allowed = set(goldmine.FIELDS) | set(EXTRA_LABELS)
     out = {}
     for line, fields in keep.items():
@@ -409,7 +405,7 @@ def api_import(ctx):
     project_id, role = c.access(ctx, "editor")
     mode = ctx.body.get("mode") or "direct"
     if mode not in ("direct", "preview", "apply"):
-        raise ApiError(400, "Mode d'import « {} » inconnu (preview ou apply).".format(str(mode)[:20]))
+        raise ApiError(400, "Mode d'import « {} » inconnu. Correctif : relancez l'import depuis l'écran Goldmine.".format(str(mode)[:20]))
     keep = _keep_map(ctx) if mode == "apply" else {}
     rtype = goldmine.requirement_type(ctx.conn, project_id)
     if rtype is None:

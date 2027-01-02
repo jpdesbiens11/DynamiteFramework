@@ -49,7 +49,8 @@ def _tests_check(rt, value, temps):
     codes = [str(c).strip().upper() for c in codes if str(c).strip()]
     known = known_tests(rt)
     bad = [c for c in codes if c not in known and c not in temps.get("tests", set())]
-    return (None, "tests : « {} » n'est pas un essai de la Test Base du Space.".format(", ".join(bad))) if bad else (codes, "")
+    return (None, "tests : « {} » n'est pas un essai de la Test Base du Space. Correctif : prenez un code de Testing, ex. TST-PRO-01.".format(
+        ", ".join(bad)[:60])) if bad else (codes, "")
 
 
 def _tests(key):

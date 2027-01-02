@@ -55,7 +55,7 @@ def api_copy_days(ctx):
         "SELECT e.*, w.user_id, w.status, w.week_start FROM timesheet_entries e JOIN timesheet_weeks w ON w.id = e.week_id "
         "WHERE e.id IN ({}) ORDER BY e.work_date, e.id".format(marks), ids).fetchall())
     if len(rows) != len(set(ids)) or any(r["user_id"] != ctx.user["id"] for r in rows) or len({r["week_id"] for r in rows}) != 1:
-        raise ApiError(404, "Plages introuvables (elles doivent être à vous et dans la même semaine).")
+        raise ApiError(404, "Plages introuvables. Correctif : rechargez la page, puis choisissez des plages à vous, dans la même semaine.")
     week = rows[0]
     weeks._editable_week(week)
     start = dt.date.fromisoformat(week["week_start"])

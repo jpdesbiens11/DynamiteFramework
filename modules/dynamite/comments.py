@@ -53,7 +53,7 @@ def api_add(ctx):
         try:
             parent_id = int(parent_id)
         except (TypeError, ValueError):
-            raise ApiError(400, "Commentaire parent invalide.")
+            raise ApiError(400, "Commentaire parent invalide. Correctif : rechargez la page, puis répondez de nouveau.")
         if not conn.execute("SELECT 1 FROM dynamite_comments WHERE id = ? AND page_id = ?",
                             (parent_id, page["id"])).fetchone():
             raise ApiError(404, "Le commentaire auquel vous répondez n'existe plus. Correctif : "
@@ -78,9 +78,9 @@ def api_delete(ctx):
     comment = ctx.conn.execute("SELECT * FROM dynamite_comments WHERE id = ? AND page_id = ?",
                                (cid, page["id"])).fetchone()
     if comment is None:
-        raise ApiError(404, "Commentaire introuvable (déjà supprimé ?).")
+        raise ApiError(404, "Commentaire introuvable (déjà supprimé ?). Correctif : rechargez la page.")
     if comment["author_id"] != ctx.user["id"] and role != "admin":
-        raise ApiError(403, "Seul l'auteur ou un administrateur du projet peut supprimer ce commentaire.")
+        raise ApiError(403, "Seul l'auteur ou un administrateur du projet peut supprimer ce commentaire. Correctif : demandez-le à l'un d'eux.")
     ctx.conn.execute("DELETE FROM dynamite_comments WHERE id = ?", (cid,))
     _log(ctx, "dynamite_comment_delete", cid, {"page": page["id"]})
     return {"ok": True}

@@ -85,21 +85,22 @@ def clean(body, allowed):
         value = body[field]
         if kind == "bool":
             if not isinstance(value, bool):
-                raise ApiError(400, "Champ « {} » : oui ou non attendu.".format(label))
+                raise ApiError(400, "Champ « {} » : oui ou non attendu. Correctif : cochez la case, ou décochez-la.".format(label))
             out[field] = int(value)
             continue
         value = "" if value is None else value
         if not isinstance(value, str):
-            raise ApiError(400, "Champ « {} » : texte attendu.".format(label))
+            raise ApiError(400, "Champ « {} » : texte attendu. Correctif : écrivez un texte, ou laissez le champ vide.".format(label))
         value = value.strip()
         if kind == "choice" and value and value not in spec:
             raise ApiError(400, "{} « {} » inconnue. Correctif : choisissez parmi {}.".format(
-                label, value, ", ".join(spec.values())))
+                label, value[:60], ", ".join(spec.values())))
         if kind == "text" and len(value) > spec:
-            raise ApiError(400, "Champ « {} » : {} caractères au maximum ({} reçus).".format(label, spec, len(value)))
+            raise ApiError(400, "Champ « {} » : {} caractères au maximum ({} reçus). Correctif : raccourcissez le texte.".format(
+                label, spec, len(value)))
         if kind == "date":
             if value and not c.is_real_date(value):
-                raise ApiError(400, "{} « {} » invalide. Correctif : format aaaa-mm-jj.".format(label, value))
+                raise ApiError(400, "{} « {} » invalide. Correctif : format aaaa-mm-jj.".format(label, value[:60]))
             value = value or None
         out[field] = value
     return out
@@ -136,14 +137,14 @@ def save_fields(ctx, issue_id, changes, note=None):
 
 def clean_items(raw):
     if not isinstance(raw, list):
-        raise ApiError(400, "Liste d'articles attendue.")
+        raise ApiError(400, "Liste d'articles attendue. Correctif : rechargez la page, puis enregistrez de nouveau les articles.")
     if len(raw) > MAX_ITEMS:
         raise ApiError(400, "{} articles au maximum par ECN. Correctif : découpez en plusieurs ECN "
                             "(sous-changements) liés au même problème.".format(MAX_ITEMS))
     items = []
     for i, item in enumerate(raw, 1):
         if not isinstance(item, dict):
-            raise ApiError(400, "Article {} invalide.".format(i))
+            raise ApiError(400, "Article {} invalide. Correctif : retirez cette ligne, puis ajoutez-la de nouveau.".format(i))
         get = lambda k, n: str(item.get(k) or "").strip()[:n]  # noqa: E731
         entry = {"item_type": get("item_type", 20), "item_number": get("item_number", 60),
                  "item_title": get("item_title", 200), "rev_from": get("rev_from", 10),

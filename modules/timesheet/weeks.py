@@ -25,7 +25,7 @@ def monday(value=None):
         try:
             day = dt.date.fromisoformat(str(value)[:10])
         except ValueError:
-            raise ApiError(400, "Date « {} » invalide. Correctif : format AAAA-MM-JJ.".format(value))
+            raise ApiError(400, "Date « {} » invalide. Correctif : format AAAA-MM-JJ.".format(str(value)[:60]))
         if not FIRST_YEAR <= day.year <= LAST_YEAR:
             raise ApiError(400, "Date « {} » hors du calendrier. Correctif : une année de {} à {}.".format(day, FIRST_YEAR, LAST_YEAR))
     return day - dt.timedelta(days=day.weekday())
@@ -153,7 +153,7 @@ def _fields(ctx, body, current=None):
         try:
             hours = round(float(body.get("hours", 1)), 2)
         except (TypeError, ValueError):
-            raise ApiError(400, "Heures « {} » invalides. Correctif : un nombre, ex. 1,5.".format(body.get("hours")))
+            raise ApiError(400, "Heures « {} » invalides. Correctif : un nombre, ex. 1,5.".format(str(body.get("hours"))[:60]))
         if not 0.25 <= hours <= catalog.MAX_DAY_HOURS or abs(hours * 4 - round(hours * 4)) > 1e-9:
             raise ApiError(400, "Heures {} refusées. Correctif : de 0,25 à 24, par quarts d'heure (0,25).".format(hours))
         out["hours"] = hours
@@ -166,7 +166,7 @@ def _date_in_week(value, start):
     try:
         day = dt.date.fromisoformat(str(value)[:10])
     except ValueError:
-        raise ApiError(400, "Date « {} » invalide. Correctif : format AAAA-MM-JJ.".format(value))
+        raise ApiError(400, "Date « {} » invalide. Correctif : format AAAA-MM-JJ.".format(str(value)[:60]))
     if not start <= day <= start + dt.timedelta(days=6):
         raise ApiError(400, "Le {} n'est pas dans la semaine du {}. Correctif : changez de semaine.".format(day, start))
     return day.isoformat()
@@ -210,7 +210,7 @@ def _own_entry(ctx):
     row = ctx.conn.execute("SELECT e.*, w.user_id, w.status, w.week_start FROM timesheet_entries e "
                            "JOIN timesheet_weeks w ON w.id = e.week_id WHERE e.id = ?", (entry_id,)).fetchone()
     if row is None or row["user_id"] != ctx.user["id"]:
-        raise ApiError(404, "Plage de temps introuvable.")
+        raise ApiError(404, "Plage de temps introuvable. Correctif : rechargez la page.")
     _editable_week(row)
     return dict(row)
 
@@ -285,7 +285,8 @@ def api_recall(ctx):
     start = monday(ctx.body.get("start"))
     week = week_row(ctx.conn, ctx.user["id"], start)
     if week is None or week["status"] != "submitted":
-        raise ApiError(409, "Seule une semaine soumise, pas encore approuvée, peut être retirée.")
+        raise ApiError(409, "Seule une semaine soumise, pas encore approuvée, peut être retirée. Correctif : demandez à votre "
+                            "gestionnaire de rouvrir une semaine approuvée.")
     ctx.conn.execute("UPDATE timesheet_weeks SET status = 'draft', updated_at = ? WHERE id = ?", (db.utc_now(), week["id"]))
     log(ctx, "timesheet_week_recalled", week["id"], {"week": start.isoformat()})
     return api_week_for(ctx, start)

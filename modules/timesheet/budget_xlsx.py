@@ -31,7 +31,7 @@ def _yes(value, where, problems):
         return True
     if v in NO:
         return False
-    problems.append("{} : « {} » n'est ni oui ni non. Correctif : écrivez oui ou non.".format(where, value))
+    problems.append("{} : « {} » n'est ni oui ni non. Correctif : écrivez oui ou non.".format(where, str(value)[:60]))
     return None
 
 
@@ -56,7 +56,7 @@ def api_export(ctx):
     sid = ctx.params.get("sid")
     chosen = [(k, s) for k, s in sets.items() if sid is None or str(s["id"]) == str(sid)]
     if not chosen:
-        raise ApiError(404, "Funding Space introuvable.")
+        raise ApiError(404, "Funding Space introuvable. Correctif : rechargez la page.")
     sheets = [_sheet(dict(s, key=k), re.sub(r"[\[\]:*?/\\]", "-", s["label"])[:28] + " " + str(i + 1)) for i, (k, s) in enumerate(chosen)]
     name = "Funding_Spaces.xlsx" if sid is None else "Funding_Space_{}.xlsx".format(re.sub(r"\W+", "_", chosen[0][1]["label"])[:40])
     audit.log_action(ctx.conn, ctx.user["id"], "timesheet_budget_export", "timesheet", None, {"sets": [k for k, _ in chosen]}, ctx.ip)
@@ -82,11 +82,11 @@ def _parse(name, rows):
             continue
         where = "Feuille « {} », ligne {}".format(name, r + 1)
         if not budget.CODE_RE.match(code):
-            problems.append("{} : code « {} » invalide. Correctif : 2 à 5 lettres, un tiret, 2 à 4 lettres ou chiffres (ex. "
-                            "PARI-03).".format(where, code))
+            problems.append("{} : code « {} » invalide. Correctif : 1 à 5 lettres, un tiret, 2 à 4 lettres ou chiffres (ex. "
+                            "PARI-03).".format(where, code[:60]))
             continue
         if not cell(r, 1):
-            problems.append("{} : Label vide pour {}.".format(where, code))
+            problems.append("{} : Label vide pour {}. Correctif : écrivez le libellé de ce code.".format(where, code))
         out["lines"].append({"code": code, "label": cell(r, 1)[:120], "row": r + 1,
                              "claimable": _yes(cell(r, 2), where + " (Claimable)", problems),
                              "active": _yes(cell(r, 3), where + " (Active)", problems)})
@@ -124,11 +124,11 @@ def _compare(conn, item, sets, taken):
     for line in item["lines"]:
         code = line["code"]
         if code in taken:
-            item["problems"].append("{} apparaît deux fois dans le fichier.".format(code))
+            item["problems"].append("{} apparaît deux fois dans le fichier. Correctif : gardez une seule ligne.".format(code))
         taken.add(code)
         if code in owner and owner[code] != item["key"]:
-            item["problems"].append("{} appartient déjà à l'espace « {} » : un code ne change jamais d'espace.".format(
-                code, sets[owner[code]]["label"]))
+            item["problems"].append("{} appartient déjà à l'espace « {} » : un code ne change jamais d'espace. Correctif : donnez un "
+                                    "autre code à cette ligne.".format(code, sets[owner[code]]["label"]))
             continue
         old = have.get(code)
         if old is None:
@@ -219,7 +219,8 @@ def api_apply(ctx):
     refused = [it["sheet"] for it in fresh if it["sheet"] not in accepted or it["status"] == "same"]
     for it in chosen:
         if it["problems"]:
-            raise ApiError(409, "« {} » a des problèmes : {} Rien n'a été écrit.".format(it["sheet"], " | ".join(it["problems"][:5])))
+            raise ApiError(409, "« {} » a des problèmes : {} Rien n'a été écrit. Correctif : corrigez le classeur, puis importez-le de "
+                                "nouveau.".format(it["sheet"], " | ".join(it["problems"][:5])))
     # DAT-10: a point of the site, not a backup of DEMO: these codes serve every Space, and DEMO is never restored beside itself (D-F-048)
     point = restorepoints.before(ctx, "avant-import")["name"] if chosen else ""
     done = []

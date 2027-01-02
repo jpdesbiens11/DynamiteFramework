@@ -19,7 +19,7 @@ def read_doc(text):
     if not text.strip():
         raise ApiError(400, "Réponse vide. Correctif : collez la réponse de l'assistant IA (son bloc JSON) ou choisissez le .json.")
     if len(text) > MAX_TEXT:
-        raise ApiError(413, "Texte trop long ({} caractères au plus).".format(MAX_TEXT))
+        raise ApiError(413, "Texte trop long ({} caractères au plus). Correctif : demandez moins de sections à la fois.".format(MAX_TEXT))
     data = validate.json_object(text)
     if data is not None:
         return data.get("headframe") if isinstance(data.get("headframe"), dict) else data
@@ -109,7 +109,7 @@ def api_import(ctx):
     skip |= {e["id"] for e in entries if e["kind"] in ("remove", "new") and not e["default"] and e["id"] not in forced}
     apply(rt, entries, skip, dry=True)  # the same rehearsal: what the routes refuse now (a line it hung on was unticked) stays out
     if not [e for e in entries if e["kind"] in ("new", "update", "remove") and e["id"] not in skip]:
-        raise ApiError(400, "Rien à appliquer : toutes les lignes sont identiques, refusées ou décochées.")
+        raise ApiError(400, "Rien à appliquer : toutes les lignes sont identiques, refusées ou décochées. Correctif : cochez au moins une ligne.")
     saved = backup.before_import(ctx, pid)
     with audit.source("ai"):  # 0.60.120 (D-O-133): « Changements » shows these lines as written by the AI
         done = apply(RoundTrip(ctx, pid), entries, skip)  # a fresh view of the Space: the rehearsal's ids are gone

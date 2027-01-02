@@ -33,7 +33,7 @@ def access(ctx, minimum="reader", need_enabled=True):
     project_id = pid(ctx)
     role = permissions.require_project_role(ctx.conn, ctx.user, project_id, minimum)
     if need_enabled and not is_enabled(ctx.conn, project_id):
-        raise ApiError(409, "Agile n'est pas activé sur ce projet.")
+        raise ApiError(409, "Agile n'est pas activé sur ce projet. Correctif : un administrateur l'active dans l'onglet Agile.")
     return project_id, role
 
 
@@ -54,7 +54,7 @@ def get_issue(conn, project_id, number):
     row = conn.execute("SELECT * FROM agile_issues WHERE project_id = ? AND number = ?",
                        (project_id, number)).fetchone()
     if row is None:
-        raise ApiError(404, "Ticket introuvable.")
+        raise ApiError(404, "Ticket introuvable. Correctif : vérifiez son numéro dans Agile → Tickets ; il a peut-être été supprimé.")
     return row
 
 
@@ -80,11 +80,11 @@ def find_by_key(conn, user, key):
     cross-project links (a work ticket that implements a requirement)."""
     match = KEY_RE.match((key or "").strip().upper())
     if not match:
-        raise ApiError(400, "Key de ticket invalide (attendu : PROJET-numéro).")
+        raise ApiError(400, "Key de ticket « {} » invalide. Correctif : tapez PROJET-numéro, ex. EQP-4.".format((key or "").strip()[:60]))
     project = conn.execute("SELECT id FROM projects WHERE key = ? AND is_archived = 0",
                            (match.group(1),)).fetchone()
     if project is None:
-        raise ApiError(404, "Projet introuvable pour la clé {}.".format(key))
+        raise ApiError(404, "Projet introuvable pour la clé {}. Correctif : vérifiez le début de la clé, ex. EQP dans EQP-4.".format(key))
     permissions.require_project_role(conn, user, project["id"], "reader")
     return get_issue(conn, project["id"], int(match.group(2)))
 
@@ -98,7 +98,7 @@ def owned(conn, table, row_id, project_id, label):
     row = conn.execute("SELECT * FROM {} WHERE id = ? AND project_id = ?".format(table),
                        (row_id, project_id)).fetchone()
     if row is None:
-        raise ApiError(400, "{} introuvable dans ce projet.".format(label))
+        raise ApiError(400, "{} introuvable dans ce projet. Correctif : rechargez la page, puis choisissez dans la liste.".format(label))
     return row
 
 
@@ -107,7 +107,7 @@ def status_row(conn, status_id, project_id):
         "SELECT s.* FROM agile_statuses s JOIN agile_workflows w ON w.id = s.workflow_id "
         "WHERE s.id = ? AND w.project_id = ?", (status_id, project_id)).fetchone()
     if row is None:
-        raise ApiError(400, "Status introuvable dans ce projet.")
+        raise ApiError(400, "Status introuvable dans ce projet. Correctif : rechargez la page, puis choisissez dans la liste.")
     return row
 
 
@@ -124,7 +124,8 @@ def check_member(conn, project_id, user_id):
     if user_id is None:
         return None
     if not any(m["id"] == user_id for m in members(conn, project_id)):
-        raise ApiError(400, "Cette personne n'a pas accès au projet.")
+        raise ApiError(400, "Cette personne n'a pas accès au projet. Correctif : choisissez un membre, ou demandez à un administrateur de "
+                            "l'ajouter au Space.")
     return user_id
 
 
@@ -134,11 +135,11 @@ def opt_int(body, name):
     if value is None or value == "":
         return None
     if isinstance(value, bool) or not isinstance(value, (int, str)):
-        raise ApiError(400, "Champ invalide : {}.".format(name))
+        raise ApiError(400, "Champ invalide : {}. Correctif : choisissez une valeur de la liste, ou laissez vide.".format(name))
     try:
         return int(value)
     except ValueError:
-        raise ApiError(400, "Champ invalide : {}.".format(name))
+        raise ApiError(400, "Champ invalide : {}. Correctif : choisissez une valeur de la liste, ou laissez vide.".format(name))
 
 
 def opt_date(body, name):
@@ -147,7 +148,7 @@ def opt_date(body, name):
         return None
     if not is_real_date(value) or str(value) < "1900":  # JSA-11: 0007-02-02, a date being typed
         raise ApiError(400, "Date « {} » invalide pour {}. Correctif : une date réelle au format "
-                            "aaaa-mm-jj.".format(value, name))
+                            "aaaa-mm-jj.".format(str(value)[:60], name))
     return value
 
 
@@ -158,9 +159,9 @@ def opt_points(body, name="story_points"):
     try:
         points = float(value)
     except (TypeError, ValueError):
-        raise ApiError(400, "Points invalides.")
+        points = -1
     if not 0 <= points <= 1000:
-        raise ApiError(400, "Points invalides (0 à 1000).")
+        raise ApiError(400, "Points « {} » invalides. Correctif : un nombre de 0 à 1000, ex. 3.".format(str(value)[:60]))
     return points
 
 
@@ -176,8 +177,8 @@ def can_take(ctx, role, issue):
 
 def require_edit(ctx, role, issue):
     if not can_edit(ctx, role, issue):
-        raise ApiError(403, "Seul le responsable du ticket ou un administrateur peut le modifier"
-                       + (" : prenez d'abord le ticket." if can_take(ctx, role, issue) else "."))
+        raise ApiError(403, "Seul le responsable du ticket ou un administrateur peut le modifier. Correctif : "
+                       + ("prenez d'abord le ticket." if can_take(ctx, role, issue) else "demandez-lui le changement, ou écrivez un commentaire."))
 
 
 def add_history(ctx, issue_id, field, old, new):
@@ -208,7 +209,7 @@ DEFAULT_TYPES = [("Epic", "epic", 0), ("Story", "story", 0), ("Task", "task", 0)
 def api_init(ctx):
     project_id, _ = access(ctx, "admin", need_enabled=False)
     if is_enabled(ctx.conn, project_id):
-        raise ApiError(409, "Agile est déjà activé sur ce projet.")
+        raise ApiError(409, "Agile est déjà activé sur ce projet. Correctif : rechargez la page.")
     return enable_project(ctx, project_id)
 
 

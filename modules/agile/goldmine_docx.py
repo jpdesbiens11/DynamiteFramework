@@ -123,14 +123,15 @@ def api_export(ctx):
     project_id, _ = c.access(ctx)
     listing = goldmine.api_list(ctx)
     if not listing["enabled"]:
-        raise ApiError(409, "Goldmine n'est pas activé sur ce projet.")
+        raise ApiError(409, "Goldmine n'est pas activé sur ce projet. Correctif : un administrateur "
+                            "clique sur « Activer Goldmine » dans l'onglet Goldmine.")
     selection = goldmine_csv._parse_numbers(ctx.query.get("numbers"))
     items = [r for r in listing["requirements"] if selection is None or r["number"] in selection]
     if not items:
         raise ApiError(400, "Aucune requirement à exporter. Correctif : élargissez les filtres.")
     group = ctx.query.get("group") or "category"
     if group not in ("category", "function", "lifecycle"):
-        raise ApiError(400, "Regroupement « {} » inconnu : category, function ou lifecycle.".format(str(group)[:20]))
+        raise ApiError(400, "Regroupement « {} » inconnu. Correctif : category, function ou lifecycle.".format(str(group)[:20]))
     key = c.project_key(ctx.conn, project_id)
     meta = d.meta_from_query(ctx.query, {"title": "{} Requirement Specification".format(key), "subject": ctx.conn.execute("SELECT name FROM projects WHERE id = ?", (project_id,)).fetchone()["name"],
                                          "doctype": "System Requirement Specification", "rev": "A",

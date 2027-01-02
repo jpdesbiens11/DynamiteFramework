@@ -95,14 +95,14 @@ def api_start_sprint(ctx):
     project_id, _ = c.access(ctx, "editor")
     sprint = _sprint(ctx, project_id)
     if sprint["state"] != "future":
-        raise ApiError(409, "Seul un sprint à venir peut être démarré.")
+        raise ApiError(409, "Seul un sprint à venir peut être démarré. Correctif : créez un sprint dans Agile → Backlog, puis démarrez-le.")
     if ctx.conn.execute("SELECT 1 FROM agile_sprints WHERE project_id = ? AND state = 'active'",
                         (project_id,)).fetchone():
-        raise ApiError(409, "Un sprint est déjà actif : clôturez-le d'abord.")
+        raise ApiError(409, "Un sprint est déjà actif. Correctif : clôturez-le d'abord.")
     start = c.opt_date(ctx.body, "start_date") or dt.date.today().isoformat()
     end = c.opt_date(ctx.body, "end_date")
     if end and end < start:
-        raise ApiError(400, "La date de fin précède la date de début.")
+        raise ApiError(400, "La date de fin ({}) précède la date de début ({}). Correctif : choisissez une fin plus tard.".format(end, start))
     ctx.conn.execute("UPDATE agile_sprints SET state = 'active', start_date = ?, end_date = ? "
                      "WHERE id = ?", (start, end, sprint["id"]))
     c.log(ctx, "agile_sprint_start", "agile_sprint", sprint["id"], None)
@@ -114,7 +114,7 @@ def api_close_sprint(ctx):
     project_id, _ = c.access(ctx, "editor")
     sprint = _sprint(ctx, project_id)
     if sprint["state"] != "active":
-        raise ApiError(409, "Seul le sprint actif peut être clôturé.")
+        raise ApiError(409, "Seul le sprint actif peut être clôturé. Correctif : rechargez la page.")
     moved = ctx.conn.execute(
         "UPDATE agile_issues SET sprint_id = NULL, updated_at = ? WHERE sprint_id = ? AND status_id IN "
         "(SELECT id FROM agile_statuses WHERE category != 'done')",
@@ -129,7 +129,7 @@ def api_delete_sprint(ctx):
     project_id, _ = c.access(ctx, "editor")
     sprint = _sprint(ctx, project_id)
     if sprint["state"] != "future":
-        raise ApiError(409, "Seul un sprint à venir peut être supprimé.")
+        raise ApiError(409, "Seul un sprint à venir peut être supprimé. Correctif : clôturez-le s'il est actif ; un sprint clos reste.")
     ctx.conn.execute("DELETE FROM agile_sprints WHERE id = ?", (sprint["id"],))
     c.log(ctx, "agile_sprint_delete", "agile_sprint", sprint["id"], {"name": sprint["name"]})
     return {"ok": True}
@@ -146,7 +146,7 @@ def api_create_version(ctx):
                                "VALUES (?, ?, ?)",
                                (project_id, name, c.opt_date(ctx.body, "release_date"))).lastrowid
     except db.sqlite3.IntegrityError:
-        raise ApiError(409, "Cette version existe déjà.")
+        raise ApiError(409, "Cette version existe déjà. Correctif : choisissez un autre nom que « {} ».".format(name))
     c.log(ctx, "agile_version_create", "agile_version", vid, {"name": name})
     return {"id": vid}
 
@@ -162,7 +162,7 @@ def api_update_version(ctx):
         ctx.conn.execute("UPDATE agile_versions SET name = ?, release_date = ?, is_released = ? "
                          "WHERE id = ?", (name, date, int(released), version["id"]))
     except db.sqlite3.IntegrityError:
-        raise ApiError(409, "Cette version existe déjà.")
+        raise ApiError(409, "Cette version existe déjà. Correctif : choisissez un autre nom que « {} ».".format(name))
     c.log(ctx, "agile_version_update", "agile_version", version["id"], {"name": name})
     return {"ok": True}
 

@@ -10,7 +10,7 @@ MEASURED = ("hours_measured", "lead_measured", "measured", "quality", "trained")
 THEIRS = {"trainings": ("status", "date"), "challenges": ("force", "notes")}  # how far another team is, how strong the wind blows there: here it is judged again
 # FGB-5: in a file stamped by another Space, what that team did and decided, and its rates
 DECIDED = {"pilots": ("stage", "decision", "learned", "start_date", "end_date"), "tools": ("status",), "processes": ("hourly_rate",)}
-LEFT_OUT = {"pulses": "Satisfaction : les mesures d'une autre équipe ne sont pas reprises. Prenez votre mesure de départ."}
+LEFT_OUT = {"pulses": "Satisfaction : les mesures d'une autre équipe ne sont pas reprises. Correctif : prenez votre mesure de départ."}
 
 
 def _fact(item):
@@ -118,7 +118,7 @@ def _settings(rt, items, warnings):
     new = {k: v for k, v in theirs.items() if k not in ("code", "hourly_rate", "currency") and mine.get(k) in (None, "") and v not in (None, "")}
     if theirs.get("currency") and theirs["currency"] != mine["currency"]:
         if any(rt.records(k) for k in ("processes", "tools", "gains", "options")):
-            warnings.append("Le cadre compte en {}, ce Space en {} : convertissez ses montants.".format(theirs["currency"], mine["currency"]))
+            warnings.append("Le cadre compte en {}, ce Space en {}. Correctif : convertissez ses montants.".format(theirs["currency"], mine["currency"]))
         else:
             new["currency"] = theirs["currency"]
     return [dict(new, code=mine["code"])] if new else []
@@ -131,6 +131,6 @@ def same_names(rt, doc):
         here = {norm(r["name"]): rt.sections[key].code(r) for r in rt.records(key)}
         twins = [(here[norm(i.get("name"))], str(i.get("name"))[:60]) for i in doc.get(key, []) if norm(i.get("name")) in here]
         if twins:
-            out.append("{} déjà ici sous le même nom : {}. Le cadre en ajoute un deuxième ; décochez la ligne si vous n'en voulez pas.".format(
-                rt.sections[key].label, ", ".join("{} « {} »".format(*t) for t in twins[:8])))
+            out.append("{} déjà ici sous le même nom : {}. Le cadre en ajoute un deuxième. Correctif : décochez la ligne si vous n'en "
+                       "voulez pas.".format(rt.sections[key].label, ", ".join("{} « {} »".format(*t) for t in twins[:8])))
     return out

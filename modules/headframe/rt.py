@@ -115,7 +115,7 @@ class RoundTrip:
                 child.body, child.params = body or {}, m.groupdict()
                 child.query = {k: v[-1] for k, v in parse_qs(qs).items()}
                 return route[2](child)
-        raise ApiError(500, "Route interne introuvable : {} {}".format(method, path))
+        raise ApiError(500, "Route interne introuvable : {} {}. Correctif : prévenez un administrateur.".format(method, path))
 
     def records(self, key):
         if key not in self._records:
@@ -209,11 +209,13 @@ def _check(rt, f, value, temps):
         known = set(rt.codes(f.ref)) | temps.get(f.ref, set())
         bad = [str(v) for v in vals if str(v).strip() not in known]
         if bad:
-            return None, "{} : « {} » n'existe pas dans {}.".format(f.key, ", ".join(bad), rt.sections[f.ref].label)
+            return None, "{} : « {} » n'existe pas dans {}. Correctif : prenez un code de cette section, ou laissez vide.".format(
+                f.key, ", ".join(bad)[:60], rt.sections[f.ref].label)
         vals = [str(v).strip() for v in vals]
         return (vals if f.kind == "refs" else (vals[0] if vals else "")), ""
     if f.kind == "enum" and value not in (None, "") and f.values and str(value) not in f.values:
-        return None, "{} : « {} » n'est pas une valeur permise ({}).".format(f.key, value, ", ".join(f.values))
+        return None, "{} : « {} » n'est pas une valeur permise. Correctif : choisissez parmi {}.".format(
+            f.key, str(value)[:60], ", ".join(v for v in f.values if v))
     if f.kind in ("int", "num") and value not in (None, ""):
         try:
             number = float(value)
@@ -251,7 +253,7 @@ def plan(rt, doc, removals=True, updates=True, foreign=False):
     keys = [k for k in rt.sections if k in doc]
     unknown = [k for k in doc if k not in rt.sections and not k.startswith("_")]
     if unknown:
-        warnings.append("Sections ignorées (inconnues) : " + ", ".join(unknown) + ".")
+        warnings.append("Sections ignorées (inconnues) : {}. Correctif : gardez les noms de sections de l'export.".format(", ".join(unknown[:12])[:200]))
     temps = {}
     for key in keys:  # the temporary codes first: a new item may point to another one, in any section
         items = doc[key] if isinstance(doc[key], list) else []
@@ -266,7 +268,7 @@ def plan(rt, doc, removals=True, updates=True, foreign=False):
             warnings.append("{} : section laissée de côté, rien n'y est écrit par « ↔ IA ». {}".format(sec.label, sec.writes))
             continue
         if not isinstance(items, list):
-            warnings.append("{} : une liste d'objets est attendue ; section ignorée.".format(sec.label))
+            warnings.append("{} : une liste d'objets est attendue ; section ignorée. Correctif : écrivez-la entre [ et ].".format(sec.label))
             continue
         current = {sec.code(r): r for r in rt.records(key)}
         seen, decided = set(), []
@@ -290,7 +292,7 @@ def plan(rt, doc, removals=True, updates=True, foreign=False):
                                       "pour créer l'élément, ou « +… » pour un nouveau que d'autres pointent."))
                 continue
             if code and code in seen:
-                entries.append(_entry(base, "refused", _label(sec, item), reason="Code présent deux fois dans la réponse."))
+                entries.append(_entry(base, "refused", _label(sec, item), reason="Code présent deux fois dans la réponse. Correctif : gardez une seule ligne par code."))
                 continue
             back, twin, temp = None, "", None
             if not code or code.startswith("+"):  # 0.60.135 (D-O-148): an item of the Space given back without its code
@@ -322,7 +324,7 @@ def plan(rt, doc, removals=True, updates=True, foreign=False):
                     changes.append([f.key, _show(before), _show(value)])
             label = _label(sec, item, rec)
             if reasons:
-                entries.append(_entry(base, "refused", label, reason=" ".join(reasons)))
+                entries.append(_entry(base, "refused", label, reason="\n".join(reasons)))  # the screen translates line by line
             elif rec is None:
                 entries.append(_entry(base, "new", label, changes=changes, values=values, default=not twin, note=twin))
             else:
@@ -335,8 +337,8 @@ def plan(rt, doc, removals=True, updates=True, foreign=False):
             kept = len(seen & set(current))  # what the answer adds says nothing of what it forgot
             short = kept < TRUNCATED * len(current)
             if short:
-                warnings.append("{} : la réponse garde {} élément(s) sur {} ; les retraits sont décochés (réponse peut-être tronquée)."
-                                .format(sec.label, kept, len(current)))
+                warnings.append("{} : la réponse garde {} élément(s) sur {} ; les retraits sont décochés (réponse peut-être tronquée). Correctif : "
+                                "redemandez la section complète, ou cochez les retraits voulus.".format(sec.label, kept, len(current)))
             for i, c in enumerate(gone, start=1):
                 rec = current[c]
                 entries.append(_entry(dict(section=key, n=len(items) + i, id="{}:-{}".format(key, c), code=c), "remove", _label(sec, None, rec),
@@ -469,8 +471,8 @@ def _why(err):
     if isinstance(err, ApiError):
         return err.message
     if isinstance(err, KeyError):
-        return "il pointe un élément refusé ou décoché ({}).".format(str(err).strip("'"))
-    return "la page ne peut pas l'enregistrer ({}).".format(type(err).__name__)
+        return "il pointe un élément refusé ou décoché ({}). Correctif : corrigez ou cochez d'abord cet élément.".format(str(err).strip("'"))
+    return "la page ne peut pas l'enregistrer ({}). Correctif : vérifiez les valeurs de cette ligne.".format(type(err).__name__)
 
 
 def _refuse(e, err):

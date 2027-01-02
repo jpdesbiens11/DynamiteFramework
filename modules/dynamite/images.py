@@ -16,7 +16,7 @@ from . import pages
 
 MODULE = "dynamite"
 MAX_IMAGE_MB = 10
-NOT_FOUND = "Image introuvable ou non accessible."
+NOT_FOUND = "Image introuvable ou non accessible. Correctif : demandez à l'Admin du Space."
 
 
 @uploads.binary_body

@@ -60,7 +60,7 @@ def members(conn, pid):
 def _text(col, value):
     value = "" if value is None else value
     if not isinstance(value, (str, int, float)) or isinstance(value, bool):
-        raise ApiError(400, "{} : un texte est attendu.".format(col.label))
+        raise ApiError(400, "{} : un texte est attendu. Correctif : écrivez quelques mots.".format(col.label))
     value = str(value).strip() if col.kind == "long" else " ".join(str(value).split())
     if col.required and not value:
         raise ApiError(400, "{} obligatoire. Correctif : {}".format(col.label, col.hint or "quelques mots suffisent."))
@@ -84,7 +84,7 @@ def _number(col, value):
         raise ApiError(400, "{} « {} » : un nombre est attendu. Correctif : ex. {}.".format(col.label, str(value)[:40], fmt(like)))
     if col.kind == "int":
         if not number.is_integer():
-            raise ApiError(400, "{} « {} » : un nombre entier est attendu.".format(col.label, fmt(number)))
+            raise ApiError(400, "{} « {} » : un nombre entier est attendu. Correctif : enlevez les décimales.".format(col.label, fmt(number)))
         number = int(number)
     lo, hi = col.lo, col.hi
     if (lo is not None and number < lo) or (hi is not None and number > hi):

@@ -23,8 +23,8 @@ LABEL_TO_CODE = {
 def clean(field, value, kind):
     """Normalised value of the field, or ApiError with the fix (D-A-031)."""
     if value and value not in NEED_STATUS:
-        raise ApiError(400, "Need Status « {} » inconnu. Valeurs acceptées : {}, ou vide.".format(
-            value, ", ".join(NEED_STATUS.values())))
+        raise ApiError(400, "Need Status « {} » inconnu. Correctif : choisissez parmi {}, ou laissez vide.".format(
+            value[:60], ", ".join(NEED_STATUS.values())))
     return value if kind == "need" else ""  # a requirement has no maturity of its own: its needs carry it
 
 
