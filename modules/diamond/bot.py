@@ -12,7 +12,7 @@ def bot_summary(conn, pid, key, link):
     risks = [{"code": "R-{}".format(r["number"]), "title": r["title"], "score": r["score"], "level": r["level"]["label"],
               "owner": r["owner_name"] or "", "action": r["action"],
               "url": link(pages["risks"].format(key), "R-{}".format(r["number"]), "Risque {} : {}".format(r["level"]["label"].lower(), r["title"]))}
-             for r in sorted(data["risks"], key=lambda r: -r["score"]) if r["level"]["key"] in ("critique", "eleve")]
+             for r in sorted(data["risks"], key=lambda r: -r["score"]) if r["level"]["key"] in ("critique", "eleve") and r["status"] != "closed"]
     high = [{"line": d["line"], "function": "F{} {}".format(d["function_number"], d["function_text"]) if d["function_number"] else "",
              "failure_mode": d["failure_mode"], "ap": d["ap"],
              "url": link(pages["dfmea"].format(key), d["failure_mode"][:80], "AP High : une action est attendue")}
