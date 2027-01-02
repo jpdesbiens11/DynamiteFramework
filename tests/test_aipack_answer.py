@@ -1,5 +1,5 @@
-"""« Paquet IA »: what an answer holds is what the Space gets -- exponents of a Word or HTML page, its own pictures, and a page
-that speaks of a concept sheet stays a page.
+"""« Paquet IA »: what an answer holds is what the Space gets -- its own pictures, and a page that
+speaks of a concept sheet stays a page.
 
     python -m unittest tests.test_aipack_answer -v
 """
@@ -18,9 +18,8 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 
-from core import aipack_docx, aipack_html, aipack_md, aipack_mdout, auth, db, modules, router, uploads  # noqa: E402
+from core import auth, db, modules, router, uploads  # noqa: E402
 from core.config import load_config  # noqa: E402
-from tests import docx_sample as W  # noqa: E402
 from tools.api_client import Client  # noqa: E402
 
 
