@@ -102,7 +102,8 @@
         ["list", [
           "Une erreur dans un Space : « Récupérer un Space… » → le Space revient tel qu'il était, dans un **nouveau** Space ; recopiez ce qu'il faut.",
           "Une erreur partout : « Revenir à ce point… » → tout le site revient à ce moment (un point « avant retour » est pris d'abord, le journal d'audit est gardé, tout le monde se reconnecte).",
-          "Avant une manipulation risquée : « Créer un point maintenant »."]]] },
+          "Avant une manipulation risquée : « Créer un point maintenant ».",
+          "Le site ne répond plus du tout : sur son ordinateur, le fichier **docs/ORDINATEUR.md** du dossier du code, « La plateforme ne démarre plus »."]]] },
 
     { q: "Comment prouver ce qui est sorti vers un client à une date précise (révision de référence) ?",
       blocks: [

@@ -18,7 +18,7 @@ sys.path.insert(0, str(BASE_DIR))
 
 from core import APP_VERSION, auth, db, modules, router, startup, update  # noqa: E402
 from core.config import load_config  # noqa: E402
-from tools.api_client import Client  # noqa: E402
+from tools.api_client import ApiFailure, Client  # noqa: E402
 
 NEXT = ".".join(str(x) for x in (update._version_tuple(APP_VERSION)[:2] + (update._version_tuple(APP_VERSION)[2] + 1,)))
 
@@ -128,6 +128,28 @@ class LotV031Test(unittest.TestCase):
         self.assertEqual(back["version"], APP_VERSION)
         self.assertIn(APP_VERSION, (self.code / "core" / "__init__.py").read_text())
         self.assertFalse((self.code / "docs" / "NOUVEAU.md").exists())
+
+    def test_a_zip_that_does_not_start_changes_nothing(self):
+        root = update.ROOT + "/"
+
+        def broken(files):
+            files[root + "core/__init__.py"] = files[root + "core/__init__.py"].replace(APP_VERSION.encode(), NEXT.encode())
+            files[root + "core/startup.py"] = b"from core.errors import ApiErreur\n"  # good syntax, no such name
+        good = self.post_zip("/api/update/check", self.rezip(self.get("/api/update/export.zip"), broken))
+        self.assertTrue(good["ok"], good["problems"])
+        for step in good["review"]["steps"]:
+            self.admin.get("/api/update/review/{}/{}".format(good["token"], step["n"]))
+            self.admin.post("/api/update/review/{}/{}".format(good["token"], step["n"]), {"decision": "approve"})
+        before = self.admin.get("/api/update/status")
+        with self.assertRaises(ApiFailure) as refused:
+            self.admin.post("/api/update/apply", {"token": good["token"]})
+        self.assertEqual(refused.exception.status, 409)
+        self.assertIn("ApiErreur", refused.exception.message)
+        self.assertIn("Correctif", refused.exception.message)
+        self.assertIn(APP_VERSION, (self.code / "core" / "__init__.py").read_text())
+        self.assertNotIn("ApiErreur", (self.code / "core" / "startup.py").read_text())
+        after = self.admin.get("/api/update/status")
+        self.assertEqual((after["history"], after["backups"]), (before["history"], before["backups"]))
 
     def test_new_tags_and_guide(self):
         self.assertEqual(self.admin.get("/api/new/seen")["seen"], [])

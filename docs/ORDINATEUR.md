@@ -55,6 +55,21 @@ faire, dans Spyder non plus. Si vous préférez `git pull`, faites-le sans l'arr
 
 Vos données et votre mot de passe restent.
 
+## La plateforme ne démarre plus
+
+Après un `git pull` fait pendant qu'elle était arrêtée, rien n'a essayé la nouvelle version. Cette commande remet le code d'avant ; vos données
+ne bougent pas :
+
+```bash
+git -C ~/DynamiteFramework reset --keep ORIG_HEAD
+```
+
+Après un zip importé dans « Update et sauvegardes », le code d'avant est dans `data/updates/backups`. Cette commande remet le plus récent :
+
+```bash
+cd ~/DynamiteFramework && python3 -m zipfile -e "$(ls -t data/updates/backups/code_v*.zip | head -1)" data/updates/retour && cp -r data/updates/retour/Dynamite_Framework/. .
+```
+
 ## Une copie complète dans un autre dossier
 
 Au même endroit, cochez **Garder une copie complète sur cet ordinateur**. Le dossier proposé est à côté de celui de la plateforme. La copie contient

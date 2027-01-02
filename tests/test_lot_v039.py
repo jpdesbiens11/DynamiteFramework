@@ -13,6 +13,7 @@ import unittest
 import urllib.error
 import zipfile
 from pathlib import Path
+from unittest import mock
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
@@ -233,9 +234,16 @@ class SiteMoveTest(_Site):
         summary = self.admin.post("/api/site/open", {"token": token, "passphrase": PASS})
         titles = [s["title"] for s in summary["steps"]]
         self.assertEqual(titles[1], "Framework : code identique")
+        place = self.code / "core" / "startup.py"  # another version here: the code of the package is tried first, on its own data
+        own = place.read_bytes()
+        place.write_bytes(own + b"# edited\n")
         self.assertTrue(any(t.startswith("Space MOV") for t in titles))
         summary = self.approve_all("/api/site/review/" + token, summary)
+        with mock.patch.object(update.update_trial, "run", side_effect=RuntimeError("ne démarre pas")):
+            self.assertIn("ne démarre pas", self.fails(409, self.admin.post, "/api/site/apply/" + token))
+        self.assertNotEqual(place.read_bytes(), own)
         done = self.admin.post("/api/site/apply/" + token)
+        self.assertEqual(place.read_bytes(), own)
         self.assertFalse(done["restarting"])
         with db.connect() as conn:
             self.assertEqual(conn.execute("SELECT name FROM projects WHERE key = 'MOV'").fetchone()[0], "Déménagé")

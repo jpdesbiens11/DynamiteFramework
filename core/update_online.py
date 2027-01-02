@@ -262,7 +262,7 @@ def _run(user, cfg, data_dir, ip, listing):
             update_trial.run(((rel, report["zip"].read(info)) for rel, info in report["files"].items()), report["version"], data_dir)
             _say("Sauvegarde du code et des données, puis écriture du nouveau code", 82,
                  "Copie du code actuel et point de restauration des données…")
-            result = U._apply(ctx, data, "applied", write=write)
+            result = U._apply(ctx, data, "applied", write=write, tried=True)
         _say(None, 94, "Nouveau code écrit ; copie de l'ancien : " + result["backup"])
         if result.get("restarting"):
             _say("Redémarrage du serveur", 96, "Redémarrage… la page attend la nouvelle version.", state="restarting")

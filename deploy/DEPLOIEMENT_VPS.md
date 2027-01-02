@@ -52,6 +52,7 @@
 |---|---|
 | Créer l'équipe | ⚙ Admin → Comptes → Règles d'accès |
 | Mettre à jour | `sudo -u dynamite git -C /opt/dynamite_framework pull --ff-only`, puis `sudo systemctl restart dynamite-framework` |
+| Revenir à la version d'avant (le service ne démarre plus) | `sudo -u dynamite git -C /opt/dynamite_framework reset --keep ORIG_HEAD`, puis `sudo systemctl restart dynamite-framework` |
 | Mot de passe admin oublié | `sudo -u dynamite python3 /opt/dynamite_framework/app_dynamite_framework.py --reset-password admin` |
 | Sauvegardes | ⚙ Admin → Update et sauvegardes |
 | Certificat renouvelé | recopiez les deux fichiers de l'étape 2, puis redémarrez le service |
