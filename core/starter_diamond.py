@@ -26,10 +26,37 @@ screens of Diamond, read from the module so they never drift apart: the general 
 detail view the tertiary ones (no technique function), a flow goes from an input or a function to a function or an
 output. Every item arrives as an AI draft (« Brouillon IA » in its notes). parse() checks, apply() creates.
 """
+import re
+
 from .errors import ApiError
 
 LIMITS = {"functions": 120, "ports": 40, "flows": 200, "parts": 80, "risks": 60, "dfmea": 120, "story": 40, "concepts": 60}
 NOTE = {"fr": "Brouillon IA : à relire par l'équipe.", "en": "AI draft: to be reviewed by the team."}
+
+TAG = re.compile(r"</?[a-z][a-z0-9-]*(\s[^<>]*=[^<>]*)?\s*/?>", re.I)  # a real tag: « > 2 bars et < 5 bars » is not one
+CODES = {"functions": ("parent",), "flows": ("src", "dst", "view"), "parts": ("functions",), "risks": ("function", "owner"),
+         "dfmea": ("function", "test", "owner"), "concepts": ("functions", "owner")}
+
+
+class SpaceTree(list):
+    """The functions that are already in the Space, in the form of the file: read to link the file to them, never checked as if the
+    file held them (the screens accept more of them, and longer)."""
+
+
+def check_codes(raw):
+    """What names another element (a parent, a function, a person) is a text, or a list of texts: anything else is refused by its name."""
+    for name, fields in CODES.items():
+        rows = raw.get(name)
+        if rows is not None and not isinstance(rows, list):
+            _bad(name, "liste attendue.", "écrivez […] à cet endroit, même vide.")
+        for i, row in enumerate(rows or []):
+            for field in fields if isinstance(row, dict) else ():
+                value, path = row.get(field), "{}[{}].{}".format(name, i, field)
+                if field == "functions":
+                    if value and not (isinstance(value, list) and all(isinstance(x, str) for x in value)):
+                        _bad(path, "liste de codes attendue.", "écrivez [\"F1\", \"F2\"], des refs entre guillemets.")
+                elif value is not None and not isinstance(value, str) and (value or field in ("parent", "src", "dst")):
+                    _bad(path, "texte attendu.", "écrivez un seul code entre guillemets, par exemple \"F1\".")
 
 
 def _vocab():
@@ -49,7 +76,7 @@ def _list(raw, name):
         return []
     if not isinstance(value, list):
         _bad(name, "liste attendue.", "écrivez […] à cet endroit, même vide.")
-    if len(value) > LIMITS[name]:
+    if len(value) > LIMITS[name] and not isinstance(value, SpaceTree):
         _bad(name, "{} éléments (au plus {}).".format(len(value), LIMITS[name]), "gardez l'essentiel ; l'équipe complétera dans Diamond.")
     for i, item in enumerate(value):
         if not isinstance(item, dict):
@@ -57,7 +84,8 @@ def _list(raw, name):
     return value
 
 
-def _text(obj, name, path, limit, required=False):
+def _text(obj, name, path, limit, required=False, ours=False):
+    """ours: a text of the Space itself, already accepted by its screen."""
     value = obj.get(name, "")
     if value is None:
         value = ""
@@ -66,9 +94,11 @@ def _text(obj, name, path, limit, required=False):
     value = " ".join(str(value).split())
     if required and not value:
         _bad(path + "." + name, "champ obligatoire vide.", "écrivez quelques mots.")
+    if ours:
+        return value
     if len(value) > limit:
         _bad(path + "." + name, "{} caractères (au plus {}).".format(len(value), limit), "raccourcissez.")
-    if "<" in value and ">" in value:
+    if TAG.search(value):
         _bad(path + "." + name, "balise HTML.", "du texte seulement.")
     return value
 
@@ -100,7 +130,7 @@ def _ref(obj, path, seen):
 
 
 def _functions(raw, v):
-    out, seen, level, primary = [], set(), {}, None
+    out, seen, level, primary, ours = [], set(), {}, None, isinstance(raw.get("functions"), SpaceTree)
     for i, f in enumerate(_list(raw, "functions")):
         path = "functions[{}]".format(i)
         ref = _ref(f, path, seen)
@@ -124,9 +154,9 @@ def _functions(raw, v):
                  "placez-la plus haut, ou donnez-lui le type technique.")
         in_tree = ref == primary or (parent is not None and level[parent][1])
         level[ref] = (depth, in_tree)
-        out.append({"ref": ref, "text": _text(f, "text", path, 160, required=True), "ftype": ftype, "parent": parent,
+        out.append({"ref": ref, "text": _text(f, "text", path, 160, True, ours), "ftype": ftype, "parent": parent,
                     "kano": _choice(f, "kano", path, v["kano"]), "importance": _choice(f, "importance", path, v["importance"]),
-                    "critical": 1 if f.get("critical") is True else 0, "notes": _text(f, "notes", path, 1500),
+                    "critical": 1 if f.get("critical") is True else 0, "notes": _text(f, "notes", path, 1500, False, ours),
                     "primary": ref == primary, "level": depth, "in_tree": in_tree})
     if out and not primary:
         _bad("functions", "aucune fonction primaire.", "la première fonction sans parent est la fonction primaire.")
@@ -162,6 +192,7 @@ def parse(raw, language="fr", test_refs=(), usernames=()):
     raw = raw.get("diamond") or {}
     if not isinstance(raw, dict):
         _bad("", "objet attendu.", "écrivez \"diamond\": {…}, ou retirez la clé.")
+    check_codes(raw)
     v = _vocab()
     functions = _functions(raw, v)
     if not functions and any(raw.get(k) for k in ("ports", "flows", "parts", "dfmea")):
