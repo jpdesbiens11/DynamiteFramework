@@ -199,3 +199,28 @@ class KeptTextsTest(ServerCase):
         for plain in ("Valeur;Lot\n10,1;lot 12", "Lot;Valeur\nlot 12;10,1", "Valeur;Date;Lot\n10,1;;lot 12"):  # no date given: the moment of the entry
             res = self.post("/cplans/measures", {"characteristic_id": cid, "values": plain})
             self.assertEqual((res["added"], res["measurements"][0]["sample"]), (1, "lot 12"))
+
+    # ------------------------------------------------------------ one concept sheet retained per brick
+    def test_a_second_pugh_decision_replaces_the_first_one(self):
+        self.post("/functions", {"text": "Alimenter le produit"})
+        fid = self.get("/functions")["functions"][0]["id"]
+        brick = self.post("/concepts", {"name": "Batterie", "function_ids": [fid]})["concepts"][0]["id"]
+        for title in ("Pile", "Lithium"):
+            self.post("/concepts/{}/sheets".format(brick), {"title": title, "kind": "digital"})
+        state = lambda: ((self.get("/concepts")["concepts"][0]["selected_sheet"] or {}).get("code"),  # noqa: E731
+                         [s["status"] for s in self.get("/sheets")["sheets"]])
+        first = self.post("/pugh", {"title": "Énergie", "concepts": ["CB-1.1", "CB-1.2"], "concept_ids": [brick]})
+        option = lambda answer, name: next(c["id"] for c in answer["concepts"] if c["name"] == name)  # noqa: E731
+        decide = lambda answer, name: self.post("/pugh/{}".format(answer["matrix"]["id"]),  # noqa: E731
+                                                {"status": "decided", "decision_concept_id": option(answer, name)}, "PATCH")
+        reopen = lambda answer: self.post("/pugh/{}".format(answer["matrix"]["id"]), {"status": "draft"}, "PATCH")  # noqa: E731
+        decide(first, "CB-1.2")
+        self.assertEqual(state(), ("CB-1.2", ["open", "selected"]))
+        second = self.post("/pugh/{}/round".format(first["matrix"]["id"]), {"datum_id": option(first, "CB-1.1")})
+        decide(second, "CB-1.1")
+        self.assertEqual(state(), ("CB-1.1", ["selected", "open"]))
+        reopen(second)
+        self.assertEqual(state(), (None, ["open", "open"]))
+        decide(second, "CB-1.2")  # both rounds now say the same: reopening one keeps what the other decided
+        reopen(second)
+        self.assertEqual(state(), ("CB-1.2", ["open", "selected"]))
