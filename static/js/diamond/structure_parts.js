@@ -53,7 +53,6 @@
       "aria-label": "Notes de " + code(p) });
     return el("form", { class: "ag-form dm-form dm-pt-edit", onsubmit: (ev) => {
       ev.preventDefault();
-      state.editing = null;
       run("/parts/" + p.id, { name: name.value, kind: kind.value, notes: notes.value }, "patch");
     } }, el("div", { class: "dm-row" }, field("Nom", name), field("Type", kind)), field("Notes", notes),
     el("div", { class: "dm-actions" }, el("button", { type: "submit", class: "btn btn-small btn-primary" }, "Enregistrer"),
@@ -64,7 +63,6 @@
           p.pns.length ? "ses PN de l'entreprise (" + p.pns.join(", ") + ")" : ""].filter(Boolean);
         if (window.confirm("Effacer " + code(p) + " « " + p.name + " » et ses " + p.functions.length + " lien(s) ? L'action est journalisée."
           + (lost.length ? "\n\nSont effacés avec elle : " + lost.join(" ; ") + "." : ""))) {
-          state.editing = null;
           run("/parts/" + p.id + "/delete", {});
         }
       } }, "Effacer")));

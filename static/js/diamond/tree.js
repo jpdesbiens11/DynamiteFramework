@@ -23,7 +23,10 @@
         state.concepts = await api[method || "post"](D.base(ctx) + path, body || {});
         if (state.concepts.created) { state.selectedConcept = state.concepts.created; state.selected = null; }
         await lines();
-      } catch (err) { toast(err.message, "error"); }
+      } catch (err) {
+        toast(err.message, "error");
+        if (path !== "/concepts/link") return;  // refused: what was typed stays (the list of the bricks goes back to the saved one)
+      }
       D.later(() => draw(holder, ctx, state, run));
     };
     const gridCall = async (call) => {  // 0.60.116 (D-O-129): the grid of the competencies; 0.60.117 (D-O-130): its columns
@@ -43,8 +46,9 @@
           if (newest) state.selected = newest.id;
         }
         await lines();
-      } catch (err) { toast(err.message, "error"); }
+      } catch (err) { toast(err.message, "error"); return false; }  // refused: what was typed stays in the form
       D.later(() => draw(holder, ctx, state, run));
+      return true;
     };
     draw(holder, ctx, state, run);
   }
@@ -176,8 +180,14 @@
 
   function ask(title, done) {
     const input = el("input", { type: "text", maxlength: 160, placeholder: "ex. Éclairer une surface de travail" });
-    let close = null;
-    const form = el("form", { class: "ag-form", onsubmit: (ev) => { ev.preventDefault(); close(); done(input.value); } },
+    let close = null, busy = false;
+    const form = el("form", { class: "ag-form", onsubmit: async (ev) => {
+      ev.preventDefault();
+      if (busy) return;
+      busy = true;
+      if (await done(input.value)) close();
+      busy = false;
+    } },
       field("Fonction (verbe à l'infinitif + complément)", input,
         "Ce que le produit réalise, le plus simplement possible. Elle reçoit le numéro libre suivant (F1, F2…)."),
       el("div", { class: "form-actions" }, el("button", { type: "button", class: "btn", onclick: () => close() }, "Annuler"),

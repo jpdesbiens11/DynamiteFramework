@@ -23,7 +23,7 @@
         if (path.endsWith("/archive")) state.selected = null;
         if (method === "patch") toast("Risque enregistré.", "success");
         if (res.tracked) toast("Ticket " + res.tracked + " créé dans Agile : son status devient celui du risque.", "success");
-      } catch (err) { toast(err.message, "error"); }
+      } catch (err) { toast(err.message, "error"); return; }  // refused: what was typed stays in the form
       D.later(() => draw(holder, ctx, state, run));
     };
     state.redraw = () => D.later(() => draw(holder, ctx, state, run));
