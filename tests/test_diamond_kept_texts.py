@@ -43,3 +43,37 @@ class KeptTextsTest(ServerCase):
             self.assertIn("\ufffd", self.refused(path, body), path)
         self.assertEqual(self.get("/cplans")["plans"][0]["items"][0]["char_label"], "température")
         self.assertEqual([(b["rev"], b["designation"]) for b in self.get("/pn")["bom"]], [("C", "Équerre")])
+
+    # ------------------------------------------------------------ a row of a file finds its own row
+    def dfmea(self):
+        return {r["failure_mode"]: r for r in self.get("/dfmea")["rows"]}
+
+    def test_the_dfmea_csv_finds_its_rows_after_a_deletion_or_a_move(self):
+        for mode, s in (("Trop faible", 5), ("Ne s'allume pas", 8), ("Brûle", 10), ("Clignote", 4)):
+            self.post("/dfmea/rows", {"failure_mode": mode, "severity": s})
+        csv = self.get("/dfmea/export.csv")
+        before = self.dfmea()
+        self.post("/dfmea/rows/{}/delete".format(before["Trop faible"]["id"]))
+        self.post("/dfmea/rows/{}/move".format(before["Clignote"]["id"]), {"index": 0})
+        seen = self.post("/dfmea/import", {"file": csv})
+        self.assertEqual(seen["counts"], {"new": 0, "update": 0, "same": 3, "refused": 1})
+        self.assertIn("Correctif", next(e for e in seen["entries"] if e["kind"] == "refused")["reason"])
+        self.post("/dfmea/import", {"file": csv.replace("Brûle;;10", "Brûle la main;;10"), "mode": "apply"})
+        after = self.dfmea()
+        self.assertEqual({k: r["severity"] for k, r in after.items()}, {"Clignote": 4, "Ne s'allume pas": 8, "Brûle la main": 10})
+        self.assertEqual(after["Brûle la main"]["id"], before["Brûle"]["id"])
+
+    def test_the_code_of_a_deleted_dfmea_row_is_not_given_again(self):
+        gone = self.post("/dfmea/rows", {"failure_mode": "Première"})["created"]
+        csv = self.get("/dfmea/export.csv")
+        self.post("/dfmea/rows/{}/delete".format(gone))
+        self.post("/dfmea/rows", {"failure_mode": "Seconde"})
+        self.assertEqual(self.post("/dfmea/import", {"file": csv, "mode": "apply"})["counts"]["refused"], 1)
+        self.assertEqual(list(self.dfmea()), ["Seconde"])
+
+    def test_a_dfmea_row_with_an_empty_line_is_still_a_new_one(self):
+        self.post("/dfmea/rows", {"failure_mode": "Modèle", "severity": 5})
+        head, row = self.get("/dfmea/export.csv").splitlines()[:2]
+        copy = ";" + row.split(";", 1)[1].replace("Modèle", "Copie")  # a row copied in the spreadsheet, its « Ligne » emptied
+        self.assertEqual(self.post("/dfmea/import", {"file": "\n".join((head, row, copy)), "mode": "apply"})["applied"], {"new": 1, "update": 0})
+        self.assertEqual(sorted(self.dfmea()), ["Copie", "Modèle"])

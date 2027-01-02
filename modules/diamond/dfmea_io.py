@@ -1,13 +1,16 @@
 """Diamond · DFMEA ↔ AI assistant (0.60.104, D-O-116): the import of « Exporter (.csv) » edited in a spreadsheet, or of the
 answer an assistant gave to « Prompt pour l'IA » (ai_prompts.py).
 
-A row of the file names its DFMEA row by « Ligne » (12 or L12, as exported). To catch a DFMEA changed since the export, a row
-whose « Function of Focus Element » names another function than the current row is refused (re-export, or empty « Ligne » to
-create a new row). Read-only columns (RPN, AP, Ticket Agile, Risque projet, Class…) are ignored: a class is decided in the
-DFMEA, a ticket followed from it. Every value goes through dfmea._fields, the rules of the screen (ratings 1 to 10, the
-function in the tree, the key test in the Test Base, the owner a member of the Space). A new row is placed after the last row of
-its function. Each write is journalled; nothing is deleted.
+A row of the file names its DFMEA row by « Code » (D-12, as exported: it stays with its row when lines are deleted or moved), else
+by « Ligne » (12 or L12); an empty « Ligne » creates a new row. To catch a DFMEA changed since the export, a row whose « Function
+of Focus Element » names another function than the current row is refused (re-export, or empty « Ligne » to create a new row).
+Read-only columns (RPN, AP, Ticket Agile, Risque projet, Class…) are ignored: a class is decided in the DFMEA, a ticket followed
+from it. Every value goes through dfmea._fields, the rules of the screen (ratings 1 to 10, the function in the tree, the key test
+in the Test Base, the owner a member of the Space). A new row is placed after the last row of its function. Each write is
+journalled; nothing is deleted.
 """
+import re
+
 from core import audit, db
 
 from . import actions as ACT
@@ -148,12 +151,19 @@ def _wanted(row, cur, ctx_data):
 
 def plan(conn, pid, rows):
     current = {r["line"]: r for r in DF.rows(conn, pid)}
+    line_of = {r["id"]: r["line"] for r in current.values()}
     data = _context(conn, pid)
     out = []
     for n, row in rows:
         ok, raw = IO.get(row, *LINE)
         line = IO.number(raw, "L") if ok and raw.strip() else None
+        kept = re.fullmatch(r"D-(\d+)", IO.get(row, "Code")[1].strip(), re.I)
+        if kept and raw.strip():
+            line = line_of.get(int(kept.group(1)))
         try:
+            if kept and raw.strip() and line is None:
+                raise Refused("{} n'est plus dans ce DFMEA (ligne effacée depuis l'export ?). Correctif : réexportez, ou videz « Ligne » pour "
+                              "créer une nouvelle ligne.".format(kept.group()))
             if ok and raw.strip() and line not in current:
                 raise Refused("L{} n'existe pas dans ce DFMEA. Correctif : réexportez, ou videz « Ligne » pour créer une nouvelle ligne.".format(raw))
             cur = current.get(line)
