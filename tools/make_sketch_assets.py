@@ -7,7 +7,7 @@ Writes (all local, no text inside the images, docs/DESIGN.md), each one twice, f
 - static/img/marks[-term]/<key>.svg      the model of each tool (left panel, Dashboard), and the signs of what is not a tool: visual_models.py;
 - static/img/ticks[-term]/<kind>.svg     check boxes: visual_flat.py;
 - static/img/sketch/{hero,site,empty}[-term].svg   sign-in page, map of the site, empty pages: visual_site.py, visual_models.py;
-- static/img/{story,competencies,forge}[-term].svg   the coloured pictograms of Diamond and of Forge (tools/*_pictos.py, competency_icons.py).
+- static/img/{story,competencies,forge,bench}[-term].svg   the coloured pictograms of Diamond and of Forge (tools/*_pictos.py, competency_icons.py).
 The small icon of a tool shows the same object as its model (0.7.0, D-F-050).
 """
 import sys
@@ -16,6 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sketch_rough import Pen  # noqa: E402
 import competency_icons  # noqa: E402  (0.60.116, D-O-129: icons of the competencies of Diamond)
+import bench_pictos  # noqa: E402  (0.8.0, D-F-065: pictograms of the test bench)
 import forge_pictos  # noqa: E402  (0.6.0, D-F-038: pictograms of Forge)
 import story_pictos  # noqa: E402  (0.60.51, D-O-060: pictograms of the Diamond Storyline)
 import visual_flat  # noqa: E402
@@ -68,6 +69,7 @@ def main():
         write("story{}.svg".format(tail), story_pictos.sprite(Pen, HL, term=night))
         write("competencies{}.svg".format(tail), competency_icons.sprite(Pen, HL, term=night))
         write("forge{}.svg".format(tail), forge_pictos.sprite(Pen, HL, term=night))
+        write("bench{}.svg".format(tail), forge_pictos.sprite(Pen, HL, term=night, pictos=bench_pictos.PICTOS, name="bench"))
     (ROOT.parent / "favicon.svg").write_text(favicon_svg() + "\n", encoding="utf-8")
     print("{} icons, {} models, {} signs, 3 illustrations, favicon, {} pictograms of the Storyline, {} of Forge, in the two themes".format(
         len(visual_flat.TOOLS) + len(visual_flat.ICONS), len(visual_models.MODELS), len(SIGNS), len(story_pictos.PICTOS), len(forge_pictos.PICTOS)))

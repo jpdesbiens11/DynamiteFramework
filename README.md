@@ -58,6 +58,8 @@ Une fois la vague reçue, on choisit la suivante, et le chantier continue.
 
 ![Modèles et coûts : le même outil par le web, par API, sur un GPU acheté ou loué, mois après mois](docs/img/modeles_couts.jpg)
 
+![Banc d'essai : les mêmes petits travaux donnés à trois modèles inventés, et l'étage où chacun s'arrête](docs/img/banc_essai.jpg)
+
 ![Stratégie : la présentation à la direction, calculée avec les données du Space](docs/img/strategie.jpg)
 
 ![Projets pilotes : ce que l'idée rapporterait, et avec quoi on la met en place](docs/img/pilotes.jpg)
@@ -72,7 +74,7 @@ Une fois la vague reçue, on choisit la suivante, et le chantier continue.
 
 Diamond et les autres outils viennent de [DynamiteAgile](https://github.com/jpdesbiens11/Dynamite-Agile), et servent la même
 transformation : Dynamite (wiki), Agile (backlog, sprints, change management), Goldmine (besoins et requirements), Testing
-(les essais qui prouvent qu'un risque est contrôlé), Exploration (plan et Gantt), Tools, Training et Timesheet. Un Space
+(les essais qui prouvent qu'un risque est contrôlé, et le banc d'essai des modèles d'IA), Exploration (plan et Gantt), Tools, Training et Timesheet. Un Space
 peut ne garder que les outils utiles : le **software seul** marche aussi bien que software, mécanique et hardware ensemble.
 Un Space de DynamiteAgile s'importe ici, avec son Diamond.
 

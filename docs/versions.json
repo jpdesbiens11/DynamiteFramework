@@ -1,4 +1,12 @@
 {"versions": [
+  {"version": "0.8.0", "date": "2027-01-02",
+   "summary": {"fr": "Un banc d'essai pour les modèles d'IA : jusqu'où chacun tient, en combien de temps, à quel prix.",
+               "en": "A test bench for AI models: how far each one holds, in how much time, at what price."},
+   "changes": ["Testing → Banc d'essai : sept étages de simulation thermique, sept de code Python. Chaque étage ajoute une seule difficulté, et sa réponse est connue.",
+               "Un seul fichier à lancer dans Spyder interroge les modèles de votre poste et vérifie leurs réponses. Un modèle sur un site web : copier, coller.",
+               "Une question piège par échafaudage : il manque une donnée. On voit qui le dit, et qui l'invente.",
+               "Vos propres cas, avec la réponse que vous connaissez. Un cas marqué « reste au bureau » n'est jamais envoyé à un modèle en ligne.",
+               "Le résultat se porte dans Forge, sur l'option de ce modèle, à côté de son coût. Une personne conclut."]},
   {"version": "0.7.5", "date": "2027-01-02",
    "summary": {"fr": "Des correctifs : un fichier réimporté ne change plus rien à tort, un résultat garde son critère, une version ne s'installe qu'une fois essayée.",
                "en": "Fixes: a file imported again no longer changes anything by mistake, a result keeps its criterion, a version is installed only once tried."},

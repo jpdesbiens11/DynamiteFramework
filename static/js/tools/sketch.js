@@ -82,7 +82,7 @@
       costs: "options", nuggets: "nuggets", dexport: "transfer" },
     exploration: { plan: "exploration", people: "competencies", transfer: "transfer" },
     timesheet: { semaine: "timesheet", approbation: "approve", export: "transfer", projets: "spaces" },
-    testing: { "": "testing", measures: "gains", plans: "cplans", verification: "approve", lists: "settings" },
+    testing: { "": "testing", measures: "gains", bench: "kt", plans: "cplans", verification: "approve", lists: "settings" },
     training: { "": "training", topics: "backlog", plan: "mine", admin: "edit", workflow: "process" },
     generator: { generer: "edit", registre: "archive" },
     "": { debuter: "debuter", dynamite: "dynamite", help: "help", dashboard: "dashboard", settings: "settings", objectives: "objectives", aipack: "aipack", changes: "history" },

@@ -8,7 +8,7 @@ requirement names its tests in « Test Procedure » (modules/agile/goldmine.py
 calls catalog.check_refs), and each test record lists the requirements that
 cite it.
 """
-from . import bundles, catalog, docx_tests, evidence, lists, measures, plans, results_docx, review, tests_api, verification
+from . import bench, bench_api, bundles, catalog, docx_tests, evidence, lists, measures, plans, results_docx, review, tests_api, verification
 from .search import search, change_link  # noqa: F401  (core search hook, D-B-076)
 from .evidence import on_restore  # noqa: F401  (core lot v0.10 hook; 0.60.94, D-O-100)
 
@@ -224,9 +224,24 @@ MIGRATIONS.append((9, """
     ALTER TABLE testing_results ADD COLUMN criterion TEXT;
 """))
 
+MIGRATIONS.append((10, bench.MIGRATION))
+
 TP = r"/api/testing/plans/(?P<code>TP-\d{3,})"
 ME = r"/api/testing/measures/(?P<code>ME-\d+)"
+BE = r"/api/testing/bench"
 ROUTES = [
+    ("GET", BE, bench_api.api_board, "user"),  # 0.8.0 (D-F-065): the bench of the AI models
+    ("POST", BE + r"/start", bench_api.api_start, "user"),
+    ("GET", BE + r"/kit", bench_api.api_kit, "user"),
+    ("POST", BE + r"/import", bench_api.api_import, "user"),
+    ("POST", BE + r"/cases", bench_api.api_case_create, "user"),
+    ("GET", BE + r"/cases/(?P<number>\d+)", bench_api.api_case, "user"),
+    ("PATCH", BE + r"/cases/(?P<number>\d+)", bench_api.api_case_update, "user"),
+    ("POST", BE + r"/models", bench_api.api_model_create, "user"),
+    ("PATCH", BE + r"/models/(?P<number>\d+)", bench_api.api_model_update, "user"),
+    ("POST", BE + r"/models/(?P<number>\d+)/forge", bench_api.api_model_forge, "user"),
+    ("POST", BE + r"/tries", bench_api.api_try, "user"),
+    ("PATCH", BE + r"/tries/(?P<tid>\d+)", bench_api.api_try_update, "user"),
     ("GET", r"/api/testing/measures", measures.api_list, "user"),  # 0.2.0 (D-F-019)
     ("POST", r"/api/testing/measures", measures.api_create, "user"),
     ("PATCH", ME, measures.api_update, "user"),

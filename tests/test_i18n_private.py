@@ -23,7 +23,7 @@ SHOWN = set("""
     headframe_challenges headframe_criteria headframe_facts headframe_fmea headframe_functions headframe_gains
     headframe_options headframe_pilots headframe_processes headframe_pulses headframe_risk_tests headframe_risks
     headframe_settings headframe_steps headframe_tools headframe_trainings headframe_waves projects
-    testing_bundles testing_evidence testing_history testing_lists testing_measures testing_plans testing_results
+    testing_bench_cases testing_bench_models testing_bench_tries testing_bundles testing_evidence testing_history testing_lists testing_measures testing_plans testing_results
     testing_samples testing_tests timesheet_budget_lines timesheet_budget_sets timesheet_projects tools_idea_links
     tools_idea_stars tools_idea_votes tools_ideas tools_ideation tools_ideation_people tools_kt tools_kt_alts
     tools_kt_criteria tools_kt_risks tools_kt_scores training_topics

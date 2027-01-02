@@ -26,6 +26,9 @@ faire se refont en co-intelligence. Les deux existent et se complètent.
 - **Aucun prix dans le code** : le prix d'un modèle ou d'une machine se tape avec sa page et sa date (D-F-017). Ceux de DEMO portent
   « prix inventés » dans leur nom.
 - **Estimé, mesuré, prouvé** ne se mélangent pas ; « prouvé » vient seulement d'une mesure conclue dans Testing (D-F-019).
+- **Le banc d'essai des modèles d'IA** (Testing) : le serveur n'interroge aucun modèle et ne lance jamais un code reçu (D-F-066). Un cas de départ
+  a sa réponse refaite par un autre calcul dans `tests/test_bench_cases.py`. Aucun résultat d'un vrai modèle dans le dépôt : ceux de DEMO sont
+  inventés et le disent.
 - **Un risque élevé est contrôlé quand son essai a réussi**, jamais parce que son action est cochée.
 - **Une seule vague à la fois** ; terminer malgré un risque non prouvé demande une raison écrite. Un pilote disruptif confié à une équipe à
   part n'attend pas les vagues, mais il a ses clôtures (D-F-027).

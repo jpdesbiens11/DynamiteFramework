@@ -12,6 +12,7 @@ Parts and their tables:
   goldmine     requirements and needs (requirement tickets), agile_requirements, Q&A, Pugh matrices
   testing      the Test Base (testing_tests + history) of a Space, or the reference catalogue (copied lazily, D-B-097); the measures too,
                when Forge comes from the same Space: a measure of nothing says nothing
+               (0.8.0: the questions of the test bench always, its models and their answers under the same condition)
   exploration  the plan (Gantt)
   headframe    the processes, steps, activities, tools and agents, gains, waves, pilots, satisfaction, risks, process DFMEA,
                the options (models and costs) and the trainings with their lessons
@@ -32,14 +33,15 @@ from .errors import ApiError
 PARTS = ("dynamite", "agile", "goldmine", "headframe", "diamond", "testing", "exploration", "tools", "members")
 LABELS = {"dynamite": "Dynamite (wiki)", "agile": "Agile (tickets, Sprints, réglages)", "goldmine": "Goldmine (Requirements, needs, Q&A, Pugh)",
           "headframe": "Forge (processus, outils, pilotes, risques, gains)", "diamond": "Diamond (arbre, structure, briques, pièces, risques, DFMEA)",
-          "testing": "Testing (Test Base, mesures)", "exploration": "Exploration (Gantt)", "tools": "Tools (idéation, Kepner-Tregoe)",
+          "testing": "Testing (Test Base, mesures, banc d'essai)", "exploration": "Exploration (Gantt)", "tools": "Tools (idéation, Kepner-Tregoe)",
           "members": "Membres et droits"}
 INFRA = ("agile_settings", "agile_workflows", "agile_statuses", "agile_transitions", "agile_issue_types", "agile_labels",
          "agile_versions")
 ISSUE_CHILDREN = ("agile_comments", "agile_history", "agile_issue_labels", "agile_links", "agile_changes", "agile_change_items")
 GOLDMINE = ("agile_requirements", "goldmine_qa", "goldmine_qa_events", "goldmine_pugh", "goldmine_pugh_concepts",
             "goldmine_pugh_criteria", "goldmine_pugh_scores")
-MEASURES = ("testing_measures", "testing_samples")  # 0.2.0 (D-F-019): the real gains, run by run
+MEASURES = ("testing_measures", "testing_samples",  # 0.2.0 (D-F-019): the real gains, run by run
+            "testing_bench_models", "testing_bench_tries")  # 0.8.0 (D-F-065): the AI models tried, tied to the options of Forge; the questions go with the Test Base
 DIAMOND = ("diamond_functions", "diamond_ports", "diamond_flows", "diamond_positions", "diamond_parts", "diamond_part_functions",
            "diamond_risks", "diamond_dfmea", "diamond_story_scenes", "diamond_cost_settings", "diamond_cost_nre", "diamond_cost_parts",
            "diamond_class_settings", "diamond_class_customers", "diamond_class_decisions",  # 0.60.101 (D-O-108): classes CC / SC
@@ -75,7 +77,7 @@ def _tables_of(part, infra):
     if part == "goldmine":
         return (INFRA if infra else ()) + ("agile_issues",) + ISSUE_CHILDREN + GOLDMINE
     if part == "testing":
-        return ("testing_tests", "testing_history") + MEASURES
+        return ("testing_tests", "testing_history", "testing_bench_cases") + MEASURES
     if part == "headframe":
         from modules.headframe import TABLES
         return ("training_topics",) + TABLES  # 0.2.0: the lessons of its trainings (_plan keeps only those)

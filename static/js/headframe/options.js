@@ -173,7 +173,8 @@
     ui.editable ? el("div", { class: "hf-wave-actions" }, o.status === "chosen" ? null : el("button", { type: "button", class: "btn btn-small btn-primary", disabled: o.data_ok === "no", onclick: () => ui.run("post", "/options/" + o.id + "/choose", {}, (r) => (r.cost_known ? o.code + " retenue. Son coût est maintenant celui de l'outil." : o.code + " retenue.")) }, "Retenir"),
       o.status === "idea" ? null : el("button", { type: "button", class: "btn btn-small", onclick: () => set("idea", o.code + " remise à comparer.") }, "Remettre à comparer"),
       o.status === "dropped" ? null : el("button", { type: "button", class: "btn btn-small", onclick: () => set("dropped", o.code + " écartée.") }, "Écarter")) : null,
-    !tool || H.isAi(tool) ? [el("h3", null, "Ses réponses sont-elles bonnes ?"), el("p", { class: "muted" }, "Donnez-lui des cas dont vous connaissez la réponse, et comptez. Un classement public ne dit rien de votre travail."), H.measure(ui, "option", o)] : null);
+    !tool || H.isAi(tool) ? [el("h3", null, "Ses réponses sont-elles bonnes ?"), el("p", { class: "muted" }, "Donnez-lui des cas dont vous connaissez la réponse, et comptez. Un classement public ne dit rien de votre travail."),
+      el("p", null, el("a", { href: "#/testing/" + ui.ctx.key + "/bench", "data-new": "F0.8.0-option-bench" }, "L'essayer au banc d'essai")), H.measure(ui, "option", o)] : null);
   };
 
   /* the six places, drawn: where the work is done, what it suits, what to know. Open while there is nothing to compare yet */

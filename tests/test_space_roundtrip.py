@@ -67,6 +67,24 @@ class SpaceRoundTripTest(ServerCase):
         self.assertEqual(b["totals"]["proven_year"], a["totals"]["proven_year"])
         self.assertEqual([(x["code"], (x["proof"] or {}).get("runs")) for x in b["steps"]], [(x["code"], (x["proof"] or {}).get("runs")) for x in a["steps"]])
 
+    def test_02c_the_bench_follows_too(self):
+        """0.8.0 (D-F-065): the questions go with the Test Base; the models and what they answered, when their options of Forge come along."""
+        def bench(key):
+            board = self.raw.get("/api/testing/bench?space=" + key)
+            return board, [(m["code"], m["name"], m["heights"], (m["option"] or {}).get("name"), m["cost"]) for m in board["models"]]
+        whole, (here, models) = self.raw.post("/api/admin/projects/1/copy", {"key": "BANCA", "name": "Copie du banc", "parts": ["headframe", "testing"]}), bench("DEMO")
+        self.assertEqual(len(models), 3)
+        self.assertTrue(any(cost for *_rest, cost in models))
+        there, copied = bench("BANCA")
+        self.assertEqual(copied, models)
+        self.assertEqual(there["ladders"], here["ladders"])
+        ids = [{m["option"]["id"] for m in b["models"] if m["option"]} for b in (here, there)]
+        self.assertFalse(ids[0] & ids[1])  # the options of the copy, not those of DEMO
+        self.raw.post("/api/admin/projects/1/copy", {"key": "BANCB", "name": "Copie des questions", "parts": ["testing"]})
+        alone, none = bench("BANCB")
+        self.assertEqual(([len(lad["steps"]) for lad in alone["ladders"]], none), ([8, 8], []))
+        self.assertTrue(whole["project"]["id"])
+
     def test_03_backup_delete_restore_is_identical(self):
         before = fingerprint("DEMO")
         totals = self.raw.get("/api/headframe/p/1")["totals"]

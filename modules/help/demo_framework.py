@@ -1,12 +1,13 @@
 """Fills Forge of the DEMO Space with the fictitious simulation team of demo_framework_data.py (then demo_framework_ai.py, demo_framework_tracks.py
-and demo_framework_ideas.py; Diamond with demo_framework_diamond.py; the two linked by demo_framework_branches.py; its challenges with demo_framework_challenges.py), once, through the routes of the
+and demo_framework_ideas.py; Diamond with demo_framework_diamond.py; the two linked by demo_framework_branches.py; its challenges with demo_framework_challenges.py;
+the test bench of the AI models with demo_framework_bench.py), once, through the routes of the
 screens (LocalApi): every rule is checked and every write journalled, as for a person."""
 import copy
 import datetime as dt
 
 from core import db
 
-from . import demo_framework_ai, demo_framework_branches, demo_framework_challenges, demo_framework_data as D, demo_framework_diamond, demo_framework_ideas, demo_framework_tracks
+from . import demo_framework_ai, demo_framework_bench, demo_framework_branches, demo_framework_challenges, demo_framework_data as D, demo_framework_diamond, demo_framework_ideas, demo_framework_tracks
 from .local_api import LocalApi
 
 SETTING = "demo_framework"
@@ -16,6 +17,7 @@ SETTING_IDEAS = "demo_framework_ideas"  # 0.5.0: what each proof of concept shou
 SETTING_DIAMOND = "demo_framework_diamond"  # 0.5.0: the same team seen in Diamond, by its functions
 SETTING_BRANCHES = "demo_framework_branches"  # 0.6.0: Diamond and Forge linked, and two more kinds of work
 SETTING_CHALLENGES = "demo_framework_challenges"  # 0.6.0: why this team renovates at all
+SETTING_BENCH = "demo_framework_bench"  # 0.8.0: the test bench, with invented models
 
 
 def ensure(ctx):
@@ -24,7 +26,8 @@ def ensure(ctx):
     if pid is None:
         return False
     parts = ((SETTING, fill), (SETTING_AI, demo_framework_ai.fill), (SETTING_TRACKS, demo_framework_tracks.fill), (SETTING_IDEAS, demo_framework_ideas.fill),
-             (SETTING_DIAMOND, demo_framework_diamond.fill), (SETTING_BRANCHES, demo_framework_branches.fill), (SETTING_CHALLENGES, demo_framework_challenges.fill))
+             (SETTING_DIAMOND, demo_framework_diamond.fill), (SETTING_BRANCHES, demo_framework_branches.fill), (SETTING_CHALLENGES, demo_framework_challenges.fill),
+             (SETTING_BENCH, demo_framework_bench.fill))
     done = {r["key"] for r in ctx.conn.execute("SELECT key FROM app_settings WHERE key IN ({})".format(", ".join("?" * len(parts))), tuple(key for key, _part in parts))}
     if len(done) == len(parts):
         return False
