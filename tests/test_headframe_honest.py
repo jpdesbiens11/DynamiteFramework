@@ -122,6 +122,24 @@ class ProvenSomewhereTest(HonestCase):
         code = self.prove("lead", p, (20,), (19,))
         self.assertEqual((self.check("gain")["state"], code + " : le gain mesuré reste sous la promesse" in self.advice("gains")), ("stop", True))
 
+    def test_the_guide_and_the_exports_read_what_is_proven(self):
+        _p, s, a = self.tree()
+        self.start(s)
+        g = self.add("gains", title="Un contrat", kind="client_kept", amount=50000)
+        self.assertIn("notez les heures réelles de A-1", self.advice("compare"))
+        self.assertIn("sur quoi s'appuie ce montant", self.advice("gains"))
+        self.prove("activity", a, (20,), (4,))
+        self.prove("gain", g, after=(48000,))
+        self.assertNotIn("notez les heures réelles", self.advice("compare"))
+        self.assertNotIn("sur quoi s'appuie ce montant", self.advice("gains"))
+        self.assertEqual((self.sheet("compare")[0]["Heures mesurées"], self.sheet("gains")[0]["Mesuré"]), ("4", "48000"))
+
+    def test_a_step_timed_as_a_whole_does_not_ask_for_its_activities(self):
+        _p, s, _a = self.tree()
+        self.start(s)
+        self.prove("step", s, (20,), (5,))
+        self.assertNotIn("notez les heures réelles", self.advice("compare"))
+
 
 if __name__ == "__main__":
     unittest.main()

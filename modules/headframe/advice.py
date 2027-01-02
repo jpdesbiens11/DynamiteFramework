@@ -4,7 +4,7 @@
 Within a level, the lines stand in the order of the building site (labels.SITE, 0.4.0, D-F-033): survey, plans, budget, safety, sample room,
 works, handover. A line belongs to the phase of its page, unless it says another one: the satisfaction « before » is part of the survey.
 """
-from . import advice_ai, labels as L
+from . import advice_ai, labels as L, reality
 
 FEW_ANSWERS = 5  # below, a person may be recognised in the mean (home choice)
 
@@ -111,6 +111,8 @@ def build(d, today):
         else:
             best = max((e for e in d["steps"] if e["open"] and e["priority"] is not None), key=lambda e: (e["priority"], -e["number"]))
             say("do", "priorities", "{} : commencez par cette étape. C'est elle qui rapporte le plus pour l'effort demandé.".format(best["code"]), best["code"])
+    runs = {p["id"] for p in d["processes"] if reality.closed(p["proof"])}
+    proven = {e["id"] for e in d["steps"] if reality.closed(e["proof"]) or e["process_id"] in runs}  # timed as a whole: its activities need no time of their own
     for w in active:
         if w["open_risks"]:
             say("stop", "risks", "{} : sans essai réussi, la vague {} ne peut pas se terminer.".format(", ".join(w["open_risks"][:6]), w["code"]), w["open_risks"][0])
@@ -121,7 +123,7 @@ def build(d, today):
         crowd = len(w["steps"]) - s["wave_limit"]
         if crowd > 0:
             say("tip", "priorities", "{} porte {} étapes, {} de plus que votre limite. Gardez les meilleures.".format(w["code"], len(w["steps"]), crowd), w["code"])
-        blind = [a for a in d["activities"] if a["step_id"] in w["steps"] and a["actor_after"] != "none" and a["hours_measured"] is None]
+        blind = [a for a in d["activities"] if a["step_id"] in w["steps"] and a["actor_after"] != "none" and a["real"] is None and a["step_id"] not in proven]
         if blind:
             say("tip", "compare", "{} est en cours : notez les heures réelles de {}, pour remplacer l'estimation par une mesure.".format(w["code"], _codes(blind, 3)), blind[0]["code"], phase="works")
 
@@ -184,7 +186,7 @@ def build(d, today):
     blank = [g for g in d["gains"] if g["amount"] is None and g["real"] is None]
     if blank:
         say("tip", "gains", "{} : montant à chiffrer, même en ordre de grandeur. Sans lui, le gain ne compte pas.".format(_codes(blank)), blank[0]["code"], phase="budget")
-    unproved = [g for g in d["gains"] if g["amount"] and not g["evidence"] and g["measured"] is None]
+    unproved = [g for g in d["gains"] if g["amount"] and not g["evidence"] and g["real"] is None]
     if unproved:
         say("tip", "gains", "{} : sur quoi s'appuie ce montant ? Écrivez-le, même en une phrase.".format(_codes(unproved)), unproved[0]["code"], phase="budget")
     halted = {p["id"] for p in d["pilots"] if p["decision"] == "stop"}
