@@ -1,6 +1,6 @@
 # État du projet
 
-**Version 0.7.5** — Diamond étudie la situation actuelle ; une de ses fonctions devient en un clic un processus de Forge, l'atelier où l'on
+**Version 0.7.6** — Diamond étudie la situation actuelle ; une de ses fonctions devient en un clic un processus de Forge, l'atelier où l'on
 refait les processus et les outils, du relevé de l'existant à la réception. Avant tout cela, une page dit quels défis l'entreprise affronte. S'ouvre aussi sur GitHub, derrière un mot de passe admin.
 Essayée sur un poste de développement ; pas encore utilisée par une équipe réelle.
 
@@ -12,7 +12,24 @@ Essayée sur un poste de développement ; pas encore utilisée par une équipe r
   et échéancier (modèles et coûts, comparaison des branches, priorités et vagues, stratégie), sécurité (analyse de risques, DFMEA), pièce témoin (projets pilotes),
   travaux (formation, déploiement), réception (gains, satisfaction). Avec l'échafaudage, le guide en direct, les exports CSV, « ↔ IA » et
   le cadre transporté d'un Space à l'autre.
-- **Nouveau en 0.7.5** : des correctifs, aucun écran nouveau.
+- **Nouveau en 0.7.6** : des correctifs, aucun écran nouveau.
+  - **Deux personnes à la fois** (D-F-060). Deux créations au même instant réussissent ; « un seul à la fois » tient ; un double clic n'envoie qu'une fois ;
+    deux clics rapides montrent la page du second. Pendant un retour à un point, un enregistrement est refusé au lieu d'être perdu ;
+  - **Forge** (D-F-061, D-F-062, D-F-063). « À chiffrer » à la place d'un rang quand la valeur manque ; pas de « prouvé » sans « avant » ; les heures de « Qui
+    fait le travail » sont par an ; la présentation nomme ce qu'elle ne compte pas. Un import ne déclare plus un projet pilote terminé, et le
+    fichier d'une autre entreprise arrive comme nouveau. Une étape d'une vague terminée y reste ;
+  - **Testing et Goldmine** (D-F-061). « Sans preuve » à côté d'un résultat sans fichier ; le PDF de résultats remplacé reste ouvrable ; « Verified »
+    avec un essai « Failed » demande une raison, gardée ;
+  - **Agile, feuille de temps, Exploration.** Les classeurs Q&R suivent leur Space dans les sauvegardes ; au-delà de 500 tickets, l'écran le dit ; une
+    semaine copiée ne vide rien ; le plan garde sa place à l'écran après chaque changement ;
+  - **Wiki et paquet IA.** L'aperçu dit ce qui n'est pas repris ; une réponse qui contient du code est lue ; « Appliquer » écrit le fichier montré ;
+  - **Serveur.** Un `git pull` prend d'abord un point « Avant la mise à jour ». Dix mots de passe faux dans une session ouverte, et la question attend
+    15 minutes. Un texte qui commence par « = » reste un texte dans les CSV. Une demande inhabituelle reçoit un refus clair ;
+  - **Messages** (D-F-064). Ils disent quoi faire et se lisent en anglais ;
+  - **Diamond**, sans écran nouveau : un code en liste, un .zip protégé ou un enregistrement voisin ne font plus tomber un import ; une ligne de PFMEA sans
+    opération se voit ; une branche hors de l'arbre sort entière dans draw.io et PowerPoint ; un texte coupé porte « … » ; un prix manquant est dit aussi
+    sur le papier ; un risque fermé n'est plus « à traiter » pour Bob.
+- **Venu avec 0.7.5** : des correctifs, aucun écran nouveau.
   - **Testing** (D-F-056). Un résultat garde son critère ; l'écran et le Word disent s'il a changé depuis. Une note ajoutée à une vieille
     campagne ne ramène plus son résultat ;
   - **Agile** (D-F-057). Un status qui porte un contrôle garde son nom. Un fichier de questions renvoyé en retard n'apporte que ce que le client a
