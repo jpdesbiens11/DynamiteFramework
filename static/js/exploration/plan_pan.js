@@ -129,8 +129,11 @@
 
   /* « Plein écran » of the plan page (D-O-151): only the Gantt -- no top bar, no side menu, no browser bar (the screen's
      full screen, Fullscreen API, on the whole document so that dialogs and pickers still show). Esc or the button leaves.
-     `alone`: the Gantt window (#/exploration/KEY/full) -- always full; the button opens the plan in this window. */
+     `alone`: the Gantt window (#/exploration/KEY/full) -- always full; the button opens the plan in this window.
+     A page rebuilt after a change comes in already full when the one it replaces was (exploration.js, `again`). */
+  let forget = () => {};  // the listeners of the page that this one replaces
   function fullscreen(page, button, redraw, alone) {
+    forget();
     const isOn = () => page.classList.contains("ex-full");
     const label = () => { button.textContent = isOn() ? "✕ Quitter le plein écran" : "⛶ Plein écran"; };
     const key = (ev) => { if (ev.key === "Escape" && !document.querySelector(".modal-backdrop, .ex-pop")) toggle(false); };
@@ -150,14 +153,18 @@
     const change = () => { if (!screenOn() && isOn() && !alone) toggle(false); };  // Esc handled by the browser
     document.addEventListener("fullscreenchange", change);
     button.addEventListener("click", () => toggle(!isOn()));
-    window.addEventListener("hashchange", () => {
+    forget = () => {
       document.removeEventListener("keydown", key);
       document.removeEventListener("fullscreenchange", change);
+    };
+    window.addEventListener("hashchange", () => {
+      forget();
       document.documentElement.classList.remove("ex-full-doc");
     }, { once: true });
-    if (alone) {
+    if (alone || isOn()) {
       page.classList.add("ex-full");
       document.documentElement.classList.add("ex-full-doc");
+      if (!alone) document.addEventListener("keydown", key);
     }
     label();
   }
