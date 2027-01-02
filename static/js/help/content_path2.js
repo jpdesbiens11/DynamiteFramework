@@ -9,22 +9,22 @@
       summary: "La Test Base, les procédures, les plans pour un fournisseur, les listes centrales.",
       blocks: [
         ["p", "**Testing** (après Dynamite) : les tests possibles, par sujet — **processus et co-intelligence** (sortie d'une IA contre des cas de référence, contrôle humain, règle sur les données…), performance fonctionnelle, sécurité électrique, EMC, thermique, environnement, indice de protection (IP), mécanique et chute, service life, matériaux (RoHS), électronique et software, ergonomie, production, vérification sans test."],
-        ["tip", "Une **Test Base par Space** : TESTING est le catalogue de référence ; chaque Space en reçoit sa propre copie à sa première ouverture (Testing → Space), modifiable sans toucher les autres. Les requirements d'un Space citent les tests de sa propre base ; les listes centrales et les procédures (wiki TESTING) restent communes. La liste déroulante en haut de la marge gauche, comme dans Goldmine et Dynamite, dit toujours dans quel Space vous êtes et change de Space en gardant la même vue."],
+        ["tip", "Une **Test Base par Space** : le Space de référence garde le catalogue ; chaque Space en reçoit sa propre copie à sa première ouverture (Testing → Space), modifiable sans toucher les autres. Les requirements d'un Space citent les tests de sa propre base ; les listes centrales et les procédures (pages Dynamite du Space de référence) restent communes. La liste déroulante en haut de la marge gauche, comme dans Goldmine et Dynamite, dit toujours dans quel Space vous êtes et change de Space en gardant la même vue."],
         ["steps", [
           "**Test Base** : filtrez (texte, Subject, standard, category **Standard** / **Industry Practice** / **Custom Test**, status, niveau, méthode, cité ou non par un requirement). « Exporter la sélection » n'envoie que les lignes affichées ; « Importer (CSV) » montre un aperçu avant d'écrire.",
-          "La fiche d'un test : objectif, acceptance criteria, moyens, **source** (standard et section), **lieu**, **équipements**, **fonctions**, sa **procédure** (page du wiki TESTING) et **les requirements qui la citent** dans tous vos Spaces. « Nouveau Test » : l'identifiant suit le sujet (TST-CUS-23…), il démarre en Draft.",
+          "La fiche d'un test : objectif, acceptance criteria, moyens, **source** (standard et section), **lieu**, **équipements**, **fonctions**, sa **procédure** (page Dynamite) et **les requirements qui la citent** dans tous vos Spaces. « Nouveau Test » : l'identifiant suit le sujet (TST-CUS-23…), il démarre en Draft.",
           "**Mesures (gains réels)** : la même étape chronométrée avant et après un changement, un point par fois. Quand il y en a assez, une personne conclut : prouvé, ou pas. Forge lit le résultat et remplace l'estimation.",
           "**Test Plans** (fournisseurs externes) : cochez des tests dans la Test Base, « Créer un plan de test avec la sélection », choisissez le fournisseur (liste Test Location). « Générer le plan (.docx) » reprend les procédures et les fiches ; le reste est marqué « À COMPLÉTER ». Cycle : Draft → Sent to Supplier → Results Received (« Joindre les résultats (PDF) », obligatoire) → Closed.",
           "**Exporter en Word (.docx)** : les tests affichés deviennent une spécification de tests au gabarit Word, regroupés par sujet, fonction ou lieu."]],
         ["h", "Les listes centrales"],
-        ["p", "Testing → Listes : Test Equipment, Test Locations, Product Functions, Acronyms, Definitions. Jamais de texte libre : seul un Admin du Space TESTING ajoute, renomme ou désactive une entrée ; une entrée utilisée n'est jamais effacée."],
+        ["p", "Testing → Listes : Test Equipment, Test Locations, Product Functions, Acronyms, Definitions. Jamais de texte libre. Seuls un administrateur ou un Admin du Space de référence (la page Listes le nomme) ajoutent, renomment ou désactivent une entrée ; une entrée utilisée n'est jamais effacée."],
         ["tip", "Les standards sont cités par leur titre et leurs sections, jamais reproduits ; les numéros de section sont à vérifier sur l'exemplaire de l'équipe."]] },
 
     { id: "generator", title: "Tools : Design et Generator", tool: "Tools",
       summary: "Méthodes de conception et références de documents.",
       blocks: [
         ["table", ["Section", "Pour", "Contenu"], [
-          ["Design", "Concevoir et décider en équipe", "Brainstorming, brainwriting 6-3-5 en paires tournantes, storytelling, mind map, Pugh matrix, Kepner-Tregoe ; chaque méthode a sa page et sa FAQ (Space TOOLS)"],
+          ["Design", "Concevoir et décider en équipe", "Brainstorming, brainwriting 6-3-5 en paires tournantes, storytelling, mind map, Pugh matrix, Kepner-Tregoe ; chaque méthode a sa page et sa FAQ (boutons « La méthode » et « FAQ »)"],
           ["Generator", "Nommer et classer un document", "Numéro unique, nom de fichier et dossier selon les livrables du PDP (Lean Canvas, Concept Review, CdCF, PDR / CDR, Validation Report)"]]],
         ["h", "Generator, pas à pas"],
         ["steps", [
@@ -55,7 +55,7 @@
           "Votre **gestionnaire** (menu à votre nom → Paramètres) voit votre plan et votre note (« Plan · <nom> »), écrit son "
             + "évaluation et passe l'item à **Achieved** (vert plein).",
           "L'évaluation de l'année se fait dans « Mes objectifs » (lien dans le panneau de gauche) : les topics du plan de formation y sont commentés à mi-année et reçoivent un verdict en fin d'année, comme les objectifs."]],
-        ["tip", "Administrateurs et Admin du Space TRAINING : ⚙ Admin → « Gérer les topics et les tests » (test écrit en Markdown, « Partir de l'exemple », 10 à 20 questions, seuil « pass: 80 ») et « Workflow » (qui peut faire chaque passage). Un test modifié pendant une reprise la remet à zéro."]] },
+        ["tip", "⚙ Admin → « Gérer les topics et les tests », pour les administrateurs et les Admin du Space où sont les topics : test écrit en Markdown, « Partir de l'exemple », 10 à 20 questions, seuil « pass: 80 ». « Workflow », pour les administrateurs seulement : qui peut faire chaque passage. Un test modifié pendant une reprise la remet à zéro."]] },
 
     { id: "timesheet", title: "Timesheet : déclarer ses heures", tool: "Timesheet",
       summary: "Feuille hebdomadaire, codes du PDP, descriptions obligatoires, copies, vacances, approbation, réclamations.",
@@ -73,7 +73,7 @@
         ["h", "Vacances et congé santé"],
         ["list", [
           "Banque de vacances : menu à votre nom → Paramètres (heures restantes et date du solde) ; l'approbateur la voit en approuvant.",
-          "Space **INT** (ouvert à tous) : **INT-VAC · Vacances** est déduit de votre banque ; **INT-SAN · Congé santé** (sous approbation) ne l'est jamais. Ni l'un ni l'autre n'est réclamé à un organisme. Principes : INT → Dynamite → « Politiques de l'équipe »."]],
+          "Dans chaque Space ouvert aux heures, deux codes de plus : **INT-VAC · Vacances** est déduit de votre banque ; **INT-SAN · Congé santé** (sous approbation) ne l'est jamais. Ni l'un ni l'autre n'est réclamé à un organisme. Principes : la page « Politique de l'équipe — vacances et congés » de Dynamite (la Recherche la trouve)."]],
         ["h", "Réclamations et rapports (administrateurs)"],
         ["list", [
           "**Projet financé** (subvention, crédit d'impôt, contrat client) : dans **Spaces et organismes**, créez un **Funding Space** avec ses **Budget Lines** (réclamables ou non, importables d'Excel), puis rattachez-y le Space du projet avec l'organisme et le numéro de contrat. L'équipe saisit ses heures sur ces Budget Lines.",

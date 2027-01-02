@@ -49,7 +49,7 @@ pass: 80
 - [ ] Changer le responsable des tickets
 ## Où trouve-t-on la méthode Agile pas à pas, avec captures ?
 - [x] Dans la Base de connaissances du Space DEMO (Dynamite)
-- [ ] Dans le Space wiki TOOLS, avec les méthodes de conception
+- [ ] Dans l'onglet Tools, avec les méthodes de conception
 - [ ] Dans Help → FAQ, question « Agile, Goldmine, Exploration »
 ## Quelle question Agile aide-t-il à répondre ?
 - [ ] Que doit faire le produit ?
@@ -124,7 +124,7 @@ HL_08 = """# Quiz : Tools — Design et Generator
 pass: 80
 ## Où sont la page et la FAQ de chaque méthode de Design ?
 - [ ] Dans Help → FAQ
-- [x] Dans le Space wiki TOOLS
+- [x] Dans Dynamite, ouvertes par les boutons « La méthode » et « FAQ » de la méthode
 - [ ] Dans Goldmine
 ## Que donne Generator pour un document ?
 - [x] Un numéro unique

@@ -77,7 +77,8 @@ def _location(conn, code):
     active = {r["code"] for r in lists.entries(conn, "location", active_only=True)}
     if code not in active:
         raise ApiError(400, "Fournisseur « {} » absent de la liste Test Location. Correctif : choisissez-en un, ou demandez "
-                            "à un Admin du Space TESTING de l'ajouter (Testing → Listes centrales).".format(code))
+                            "à un administrateur ou à un Admin du Space « {} » de l'ajouter (Testing → Listes)."
+                       .format(code[:60], catalog.ref_key(conn)))
     return code
 
 
@@ -295,7 +296,7 @@ def body(ctx, pid, plan, supplier):
     for subject in subjects:
         out.append(d.heading(2, catalog.SUBJECTS.get(subject, subject)))
         if subject in pages:
-            out.append(d.para([d.run("Procedure (Dynamite, TESTING Space): ", bold=True), d.run(pages[subject]["title"])]))
+            out.append(d.para([d.run("Procedure (Dynamite, {} Space): ".format(catalog.ref_key(conn)), bold=True), d.run(pages[subject]["title"])]))
             out += _page_blocks(ctx, ref, pages[subject]["id"])
         else:
             out.append(_todo("Aucune procédure existante pour ce sujet : rédigez-la à la main (moyens, conditions, séquence)."))

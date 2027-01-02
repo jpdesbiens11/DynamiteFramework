@@ -137,7 +137,7 @@
   /* ---------- administrators: topics and tests ---------- */
   async function adminView(main, reload) {
     const data = await api.get("/api/training/topics");
-    if (!data.can_manage) { main.append(el("p", null, "Réservé aux administrateurs et aux Admin du Space TRAINING.")); return; }
+    if (!data.can_manage) { main.append(el("p", null, "Réservé aux administrateurs et aux Admin du Space ", el("strong", null, data.space), ".")); return; }
     main.append(el("div", { class: "page-head" }, el("h1", null, "Gérer les topics et les tests"),
       el("p", { class: "muted" }, "Un topic principal regroupe des sous-topics (un niveau). Le test s'écrit en Markdown simple : "
         + "« ## » une question, « - [x] » une bonne réponse, « - [ ] » une mauvaise, « > » l'explication, « pass: 80 » le seuil. "

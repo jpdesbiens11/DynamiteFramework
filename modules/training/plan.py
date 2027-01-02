@@ -29,6 +29,11 @@ def _can_manage_topics(conn, user):
     return bool(pid and permissions.is_project_manager(conn, user, pid))
 
 
+def _topics_closed(conn):
+    return ApiError(403, "Topics et tests : réservé aux administrateurs et aux Admin du Space « {} ». Correctif : demandez-leur le changement."
+                    .format(catalog.space_key(conn)))
+
+
 def _year(ctx):
     try:
         year = int(ctx.query.get("year") or dt.date.today().year)
@@ -54,7 +59,7 @@ def api_topics(ctx):
     manage = _can_manage_topics(ctx.conn, ctx.user)
     rows = ctx.conn.execute("SELECT * FROM training_topics WHERE project_id = ? AND id NOT IN ({}) {} ORDER BY position, id".format(
         LESSONS, "" if manage else "AND active = 1"), (catalog.project_id(ctx.conn),)).fetchall()
-    return {"topics": [_topic_public(r, manage) for r in rows], "can_manage": manage,
+    return {"topics": [_topic_public(r, manage) for r in rows], "can_manage": manage, "space": catalog.space_key(ctx.conn),
             "example_quiz": catalog.EXAMPLE_QUIZ if manage else None, "lessons": _lessons(ctx.conn, ctx.user)}
 
 
@@ -118,7 +123,7 @@ def _topic_values(conn, body, current=None):
 
 def api_create_topic(ctx):
     if not _can_manage_topics(ctx.conn, ctx.user):
-        raise ApiError(403, "Réservé aux administrateurs et aux Admin du Space TRAINING.")
+        raise _topics_closed(ctx.conn)
     values = _topic_values(ctx.conn, ctx.body)
     now = db.utc_now()
     pos = ctx.conn.execute("SELECT COALESCE(MAX(position), 0) + 1 FROM training_topics").fetchone()[0]
@@ -131,7 +136,7 @@ def api_create_topic(ctx):
 
 def api_update_topic(ctx):
     if not _can_manage_topics(ctx.conn, ctx.user):
-        raise ApiError(403, "Réservé aux administrateurs et aux Admin du Space TRAINING.")
+        raise _topics_closed(ctx.conn)
     was = edits.take(ctx)
     tid = validate.int_param(ctx.params, "tid")
     row = _catalogue_topic(ctx.conn, tid)

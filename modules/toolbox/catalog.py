@@ -168,14 +168,15 @@ def api_catalog(ctx):
     that Space is closed to him, the methods stay usable in his own Spaces, without the links to their pages."""
     pid = project_id(ctx.conn)
     if pid is None:
-        raise ApiError(404, "Le Space Tools n'existe pas encore. Correctif : redémarrez le serveur.")
+        raise ApiError(404, "Les méthodes ne sont pas encore installées. Correctif : demandez à un administrateur de redémarrer le serveur.")
     from modules.help import reference
     try:
         reference.join(ctx, pid, "tools_joined")
         ids = {r["title"]: r["id"] for r in ctx.conn.execute("SELECT id, title FROM dynamite_pages WHERE project_id = ?", (pid,))}
     except ApiError:
         ids = {}
-    return {"space": KEY, "families": FAMILY, "hub_page": ids.get(HUB),
+    home = ctx.conn.execute("SELECT key FROM projects WHERE id = ?", (pid,)).fetchone()["key"]
+    return {"space": home, "families": FAMILY, "hub_page": ids.get(HUB),
             "sections": {k: {"label": v[0], "families": v[1]} for k, v in SECTIONS.items()},
             "methods": [{"key": m["key"], "name": m["name"], "family": m["family"], "tagline": m["tagline"],
                          "tool": m["tool"], "page_id": ids.get(m["name"]), "faq_id": ids.get(faq_title(m))}

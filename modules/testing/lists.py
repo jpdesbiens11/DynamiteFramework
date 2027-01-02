@@ -1,10 +1,10 @@
 """Controlled lists of the Testing base (D-B-082): equipment, locations, product functions; acronyms and definitions
 of the tool (D-A-037, BDC pages and Word exports: glossary.py).
 
-One central list per kind (testing_lists, rattachée au Space TESTING). Tests pick their location (one), equipment
+One central list per kind (testing_lists, rattachée au Space de référence). Tests pick their location (one), equipment
 (several) and product functions (several) from them; Goldmine requirements pick their functions. Only a manager
-of TESTING (« Admin du Space ») or an administrator adds, renames or deactivates an entry -- a used entry is never
-deleted, only deactivated (it stays on the items that have it, it is no longer offered). The product functions are
+of the reference Space (« Admin du Space ») or an administrator adds, renames or deactivates an entry -- a used entry is
+never deleted, only deactivated (it stays on the items that have it, it is no longer offered). The product functions are
 also published as a Dynamite page of the « Base de connaissances (BDC) » (DEMO), regenerated from the list.
 """
 import json
@@ -97,7 +97,8 @@ def check(conn, kind, value, previous="", single=False):
     unknown = [c for c in codes if c not in known]
     if unknown:
         raise ApiError(400, "{} inconnu(s) : {}. Correctif : choisissez dans la liste centrale (Testing → Listes) ; "
-                            "seul un Admin du Space TESTING peut l'allonger.".format(KINDS[kind], ", ".join(unknown)))
+                            "pour l'allonger, demandez à un administrateur ou à un Admin du Space « {} »."
+                       .format(KINDS[kind], ", ".join(unknown)[:60], _home(conn)))
     retired = [c for c in codes if not known[c] and c not in old]
     if retired:
         raise ApiError(400, "{} désactivé(s) : {}. Correctif : choisissez une entrée active.".format(
@@ -128,6 +129,12 @@ def _usage(conn):
     return count
 
 
+def _home(conn):
+    """The key of the Space whose Admins keep the lists: it is not the same one in every installation."""
+    from .catalog import ref_key
+    return ref_key(conn)
+
+
 def can_manage(conn, user):
     from .catalog import project_id
     pid = project_id(conn)
@@ -153,7 +160,8 @@ def _require_manager(ctx):
     from .catalog import require_space
     pid = require_space(ctx.conn)
     if not permissions.is_project_manager(ctx.conn, ctx.user, pid):
-        raise ApiError(403, "Listes centrales : réservé aux Admin du Space TESTING et aux administrateurs.")
+        raise ApiError(403, "Listes centrales : réservé aux administrateurs et aux Admin du Space « {} ». Correctif : demandez-leur "
+                            "l'ajout ou le changement.".format(_home(ctx.conn)))
     return pid
 
 
@@ -241,8 +249,8 @@ def bdc_page(rows):
                           "Goldmine requirement and every Testing test belongs to one or more functions; two different "
                           "tests can thus verify the same requirement on two different functions.")),
         _panel("warning", _p("Page generated from the central list (", _link("Testing → Listes", "#/testing/lists"),
-                             "): edit it there (TESTING Space admins), the page follows. A manual edit here stops the "
-                             "automatic update.")),
+                             "): edit it there (administrators, or Admins of the reference Space), the page follows. "
+                             "A manual edit here stops the automatic update.")),
         _h(2, "Function Allocation to Subsystems"),
         _table(["Function ID", "Function Name", "Primary Component(s)", "Supporting Components", "Implementation Notes"],
                *[[_b(f["code"]), f["label"], f["details"].get("primary", ""), f["details"].get("supporting", ""),

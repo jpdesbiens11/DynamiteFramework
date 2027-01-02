@@ -146,7 +146,7 @@ def api_create_set(ctx):
     permissions.require_admin(ctx.user)
     pid = _company_id(ctx.conn)
     if pid is None:
-        raise ApiError(409, "Le Space TOOLS n'existe pas encore. Correctif : redémarrez le serveur.")
+        raise ApiError(409, "Les codes de temps ne sont pas encore installés. Correctif : redémarrez le serveur.")
     label = _label(ctx.body)
     if ctx.conn.execute("SELECT 1 FROM timesheet_budget_sets WHERE lower(label) = lower(?)", (label,)).fetchone():
         raise ApiError(409, "Le Funding Space « {} » existe déjà.".format(label))

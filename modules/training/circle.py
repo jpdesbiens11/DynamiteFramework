@@ -38,6 +38,22 @@ def pending(row, parsed=None):
     return state
 
 
+def _shape(text):
+    parsed, problems = quiz.parse(text)
+    return None if problems else [(q["text"], [o["right"] for o in q["options"]]) for q in parsed["questions"]]
+
+
+def follow(conn, topic_id, old, new):
+    """A default test whose answers are only worded otherwise -- the same questions, the right answers at the same place -- keeps the
+    rounds under way: nobody starts again. Any other change still sends back to the whole test."""
+    if _shape(old) is None or _shape(old) != _shape(new):
+        return
+    for row in conn.execute("SELECT id, quiz_pending FROM training_items WHERE topic_id = ? AND quiz_pending != ''", (topic_id,)).fetchall():
+        state = pending(dict(row, quiz_md=old))
+        if state:
+            conn.execute("UPDATE training_items SET quiz_pending = ? WHERE id = ?", (json.dumps(dict(state, sig=_sig(new))), row["id"]))
+
+
 def _quiz_of(row):
     if not (row["quiz_md"] or "").strip():
         raise ApiError(404, "Ce topic n'a pas encore de test. Correctif : un administrateur l'ajoute dans Training → Topics.")
