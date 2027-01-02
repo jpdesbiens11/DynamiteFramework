@@ -126,6 +126,18 @@ class CostTest(unittest.TestCase):
         c = costs.cost(option("web", seats=5, seat_month=20, fx=1.4), None)
         self.assertEqual((c["month"], c["first"], c["year1"], c["year3"], c["per_request"]), (140, 0, 1680, 5040, None))
 
+    def test_a_graphics_card_by_the_hour(self):
+        c = costs.cost(option("gpu_rent", hour_price=2, hours_month=100), None)
+        self.assertEqual((c["month"], c["first"], c["year1"], c["year3"], c["curves"]["1"]), (200, 0, 2400, 7200, [[0, 0], [36, 7200]]))
+
+    def test_a_machine_in_another_currency_its_electricity_bought_here(self):
+        c = costs.cost(option("gpu_local", purchase=3000, life_years=3, fx=1.4, power_w=1000, hours_month=100, power_price=0.1), None)
+        self.assertEqual((c["first"], c["month"], c["year1"], c["year3"]), (4200, 10, 4320, 4560))
+
+    def test_the_work_of_people_over_three_years(self):
+        c = costs.cost(option("vps", fixed_month=10, setup_hours=10, admin_hours=2), 100)
+        self.assertEqual((c["year1"], c["year3"], c["curves"]["1"]), (1000 + 12 * 210, 1000 + 36 * 210, [[0, 1000], [36, 8560]]))
+
     def test_tokens(self):
         c = costs.cost(option("api", requests_month=1000, tokens_in=10000, tokens_out=1000, price_in=2, price_out=10), None)
         self.assertEqual((c["fixed"], c["usage"], c["per_request"], c["year3"]), (0, 30, 0.03, 1080))
