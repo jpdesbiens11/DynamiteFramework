@@ -65,6 +65,17 @@ def labels(conn, kind):
     return {r["code"]: r["label"] for r in entries(conn, kind)}
 
 
+def with_used(functions, items):
+    """The central list, then each function code an item carries that the list does not hold (an empty list, a Space that
+    came from elsewhere), without a label: a document grouped by function leaves nobody out."""
+    unknown = {code for item in items for code in split(item.get("functions"))} - set(functions)
+    return dict(functions, **{code: "" for code in sorted(unknown)})
+
+
+def heading(code, label):
+    return "{} - {}".format(code, label) if label else code
+
+
 def split(value):
     out = []
     for part in re.split(r"[\s,;]+", str(value or "").upper()):
