@@ -85,7 +85,7 @@ def run(ctx, project):
     rt = aipack.trip(ctx, pid)
     rt.temp["_files"] = files
     entries, said = engine.plan(rt, doc, removals=False, updates=False)
-    warnings += said
+    warnings += said + rt.temp.pop("_image_notes", [])
     known = set(xref.index(ctx, pid, project["key"]))
     for code, where in sorted(aipack_links.unknown(rt, doc, known).items()):
         warnings.append("Lien [[{}]] : ce code ne nomme rien dans le Space ni dans le paquet (cité dans {}). Il restera un lien vers "

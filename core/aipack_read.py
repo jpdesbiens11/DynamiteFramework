@@ -238,6 +238,10 @@ def _answer_in(text, pack):
 def _rich(path, body, ext, key, pack, docx, html):
     code, title = _head(_stem(path))
     folder = "files/pages/" + re.sub(r"[^\w.\-+]+", "_", _stem(path))[:60]
+    base, n = folder, 1
+    while any(f.startswith(folder + "/") for f in pack["files"]):  # two pages of the same name keep each their own pictures
+        n += 1
+        folder = "{}-{}".format(base, n)
     try:
         if ext == ".docx":
             got_title, md, images = docx.read(body, key, folder)

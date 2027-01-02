@@ -33,7 +33,8 @@ parente ou vide), puis le texte en Markdown : titres `#`, listes, tableaux `| a 
 citations `>`. Encadrés : `> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]` en première ligne d'une citation. Marqueurs
 propres à la plateforme : `{{{{toc}}}}` (table des matières), `{{{{children}}}}` (liste des sous-pages), `{{{{ticket:{key}-4}}}}` (carte d'un
 ticket), `{{{{status:EN COURS|green}}}}` (pastille ; couleurs grey, blue, green, yellow, red, purple), `++souligné++`, `~~barré~~`.
-Une image : `![texte](files/PG-12/img-55.png)` ; une image nouvelle va dans `files/<code de la page>/` (PNG ou JPEG).
+Une image : `![texte](files/PG-12/img-55.png)` ; une image nouvelle va dans `files/<code de la page>/` (PNG ou JPEG), sous
+un nom à elle (`schema-banc.png`). Une image corrigée peut garder son nom : rendez alors aussi sa page, elle arrive « Modifiée ».
 Une page nouvelle : un nouveau fichier `pages/+PG1 Mon titre.md` avec `code: +PG1` (ou sans code). Ne renommez pas les fichiers
 existants : le `code` de l'en-tête fait foi.
 Une page nouvelle peut aussi être un document Word (`pages/+PG2 Rapport d'essai.docx`) ou HTML (`.html`) au contenu mixte :

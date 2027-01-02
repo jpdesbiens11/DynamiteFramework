@@ -3,7 +3,8 @@
 A page travels as pages/<code> <titre>.md: a short header (code, titre, parent) then its body in Markdown (core/aipack_mdout.py
 writes it, core/aipack_md.py reads it back; the pair is stable, so an untouched page comes back « Identique »). Its code is PG-<id>
 (its id, kept for ever); a new page has no code or a « +PG1 » that other pages may take as parent or cite. Its images travel in
-files/PG-<id>/img-<attachment>.<ext>: an image of the Space keeps its attachment, a new file of the package is stored with the page.
+files/PG-<id>/img-<attachment>.<ext>: an image of the Space keeps its attachment; a new file of the package is stored with the page,
+and so is a file that bears the name of an image of the Space but is another picture (the page then comes back « Modifié »).
 The page is written by Dynamite's own routes: a new version (the history keeps every earlier one), never an overwrite in place.
 """
 import json
@@ -51,6 +52,31 @@ def _out(rt, rec):
     return aipack_mdout.render(body, space_key(rt), image=lambda node: image_path(rt, code, node.get("id")))
 
 
+def _delivered(rt, src):
+    """The path of the file of the package that an image of the Markdown shows. A file named as an image of the Space (img-<id>) whose
+    bytes are not that image goes on under another name: never one picture in place of another."""
+    files = rt.temp.get("_files") or {}
+    path, m = src.lstrip("./"), IMG.search(src)
+    if path not in files or not m or int(m.group(1)) not in _images(rt):
+        return src
+    row = rt.ctx.conn.execute("SELECT * FROM attachments WHERE id = ?", (int(m.group(1)),)).fetchone()
+    try:
+        if uploads.read(rt.ctx.data_dir, row) == files[path][0]:
+            return src
+    except ApiError:
+        pass  # the image of the Space is missing on the disk: the one of the package is shown
+    folder, _, base = path.rpartition("/")
+    other = "{}/nouvelle-{}".format(folder, base) if folder else "nouvelle-" + base
+    while other in files and files[other][0] != files[path][0]:
+        other = "{}/nouvelle-{}".format(folder, other.rsplit("/", 1)[-1])
+    if other not in files:
+        files[other] = files[path]
+        rt.temp.setdefault("_image_notes", []).append(
+            "« {} » n'est pas la même image que celle du Space qui porte ce nom : la page reçoit celle du paquet, sous le nom « {} ». "
+            "L'ancienne reste dans le Space.".format(path, other))
+    return other
+
+
 def _check(rt, value, temps):
     """The Markdown as the platform writes it back (an equivalent spelling compares « Identique »)."""
     text = str(value or "")
@@ -58,13 +84,14 @@ def _check(rt, value, temps):
         return None, "body : page trop longue ({} caractères ; 400 000 au plus). Correctif : découpez-la en sous-pages.".format(len(text))
     key = space_key(rt)
     body, _codes = aipack_md.parse(text, key, resolve=lambda c: c.replace("+", PLUS, 1) if c.startswith("+") else c,
-                                   image=lambda src, alt: {"type": "image", "id": 0, "alt": alt, "src": src})
+                                   image=lambda src, alt: {"type": "image", "id": 0, "alt": alt, "src": _delivered(rt, src)})
     md = aipack_mdout.render(body, key, image=lambda node: node.get("src") or "")
     return md.replace(PLUS, "+"), ""
 
 
 def _store(rt, src):
-    """The attachment id of an image of the Markdown: one of the Space (img-<id>), or a file of the package, stored now."""
+    """The attachment id of an image of the Markdown: one of the Space (img-<id>; _delivered has renamed a file that is another
+    picture), or a file of the package, stored now."""
     m = IMG.search(src)
     if m and int(m.group(1)) in _images(rt):
         return int(m.group(1))

@@ -64,7 +64,7 @@ class _Html(HTMLParser):
                 data = None
             if data and uploads.sniff_image(data):
                 self.count += 1
-                src = "{}/img-{}.{}".format(self.folder, self.count, uploads.IMAGE_TYPES[uploads.sniff_image(data)][0])
+                src = "{}/image-{}.{}".format(self.folder, self.count, uploads.IMAGE_TYPES[uploads.sniff_image(data)][0])
                 self.images[src] = (data, uploads.sniff_image(data))
             else:
                 return
