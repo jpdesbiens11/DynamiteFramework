@@ -18,7 +18,7 @@ from pathlib import Path
 
 from . import audit, db, permissions, uploads, validate
 from .errors import ApiError
-from .files import RawFile
+from .files import RawFile, csv_cell
 
 MIGRATIONS = [
     (3, """
@@ -249,7 +249,7 @@ def api_export(ctx):
     writer = csv.writer(out, lineterminator="\r\n")
     writer.writerow(CSV_COLUMNS)
     for i in api_list(ctx)["items"]:
-        writer.writerow([i["id"], i["status_label"], i["kind_label"], i["priority_label"], i["target_release"],
+        writer.writerow(csv_cell(v) for v in [i["id"], i["status_label"], i["kind_label"], i["priority_label"], i["target_release"],
                          i["assignee_name"] or "", i["module"], i["page_url"], i["description"], i["admin_note"],
                          i["created_by_name"] or "", i["created_at"], i["updated_at"], "oui" if i["has_image"] else "non"])
     return RawFile.csv(out.getvalue(), "audit_interface_{}.csv".format(db.utc_now()[:10]))

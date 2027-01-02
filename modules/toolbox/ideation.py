@@ -15,7 +15,7 @@ import io
 
 from core import audit, db, permissions, prefs, validate
 from core.errors import ApiError
-from core.files import RawFile
+from core.files import RawFile, csv_cell
 
 from . import ideation_bw as bw
 from . import ideation_map as mindmap
@@ -304,7 +304,7 @@ def api_export(ctx):
     w = csv.writer(out, delimiter=";")
     w.writerow(["N°", "Idée", "Étiquette", "Impact", "Faisabilité", "Étoiles", "Tour", "Rebond sur", "Auteur", "Créée le"])
     for i in data["ideas"]:
-        w.writerow([i["id"], i["text"], i["tag"], LEVELS.get(i["impact"] or "", ""), LEVELS.get(i["feasibility"] or "", ""),
+        w.writerow(csv_cell(v) for v in [i["id"], i["text"], i["tag"], LEVELS.get(i["impact"] or "", ""), LEVELS.get(i["feasibility"] or "", ""),
                     i["stars"], i["round"] or "", i["parent_id"] or "", i["author_initials"], i["created_at"]])
     _log(ctx, "ideation_export", data["session"]["id"])
     return RawFile(("﻿" + out.getvalue()).encode("utf-8"), "idees_{}.csv".format(data["session"]["id"]), "text/csv")

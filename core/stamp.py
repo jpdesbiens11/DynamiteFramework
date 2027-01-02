@@ -19,7 +19,7 @@ import json
 import threading
 
 from . import APP_VERSION, audit, baselines, prefs
-from .files import RawFile
+from .files import RawFile, csv_cell
 from .stamp_office import stamp as office_stamp
 
 KINDS = {"docx", "xlsx", "pptx", "csv", "pdf"}
@@ -149,7 +149,7 @@ def api_extracts_csv(ctx):
     w.writerow(["n", "date", "nom", "initiales", "compte", "révision", "dernière révision (hors révision)", "fichier",
                 "type", "octets", "SHA-256 du fichier", "route"])
     for r in entries(ctx.data_dir):
-        w.writerow([r["n"], r["at"], r.get("name"), r.get("initials"), r.get("username"), r.get("baseline") or "hors révision",
+        w.writerow(csv_cell(v) for v in [r["n"], r["at"], r.get("name"), r.get("initials"), r.get("username"), r.get("baseline") or "hors révision",
                     r.get("after") or "", r.get("file"), r.get("kind"), r.get("bytes"), r.get("sha256"), r.get("route")])
     raw = RawFile.csv(out.getvalue(), "registre_extractions_{}.csv".format(dt.date.today().isoformat()))
     raw.export = False
