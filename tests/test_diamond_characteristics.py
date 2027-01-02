@@ -27,7 +27,11 @@ class SpecTest(unittest.TestCase):
                  ({"nominal": "1.50", "tol": "0.05"}, "mm", "", "1,50 ± 0,05 mm"), ({"lsl": "3,0"}, "mm", "R", "R 3,0 mm min."),
                  ({"lsl": "0,05", "usl": "2,00"}, "m", "", "0,05 à 2,00 m"),
                  ({"nominal": "2,0", "tol_plus": "0,3", "tol_minus": "0,2"}, "mm", "", "2,0 +0,3 / −0,2 mm"),
-                 ({"usl": "0,20"}, "s", "", "≤ 0,20 s")]
+                 ({"usl": "0,20"}, "s", "", "≤ 0,20 s"),
+                 # a tolerance left empty is no limit, and is never written as a zero; a typed 0 is one
+                 ({"nominal": "10,0", "tol_plus": "0,1", "tol_minus": ""}, "mm", "", "≤ 10,1 mm (nominal 10,0)"),
+                 ({"nominal": "10,0", "tol_plus": "", "tol_minus": "0,1"}, "mm", "Ø", "Ø 9,9 mm min. (nominal 10,0)"),
+                 ({"nominal": "10,0", "tol_plus": "0,1", "tol_minus": "0"}, "mm", "", "10,0 +0,1 / −0,0 mm")]
         for body, unit, prefix, want in cases:
             self.assertEqual(SP.spec(dict(SP.limits(body, {}), unit=unit, prefix=prefix)), want, body)
         self.assertEqual(SP.spec({"spec_text": "Aucune fuite à 0,5 bar"}), "Aucune fuite à 0,5 bar")

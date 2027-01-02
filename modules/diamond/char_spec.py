@@ -7,6 +7,7 @@ Stored: nominal, LSL, USL (REAL, any may be empty), the number of decimals typed
   nominal +a / −b       2,0 +0,3 / −0,2 mm    (asymmetric)
   USL only              ≤ 50 ms               (one-sided: the Cpk then uses that limit only, increment 6)
   LSL only              R 3,0 mm min.
+  one limit, a nominal  ≤ 10,1 mm (nominal 10,0), 9,9 mm min. (nominal 10,0) -- never « −0 »: an empty tolerance is no limit
   LSL and USL           0,05 à 2,00 m
   no number             the free text (an attribute: « aucune fuite à 0,5 bar »)
 The required Cpk comes from the characteristic, else from the customer of the Space and the class (1,67 for a CC, 1,33 for
@@ -85,9 +86,9 @@ def spec(c):
             return "{}{} ± {}{}".format(pre, fmt(nominal, d), fmt(up, d), unit)
         return "{}{} +{} / −{}{}".format(pre, fmt(nominal, d), fmt(up, d), fmt(down, d), unit)
     if nominal is not None and usl is not None:
-        return "{}{} +{} / −0{}".format(pre, fmt(nominal, d), fmt(usl - nominal, d), unit)
+        return "{}≤ {}{} (nominal {})".format(pre, fmt(usl, d), unit, fmt(nominal, d))
     if nominal is not None and lsl is not None:
-        return "{}{} +0 / −{}{}".format(pre, fmt(nominal, d), fmt(nominal - lsl, d), unit)
+        return "{}{}{} min. (nominal {})".format(pre, fmt(lsl, d), unit, fmt(nominal, d))
     if lsl is not None and usl is not None:
         return "{}{} à {}{}".format(pre, fmt(lsl, d), fmt(usl, d), unit)
     if usl is not None:
