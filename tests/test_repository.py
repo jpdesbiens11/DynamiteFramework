@@ -68,6 +68,8 @@ class RepositoryTest(unittest.TestCase):
                 self.assertTrue(fr.strip() and en.strip(), (p.name, fr))
                 if p.name == "en_7.json":  # « # » stands for a number: as many on both sides
                     self.assertEqual(fr.count("#"), en.count("#"), fr)
+                if p.name == "en_8.json":  # {1}, {2}: the values of a message, the same on both sides
+                    self.assertEqual(sorted(set(re.findall(r"\{\d\}", fr))), sorted(set(re.findall(r"\{\d\}", en))), fr)
                 self.assertEqual(seen.setdefault(fr, en), en, (p.name, fr))
         self.assertGreater(len(seen), 5000)
 
