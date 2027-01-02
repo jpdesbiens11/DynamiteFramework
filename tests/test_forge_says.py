@@ -36,6 +36,13 @@ class JournalTest(SaysCase):
         self.call("PATCH", "/activities/{}".format(a), {"tools_after": [tool]})
         self.assertEqual(len(self.journal("headframe_activities_update")), before + 1, "nothing changed, nothing written")
 
+    def test_the_answers_of_a_challenge_leave_a_line(self):
+        p, _s, _a = self.tree()
+        c = self.add("challenges", title="Un concurrent livre en deux jours")
+        before = len(self.journal("headframe_challenges_update"))
+        self.call("PATCH", "/challenges/{}".format(c), {"processes": [p]})
+        self.assertEqual([(d["code"], d["changes"]) for _a, d in self.journal("headframe_challenges_update")[before:]], [("CH-1", {"processes": [[], ["P-1"]]})])
+
     def test_a_new_order_leaves_a_line(self):
         for name in ("Un", "Deux"):
             p = self.add("processes", name=name)
