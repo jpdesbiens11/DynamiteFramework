@@ -223,8 +223,9 @@ def api_get(ctx):
             (row["id"],)).fetchall())
         for imp in c.hide_foreign(conn, ctx.user, project_id, issue["implemented_by"]):
             imp["key"] = "{}-{}".format(imp["project_key"], imp["number"])
-        from . import goldmine  # local import: goldmine imports this module
+        from . import goldmine, goldmine_review  # local import: goldmine imports this module
         issue["requirement"] = goldmine.fields_of(conn, row["id"])
+        issue["failed_tests"] = goldmine_review.failed_tests(conn, project_id, issue["requirement"]["test_ref"])
         review = conn.execute("SELECT standard_review, standard_checked FROM agile_requirements WHERE issue_id = ?",
                               (row["id"],)).fetchone()  # 0.60.07: « À vérifier » (D-O-019)
         issue["requirement"].update(standard_review=review["standard_review"] if review else "",
@@ -336,8 +337,9 @@ def api_transition(ctx):
     if wanted not in allowed:
         raise ApiError(409, "Transition non autorisée depuis le status actuel.")
     t = allowed[wanted]
-    from . import goldmine  # local import: goldmine imports this module
-    blocked = goldmine.verification_guard(conn, row["id"], t["to_name"])
+    from . import goldmine, goldmine_review  # local import: goldmine imports this module
+    reason = validate.text(ctx.body, "reason", 1000, required=False)
+    blocked = goldmine.verification_guard(conn, row["id"], t["to_name"], reason)
     if not blocked:
         from . import changes  # local import: changes imports this module
         blocked = changes.transition_guard(conn, row, t["to_name"])
@@ -351,6 +353,7 @@ def api_transition(ctx):
     conn.execute("UPDATE agile_issues SET status_id = ?, updated_at = ?, resolved_at = ? WHERE id = ?",
                  (t["to_status_id"], now, now if t["to_category"] == "done" else None, row["id"]))
     c.add_history(ctx, row["id"], "status", old["name"], t["to_name"])
+    goldmine_review.keep_reason(ctx, row, t["to_name"], reason)
     c.log(ctx, "agile_issue_transition", "agile_issue", row["id"],
           {"from": old["name"], "to": t["to_name"]})
     return {"ok": True, "status": t["to_name"]}

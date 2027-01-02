@@ -8,7 +8,7 @@
   const FIELD_LABELS = { title: "titre", description: "description", priority: "priority",
     assignee_id: "assigné", parent_id: "parent", sprint_id: "sprint", version_id: "version",
     story_points: "points", due_date: "échéance", type_id: "type", status: "status", labels: "labels",
-    client_summary: "synthèse client" };
+    client_summary: "synthèse client", verified_despite: "raison du passage à « Verified »" };
   function fieldLabel(name) { return FIELD_LABELS[name] || name; }
 
   A.activityBlock = function (ctx, issue, editable, url, reload) {

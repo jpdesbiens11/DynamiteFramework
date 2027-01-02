@@ -80,18 +80,20 @@ TRANSITIONS = [
 VERIFIED = "Verified"
 
 
-def verification_guard(conn, issue_id, target_status_name):
+def verification_guard(conn, issue_id, target_status_name, reason=""):
     """A requirement may only become "Verified" once the test (or other
     evidence) that verifies it is named. Returns (message, fix) or None.
-    0.60.07 (D-O-019): nor « Accepted » while the standard an AI assistant named is still « À vérifier »."""
-    from .goldmine_review import review_guard
+    0.60.07 (D-O-019): nor « Accepted » while the standard an AI assistant named is still « À vérifier ».
+    A test it cites that is « Failed » in Testing asks for a written reason."""
+    from .goldmine_review import failed_guard, review_guard
     blocked = review_guard(conn, issue_id, target_status_name)
     if blocked or target_status_name != VERIFIED:
         return blocked
     fields = fields_of(conn, issue_id)
     missing = [FIELD_LABELS[f] for f in ("verification_method", "verification_ref") if not fields[f]]
     if not missing:
-        return None
+        project_id = conn.execute("SELECT project_id FROM agile_issues WHERE id = ?", (issue_id,)).fetchone()[0]
+        return None if reason else failed_guard(conn, project_id, fields["test_ref"])
     return ("Passage à « Verified » impossible : {} manquant(e)(s).".format(", ".join(missing)),
             "Renseignez la méthode (I/A/D/T) et la référence du test ou du rapport de vérification "
             "dans la fiche requirement, puis refaites la transition.")

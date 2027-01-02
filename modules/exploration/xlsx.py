@@ -71,6 +71,8 @@ def _cell_xml(ref, cell):
         style = cell.get("s", TEXT)
         cached = cell.get("v")
         value = "" if cached is None else "<v>{}</v>".format(cached)
+        if isinstance(cached, str):  # a formula whose result is a text
+            return '<c r="{}" s="{}" t="str"><f>{}</f><v>{}</v></c>'.format(ref, style, escape(cell["f"]), escape(cached))
         return '<c r="{}" s="{}"><f>{}</f>{}</c>'.format(ref, style, escape(cell["f"]), value)
     value, style = cell if isinstance(cell, tuple) else (cell, TEXT)
     if value is None or value == "":

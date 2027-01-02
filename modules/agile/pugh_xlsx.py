@@ -46,19 +46,24 @@ def build(data, space):
                                   [('{}{}="+"'.format(letters[0], first), xlsx.DXF_DONE),
                                    ('{}{}="-"'.format(letters[0], first), xlsx.DXF_LATE)]))
     sheet.add()
-    labels = [("Σ +", '"+"'), ("Σ S", '"S"'), ("Σ -", '"-"')]
+    labels = [("Σ +", '"+"', "plus"), ("Σ S", '"S"', "same"), ("Σ -", '"-"', "minus")]
     rows = {}
-    for label, needle in labels:
+    for label, needle, part in labels:
         rows[label] = len(sheet.rows) + 1
         sheet.add(*([("", xlsx.TEXT)] * (col0 - 1) + [(label, xlsx.HEADER)]
-                    + [{"f": 'COUNTIF({0}{1}:{0}{2},{3})'.format(L, first, last, needle)} for L in letters]))
+                    + [{"f": 'COUNTIF({0}{1}:{0}{2},{3})'.format(L, first, last, needle), "v": data["totals"][str(x["id"])][part]}
+                       for L, x in zip(letters, concepts)]))
     net_row = len(sheet.rows) + 1
     sheet.add(*([("", xlsx.TEXT)] * (col0 - 1) + [("Net (+ moins -)", xlsx.HEADER)]
-                + [{"f": "{0}{1}-{0}{2}".format(L, rows["Σ +"], rows["Σ -"])} for L in letters]))
-    if letters:
-        span = "${}${}:${}${}".format(letters[0], net_row, letters[-1], net_row)
+                + [{"f": "{0}{1}-{0}{2}".format(L, rows["Σ +"], rows["Σ -"]), "v": data["totals"][str(x["id"])]["net"]}
+                   for L, x in zip(letters, concepts)]))
+    if letters:  # as on the page (pugh.totals): a rank among the concepts rated on every criterion, « — » for the others
+        span = lambda row: "${}${}:${}${}".format(letters[0], row, letters[-1], row)  # noqa: E731
+        rated = "+".join(span(rows[label]) for label in rows)
+        rank = 'IF({0}{1}+{0}{2}+{0}{3}<{n},"—",1+SUMPRODUCT(({rated}={n})*({net}>{0}{4})))'
         sheet.add(*([("", xlsx.TEXT)] * (col0 - 1) + [("Rang", xlsx.HEADER)]
-                    + [{"f": "RANK({}{},{})".format(L, net_row, span)} for L in letters]))
+                    + [{"f": rank.format(L, *rows.values(), net_row, n=max(len(criteria), 1), rated=rated, net=span(net_row)),
+                        "v": data["totals"][str(x["id"])]["rank"] or "—"} for L, x in zip(letters, concepts)]))
     if m["status"] == "decided":
         chosen = next((x["name"] for x in concepts if x["id"] == m["decision_concept_id"]), "")
         sheet.add()

@@ -264,6 +264,10 @@ def _validate(ctx, project_id, prefix, row, role, rtype):
             problems.append(("Passage à « Verified » sans méthode ou sans réf. de vérification.",
                              "Remplissez « verification_method » (I/A/D/T) et « verification_ref » "
                              "sur la même ligne, ou laissez le status actuel."))
+        elif status["name"] == goldmine.VERIFIED:
+            blocked = goldmine_review.failed_guard(conn, project_id, merged["test_ref"])
+            if blocked:
+                problems.append(blocked)
     if existing and status is not None and transition is not None:  # AGI-4: the two other checks of the ticket page
         for blocked in (qa.clarification_guard(conn, existing, status["name"]), goldmine_review.review_guard(conn, existing["id"], status["name"])):
             if blocked:
