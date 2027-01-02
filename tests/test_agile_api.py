@@ -170,6 +170,29 @@ class AgileApiTest(unittest.TestCase):
         self.assertFails(403, self.editor.post, self.base + "/statuses",
                          {"workflow_id": wf, "name": "X", "category": "todo"})
 
+    def test_08b_a_status_that_carries_a_check_keeps_its_name(self):
+        def workflow(meta, kind):
+            wid = next(t["workflow_id"] for t in meta["types"] if t["name"] == kind)
+            return next(w for w in meta["workflows"] if w["id"] == wid), {s["name"]: s["id"] for s in meta["statuses"] if s["workflow_id"] == wid}
+        rename = lambda sid, name: self.admin.patch(self.base + "/statuses/{}".format(sid), {"name": name})  # noqa: E731
+        for setup in ("/goldmine/setup", "/changes/setup"):
+            self.admin.post(self.base + setup)
+        for kind, name in (("Requirement", "Verified"), ("Requirement", "Customer Clarification"), ("ECN", "Submitted"), ("ECN", "Approved")):
+            wf, ids = workflow(self.meta(), kind)
+            self.assertIn(name, wf["controls"])
+            self.assertFails(409, self.admin.patch, self.base + "/statuses/{}".format(ids[name]), {"name": "Autre nom"})
+            self.admin.patch(self.base + "/statuses/{}".format(ids[name]), {"name": name, "position": 3})  # the rest still changes
+        # no check depends on these: renamed freely
+        rename(workflow(self.meta(), "Requirement")[1]["Received"], "Arrivé")
+        rename(workflow(self.meta(), "Requirement")[1]["Arrivé"], "Received")
+        # renamed by an earlier version: the settings say which check is lost, and the name can be given back
+        sid = workflow(self.meta(), "Requirement")[1]["Verified"]
+        with db.connect() as conn:
+            conn.execute("UPDATE agile_statuses SET name = 'Conforme' WHERE id = ?", (sid,))
+        self.assertEqual(list(workflow(self.meta(), "Requirement")[0]["lost_controls"]), ["Verified"])
+        rename(sid, "Verified")
+        self.assertEqual(workflow(self.meta(), "Requirement")[0]["lost_controls"], {})
+
     def test_09_delete_and_audit(self):
         self.assertFails(403, self.editor.delete, self.base + "/issues/7")
         self.admin.delete(self.base + "/issues/7")

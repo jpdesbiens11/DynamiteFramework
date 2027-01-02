@@ -3,6 +3,7 @@ from core import db, validate
 from core.errors import ApiError
 
 from . import common as c
+from . import controls
 
 
 def _workflow(ctx, project_id, wid):
@@ -59,6 +60,7 @@ def api_update_status(ctx):
     project_id, _ = c.access(ctx, "admin")
     status = c.status_row(ctx.conn, validate.int_param(ctx.params, "sid"), project_id)
     name = validate.text(ctx.body, "name", 40) if "name" in ctx.body else status["name"]
+    controls.check_rename(ctx.conn, status, name)
     category = (validate.choice(ctx.body, "category", c.CATEGORIES)
                 if "category" in ctx.body else status["category"])
     position = c.opt_int(ctx.body, "position")

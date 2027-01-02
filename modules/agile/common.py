@@ -243,10 +243,12 @@ def api_meta(ctx):
                                 (project_id,)).fetchone())
     if not is_enabled(conn, project_id):
         return {"project": project, "role": role, "enabled": False}
+    from . import controls
     q = lambda sql: db.rows(conn.execute(sql, (project_id,)).fetchall())  # noqa: E731
     return {
         "project": project, "role": role, "enabled": True,
-        "workflows": q("SELECT * FROM agile_workflows WHERE project_id = ? ORDER BY is_default DESC, name"),
+        "workflows": [dict(w, **controls.describe(conn, w["id"])) for w in
+                      q("SELECT * FROM agile_workflows WHERE project_id = ? ORDER BY is_default DESC, name")],
         "statuses": q("SELECT s.* FROM agile_statuses s JOIN agile_workflows w ON w.id = s.workflow_id "
                       "WHERE w.project_id = ? ORDER BY w.is_default DESC, s.workflow_id, s.position"),
         "transitions": q("SELECT t.* FROM agile_transitions t JOIN agile_workflows w ON w.id = t.workflow_id "
