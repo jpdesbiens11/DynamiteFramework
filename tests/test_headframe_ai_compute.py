@@ -38,6 +38,13 @@ class GroundTest(unittest.TestCase):
         fit.advantages(steps)
         self.assertEqual([(s["relative"], s["advantage"]) for s in steps], [(100, None), (50, 40), (75, None)])
 
+    def test_an_unknown_value_is_not_the_smallest_one(self):
+        step = lambda sid, area, value: dict(answers(2, 2, 2, 2, 2), id=sid, value=value, area=area, hours={"before": None})
+        steps = [step(1, "Essais", 20), step(2, "Achats", None), step(3, "Support", 0)]
+        fit.advantages(steps)
+        self.assertEqual([(s["relative"], s["advantage"]) for s in steps], [(100, 100), (None, None), (0, 0)])
+        self.assertEqual([(f["area"], f["advantage"]) for f in fit.functions(steps, {}, 1)], [("Essais", 100), ("Support", 0), ("Achats", None)])
+
     def test_functions_the_most_advantageous_first(self):
         steps = [dict(answers(2, 2, 2, 2, 2), id=1, value=10, area="Support", effort=1, hours={"before": 2}),
                  dict(answers(2, 2, 2, 2, 2), id=2, value=20, area="Essais", effort=2, hours={"before": 5}),

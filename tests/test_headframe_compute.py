@@ -66,6 +66,12 @@ class RankTest(unittest.TestCase):
     def test_no_effort_is_not_ranked(self):
         self.assertIsNone(C.rank([self.step(1, 100, 1000, effort=None)], self.WEIGHTS)[1]["priority"])
 
+    def test_a_step_nothing_is_known_of_has_no_value_and_no_rank(self):
+        r = C.rank([self.step(1, None, None, None, None), self.step(2, 50, None, None, None), self.step(3, None, None, 0, None), self.step(4, 0, None, None, None)], self.WEIGHTS)
+        self.assertEqual([(r[n]["value"], r[n]["priority"]) for n in (1, 2, 3, 4)], [(None, None), (30, 30), (0, 0), (0, 0)])  # a zero that somebody gave is known
+        known, unknown = self.ranked(1, "A", 40, 2), dict(self.ranked(2, "B", 0, 1), value=None, priority=None)
+        self.assertEqual([g["area"] for g in C.rank_areas([known, unknown], 3)], ["A"])
+
     def test_people_who_lose_pull_a_step_down(self):
         good, bad = self.step(1, 100, 1000), self.step(2, 100, 1000, emp=-2, cust=-1)
         r = C.rank([good, bad], self.WEIGHTS)

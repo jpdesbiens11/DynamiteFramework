@@ -3,7 +3,7 @@ import csv
 import io
 import unittest
 
-from tests.test_headframe_ai_api import AiCase
+from tests.test_headframe_ai_api import GOOD, AiCase
 
 
 class HonestCase(AiCase):
@@ -81,6 +81,24 @@ class GivenUpTest(HonestCase):
         self.assertEqual((said(), self.model()["totals"]["balance_year"]), (True, 50000))
         self.prove("gain", g, after=(48000,))
         self.assertFalse(said())  # it came all the same
+
+
+class UnknownValueTest(HonestCase):
+    def test_an_unknown_value_has_no_rank(self):
+        for name, area in (("Acheter", "Achats"), ("Essayer", "Essais")):
+            p = self.add("processes", name=name, area=area)
+            s = self.add("steps", process_id=p, name=name, effort=1, **GOOD)
+        m = self.model()
+        self.assertEqual(([e["value"] for e in m["steps"]], m["areas"], [f["advantage"] for f in m["functions"]]), ([None, None], [], [None, None]))
+        said = self.advice("priorities")
+        self.assertEqual(("E-1, E-2 : valeur inconnue" in said, "ommencez par" in said), (True, False))
+        self.assertEqual({i["text"] for i in self.block("where", "bars")[0]["items"]}, {"à chiffrer"})
+        self.assertEqual([(r["Rang"], r["Valeur"]) for r in self.sheet("priorities")], [("", "")] * 2)
+        self.assertEqual([(r["Valeur (%)"], r["Avantage"]) for r in self.sheet("fit")], [("", "")] * 2)
+        self.assertIn("Correctif", self.call("POST", "/waves/suggest", {}, expect=409)["error"])
+        self.call("PATCH", "/steps/{}".format(s), {"employee_effect": 1})
+        m = self.model()
+        self.assertEqual(([a["area"] for a in m["areas"]], [f["area"] for f in m["functions"]], m["steps"][0]["relative"]), (["Essais"], ["Essais", "Achats"], None))
 
 
 class ProvenSomewhereTest(HonestCase):

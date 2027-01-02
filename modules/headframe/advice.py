@@ -102,6 +102,9 @@ def build(d, today):
     if unranked:
         say("do", "priorities", "{} : effort à estimer (1 à 5) pour {} dans l'ordre.".format(
             _codes(unranked), _many(unranked, "classer l'étape", "classer ces étapes")), unranked[0]["code"])
+    silent = [e for e in d["steps"] if e["open"] and e["effort"] and e["value"] is None]
+    if silent:
+        say("do", "priorities", "{} : valeur inconnue, donc sans rang. Donnez ses heures, son argent, ou son effet sur les gens.".format(_codes(silent)), silent[0]["code"])
     if d["areas"] and not any(w["status"] != "done" and w["steps"] for w in d["waves"]):  # a wave holds steps already: the choice is made
         if len(d["areas"]) > 1:
             say("do", "priorities", "Commencez par la fonction qui rapporte le plus pour l'effort demandé · {}".format(d["areas"][0]["area"]))

@@ -15,7 +15,6 @@ outils coûteux ($$$) »): plain dictionaries in, figures out.
 from . import compute as C, labels as L
 from .reality import change, closed
 
-DRIVERS = ("hours_year", "money_year", "employee_effect", "customer_effect")  # one of them known, and an effort: the step says something
 
 
 def _sum(values):
@@ -199,7 +198,7 @@ def build(data, told_of, waiting, groups):
     """{rows, groups, natures, apart, tools}: the page « Comparer les branches ». told_of: facts(data); waiting: the branches of Diamond without a version; groups: {process id:
     the function that gathers it} (study.outline)."""
     known = told_of["processes"]
-    told = [e for e in data["steps"] if e["effort"] and any(e[k] is not None for k in DRIVERS)]
+    told = [e for e in data["steps"] if e["effort"] and e["value"] is not None]
     ranks = {g["process_id"]: g for g in C.rank_by(told, "process_id", data["settings"]["wave_limit"])}
     rows = []
     for p in data["processes"]:

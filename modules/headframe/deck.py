@@ -208,8 +208,8 @@ def where(d, n):
     blocked = [{"code": e["code"], "text": L.FIT_FIRST[e["ground"]["blocked"][0]]} for e in d["steps"] if e["ground"]["verdict"] == "blocked"]
     several = len(rated) > 1 or len(best) < 2  # with one function, its only bar would compare nothing: the steps do
     title, shown = ("Avantage de l'IA par fonction, sur 100", [(f["area"], f["advantage"]) for f in rated]) if several else ("Avantage de l'IA par étape, sur 100", [(e["name"], e["advantage"]) for e in best])
-    top = max(v for _, v in shown) or 1
-    blocks = [{"type": "bars", "title": title, "items": [{"label": _cut(label, 40), "value": round(100 * v / top), "text": n.num(v, 0)} for label, v in shown[:ROWS]]}] + _more(shown, ROWS)
+    top = max(v or 0 for _, v in shown) or 1
+    blocks = [{"type": "bars", "title": title, "items": [{"label": _cut(label, 40), "value": round(100 * (v or 0) / top), "text": "à chiffrer" if v is None else n.num(v, 0)} for label, v in shown[:ROWS]]}] + _more(shown, ROWS)
     if best:
         blocks.append({"type": "table", "head": ["Par où commencer"] + ["Fonction"] * several + ["Terrain", "Forme d'aide"], "wide": [4] + [3] * several + [1.4, 4],
                        "rows": [[_cell(_cut(e["name"], 70), code=e["code"])] + [_cell(e["area"])] * several + [

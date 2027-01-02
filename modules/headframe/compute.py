@@ -8,12 +8,14 @@ and tested on its own (tests/test_headframe_compute.py).
   gains      amount x confidence; a measured amount replaces the estimate; what the CUSTOMER earns is shown apart;
   priority   value = the four criteria, each on a 0-1 scale against the best step, by their weights; priority = value / effort
              (the principle of WSJF, « weighted shortest job first »); the weights and the scales are a home choice, shown and
-             editable. A step without an effort is not ranked: an unknown is never read as « easy »;
+             editable. A step without an effort is not ranked: an unknown is never read as « easy ». A step of which none of the four is known has no
+             value, and no rank either: an unknown is not « worth nothing »;
   functions  a function of the company is ranked on its best steps, as many as a wave takes (0.2.1, D-F-024): describing it more
              finely never lifts it.
 """
 from . import labels as L
 
+DRIVERS = ("hours_year", "money_year", "employee_effect", "customer_effect")  # what a value is made of: one of them known, and the step says something
 HIGH_SCORE = 10  # P x I: « Élevé » or « Critique » (labels.LEVELS); such a risk needs a passed test before its wave ends
 
 
@@ -95,7 +97,8 @@ def _money_share(value, best, worst):
 
 
 def rank(steps, weights):
-    """steps: [{id, hours_year, money_year, employee_effect, customer_effect, effort}] -> {id: {value, priority, parts}}."""
+    """steps: [{id, hours_year, money_year, employee_effect, customer_effect, effort}] -> {id: {value, priority, parts}}; value: None while
+    nothing of the step is known."""
     total = float(sum(weights.values())) or 1.0
     best_h = max([s["hours_year"] or 0 for s in steps] or [0])
     best_m, worst_m = (f([s["money_year"] or 0 for s in steps] or [0]) for f in (max, min))
@@ -105,8 +108,8 @@ def rank(steps, weights):
                  "employees": weights["employees"] * (s["employee_effect"] or 0) / 2.0,
                  "customers": weights["customers"] * (s["customer_effect"] or 0) / 2.0}
         parts = {k: round(100 * v / total, 1) for k, v in parts.items()}
-        value = max(0.0, round(sum(parts.values()), 1))
-        out[s["id"]] = {"parts": parts, "value": value, "priority": round(value / s["effort"], 1) if s["effort"] else None}
+        value = max(0.0, round(sum(parts.values()), 1)) if any(s[k] is not None for k in DRIVERS) else None
+        out[s["id"]] = {"parts": parts, "value": value, "priority": round(value / s["effort"], 1) if s["effort"] and value is not None else None}
     return out
 
 
@@ -120,7 +123,7 @@ def rank_by(steps, key, limit):
     The hours and the money are those of all its steps given here."""
     groups = {}
     for s in steps:
-        if s["effort"]:
+        if s["effort"] and s["value"] is not None:
             groups.setdefault(s[key], []).append(s)
     out = []
     for name, mine in groups.items():
@@ -173,7 +176,8 @@ def criterion_met(c):
 
 
 def satisfaction(pulses):
-    """{audience: {phase: {score, count, responses}, first, last, change}} -- a mean weighted by the number of answers."""
+    """{audience: {phases: {phase: {score, count, responses}}, last, last_date, now, change}}. now: the mark to show beside « change », which compares like
+    with like: each process measured before, then during or after, with itself. Nothing compares yet: now is the mean of the latest phase."""
     out = {}
     for audience in L.AUDIENCES:
         mine = sorted((p for p in pulses if p["audience"] == audience), key=lambda p: (p["date"], p["number"]))
