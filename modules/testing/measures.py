@@ -251,7 +251,8 @@ def _fields(ctx, pid, body, current=None):
         if name in body:
             text = " ".join(str(body[name] or "").split()) if name != "notes" else str(body[name] or "").strip()
             if len(text) > limit:
-                raise ApiError(400, "{} : {} caractères au maximum. Correctif : raccourcissez.".format(name, limit))
+                raise ApiError(400, "{} : {} caractères au maximum. Correctif : raccourcissez.".format(
+                    {"title": "Titre", "unit": "Unité", "notes": "Notes"}[name], limit))
             out[name] = text
     if "title" in out and not out["title"]:
         raise ApiError(400, "Titre obligatoire. Correctif : dites ce que vous mesurez.")
