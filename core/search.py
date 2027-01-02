@@ -65,7 +65,7 @@ def _date(value, label):
     if not value:
         return ""
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
-        raise ApiError(400, "Date « {} » : format aaaa-mm-jj attendu ({}).".format(value[:20], label))
+        raise ApiError(400, "Date « {} » invalide ({}). Correctif : format aaaa-mm-jj.".format(value[:20], label))
     return value
 
 
@@ -186,7 +186,7 @@ def api_search(ctx):
     types = [t for t in str(ctx.query.get("types", "")).split(",") if t]
     unknown = [t for t in types if t not in TYPES]
     if unknown:
-        raise ApiError(400, "Type de résultat inconnu : {}. Valeurs : {}.".format(", ".join(unknown), ", ".join(TYPES)))
+        raise ApiError(400, "Type de résultat inconnu : {}. Correctif : {}.".format(", ".join(unknown)[:60], ", ".join(TYPES)))
     spaces = [s.strip().upper() for s in str(ctx.query.get("spaces", "")).split(",") if s.strip()]
     q = Query(raw, types=types or None, fields=ctx.query.get("in", "all"),
               since=_date(ctx.query.get("since"), "modifié depuis"), until=_date(ctx.query.get("until"), "modifié avant"),

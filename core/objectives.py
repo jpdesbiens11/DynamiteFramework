@@ -69,7 +69,7 @@ MANAGER_FIELDS = ("target_level", "expectation", "status")
 def _person(conn, user_id):
     row = conn.execute("SELECT id, display_name FROM users WHERE id = ? AND is_active = 1", (user_id,)).fetchone()
     if row is None:
-        raise ApiError(404, "Employé introuvable.")
+        raise ApiError(404, "Employé introuvable. Correctif : choisissez-le dans la liste.")
     return row
 
 
@@ -79,7 +79,8 @@ def relation(conn, user, target_id):
         return "self"
     if prefs.get(conn, target_id).get("manager_id") == user["id"]:
         return "manager"
-    raise ApiError(403, "Espace privé : seuls l'employé et son gestionnaire (choisi dans ses Paramètres) y ont accès.")
+    raise ApiError(403, "Espace privé : seuls l'employé et son gestionnaire y ont accès. Correctif : l'employé choisit son gestionnaire dans ses "
+                        "Paramètres.")
 
 
 def _archived(conn, user_id, year):
@@ -111,9 +112,10 @@ def _year(ctx):
     try:
         year = int(ctx.params.get("year") or ctx.query.get("year") or dt.date.today().year)
     except ValueError:
-        raise ApiError(400, "Année invalide.")
+        raise ApiError(400, "Année « {} » invalide. Correctif : un nombre, ex. 2026.".format(
+            str(ctx.params.get("year") or ctx.query.get("year"))[:20]))
     if not 2000 <= year <= 2100:
-        raise ApiError(400, "Année hors plage.")
+        raise ApiError(400, "Année {} hors plage. Correctif : de 2000 à 2100.".format(year))
     return year
 
 
@@ -204,19 +206,19 @@ def api_update(ctx):
     oid = validate.int_param(ctx.params, "oid")
     row = ctx.conn.execute("SELECT * FROM objectives WHERE id = ?", (oid,)).fetchone()
     if row is None:
-        raise ApiError(404, "Objectif introuvable.")
+        raise ApiError(404, "Objectif introuvable. Correctif : rechargez la page.")
     rel = relation(ctx.conn, ctx.user, row["user_id"])
     _open_year(ctx.conn, row["user_id"], row["year"])
     allowed = EMPLOYEE_FIELDS if rel == "self" else MANAGER_FIELDS
     refused = [k for k in ctx.body if k not in allowed]
     if refused:
-        raise ApiError(403, "Champ(s) {} réservé(s) à {}.".format(", ".join(refused), "votre gestionnaire" if rel == "self"
-                                                                  else "l'employé"))
+        raise ApiError(403, "Champ(s) {} réservé(s) à {}. Correctif : demandez-lui de les remplir.".format(
+            ", ".join(refused)[:60], "votre gestionnaire" if rel == "self" else "l'employé"))
     changes = _clean(ctx.body, allowed)
     if any(k in changes and changes[k] != row[k] for k in AGREED):
         _not_agreed(ctx.conn, row["user_id"], row["year"])
     if not changes:
-        raise ApiError(400, "Aucune modification demandée.")
+        raise ApiError(400, "Aucune modification demandée. Correctif : changez au moins un champ, puis enregistrez.")
     ctx.conn.execute("UPDATE objectives SET {}, updated_at = ? WHERE id = ?".format(", ".join(k + " = ?" for k in changes)),
                      list(changes.values()) + [db.utc_now(), oid])
     _log(ctx, "objective_updated", row["user_id"], {"fields": sorted(changes), "by": rel})
@@ -235,7 +237,7 @@ def api_comment(ctx):
     objective_id = validate.number(ctx.body, "objective_id") or None
     if objective_id and not ctx.conn.execute("SELECT 1 FROM objectives WHERE id = ? AND user_id = ? AND year = ?",
                                              (objective_id, target, year)).fetchone():
-        raise ApiError(400, "Objectif introuvable pour cette année.")
+        raise ApiError(400, "Objectif introuvable pour cette année. Correctif : rechargez la page.")
     ctx.conn.execute("INSERT INTO objective_comments (user_id, year, objective_id, author_id, context, body, created_at) "
                      "VALUES (?, ?, ?, ?, ?, ?, ?)", (target, year, objective_id, ctx.user["id"], context, body, db.utc_now()))
     _log(ctx, "objective_comment", target, {"year": year, "context": context, "by": rel})

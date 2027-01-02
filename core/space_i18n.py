@@ -102,7 +102,7 @@ def _pid(ctx, minimum="reader"):
 
 def _require_manager(ctx, pid):
     if not permissions.is_project_manager(ctx.conn, ctx.user, pid):
-        raise ApiError(403, "Réservé aux administrateurs et à l'Admin du projet de ce Space.")
+        raise ApiError(403, "Réservé aux administrateurs et à l'Admin du projet de ce Space. Correctif : demandez à l'un d'eux.")
 
 
 def _static_known():
