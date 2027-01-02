@@ -43,6 +43,11 @@ def _bad(path, message, fix):
     raise ApiError(400, "Fichier Diamond refusé (diamond.{}) : {} Correctif : {}".format(path, message, fix))
 
 
+def _in(ref, known):
+    """A reference is a text: a list or an object written in its place is unknown, like any other word that names nothing."""
+    return isinstance(ref, str) and ref in known
+
+
 def _list(raw, name):
     value = raw.get(name)
     if value is None:
@@ -107,7 +112,7 @@ def _functions(raw, v):
         parent = f.get("parent")
         if parent in ("", None):
             parent = None
-        elif parent not in level:
+        elif not _in(parent, level):
             _bad(path + ".parent", "fonction « {} » introuvable plus haut.".format(parent), "déclarez la fonction parente avant ses enfants, ou null.")
         ftype = _choice(f, "type", path, v["type"], "usage")
         if parent is None:
@@ -145,7 +150,7 @@ def _views(functions):
 def _owner(obj, path, usernames):
     """0.60.38 (D-O-047): who carries the action (a username of the team) and by when."""
     who = obj.get("owner") or None
-    if who is not None and who not in usernames:
+    if who is not None and not _in(who, usernames):
         _bad(path + ".owner", "« {} » n'est pas dans l'équipe.".format(str(who)[:40]), "le username d'une personne de la liste team, ou retirez la clé.")
     when = str(obj.get("due") or "").strip()
     if when:
@@ -181,11 +186,11 @@ def parse(raw, language="fr", test_refs=(), usernames=()):
         ends = []
         for end in ("src", "dst"):
             ref = fl.get(end)
-            if ref in side:
+            if _in(ref, side):
                 if (end == "src") != (side[ref] == "in"):
                     _bad(path + "." + end, "« {} » est une {}.".format(ref, "entrée" if side[ref] == "in" else "sortie"),
                          "un flux part d'une entrée (ou d'une fonction) et arrive à une sortie (ou à une fonction).")
-            elif ref not in views[view]:
+            elif not _in(ref, views[view]):
                 _bad(path + "." + end, "« {} » n'est pas une fonction de la vue {}.".format(ref, view),
                      "vue general : les fonctions secondaires ; vue detail : les fonctions tertiaires (sans les techniques).")
             ends.append(ref)
@@ -208,7 +213,7 @@ def parse(raw, language="fr", test_refs=(), usernames=()):
     for i, r in enumerate(_list(raw, "risks")):
         path = "risks[{}]".format(i)
         fn = r.get("function") or None
-        if fn is not None and fn not in refs:
+        if fn is not None and not _in(fn, refs):
             _bad(path + ".function", "fonction « {} » introuvable.".format(fn), "la ref d'une fonction de l'arbre, ou retirez la clé.")
         risks.append({"title": _text(r, "title", path, 200, required=True), "cause": _text(r, "cause", path, 400),
                       "consequence": _text(r, "consequence", path, 400), "category": _choice(r, "category", path, v["category"], "technique"),
@@ -219,7 +224,7 @@ def parse(raw, language="fr", test_refs=(), usernames=()):
     for i, d in enumerate(_list(raw, "dfmea")):
         path = "dfmea[{}]".format(i)
         fn = d.get("function") or None
-        if fn is not None and fn not in refs:
+        if fn is not None and not _in(fn, refs):
             _bad(path + ".function", "fonction « {} » introuvable.".format(fn), "la ref d'une fonction de l'arbre, ou retirez la clé.")
         row = {name: _text(d, name, path, limit) for name, (_label, limit) in v["dfmea_texts"].items()}
         from modules.diamond import dfmea_practices as GP
@@ -248,7 +253,7 @@ def _concepts(raw, refs, usernames=()):
     for i, c in enumerate(_list(raw, "concepts")):
         path = "concepts[{}]".format(i)
         fns = c.get("functions") or []
-        if not isinstance(fns, list) or any(f not in refs for f in fns):
+        if not isinstance(fns, list) or any(not _in(f, refs) for f in fns):
             _bad(path + ".functions", "fonction introuvable.", "des refs de fonctions de l'arbre (functions[].ref).")
         twice = used & set(fns)
         if twice:

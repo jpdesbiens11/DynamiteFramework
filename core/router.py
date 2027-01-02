@@ -15,7 +15,7 @@ from http import cookies
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from . import APP_VERSION, access_rules, admin, aipack, auth, changes_api, contact, features, guest, intake, mail, password_reset, backup, bot, bot_admin, update_online, proxy, static_cache, baseline_view, baselines, dashboard, datapack, db, devshare, members, mentions, modules, objectives, platform_config, prefs, profile, restorepoints, reviews, team, search, session_api, sitemove, space_i18n, spacecard, spacecopy, stamp, tls, ui_audit, update, xref
+from . import APP_VERSION, access_rules, admin, aipack, auth, changes_api, contact, features, guest, intake, mail, password_reset, backup, bot, bot_admin, update_online, proxy, static_cache, baseline_view, baselines, dashboard, datapack, db, devshare, members, mentions, modules, objectives, platform_config, prefs, profile, restorepoints, reviews, team, search, session_api, sitemove, space_i18n, spacecard, spacecopy, stamp, tls, ui_audit, update, validate, xref
 from .errors import ApiError
 
 # D-B-058: no write without the person's 3-letter traceability key, except to set it (and privacy events).
@@ -220,6 +220,8 @@ class AppHandler(BaseHTTPRequestHandler):
             self._send_json(exc.status, {"error": exc.message})
         except (BrokenPipeError, ConnectionResetError, TimeoutError):
             self.close_connection = True  # Browser closed the connection; nothing to answer
+        except OverflowError:  # 1e999, or a number longer than the database can hold
+            self._send_json(400, {"error": "Un nombre de la demande est trop grand. Correctif : corrigez-le, puis recommencez."})
         except Exception:
             log.exception("Unhandled error on %s %s", method, self.path)
             self._send_json(500, {"error": "Erreur interne du serveur. Consultez le journal."})
@@ -254,12 +256,10 @@ class AppHandler(BaseHTTPRequestHandler):
                                      self.server.app_config, self.server.data_dir)
                 ctx.bot = bot.authenticate(conn, self.headers.get("Authorization"))
                 ctx.host = (self.headers.get("Host") or "").strip()
-                result = handler(ctx)
-                self._send_json(200, result)
+                self._send_json(200, handler(ctx))
                 return
             session = self._authorize(conn, method, parts.path, access, token, transport)
-            ctx = RequestContext(conn, session, token, body, params, query,
-                                 self._peer()[0], self._peer()[1],
+            ctx = RequestContext(conn, session, token, body, params, query, self._peer()[0], self._peer()[1],
                                  self.server.app_config, self.server.data_dir)
             ctx.upload = upload
             ctx.transport = transport
@@ -338,10 +338,9 @@ class AppHandler(BaseHTTPRequestHandler):
             return {}
         if not self.headers.get("Content-Type", "").startswith("application/json"):
             raise ApiError(415, "Contenu JSON attendu.")
-        raw = intake.read(self.rfile, length)
         try:
-            data = json.loads(raw.decode("utf-8"))
-        except (UnicodeDecodeError, ValueError):
+            data = validate.json_value(intake.read(self.rfile, length).decode("utf-8"))
+        except ValueError:  # not UTF-8, or not JSON
             raise ApiError(400, "JSON invalide.")
         if not isinstance(data, dict):
             raise ApiError(400, "Objet JSON attendu.")

@@ -70,13 +70,22 @@ def save_topic(ctx, pid, training, values):
     return topic_id
 
 
+def lesson(conn, training_id):
+    """{content, reference, quiz_md} as Training keeps them; {} when nothing is written yet."""
+    row = conn.execute("SELECT t.content, t.reference, t.quiz_md FROM training_topics t JOIN headframe_trainings f ON f.topic_id = t.id "
+                       "AND f.project_id = t.project_id WHERE f.id = ?", (training_id,)).fetchone()
+    return dict(row) if row else {}
+
+
 def api_topic(ctx):
-    """POST /trainings/<id>/topic {content, reference, quiz_md}: the lesson, kept in Training."""
+    """POST /trainings/<id>/topic {content, reference, quiz_md}: the lesson, kept in Training. One part can be emptied, not the whole lesson."""
     pid = crud.access(ctx, "editor")
     training = api.item_of(ctx, pid, T["trainings"])
     values = {k: ctx.body[k] for k in ("content", "reference", "quiz_md") if k in ctx.body}
-    if not any(str(v or "").strip() for v in values.values()):
-        raise ApiError(400, "Rien à enregistrer. Correctif : écrivez le contenu, un lien ou un test.")
+    kept = lesson(ctx.conn, training["id"])
+    if not any(str(v or "").strip() for v in dict(kept, **values).values()):
+        raise ApiError(400, "La leçon n'aurait plus rien. Correctif : gardez un contenu, un lien ou un test." if any(kept.values()) else
+                       "Rien à enregistrer. Correctif : écrivez le contenu, un lien ou un test.")
     return api.answer(ctx, pid, topic=save_topic(ctx, pid, training, values))
 
 

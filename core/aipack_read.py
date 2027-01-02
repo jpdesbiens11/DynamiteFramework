@@ -21,7 +21,7 @@ import re
 import zipfile
 import zlib
 
-from . import uploads
+from . import uploads, validate
 from .errors import ApiError
 
 MAX_ENTRIES, MAX_TOTAL_MB, MAX_FILE_MB = 3000, 400, 60
@@ -41,9 +41,9 @@ PAGE_RICH = (".docx", ".html", ".htm")
 
 def _json(name, body, warnings):
     try:
-        return json.loads(body.decode("utf-8-sig", "replace") if isinstance(body, bytes) else body)
-    except ValueError as err:
-        warnings.append("« {} » illisible ({}) : laissé de côté.".format(name, str(err)[:80]))
+        return validate.json_value(body.decode("utf-8-sig", "replace") if isinstance(body, bytes) else body)
+    except (ValueError, ApiError) as err:
+        warnings.append("« {} » illisible ({}) : laissé de côté.".format(name, str(err)[:200]))
         return None
 
 
@@ -318,18 +318,11 @@ def read_text(text):
         raise ApiError(400, "Réponse vide. Correctif : déposez le .zip rendu par l'assistant, ou collez son bloc JSON.")
     if len(text) > MAX_TEXT:
         raise ApiError(413, "Texte trop long ({} caractères au plus).".format(MAX_TEXT))
-    blocks = re.findall(r"```(?:json)?[ \t]*\n(.*?)```", text, re.S)
-    for body in reversed(blocks) if blocks else [text]:
-        start, end = body.find("{"), body.rfind("}")
-        if 0 <= start < end:
-            try:
-                data = json.loads(body[start:end + 1])
-            except ValueError:
-                continue
-            if isinstance(data, dict):
-                pack = _empty()
-                _merge(pack, data, "reponse.json")
-                return pack
+    data = validate.json_object(text)
+    if data is not None:
+        pack = _empty()
+        _merge(pack, data, "reponse.json")
+        return pack
     raise ApiError(400, "Aucun objet JSON lu. Correctif : la réponse doit contenir un bloc ```json { \"tests\": [...], ... } ```, ou "
                         "déposez le .zip.")
 

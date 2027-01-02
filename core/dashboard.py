@@ -37,7 +37,7 @@ def api_dashboard(ctx):
     if wanted and str(wanted) != str(ctx.user["id"]):
         if not ctx.user["is_admin"]:
             raise ApiError(403, "Réservé aux administrateurs.")
-        target = ctx.conn.execute("SELECT * FROM users WHERE id = ? AND is_active = 1", (int(wanted),)).fetchone()
+        target = ctx.conn.execute("SELECT * FROM users WHERE id = ? AND is_active = 1", (int(wanted) if str(wanted).isdecimal() else -1,)).fetchone()
         if target is None:
             raise ApiError(404, "Employé introuvable ou inactif.")
         viewing = {"id": target["id"], "display_name": target["display_name"]}

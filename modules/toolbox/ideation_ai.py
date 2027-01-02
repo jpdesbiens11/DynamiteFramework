@@ -15,7 +15,6 @@ up for everyone within seconds. Then « IA : proposer des groupes »:
 The board then goes to Forge or to Diamond with « ↔ IA » (the session's post-its as source material: rt_prompt, D-O-124).
 """
 import json
-import re
 
 from core import audit, db, permissions, validate
 from core.errors import ApiError
@@ -91,15 +90,9 @@ def _read(text):
         raise ApiError(400, "Réponse vide. Correctif : collez la réponse de l'assistant IA (son bloc JSON).")
     if len(text) > MAX_TEXT:
         raise ApiError(413, "Texte trop long ({} caractères au plus).".format(MAX_TEXT))
-    for body in reversed(re.findall(r"```(?:json)?[ \t]*\n(.*?)```", text, re.S)) or [text]:
-        start, end = body.find("{"), body.rfind("}")
-        if 0 <= start < end:
-            try:
-                data = json.loads(body[start:end + 1])
-            except ValueError:
-                continue
-            if isinstance(data, dict) and isinstance(data.get("groups"), list):
-                return data
+    data = validate.json_object(text, lambda found: isinstance(found.get("groups"), list))
+    if data is not None:
+        return data
     raise ApiError(400, "Aucun bloc JSON {\"groups\": [...]} lu. Correctif : collez la réponse complète de l'assistant.")
 
 

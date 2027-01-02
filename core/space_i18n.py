@@ -202,7 +202,7 @@ def _clean(raw):
     if isinstance(raw, dict):
         items = list(raw.items())
     elif isinstance(raw, list):
-        items = [(x.get("fr"), x.get("en")) if isinstance(x, dict) else tuple(x)[:2] for x in raw if isinstance(x, (dict, list, tuple))]
+        items = [(x.get("fr"), x.get("en")) if isinstance(x, dict) else (tuple(x) + (None, None))[:2] for x in raw if isinstance(x, (dict, list, tuple))]
     else:
         raise ApiError(400, "Traduction illisible. Correctif : un objet JSON {\"texte français\": \"English text\", …}.")
     out = {}
