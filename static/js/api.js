@@ -206,6 +206,12 @@
     return date.toLocaleString(loc, { dateStyle: "short", timeStyle: "short", hourCycle: "h23" });
   }
 
+  /* aaaa-mm-jj of the day the person is living: toISOString gives the day in Greenwich, already tomorrow in the evening in Canada */
+  function localDay(date) {
+    const d = date || new Date(), two = (n) => String(n).padStart(2, "0");
+    return String(d.getFullYear()).padStart(4, "0") + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate());
+  }
+
   function initials(name) {
     return (name || "?").split(/[\s.\-_]+/).filter(Boolean).slice(0, 2)
       .map((part) => part[0].toUpperCase()).join("");
@@ -315,7 +321,7 @@
     },
     setCsrf(token) { state.csrf = token; },
     onUnauthorized: null,
-    ApiError, unreachable, el, clear, field, badge, roleBadge, table, toast, modal, formatDate, initials,
+    ApiError, unreachable, el, clear, field, badge, roleBadge, table, toast, modal, formatDate, localDay, initials,
     registerModule, loadModuleAssets, prefetchModuleAssets, views, edits, addressOf, keyOf, movedAddress,
   };
 })();

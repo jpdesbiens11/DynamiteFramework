@@ -75,7 +75,7 @@
     DA.unsaved.renew(page);
 
     const jump = el("input", { type: "date", value: w.start, "aria-label": "Aller à la semaine du" });
-    jump.addEventListener("change", () => { if (jump.value) goWeek(jump.value); });
+    jump.addEventListener("change", () => { if (jump.value >= "2000" && jump.value < "2101") goWeek(jump.value); });  // 0202-01-11: a year being typed
     page.append(
       el("div", { class: "page-head tt-head" },
         el("div", null, el("h1", null, "Ma feuille de temps"),

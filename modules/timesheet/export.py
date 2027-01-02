@@ -65,13 +65,18 @@ def load(conn, start, end, organism, status, tasks=None, projects=None):
         params += list(projects)
     rows = conn.execute(
         "SELECT COALESCE(t.organism, '') AS organism, COALESCE(t.contract_ref, '') AS contract_ref, p.key, p.name, "
-        "u.display_name, e.work_date, w.week_start, e.task_key, e.hours, e.description, w.status, "
+        "u.display_name, u.username, e.work_date, w.week_start, e.task_key, e.hours, e.description, w.status, "
         "d.display_name AS decided_by, w.decided_at FROM timesheet_entries e "
         "JOIN timesheet_weeks w ON w.id = e.week_id JOIN users u ON u.id = w.user_id "
         "JOIN projects p ON p.id = e.project_id LEFT JOIN timesheet_projects t ON t.project_id = p.id "
         "LEFT JOIN users d ON d.id = w.decided_by WHERE " + where +
-        " ORDER BY organism, p.key, u.display_name, e.work_date, e.task_key", params).fetchall()
-    return db.rows(rows)
+        " ORDER BY organism, p.key, u.display_name, w.user_id, e.work_date, e.task_key", params).fetchall()
+    shared = {r["display_name"] for r in conn.execute("SELECT display_name FROM users GROUP BY display_name HAVING COUNT(*) > 1")}
+    out = db.rows(rows)
+    for r in out:  # two people of the same name stay two people in every table: each carries the account
+        if r["display_name"] in shared:
+            r["display_name"] += " ({})".format(r["username"])
+    return out
 
 
 def summary_sheet(rows, names):
@@ -118,9 +123,10 @@ def detail_sheet(rows, names):
                   r["task_key"], names.get(r["task_key"], r["task_key"]), r["hours"],
                   (r["description"], xlsx.WRAP), catalog.STATUSES.get(r["status"], r["status"]),
                   r["decided_by"] or "", (r["decided_at"] or "")[:16].replace("T", " "))
-    n = max(len(rows) + 1, 2)
+    n = len(rows) + 1
     sheet.add(*[""] * 8, ("Total", xlsx.HEADER),
-              {"f": "SUBTOTAL(9,J2:J{})".format(n), "v": round(sum(r["hours"] for r in rows), 2), "s": xlsx.HEADER})
+              {"f": "SUBTOTAL(9,J2:J{})".format(n), "v": round(sum(r["hours"] for r in rows), 2), "s": xlsx.HEADER}
+              if rows else (0, xlsx.HEADER))  # no row: a formula would add up its own cell
     sheet.widths = {0: 20, 1: 14, 2: 9, 3: 26, 4: 22, 5: 11, 6: 11, 7: 10, 8: 34, 9: 8, 10: 60, 11: 11, 12: 18, 13: 16}
     sheet.freeze = "A2"
     sheet.autofilter = "A1:N{}".format(n)
@@ -144,7 +150,8 @@ def budget_sheet(rows, names):
     last = len(sheet.rows)
     total = round(sum(r["hours"] for r in rows), 2)
     sheet.add(("Total des Budget Lines réclamées", xlsx.HEADER), ("", xlsx.HEADER),
-              {"f": "SUM(C{}:C{})".format(first, max(first, last)), "v": total, "s": xlsx.HEADER}, ("", xlsx.HEADER), ("", xlsx.HEADER))
+              {"f": "SUM(C{}:C{})".format(first, last), "v": total, "s": xlsx.HEADER} if rows else (0, xlsx.HEADER),
+              ("", xlsx.HEADER), ("", xlsx.HEADER))
     sheet.add()
     sheet.add(("Rationale des heures, code par code", xlsx.TITLE))
     sheet.add(*[(h, xlsx.HEADER) for h in ("Budget Line", "Space", "Employé", "Date", "Heures", "Justification (description saisie)",

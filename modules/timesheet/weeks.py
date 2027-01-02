@@ -14,6 +14,7 @@ from core.errors import ApiError
 
 from . import budget, catalog, leave
 
+FIRST_YEAR, LAST_YEAR = 2000, 2100  # a year typed wrong is named, instead of opening a week nobody will find again
 DAY_NAMES = ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."]
 
 
@@ -25,6 +26,8 @@ def monday(value=None):
             day = dt.date.fromisoformat(str(value)[:10])
         except ValueError:
             raise ApiError(400, "Date « {} » invalide. Correctif : format AAAA-MM-JJ.".format(value))
+        if not FIRST_YEAR <= day.year <= LAST_YEAR:
+            raise ApiError(400, "Date « {} » hors du calendrier. Correctif : une année de {} à {}.".format(day, FIRST_YEAR, LAST_YEAR))
     return day - dt.timedelta(days=day.weekday())
 
 
@@ -118,9 +121,13 @@ def api_week(ctx):
 # Entries (time ranges)
 # --------------------------------------------------------------------------
 def _fields(ctx, body, current=None):
+    """The fields a request changes. A Space that is closed to the person since (left, archived) takes no new hours, but a
+    range already on it keeps its place: its hours and its description can still be corrected."""
     current = current or {}
     out = {}
     projects = {p["id"]: p for p in loggable_projects(ctx.conn, ctx.user)}
+    if "project_id" in body and current and str(body["project_id"]) == str(current["project_id"]):
+        body = {k: v for k, v in body.items() if k != "project_id"}
     if "project_id" in body or not current:
         try:
             pid = int(body.get("project_id"))
@@ -129,14 +136,13 @@ def _fields(ctx, body, current=None):
         if pid not in projects:
             raise ApiError(400, "Projet invalide ou non accessible. Correctif : choisissez un projet de la liste.")
         out["project_id"] = pid
-    project = projects.get(out.get("project_id", current.get("project_id")))
-    if project is None:
-        raise ApiError(400, "Ce projet n'est plus ouvert aux feuilles de temps. Correctif : choisissez-en un autre.")
-    if "task_key" in body or not current or "project_id" in out:
-        task = str(body.get("task_key", current.get("task_key", "")))
+    task = str(body.get("task_key", current.get("task_key", "")))
+    if "project_id" in out or not task or task != current.get("task_key"):  # unchanged, a deactivated line stays on its range
+        project = projects.get(out.get("project_id", current.get("project_id")))
+        if project is None:
+            raise ApiError(400, "Ce projet n'est plus ouvert aux feuilles de temps : le code de cette plage ne se change plus. Correctif : "
+                                "gardez-le, ou choisissez un autre projet.")
         allowed = budget.allowed(ctx.conn, project["task_set"])
-        if task and task == current.get("task_key") and "project_id" not in out:
-            allowed = allowed + [task]  # a deactivated line stays on its existing range
         if task not in allowed:
             task = allowed[0] if "task_key" not in body and allowed else task
         if task not in allowed:
@@ -269,8 +275,8 @@ def api_submit(ctx):
     if found:
         raise ApiError(400, "Semaine non soumise — {} problème(s) : {}".format(len(found), " | ".join(found)))
     now = db.utc_now()
-    ctx.conn.execute("UPDATE timesheet_weeks SET status = 'submitted', submitted_at = ?, updated_at = ? WHERE id = ?",
-                     (now, now, week["id"]))
+    ctx.conn.execute("UPDATE timesheet_weeks SET status = 'submitted', submitted_at = ?, decided_by = NULL, decided_at = NULL, "
+                     "updated_at = ? WHERE id = ?", (now, now, week["id"]))  # the decision before was about another version
     log(ctx, "timesheet_week_submitted", week["id"], {"week": start.isoformat()})
     return api_week_for(ctx, start)
 
