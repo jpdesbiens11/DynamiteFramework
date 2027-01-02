@@ -14,7 +14,7 @@
     const holder = el("div", { class: "dm-page" });
     page.append(holder);
     const state = { comp: await api.get(D.base(ctx) + "/competencies"), team: null };
-    state.redraw = () => D.later(() => draw(holder, ctx, state));
+    state.redraw = () => D.later(() => D.keepTyping(holder, () => draw(holder, ctx, state)));
     state.save = async (body) => {
       try { state.comp = await api.put(D.base(ctx) + "/competencies/staff", body); toast("Enregistré.", "success"); }
       catch (err) { toast(err.message, "error"); }
