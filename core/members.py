@@ -130,8 +130,8 @@ def api_matrix(ctx):
 
 
 def api_matrix_set(ctx):
-    project_id = int(ctx.body.get("project_id") or 0)
-    user_id = int(ctx.body.get("user_id") or 0)
+    project_id = validate.number(ctx.body, "project_id")
+    user_id = validate.number(ctx.body, "user_id")
     _project(ctx.conn, project_id)
     _set(ctx, project_id, user_id, _role_body(ctx))
     return {"ok": True}

@@ -16,8 +16,8 @@ def require_admin(user):
 
 def project_role(conn, user, project_id):
     """Return 'admin', 'editor', 'reader' or None for this user and project."""
-    if user["is_admin"]:
-        return "admin"
+    if user["is_admin"]:  # of a Space that is still there: a tab left open on a deleted one reads « introuvable », not an error
+        return "admin" if conn.execute("SELECT 1 FROM projects WHERE id = ?", (project_id,)).fetchone() else None
     if is_guest(user):  # 0.60.64 (D-O-072): the guest reads the Spaces chosen in Admin → Accès invité, nothing else
         return "reader" if project_id in guest_projects(conn) else None
     row = conn.execute(

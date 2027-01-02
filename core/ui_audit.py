@@ -57,7 +57,7 @@ MAX_IMAGE = 10 * 1024 * 1024
 
 def _choice(body, name, options, default):
     value = body.get(name, default)
-    if value not in options:
+    if not validate.known(value, options):
         raise ApiError(400, "Valeur « {} » invalide pour {}. Correctif : {}.".format(
             value, name, ", ".join(options)))
     return value

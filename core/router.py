@@ -200,10 +200,10 @@ class AppHandler(BaseHTTPRequestHandler):
 
     # ------------------------------------------------------------------
     def _dispatch(self, method):
-        path = urlsplit(self.path).path
         self._cors = {}  # 0.60.74 (D-O-080): set only for a route marked cors, from the allowed origin
         self._peer_cache = None  # one connection may carry the requests of several visitors (keep-alive from the proxy)
         try:
+            path = intake.address(self.path)
             if proxy.refused(self.server.app_config, self.client_address[0], self.server.use_tls):
                 log.warning("Refused (not through the trusted proxy): %s", self.client_address[0])
                 raise ApiError(403, proxy.REFUSED)
@@ -220,9 +220,11 @@ class AppHandler(BaseHTTPRequestHandler):
             self._send_json(exc.status, {"error": exc.message})
         except (BrokenPipeError, ConnectionResetError, TimeoutError):
             self.close_connection = True  # Browser closed the connection; nothing to answer
-        except Exception:
-            log.exception("Unhandled error on %s %s", method, self.path)
-            self._send_json(500, {"error": "Erreur interne du serveur. Consultez le journal."})
+        except Exception as exc:
+            refused = intake.cannot_hold(exc) or (method in BODY_METHODS and intake.wrong_type(exc))
+            if not refused or refused == intake.WRONG_TYPE:
+                log.exception("Unhandled error on %s %s", method, self.path)
+            self._send_json(400 if refused else 500, {"error": refused or "Erreur interne du serveur. Consultez le journal."})
 
     def _handle_api(self, method):
         parts = urlsplit(self.path)
@@ -272,6 +274,8 @@ class AppHandler(BaseHTTPRequestHandler):
                 if work is not None:
                     ctx.conn = work
                 result = guest.scrub(session, handler(ctx))
+                if work is not None:
+                    baseline_view.keep_journal(work, conn, ctx.baseline)
             finally:
                 if work is not None:
                     work.rollback()
@@ -338,14 +342,7 @@ class AppHandler(BaseHTTPRequestHandler):
             return {}
         if not self.headers.get("Content-Type", "").startswith("application/json"):
             raise ApiError(415, "Contenu JSON attendu.")
-        raw = intake.read(self.rfile, length)
-        try:
-            data = json.loads(raw.decode("utf-8"))
-        except (UnicodeDecodeError, ValueError):
-            raise ApiError(400, "JSON invalide.")
-        if not isinstance(data, dict):
-            raise ApiError(400, "Objet JSON attendu.")
-        return data
+        return intake.json_object(intake.read(self.rfile, length))
 
     def _read_upload(self, handler=None):
         """Raw body of a file upload (core lot v0.4). The file name travels
@@ -378,7 +375,7 @@ class AppHandler(BaseHTTPRequestHandler):
 
     def _check_csrf(self, session):
         sent = self.headers.get("X-CSRF-Token", "")
-        if not hmac.compare_digest(sent, session["csrf_token"]):
+        if not hmac.compare_digest(sent.encode("utf-8", "replace"), session["csrf_token"].encode("utf-8")):  # bytes: an accent is no error
             raise ApiError(403, "Jeton de sécurité invalide. Rechargez la page.")
 
     # ------------------------------------------------------------------
@@ -388,10 +385,11 @@ class AppHandler(BaseHTTPRequestHandler):
         try:
             target = (static_dir / relative).resolve()
             target.relative_to(static_dir)  # Blocks ../ path traversal
+            there = target.is_file()  # OSError: a name longer than the disk allows
         except (ValueError, OSError):
             raise ApiError(404, "Fichier introuvable.")
         content_type = STATIC_TYPES.get(target.suffix.lower())
-        if content_type is None or not target.is_file():
+        if content_type is None or not there:
             raise ApiError(404, "Fichier introuvable.")
         # 0.60.31 (D-O-039): ETag -> 304 when the browser already has the file; gzip for the text types
         entry = static_cache.get(target)
@@ -448,7 +446,7 @@ class AppHandler(BaseHTTPRequestHandler):
             pass
 
     def _send_json(self, status, payload, cookies_out=()):
-        data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        data = json.dumps(payload, ensure_ascii=False).encode("utf-8", "replace")  # an answer always leaves
         try:
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")

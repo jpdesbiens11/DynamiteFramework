@@ -100,9 +100,11 @@ def _project(conn, key):
 
 
 def _clean_parts(conn, body):
-    parts = {}
+    parts, wanted = {}, body.get("parts") or {}
+    if not isinstance(wanted, dict):
+        raise ApiError(400, "« parts » illisible. Correctif : un objet { onglet: clé du Space }.")
     for part in PARTS:
-        value = str((body.get("parts") or {}).get(part) or "").strip().upper()
+        value = str(wanted.get(part) or "").strip().upper()
         if value:
             parts[part] = _project(conn, value)
     return parts

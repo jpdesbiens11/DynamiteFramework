@@ -124,11 +124,11 @@ def api_update(ctx):
                             "à jour ; votre parcours, lui, est à vous (section Parcours).")
     body, changes = ctx.body, {}
     if "kind" in body:
-        if body["kind"] not in KINDS:
+        if not validate.known(body["kind"], KINDS):
             raise ApiError(400, "Type « {} » inconnu. Correctif : employee ou intern.".format(body["kind"]))
         changes["kind"] = body["kind"]
     if "level" in body:
-        if body["level"] not in LEVELS and body["level"] != "":
+        if body["level"] != "" and not validate.known(body["level"], LEVELS):
             raise ApiError(400, "Niveau « {} » inconnu. Correctif : {}.".format(body["level"], ", ".join(LEVELS)))
         changes["level"] = body["level"]
     for name, size in MANAGER_TEXT.items():
@@ -159,7 +159,7 @@ def api_update(ctx):
 def _entry_values(body, partial=False):
     out = {}
     if "section" in body or not partial:
-        if body.get("section") not in SECTIONS:
+        if not validate.known(body.get("section"), SECTIONS):
             raise ApiError(400, "Section inconnue. Correctif : {}.".format(", ".join(SECTIONS)))
         out["section"] = body["section"]
     for name, size in ENTRY_TEXT.items():
