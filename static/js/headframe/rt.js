@@ -93,11 +93,13 @@
         + "(P-1, E-4, R-2…) qui ramènent chaque changement au bon artéfact."), out);
   }
 
-  /* « Refusé par la page : » and what the page says are two texts on screen: each one finds its English */
+  /* Each reason, and « Refusé par la page : » before it, is a text of its own on screen: each one finds its English */
   const REFUSED = "Refusé par la page : ";
   function reason(text) {
-    const at = text.indexOf(REFUSED);
-    return at < 0 ? text : [text.slice(0, at), REFUSED, text.slice(at + REFUSED.length)];
+    return text.split("\n").map((line, i) => {
+      const at = line.indexOf(REFUSED);
+      return [i ? " " : null].concat(at < 0 ? line : [line.slice(0, at), REFUSED, line.slice(at + REFUSED.length)]);
+    }).flat();
   }
 
   function entryRow(e, boxes) {

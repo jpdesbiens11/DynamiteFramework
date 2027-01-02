@@ -214,7 +214,8 @@ def _check(rt, f, value, temps):
         vals = [str(v).strip() for v in vals]
         return (vals if f.kind == "refs" else (vals[0] if vals else "")), ""
     if f.kind == "enum" and value not in (None, "") and f.values and str(value) not in f.values:
-        return None, "{} : « {} » n'est pas une valeur permise. Correctif : choisissez parmi {}.".format(f.key, str(value)[:60], ", ".join(f.values))
+        return None, "{} : « {} » n'est pas une valeur permise. Correctif : choisissez parmi {}.".format(
+            f.key, str(value)[:60], ", ".join(v for v in f.values if v))
     if f.kind in ("int", "num") and value not in (None, ""):
         try:
             number = float(value)
@@ -316,7 +317,7 @@ def plan(rt, doc, removals=True, updates=True, foreign=False):
                     changes.append([f.key, _show(before), _show(value)])
             label = _label(sec, item, rec)
             if reasons:
-                entries.append(_entry(base, "refused", label, reason=" ".join(reasons)))
+                entries.append(_entry(base, "refused", label, reason="\n".join(reasons)))  # the screen translates line by line
             elif rec is None:
                 entries.append(_entry(base, "new", label, changes=changes, values=values, default=not twin, note=twin))
             else:
