@@ -338,7 +338,7 @@
     field("Pourquoi « Verified » malgré cet essai", why), el("div", { class: "form-actions" },
       el("button", { type: "submit", class: "btn btn-primary" }, "Passer à « Verified » avec cette raison"),
       el("a", { class: "btn", href: "#/testing/" + issue.key.split("-")[0] + "/test/" + issue.failed_tests[0], onclick: () => close() }, "Voir l'essai")));
-    close = modal("Passer " + issue.key + " à « Verified »", form);
+    close = modal("Passer à « Verified »", form);
   }
 
   function sideColumn(ctx, issue, editable, url, save, reload) {
