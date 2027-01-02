@@ -22,6 +22,14 @@
 
   function fail(line, message) { const err = new Error(message); err.line = line; err.mermaid = true; throw err; }
 
+  const MAX_PARTS = 2000;  // boxes, or links: beyond, the drawing would freeze the tab of each reader
+  /** The diagram g still has room for `more` links, else an error that names the line. */
+  function room(g, n, more) {
+    if (g.edges.length + more > MAX_PARTS || g.nodes.size > MAX_PARTS) {
+      fail(n, "Diagramme trop grand : plus de " + MAX_PARTS + " " + (g.nodes.size > MAX_PARTS ? "boîtes" : "liens") + ". Correctif : coupez-le en plusieurs diagrammes.");
+    }
+  }
+
   /** Label text: quotes removed, <br> and \n become line breaks, simple HTML / markdown marks removed, a few entities. */
   function label(raw) {
     let s = String(raw == null ? "" : raw).trim();
@@ -152,6 +160,7 @@
       }
     };
     let left = group();
+    room(g, n, 0);
     for (;;) {
       ws();
       if (pos >= text.length) return;
@@ -163,6 +172,7 @@
       }
       if (!found) fail(n, "Lien ou forme incompris près de « " + rest.slice(0, 25) + " ».");
       const right = group();
+      room(g, n, left.length * right.length);
       left.forEach((a) => right.forEach((b) => g.edges.push(Object.assign({ from: a, to: b }, found))));
       left = right;
     }
@@ -260,6 +270,7 @@
       if ((m = t.match(/^(\S+)\s*-->\s*(\S+?)\s*(?::\s*(.*))?$/))) {
         const a = m[1] === "[*]" ? pseudo("start") : add(m[1]);
         const b = m[2] === "[*]" ? pseudo("end") : add(m[2]);
+        room(g, n, 1);
         g.edges.push({ from: a, to: b, style: "solid", start: "", end: "arrow", text: label(m[3] || "") });
         return;
       }

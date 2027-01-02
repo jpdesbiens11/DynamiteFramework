@@ -15,7 +15,7 @@ from http import cookies
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from . import APP_VERSION, access_rules, admin, aipack, auth, changes_api, contact, features, guest, intake, mail, password_reset, backup, bot, bot_admin, update_online, proxy, static_cache, baseline_view, baselines, dashboard, datapack, db, devshare, members, mentions, modules, objectives, platform_config, prefs, profile, restorepoints, reviews, team, search, session_api, sitemove, space_i18n, spacecard, spacecopy, stamp, tls, ui_audit, update, xref
+from . import APP_VERSION, access_rules, admin, aipack, auth, changes_api, contact, features, guest, intake, mail, password_reset, backup, bot, bot_admin, update_online, proxy, static_cache, baseline_view, baselines, dashboard, datapack, db, devshare, members, mentions, modules, objectives, platform_config, prefs, profile, restorepoints, reviews, team, search, session_api, sitemove, space_i18n, spacecard, spacecopy, stamp, tls, ui_audit, update, validate, xref
 from .errors import ApiError
 
 # D-B-058: no write without the person's 3-letter traceability key, except to set it (and privacy events).
@@ -340,7 +340,7 @@ class AppHandler(BaseHTTPRequestHandler):
             raise ApiError(415, "Contenu JSON attendu.")
         raw = intake.read(self.rfile, length)
         try:
-            data = json.loads(raw.decode("utf-8"))
+            data = json.loads(raw.decode("utf-8"), parse_float=validate.finite, parse_constant=validate.finite)
         except (UnicodeDecodeError, ValueError):
             raise ApiError(400, "JSON invalide.")
         if not isinstance(data, dict):

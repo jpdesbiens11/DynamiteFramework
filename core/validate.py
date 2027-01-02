@@ -1,5 +1,15 @@
 """Small helpers to validate JSON request bodies and URL parameters."""
+import math
+
 from .errors import ApiError
+
+
+def finite(text):
+    """A number of a JSON body. Python reads NaN, Infinity and 1e999, but no browser can read them back: refused at the door."""
+    value = float(text)
+    if not math.isfinite(value):
+        raise ApiError(400, "JSON invalide : {} n'est pas un nombre. Correctif : envoyez un nombre, ou null si la valeur est inconnue.".format(text[:40]))
+    return value
 
 
 def text(body, name, max_len, required=True):
