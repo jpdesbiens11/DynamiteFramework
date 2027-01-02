@@ -236,6 +236,18 @@
         ["p", "Parce qu'ils changent tous les mois. Un prix écrit dans le code serait faux avant la fin de l'année. Vous l'écrivez dans « Modèles et coûts », avec la page du fournisseur et la date ; après 90 jours, la page demande de le revérifier."],
         ["p", "Votre assistant peut les chercher : « Survol avec une IA » lui demande un prix, sa source et sa date pour chaque option. Vérifiez la page avant d'appliquer."]] },
 
+    { q: "Comment savoir si un modèle d'IA est assez bon pour un travail ?", newTag: "F0.8.0-faq-bench",
+      blocks: [
+        ["p", "Testing → « Banc d'essai ». Vous lui donnez de petits travaux dont vous connaissez déjà la réponse, du plus simple au plus difficile, une difficulté de plus à la fois. Comme pour une simulation : d'abord le cas qu'on calcule à la main."],
+        ["steps", [
+          "« Monter les deux échafaudages » : sept étages de simulation thermique et sept de code Python, avec une question piège chacun. Chaque réponse est vérifiée par un deuxième calcul.",
+          "« Essayer un modèle » : téléchargez le programme, ouvrez-le dans Spyder, F5. Il interroge les modèles de votre poste et vérifie leurs réponses. Déposez ensuite son fichier de résultats.",
+          "Un modèle sur un site web : copiez la demande d'un étage, collez sa réponse.",
+          "« Ajouter un cas à nous » : un travail que votre équipe a déjà fait et vérifié. C'est l'essai qui compte le plus, car aucun modèle ne l'a lu.",
+          "« Porter dans Forge » : le résultat devient une mesure de l'option, à côté de son coût. Une personne conclut."]],
+        ["tip", "Trois réponses justes sur trois ne promettent presque rien : le modèle peut encore se tromper six fois sur dix. Posez chaque question dix fois ou plus avant de décider."],
+        ["p", "La plateforme n'appelle aucun modèle et ne lance jamais le code d'un modèle : le programme le fait sur votre poste. Une réponse arrêtée faute de temps compte comme non juste ; sur un poste lent, augmentez MINUTES en haut du programme."]] },
+
     { q: "Estimé, mesuré, prouvé : quelle différence ?",
       blocks: [["list", [
         "**Estimé** : un espoir, écrit avant de changer.",

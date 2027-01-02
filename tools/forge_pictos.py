@@ -276,11 +276,11 @@ PICTOS = {
 }
 
 
-def sprite(pen_cls, hl, term=False):
-    """The two sprites: pencil (fills then strokes) or crisp (light fills, clean strokes). Symbols are « f-<key> »."""
+def sprite(pen_cls, hl, term=False, pictos=None, name="forge"):
+    """The two sprites (of Forge, or of tools/bench_pictos.py): pencil (fills then strokes) or crisp (light fills, clean strokes). Symbols are « f-<key> »."""
     out = ['<svg xmlns="http://www.w3.org/2000/svg" style="display:none">']
-    for key, shapes in PICTOS.items():
-        pen = pen_cls(("tforge-" if term else "forge-") + key, jitter=0 if term else 0.09, passes=1)  # 0.7.0: one line that closes
+    for key, shapes in (pictos or PICTOS).items():
+        pen = pen_cls(("t" if term else "") + name + "-" + key, jitter=0 if term else 0.09, passes=1)  # 0.7.0: one line that closes
         body = [pen.fill(shape, hl[role[2:]], 0.3 if term else 0.72, 0 if term else 0.5, 0 if term else 0.35) for shape, role in shapes if role[:2] in ("f:", "h:")]
         body += [pen.stroke(shape, width=1.5 if term else 1.7) for shape, role in shapes if role == "s" or role.startswith("f:")]
         body += [pen.fill(shape, "currentColor", 1, 0, 0) for shape, role in shapes if role == "i"]

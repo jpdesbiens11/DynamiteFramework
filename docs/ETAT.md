@@ -1,6 +1,6 @@
 # État du projet
 
-**Version 0.7.5** — Diamond étudie la situation actuelle ; une de ses fonctions devient en un clic un processus de Forge, l'atelier où l'on
+**Version 0.8.0** — Diamond étudie la situation actuelle ; une de ses fonctions devient en un clic un processus de Forge, l'atelier où l'on
 refait les processus et les outils, du relevé de l'existant à la réception. Avant tout cela, une page dit quels défis l'entreprise affronte. S'ouvre aussi sur GitHub, derrière un mot de passe admin.
 Essayée sur un poste de développement ; pas encore utilisée par une équipe réelle.
 
@@ -12,7 +12,16 @@ Essayée sur un poste de développement ; pas encore utilisée par une équipe r
   et échéancier (modèles et coûts, comparaison des branches, priorités et vagues, stratégie), sécurité (analyse de risques, DFMEA), pièce témoin (projets pilotes),
   travaux (formation, déploiement), réception (gains, satisfaction). Avec l'échafaudage, le guide en direct, les exports CSV, « ↔ IA » et
   le cadre transporté d'un Space à l'autre.
-- **Nouveau en 0.7.5** : des correctifs, aucun écran nouveau.
+- **Nouveau en 0.8.0** : Testing → **Banc d'essai** des modèles d'IA (D-F-065 à D-F-069).
+  - **Deux échafaudages** de départ, simulation thermique et code Python : sept étages chacun, une difficulté de plus à la fois, et une question
+    piège où il manque une donnée. Le robot s'arrête à l'étage où le modèle ne tient plus ;
+  - **Un seul fichier à lancer dans Spyder** (F5) : il trouve les modèles du poste (Ollama, LM Studio, llama.cpp), pose chaque question trois fois,
+    vérifie et chronomètre. Un modèle sur un site web se fait par copier-coller, un agent par sa commande ;
+  - **La fiche d'un étage** montre la demande, la réponse connue, comment on y arrive, et l'erreur que chaque modèle a faite ;
+  - **Vos propres cas**, qui restent au bureau sauf avis contraire ;
+  - **Le résultat se porte dans Forge**, comme mesure de l'option de ce modèle. Une fiche d'option mène au banc ;
+  - DEMO montre trois modèles inventés, et chacun le dit. Aucun résultat d'un vrai modèle n'est livré avec la plateforme.
+- **Venu avec 0.7.5** : des correctifs, aucun écran nouveau.
   - **Testing** (D-F-056). Un résultat garde son critère ; l'écran et le Word disent s'il a changé depuis. Une note ajoutée à une vieille
     campagne ne ramène plus son résultat ;
   - **Agile** (D-F-057). Un status qui porte un contrôle garde son nom. Un fichier de questions renvoyé en retard n'apporte que ce que le client a
@@ -225,16 +234,23 @@ Essayée sur un poste de développement ; pas encore utilisée par une équipe r
 - Les dessins de 0.7.0, avec DEMO rempli : 71 pages, en Carnet et en Terminal, à 1440 et à 860 px, et quatre pages à la largeur d'un téléphone.
   Aucune image manquante, aucune page plus large que la fenêtre, aucune erreur de console. Chaque nom de la carte ouvre son outil. Six pages de
   Diamond comparées à 0.6.1 : mêmes textes, mêmes pages dans le menu, mêmes cases.
+- Le banc d'essai de 0.8.0 : chaque bouton essayé dans Chromium, avec DEMO et dans un Space vide, en Carnet et en Terminal, à 1440 et à 420 px, en français
+  et en anglais. Chaque réponse connue refaite par un deuxième calcul. Le fichier du poste, lancé avec Python sous Linux contre un vrai modèle
+  ouvert servi par llama.cpp sur un processeur, puis son résultat déposé dans la page.
 - Ubuntu 24.04 (la base de Linux Mint 22) avec Python 3.12 et Spyder 5.5.1, par F5, deux fois, avec la version 0.5.0. Le serveur démarre aussi avec
   Python 3.10.
 
-**Pas vérifié** : dans un vrai Codespace, ce qui vient après la page de connexion, dont le retour après un arrêt et le compte redemandé
+**Pas vérifié** : le fichier du banc d'essai dans Spyder même, sous Windows et macOS, et avec un vrai modèle dans Ollama ou LM Studio (leurs réponses ont été imitées) ; dans un vrai Codespace, ce qui vient après la page de connexion, dont le retour après un arrêt et le compte redemandé
 après trois heures ; Microsoft PowerPoint, Word et Excel, Keynote, Google Slides et draw.io ; Firefox et Safari, lecteur d'écran ;
 un vrai Linux Mint, Windows et macOS ; installation sur un vrai serveur avec cette version ; charge de plusieurs dizaines de personnes ; liens web de références de l'aide (la plupart n'ont été vus que
 dans un résultat de recherche).
 
 ## Limites connues
 
+- Banc d'essai : les cas de départ sont publics. Un modèle futur pourra les avoir lus ; les vôtres, non. Trois réponses justes sur trois ne
+  promettent presque rien, et la page le dit. Une réponse arrêtée faute de temps n'est pas une erreur, mais elle ne compte pas comme juste : sur un poste lent, augmentez MINUTES.
+- Le code d'un modèle est lancé sur votre poste avec des limites de temps, de mémoire et d'écriture sous Linux et macOS. Ce n'est pas une
+  prison complète : sous Windows, seule la limite de temps s'applique.
 - Un processus reçu ne change pas l'étude : Diamond décrit l'ancienne façon de faire jusqu'à ce qu'une personne la mette à jour.
 - Le responsable et l'échéance d'un risque de Diamond ne passent pas dans Forge : les deux listes n'ont pas les mêmes personnes.
 - Dans « Comparer les branches », le délai se lit à côté du classement ; il n'y entre pas.
@@ -264,14 +280,15 @@ dans un résultat de recherche).
 
 1. **Des processus prêts pour une certification** (demandé) : fonctions requises, requirements, essais, documentation, temps et audits,
    reliés d'un module à l'autre.
-2. **La carte de tous les processus, en temps et en argent** (demandé) : heures par an, délai et coût sur une page, avec un « à confirmer » sur
+2. **D'autres échafaudages** pour le banc d'essai : les métiers de votre équipe, puis un agent qui enchaîne plusieurs étapes.
+3. **La carte de tous les processus, en temps et en argent** (demandé) : heures par an, délai et coût sur une page, avec un « à confirmer » sur
    chaque nombre supposé.
-3. **Essai avec une vraie équipe** : un processus, une vague, un avant / après mesuré, une stratégie présentée. C'est lui qui dira ce
+4. **Essai avec une vraie équipe** : un processus, une vague, un avant / après mesuré, une stratégie présentée. C'est lui qui dira ce
    que valent les choix faits ici.
-4. **Agents connectés** (API, MCP) par les mêmes routes, avec le même aperçu et les mêmes droits. « Ce qui peut sortir » en serait la
+5. **Agents connectés** (API, MCP) par les mêmes routes, avec le même aperçu et les mêmes droits. « Ce qui peut sortir » en serait la
    première barrière.
-5. **Cadres prêts à l'emploi** : une petite bibliothèque de `.json` par métier (simulation numérique, software seul, produit
+6. **Cadres prêts à l'emploi** : une petite bibliothèque de `.json` par métier (simulation numérique, software seul, produit
    mécanique et hardware).
-6. Vue de lecture de Forge sur téléphone, pour répondre à la satisfaction et suivre une vague.
+7. Vue de lecture de Forge sur téléphone, pour répondre à la satisfaction et suivre une vague.
 7. Lien vers DynamiteAgile, seulement s'il est demandé : aujourd'hui les deux sont autonomes.
 8. Site web, installateur en une commande.

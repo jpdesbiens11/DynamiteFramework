@@ -264,14 +264,14 @@
     T.space = keyed ? parts[0] : T.ref();  // the old addresses (#/testing/test/…) open the catalogue
     if (keyed) parts = parts.slice(1);
     /* D-A-044: left panel like the other modules, with the Testing logo */
-    const KEEP = ["plans", "measures", "verification", "lists"];  // the views a change of Space keeps
+    const KEEP = ["plans", "measures", "bench", "verification", "lists"];  // the views a change of Space keeps
     const view = KEEP.concat("test").includes(parts[0]) ? parts[0] : "base";
     const main = DA.moduleLayout(shell, { mark: DA.mark("testing"), label: "Testing",
       /* D-B-103: the Space drop-down, as in Goldmine and Dynamite; a change keeps the same view (base, plans, lists) */
       picker: listing ? null : DA.spaces.picker(T.space, (k) => "#/testing/" + k + (KEEP.includes(view) ? "/" + view : "")),
       /* D-B-087: order of use -- choose tests, read their procedure, send a plan; the central lists (set-up) last */
       nav: listing ? [] : [[T.href(""), "Test Base · " + T.space, view === "base"], ["#/dynamite/" + T.ref(), "Test Procedures (wiki)", false],
-        [T.href("measures"), "Mesures (gains réels)", view === "measures"], [T.href("plans"), "Test Plans (fournisseurs)", view === "plans"], [T.href("verification"), "Vérification des requirements", view === "verification"], [T.href("lists"), "Listes centrales", view === "lists"]],
+        [T.href("measures"), "Mesures (gains réels)", view === "measures"], [T.href("bench"), "Banc d'essai (modèles d'IA)", view === "bench"], [T.href("plans"), "Test Plans (fournisseurs)", view === "plans"], [T.href("verification"), "Vérification des requirements", view === "verification"], [T.href("lists"), "Listes centrales", view === "lists"]],
       footer: listing ? DA.spaces.sidebar("testing", (k) => "#/testing/" + k, "") : DA.spaces.allLink("testing") });
     main.classList.add("tg-main");
     try {
@@ -280,6 +280,7 @@
       else if (parts[0] === "plans" && parts[1]) await T.planView(main, decodeURIComponent(parts[1]));  // D-A-048
       else if (parts[0] === "plans") await T.plansView(main);
       else if (parts[0] === "measures") await T.measuresView(main, parts[1] ? decodeURIComponent(parts[1]) : "");  // 0.2.0 (D-F-019)
+      else if (parts[0] === "bench") await T.benchView(main, parts.slice(1));  // 0.8.0 (D-F-065)
       else if (parts[0] === "lists") await T.listsView(main);
       else if (parts[0] === "verification") await T.verifyView(main);  // 0.60.91 (D-O-097)
       else await listView(main, parts[0] === "subject" ? parts[1] : "");

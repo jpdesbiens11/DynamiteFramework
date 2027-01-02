@@ -67,6 +67,7 @@ PAGES = [  # (module, route, label, what) -- where Bob can send people in a Spac
     ("headframe", "#/forge/{key}/strategy", "Forge · Stratégie", "la présentation pour la direction"),
     ("testing", "#/testing/{key}", "Testing", "la Test Base du Space"),
     ("testing", "#/testing/{key}/measures", "Testing · Mesures", "les gains réels, avant et après"),
+    ("testing", "#/testing/{key}/bench", "Testing · Banc d'essai", "ce que chaque modèle d'IA sait faire, cas par cas"),
     ("exploration", "#/exploration/{key}/plan", "Exploration", "le plan et le Gantt"),
     ("agile", "#/agile/{key}/board", "Agile", "le board de l'équipe"),
     ("dynamite", "#/dynamite/{key}", "Dynamite", "les pages wiki"),

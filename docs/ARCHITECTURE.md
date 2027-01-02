@@ -181,6 +181,27 @@ côté pour des heures) ; conclure « sous la promesse » demande une phrase d'e
 son résultat si la mesure parle de son étape ou de son processus (`_about` et `_proves`, `modules/headframe/model.py`, D-F-047) ; sinon sa fiche
 nomme la mesure faite ailleurs.
 
+### Testing → Banc d'essai
+
+Les mêmes petits travaux, dont la réponse est connue, donnés à chaque modèle d'IA (D-F-065 à D-F-069).
+
+```
+échafaudage → cas (CAS-1), un par étage → essai : une réponse d'un modèle (MOD-1), avec son temps, ses tokens et son verdict
+modèle → option de Forge (M-1) : son prix vient de là ; « Porter le résultat » crée ou complète une mesure (ME-1) de cette option
+```
+
+| Fichier de `modules/testing/` | Ce qu'il fait |
+|---|---|
+| `bench_cases.py` | les deux échafaudages de départ ; `tests/test_bench_cases.py` refait chaque réponse par un autre calcul |
+| `bench_read.py` | lit une réponse (« 206 250 », « 2,06 × 10⁵ », LaTeX) et la juge. Le même code est copié dans le fichier du poste |
+| `bench.py` | compte : état d'un étage, hauteur, risque restant, temps et prix médians |
+| `bench_tool.py`, `bench_kit.py` | le fichier autonome `banc_essai_<SPACE>.py`, et sa fabrication avec les questions du Space |
+| `bench_api.py` | les routes `/api/testing/bench`, les droits, le journal |
+
+Le serveur n'interroge aucun modèle et ne lance aucun code reçu. À l'import, il rejuge chaque nombre ; seul le résultat d'un essai de code vient du
+fichier. Changer la question ou la réponse d'un cas augmente `rev` : les essais d'avant restent, sans compter. Les pictogrammes des étages sont
+dessinés par `tools/bench_pictos.py`. Le même fichier déposé deux fois ne compte qu'une fois (`run` et le numéro de l'essai).
+
 ### La présentation
 
 `deck.py` rend des blocs (`tiles`, `bars`, `shares`, `table`, `list`, `columns`, `scaffold`…) déjà écrits dans la langue demandée. Une
