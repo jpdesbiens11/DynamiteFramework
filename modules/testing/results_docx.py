@@ -61,8 +61,8 @@ def api_results_docx(ctx):
     pid = plans._pid(ctx)
     row = plans._row(ctx, pid)
     data = bundles.public(ctx.conn, row)
-    meta = d.meta_from_query({"title": "{} — Test Results".format(row["title"]), "docno": row["docno"] or row["code"],
-                              "rev": row["rev"] or "A", "doctype": "Test Results", "prepared": ctx.user["display_name"], "lang": "en"}, {})
+    meta = d.meta_from_query({}, {"title": "{} — Test Results".format(row["title"]), "docno": row["docno"] or row["code"],
+                              "rev": row["rev"] or "A", "doctype": "Test Results", "prepared": ctx.user["display_name"], "lang": "en"})
     blob = d.build(meta, "".join(build_body(ctx.conn, row, data)), "Results summary", ctx.user["display_name"])
     plans._log(ctx, "testing_plan_results_docx", row["id"], {"bundles": len(data["bundles"])})
     return RawFile(blob, "{}_Results_rev{}.docx".format(row["code"], re.sub(r"[^A-Za-z0-9]+", "-", row["rev"] or "A")), DOCX)

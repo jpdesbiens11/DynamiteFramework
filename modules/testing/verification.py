@@ -4,7 +4,8 @@ A test's **verdict** comes from the latest result on each prototype (a later pla
 prototype, even when a note or an evidence was added to the earlier one since): Failed if any prototype failed, else Passed with derogation if any needed one, else Passed if at least one
 passed, else Not run (abandoned results do not verify anything). A requirement's verdict combines the verdicts of the
 tests it cites in « Test Procedure »: Failed, Verified, Verified with derogation, Partially verified or Not run.
-Plans that were cancelled are ignored. Since 0.2.0 (D-F-019) a concluded measure (measures.py: before / after, run by run) is a result
+Plans that were cancelled, or brought back to Draft (their page shows no result then), are ignored. A verdict says what somebody
+recorded; `no_evidence` says that no file supports it yet (only closing the plan requires one). Since 0.2.0 (D-F-019) a concluded measure (measures.py: before / after, run by run) is a result
 of its test too: the « prototype » is then what was measured.
 """
 from . import bundles, catalog, measures, tests_api
@@ -17,15 +18,17 @@ SET_ASIDE = ("Rejected", "Obsolete")  # 0.60.99 (D-O-106): a rejected or replace
 
 def executions(conn, pid, test_id=None):
     """Every recorded result of the Space's plans (oldest first), optionally for one test."""
-    sql = ("SELECT r.test_id, r.result, r.note, r.criterion, r.updated_at AS at, b.proto, b.serial, p.id AS plan_rank, p.code AS plan, p.status AS plan_status "
+    sql = ("SELECT r.test_id, r.result, r.note, r.criterion, r.evidence, r.updated_at AS at, b.proto, b.serial, p.id AS plan_rank, p.code AS plan, p.status AS plan_status "
            "FROM testing_results r JOIN testing_bundles b ON b.id = r.bundle_id JOIN testing_plans p ON p.id = b.plan_id "
-           "WHERE p.project_id = ? AND p.status != 'cancelled' AND r.result != ''")
+           "WHERE p.project_id = ? AND p.status NOT IN ('cancelled', 'draft') AND r.result != ''")
     args = [pid]
     if test_id:
         sql += " AND r.test_id = ?"
         args.append(test_id)
     today = bundles.criteria(conn, pid)
-    plans = [dict(r, result_label=bundles.RESULTS[r["result"]], **bundles.judged(r["criterion"], today.get(r["test_id"]))) for r in conn.execute(sql + " ORDER BY r.updated_at, r.id", args)]
+    filed = {e["id"] for e in conn.execute("SELECT e.id FROM testing_evidence e JOIN testing_plans p ON p.id = e.plan_id WHERE p.project_id = ?", (pid,))}
+    plans = [dict(r, result_label=bundles.RESULTS[r["result"]], evidence=None, no_evidence=bundles.unsupported(r, filed),
+                  **bundles.judged(r["criterion"], today.get(r["test_id"]))) for r in conn.execute(sql + " ORDER BY r.updated_at, r.id", args)]
     return in_order(plans + measures.executions(conn, pid, bundles.RESULTS, test_id))
 
 
@@ -83,8 +86,10 @@ def api_verification(ctx):
     pid, key = tests_api.space(ctx)
     runs = executions(ctx.conn, pid)
     by_test = verdicts(runs)
-    changed = {test_id for (test_id, _proto), r in latest(runs).items() if r.get("criterion_changed")}
-    linked = tests_api._visible_requirements(ctx.conn, ctx.user, pid)
+    deciding = latest(runs).items()
+    changed = {test_id for (test_id, _proto), r in deciding if r.get("criterion_changed")}
+    bare = {test_id for (test_id, _proto), r in deciding if r.get("no_evidence")}
+    linked = tests_api._visible_requirements(ctx.conn, ctx.user, pid, own=True)  # judged with the results of this Space
     reqs = {}
     for test_id, items in linked.items():
         for item in items:
@@ -95,6 +100,6 @@ def api_verification(ctx):
     for r in sorted(reqs.values(), key=lambda x: (x["key"].split("-")[0], int(x["key"].rsplit("-", 1)[1]))):
         r["tests"].sort()
         verdict = requirement_verdict(r["tests"])
-        rows.append(dict(r, tests=[{"test_id": t, "verdict": v, "criterion_changed": t in changed} for t, v in r["tests"]], verdict=verdict, verdict_label=REQ_LABELS[verdict]))
+        rows.append(dict(r, tests=[{"test_id": t, "verdict": v, "criterion_changed": t in changed, "no_evidence": t in bare} for t, v in r["tests"]], verdict=verdict, verdict_label=REQ_LABELS[verdict]))
     counts = {k: sum(1 for r in rows if r["verdict"] == k) for k in REQ_LABELS}
     return {"space": key, "requirements": rows, "counts": counts, "labels": REQ_LABELS, "test_labels": TEST_LABELS}
