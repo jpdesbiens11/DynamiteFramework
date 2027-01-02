@@ -21,8 +21,9 @@
       try {
         state.data = await api[method || "post"](base + path, body || {});
         if (path.endsWith("/delete")) state.selected = null;
-      } catch (err) { toast(err.message, "error"); }
+      } catch (err) { toast(err.message, "error"); return; }  // refused: what was typed stays in the form
       state.link = null;
+      if (/^\/parts\/\d+(\/delete)?$/.test(path)) state.editing = null;  // the part is saved: its form closes
       redraw();
     };
     state.redraw = redraw;

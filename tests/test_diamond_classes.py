@@ -160,7 +160,7 @@ class ClassApiTest(unittest.TestCase):
         self.assertFalse(any(r["class_proposed"] == "CC" and r["severity"] == 9 for r in data["rows"]))  # S 9 is not CC at 10
         csv = self.admin.raw_get(self.base + "/export.csv")[2].decode("utf-8-sig")
         head = csv.splitlines()[0].split(";")
-        self.assertEqual(head[-4:], ["Class", "Class Status", "Décision de classe", "Justification de la classe"])
+        self.assertEqual(head[-5:-1], ["Class", "Class Status", "Décision de classe", "Justification de la classe"])
         self.assertIn(";YS;Confirmée;ADM", csv)
         # a customer of the team, its symbols from its CSR
         self.assertIn("obligatoire", self.fails(400, self.admin.post, self.base + "/classes/customers", {"name": "Client X"}))

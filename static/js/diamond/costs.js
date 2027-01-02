@@ -21,12 +21,18 @@
     const state = { data: await api.get(base + "/costs") };
     const holder = el("div", { class: "dm-page dm-costs" });
     page.append(holder);
-    const run = async (path, body, method) => {
-      try {
-        state.data = await api[method || "post"](base + path, body || {});
+    let queue = Promise.resolve(), waiting = 0;
+    const send = async (path, body, method, form) => {
+      const own = path === "/costs/lines" && body.part_id && state.data.lines.find((ln) => ln.part_id === body.part_id && ln.id);
+      try {  // the first price of a part creates its line: the next one, typed meanwhile, goes to that line
+        state.data = own ? await api.patch(base + "/costs/lines/" + own.id, body) : await api[method || "post"](base + path, body || {});
+        if (form) form.dataset.sent = "1";
       } catch (err) { toast(err.message, "error"); }
-      D.later(() => draw(holder, ctx, state, run));
+      waiting -= 1;
+      if (!waiting) D.later(() => { if (!waiting) D.keepTyping(holder, () => draw(holder, ctx, state, run)); });
     };
+    /* one save after the other, in the order typed; the page is redrawn after the last one */
+    const run = (path, body, method, form) => { waiting += 1; queue = queue.then(() => send(path, body, method, form)); return queue; };
     draw(holder, ctx, state, run);
   }
 

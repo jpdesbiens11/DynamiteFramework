@@ -31,7 +31,7 @@
   function bomSection(s) {
     const area = el("textarea", { rows: 4, "aria-label": "BOM de l'ERP (CSV)", placeholder: "PN;Révision;Désignation;Fournisseur;Matière" });
     const file = el("input", { type: "file", accept: ".csv,text/csv,text/plain", "aria-label": "Fichier CSV du BOM" });
-    file.addEventListener("change", async () => { if (file.files[0]) area.value = await file.files[0].text(); });
+    file.addEventListener("change", async () => { if (file.files[0]) area.value = (await DA.agile.readCsvFile(file.files[0])).text; });
     const out = el("div");
     const send = async (mode) => {
       try {

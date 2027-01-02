@@ -225,9 +225,12 @@ def insert(conn, user_id, pid, fields, after_id=None):
         if fields.get(name) is not None:
             values[name] = fields[name]
     cols = list(values)
-    did = conn.execute("INSERT INTO diamond_dfmea (project_id, position, {}, created_by, created_at, updated_by, updated_at) "
-                       "VALUES (?, 0, {}, ?, ?, ?, ?)".format(", ".join(cols), ", ".join("?" * len(cols))),
-                       [pid] + [values[k] for k in cols] + [user_id, now, user_id, now]).lastrowid
+    gone = conn.execute("SELECT MAX(CAST(object_id AS INTEGER)) FROM audit_log WHERE action = 'diamond_dfmea_delete'").fetchone()[0] or 0
+    last = conn.execute("SELECT COALESCE(MAX(id), 0) FROM diamond_dfmea").fetchone()[0]
+    did = conn.execute("INSERT INTO diamond_dfmea (id, project_id, position, {}, created_by, created_at, updated_by, updated_at) "
+                       "VALUES (?, ?, 0, {}, ?, ?, ?, ?)".format(", ".join(cols), ", ".join("?" * len(cols))),
+                       [gone + 1 if gone > last else None, pid] +  # the code D-n of a deleted row is never given to another one
+                       [values[k] for k in cols] + [user_id, now, user_id, now]).lastrowid
     ids = [i for i in _order(conn, pid) if i != did]
     ids.insert(ids.index(after_id) + 1 if after_id in ids else len(ids), did)
     _renumber(conn, pid, ids)
@@ -332,7 +335,7 @@ def api_export(ctx):
     w.writerow(["Ligne", "Higher-Level Element", "Focus Element", "Lower-Level Element", "Function of Focus Element",
                 "Requirement / Characteristic", "Failure Mode", "Failure Effect", "S", "Failure Cause", "Prevention Controls", "O",
                 "Detection Controls", "Essai clé (Test Base)", "D", "RPN", "AP", "Actions", "Responsable", "Échéance", "Status de l'action",
-                "Ticket Agile", "Risque projet", "Class", "Class Status", "Décision de classe", "Justification de la classe"])
+                "Ticket Agile", "Risque projet", "Class", "Class Status", "Décision de classe", "Justification de la classe", "Code"])
     cust = CL.customer(ctx.conn, pid)  # 0.60.101 (D-O-108): the symbol of the Space's customer
     for r in _rows(ctx.conn, pid):
         w.writerow([r["line"], r["higher"], r["focus"], r["lower"],
@@ -341,7 +344,7 @@ def api_export(ctx):
                     r["detection_ctrl"], "{} {}".format(r["test_code"], r["test_title"]) if r["test_code"] else "", r["detection"] or "", r["rpn"] or "", AP.AP_LABELS.get(r["ap"], ""), r["action"],
                     r["action_owner_name"] or "", r["action_due"], ACT.DFMEA_STATUSES.get(r["action_status"], ""),
                     r["ticket"]["key"] if r["ticket"] else "", "R-{}".format(r["risk_number"]) if r["risk_number"] else ""]
-                   + class_cells(r, cust))
+                   + class_cells(r, cust) + ["D-{}".format(r["id"])])  # « Ligne » moves, this code never does: the import finds the row by it
     _log(ctx, "diamond_dfmea_export", pid)
     return RawFile(("﻿" + out.getvalue()).encode("utf-8"), "dfmea_{}.csv".format(key), "text/csv")
 

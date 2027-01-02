@@ -80,10 +80,10 @@ W = 9400  # text width of the template page (twips)
 def _groups(tests, group, names):
     if group == "function":
         out = {}
-        for code, label in names["function"].items():
+        for code, label in lists.with_used(names["function"], tests).items():
             members = [t for t in tests if code in lists.split(t["functions"])]
             if members:
-                out["{} - {}".format(code, label)] = members
+                out[lists.heading(code, label)] = members
         rest = [t for t in tests if not lists.split(t["functions"])]
         if rest:
             out[None] = rest
@@ -160,10 +160,10 @@ def body(conn, tests, linked, names, meta, group, filt):
                                     for t in tests], [1600, 3800, 4000]),
             d.heading(2, T["cov"])]
     cov = []
-    for code, label in names["function"].items():
+    for code, label in lists.with_used(names["function"], tests).items():
         ids = [t["test_id"] for t in tests if code in lists.split(t["functions"])]
         reqs = sorted({r["key"] for t in tests if t["test_id"] in ids for r in linked.get(t["test_id"], [])})
-        cov.append([code, label, ", ".join(ids) or "—", str(len(reqs))])
+        cov.append([code, label or "—", ", ".join(ids) or "—", str(len(reqs))])
     out.append(d.table(T["cov_head"], cov, [1200, 3400, 3900, 900]))
     return "".join(out)
 

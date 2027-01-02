@@ -47,6 +47,18 @@ def width(text, font, size):
     return total * size / 1000.0
 
 
+def cut_word(word, font, size, max_w):
+    """A word wider than its column (an address), in pieces that fit: each letter measured once."""
+    out, start, used = [], 0, 0.0
+    for i, ch in enumerate(word):
+        w = width(ch, font, size)
+        if used + w > max_w and i > start:
+            out.append(word[start:i])
+            start, used = i, 0.0
+        used += w
+    return out + [word[start:]]
+
+
 def pdf_string(text):
     raw = clean(text).encode("cp1252", "replace")
     return b"(" + raw.replace(b"\\", b"\\\\").replace(b"(", b"\\(").replace(b")", b"\\)") + b")"
@@ -190,6 +202,11 @@ class Pdf:
                         current, used = [], 0.0
                         token = token.lstrip()
                         w = width(token, font, size)
+                    if w > max_width and width(word, font, size) > max_width:  # one word wider than the column: cut it
+                        *pieces, rest = cut_word(word, font, size, max_width)
+                        lines += [[(piece, font, color, underline)] for piece in pieces]
+                        token = rest + token[len(word):]
+                        w = width(token, font, size)
                     current.append((token, font, color, underline))
                     used += w
         if current or not lines:
@@ -223,25 +240,37 @@ class Pdf:
             cells = [self.wrap([(t, dict(s, bold=True) if header and r == 0 else s) for t, s in (row[c] if c < len(row) else [])],
                                size, cw - 8) for c in range(cols)]
             lead = size * 1.3
-            height = max(len(c) for c in cells) * lead + 6
-            self.need(height)
-            top = self.y
-            if header and r == 0:
-                self.rect(MARGIN, top - height, WIDTH, height, 0.95)
-            for c, lines in enumerate(cells):
-                y = top - 3
-                for segs in lines:
-                    x = MARGIN + c * cw + 4
-                    for token, font, color, _u in segs:
-                        self.text(x, y - size, token, font_ref(font), size, color)
-                        x += width(token, font, size)
-                    y -= lead
-            self.line(MARGIN, top, MARGIN + WIDTH, top)
-            self.line(MARGIN, top - height, MARGIN + WIDTH, top - height)
-            for c in range(cols + 1):
-                self.line(MARGIN + c * cw, top, MARGIN + c * cw, top - height)
-            self.y = top - height
+            page = PAGE_H - 2 * MARGIN - 20
+            while max(len(c) for c in cells) * lead + 6 > page:  # a row taller than a page goes on, cell by cell, on the next ones
+                fit = int((self.y - MARGIN - 20 - 6) / lead)
+                if fit < 3:
+                    self.new_page()
+                    continue
+                self._row([c[:fit] for c in cells], cw, lead, size, header and r == 0)
+                cells = [c[fit:] for c in cells]
+            self._row(cells, cw, lead, size, header and r == 0)
         self.y -= 8
+
+    def _row(self, cells, cw, lead, size, shaded):
+        """One row, or a part of it (lines per cell), with its borders."""
+        height = max(len(c) for c in cells) * lead + 6
+        self.need(height)
+        top = self.y
+        if shaded:
+            self.rect(MARGIN, top - height, WIDTH, height, 0.95)
+        for c, lines in enumerate(cells):
+            y = top - 3
+            for segs in lines:
+                x = MARGIN + c * cw + 4
+                for token, font, color, _u in segs:
+                    self.text(x, y - size, token, font_ref(font), size, color)
+                    x += width(token, font, size)
+                y -= lead
+        self.line(MARGIN, top, MARGIN + WIDTH, top)
+        self.line(MARGIN, top - height, MARGIN + WIDTH, top - height)
+        for c in range(len(cells) + 1):
+            self.line(MARGIN + c * cw, top, MARGIN + c * cw, top - height)
+        self.y = top - height
 
     def image(self, data, mime, alt, scale=1):
         info = None

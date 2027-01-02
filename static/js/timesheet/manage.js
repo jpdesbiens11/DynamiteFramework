@@ -190,7 +190,7 @@
     const groups = Object.entries(data.meta.task_sets).map(([setKey, set]) => {
       const boxOf = (t, text) => {
         /* D-B-084: « réclamable » lines are checked by default; a deactivated line stays claimable for its past hours */
-        const box = el("input", { type: "checkbox", value: t.key, checked: t.claimable !== false && t.active !== false });
+        const box = el("input", { type: "checkbox", value: t.key, checked: t.claimable !== false });
         box.dataset.set = setKey;
         box.dataset.claimable = t.claimable !== false ? "1" : "";
         box.addEventListener("change", () => { sync(); onChange(); });
@@ -236,11 +236,12 @@
       });
       count.textContent = taskBoxes.filter((b) => b.checked).length + " Budget Line(s) cochée(s)";
     }
-    const projectBoxes = data.projects.filter((p) => !p.is_archived).map((p) => {
+    /* an archived Space keeps its past hours: it is offered as long as it has some */
+    const projectBoxes = data.projects.filter((p) => !p.is_archived || p.hours > 0).map((p) => {
       const box = el("input", { type: "checkbox", value: p.key, checked: true });
       box.addEventListener("change", onChange);
       return { box, node: el("label", { class: "tt-x tt-x-proj", title: p.name }, box, el("span", { class: "tt-x-code" }, p.key),
-        el("span", { class: "tt-x-label" }, p.name + (p.organism ? " · " + p.organism : ""))) };
+        el("span", { class: "tt-x-label" }, p.name + (p.organism ? " · " + p.organism : "") , p.is_archived ? el("span", { class: "muted" }, " (archivé)") : null)) };
     });
     const count = el("span", { class: "muted" });
     const presets = [["Réclamables", (b) => !!b.dataset.claimable], ["Toutes les Budget Lines", () => true], ["Aucun", () => false]]

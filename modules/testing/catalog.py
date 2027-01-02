@@ -35,7 +35,6 @@ DESCRIPTION = ("Portail de l'équipe de tests : base des tests possibles (sécur
                "industry practice, custom tests) et Test Procedures liées aux requirements Goldmine.")
 HUB = "Testing — Test Procedures"
 GENERATED = "Généré — catalogue Testing"  # version note, kept as is (it identifies generated pages)
-OLD_NOTES = ("", "Création", "Modèle de base du projet")
 FIELDS = ("title", "subject", "category", "standard", "section", "level", "method", "objective", "acceptance",
           "location", "equipment", "functions")
 ID_RE = re.compile(r"^[A-Z][A-Z0-9]*(-[A-Z0-9]+){1,4}$")
@@ -219,9 +218,8 @@ def give_bases(conn):
 
 
 def _generated(ctx, page_id):
-    rows = ctx.conn.execute("SELECT author_id, note FROM dynamite_versions WHERE page_id = ?", (page_id,)).fetchall()
-    return all(r["author_id"] == ctx.user["id"] and ((r["note"] or "") in OLD_NOTES or (r["note"] or "").startswith(GENERATED))
-               for r in rows)
+    from modules.dynamite import generated
+    return generated.untouched(ctx.conn, page_id, ctx.user["id"], GENERATED)
 
 
 def _tests_by_subject(conn):
@@ -349,8 +347,7 @@ def ensure(ctx):
     complete_bases(ctx.conn, pid, ctx.user["id"])
     give_bases(ctx.conn)
     _ensure_pages(ctx, pid)
-    ctx.conn.execute("INSERT OR IGNORE INTO memberships (user_id, project_id, role) "
-                     "SELECT id, ?, 'editor' FROM users WHERE is_active = 1 AND is_admin = 0", (pid,))
+    reference.enrol_everyone(ctx.conn, pid)
     return pid
 
 

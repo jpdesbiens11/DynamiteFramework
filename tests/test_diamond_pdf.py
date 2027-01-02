@@ -2,6 +2,7 @@
 Word documents (cover page with signatures, table of contents and log of revision; header with Doc.-No., Revision, Page n of N;
 footer), Letter or Tabloid landscape when a table is wide, wide tables cut in column groups; a page's own document (Golden
 Nuggets) sent as blocks and checked; a page without artefacts gets all of Diamond."""
+import importlib
 import json
 import re
 import sys
@@ -105,12 +106,33 @@ class DiamondPdfTest(unittest.TestCase):
         self.assertEqual(status, 400)
         self.assertIn("inconnu", json.loads(body)["error"])
 
+    def test_03b_titles_taller_than_the_page_are_cut(self):
+        """A title row that leaves no room for its rows never ends: the writer is stopped here after 50 pages."""
+        for writer in ("modules.diamond.pdf_doc", "core.pdf_doc"):
+            P = importlib.import_module(writer)
+
+            class Short(P.Writer):
+                def new_page(self):
+                    if len(getattr(self, "pages", [])) > 50:
+                        raise AssertionError(writer + ": the table never ends")
+                    super().new_page()
+
+            wr = Short(P.TABLOID)
+            P._table(wr, ["W" * 120] * 40, [["a"] * 40, ["b"] * 40])
+            self.assertLess(len(wr.pages), 3, writer)
+
     def test_04_button_next_to_round_trip(self):
         shell = (BASE_DIR / "static" / "js" / "diamond" / "diamond.js").read_text("utf-8")
         self.assertIn("DA.diamond.rtButton(ctx) : null, DA.diamond.pdfButton", shell)
         entry = next(m for m in modules.MODULE_MANIFEST if m["key"] == "diamond")
         self.assertLess(entry["scripts"].index("/js/diamond/rt.js"), entry["scripts"].index("/js/diamond/pdf.js"))
         self.assertIn("D.pdfBuilders.nuggets", (BASE_DIR / "static" / "js" / "diamond" / "nuggets.js").read_text("utf-8"))
+
+
+class SheetBulletTest(unittest.TestCase):
+    def test_the_bullet_goes_the_sign_of_a_number_stays(self):
+        from modules.diamond import concept_sheet_render as R
+        self.assertEqual(R._items("- cher\n−40 °C à +85 °C\n+ léger\n+0,5 mm\n•\n"), ["cher", "−40 °C à +85 °C", "léger", "+0,5 mm"])
 
 
 if __name__ == "__main__":

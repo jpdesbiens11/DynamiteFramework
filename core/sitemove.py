@@ -17,7 +17,7 @@ import sqlite3
 import zipfile
 from pathlib import Path
 
-from . import APP_VERSION, audit, backup, datapack, db, permissions, seal, update
+from . import APP_VERSION, audit, backup, datapack, db, permissions, seal, update, update_trial
 from . import update_review as review
 from .errors import ApiError
 
@@ -218,6 +218,7 @@ def api_apply(ctx):
     code = _code_report(ctx, z)
     if code["added"] or code["changed"] or code["removed"]:
         update.code_write.require_writable(root)
+        update_trial.required(ctx, z, code["files"], state.get("version"), _db_path(ctx, state["token"]))
     stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
     backups = seal.folder(ctx, "backups")
     code_backup = backups / "code_v{}_{}.zip".format(APP_VERSION, stamp)

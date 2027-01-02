@@ -51,7 +51,7 @@
     const area = el("textarea", { rows: 3, "aria-label": "Mesures", placeholder: "Une valeur par ligne : 2,05 — ou « valeur ; date ; lot »" });
     const file = el("input", { type: "file", accept: ".csv,text/csv,text/plain", "aria-label": "CSV d'un logiciel de SPC" });
     let source = "manual";
-    file.addEventListener("change", async () => { if (file.files[0]) { area.value = await file.files[0].text(); source = "csv"; } });
+    file.addEventListener("change", async () => { if (file.files[0]) { area.value = (await DA.agile.readCsvFile(file.files[0])).text; source = "csv"; } });
     return el("div", { class: "dm-ch-entry" }, area, file, el("button", { type: "button", class: "btn btn-small btn-primary", onclick: async () => {
       try {
         const res = await api.post(D.base(state.ctx) + "/cplans/measures", { characteristic_id: c.id, values: area.value, source });

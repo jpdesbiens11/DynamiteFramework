@@ -27,11 +27,46 @@
     // Compétences et équipe 0.60.116
   };
 
+  /* Redraw a page whose cells save themselves, under somebody who goes on typing: the cursor, the text not sent yet and the add
+     forms (until their line is created: form.dataset.sent) come back where they were. A row is known by data-row, or its first cell. */
+  function keepTyping(holder, draw) {
+    const fields = () => new Map(Array.from(holder.querySelectorAll("input, select, textarea, button")).map((n) => {
+      const cell = n.closest("td"), row = cell && cell.parentNode;
+      return [row ? (row.dataset.row || row.cells[0].textContent) + "|" + cell.cellIndex
+        : (n.closest("form") ? "form|" : "") + (n.getAttribute("aria-label") || n.textContent), n];
+    }));
+    const kept = [];
+    fields().forEach((n, key) => {
+      const active = n === document.activeElement, form = n.closest("form");
+      if (active || (form && !form.dataset.sent)) kept.push({ key, active, value: n.value, typed: form ? n.tagName !== "BUTTON" : "defaultValue" in n && n.value !== n.defaultValue, form,
+        caret: active && n.tagName !== "BUTTON" && n.tagName !== "SELECT" && n.type !== "number" ? [n.selectionStart, n.selectionEnd] : null });
+    });
+    const mute = (ev) => ev.stopImmediatePropagation();  // a cell taken away under the cursor says « change »: half a price is not a price
+    ["change", "blur"].forEach((type) => holder.addEventListener(type, mute, true));
+    draw();
+    ["change", "blur"].forEach((type) => holder.removeEventListener(type, mute, true));
+    const now = fields();
+    kept.forEach((k) => {
+      const n = now.get(k.key);
+      if (!n) return;
+      if (k.typed && n.value !== k.value) {
+        n.value = k.value;
+        if (!k.form) {  // the browser sends no « change » for a text it did not see typed here
+          let sent = false;
+          n.addEventListener("change", () => { sent = true; });
+          n.addEventListener("blur", () => { if (!sent && n.isConnected) n.dispatchEvent(new Event("change")); }, { once: true });
+        }
+      }
+      if (k.active) { n.focus({ preventScroll: true }); if (k.caret) n.setSelectionRange(k.caret[0], k.caret[1]); }
+    });
+  }
+
   DA.diamond = Object.assign(DA.diamond || {}, {
     SHELL,
     base: (ctx) => "/api/diamond/p/" + ctx.pid,
     // redraw after the event that asked for it (never inside its own handler), the page staying where it was (0.60.23)
     later: (fn) => setTimeout(() => DA.keepScroll(fn), 0),
+    keepTyping,
   });
 
   /* 0.60.103 (D-O-111): the parts an administrator turned off leave the left menu (⚙ Admin → Modules et fonctions) */

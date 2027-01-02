@@ -41,7 +41,8 @@ class DevShareTest(unittest.TestCase):
         self.assertEqual(devshare.local_nets(["192.168.1.23", "fe80::1"]), ["192.168.1.0/24"])
 
     def test_02_prefill_only_here(self):
-        self.assertTrue(devshare.prefill({"dev_mode": True}, "192.168.1.40"))  # local mode: unchanged
+        self.assertTrue(devshare.prefill({"dev_mode": True}, "127.0.0.1"))
+        self.assertFalse(devshare.prefill({"dev_mode": True}, "192.168.1.40"))  # opened with --host instead of --lan
         self.assertTrue(devshare.prefill({"dev_mode": True, "lan_share": True}, "127.0.0.1"))
         self.assertFalse(devshare.prefill({"dev_mode": True, "lan_share": True}, "192.168.1.40"))
         self.assertFalse(devshare.prefill({"dev_mode": False}, "127.0.0.1"))
@@ -111,6 +112,17 @@ class LanServerTest(unittest.TestCase):
         self.assertEqual(status, 403)
         self.assertIn("ne s'ouvre que sur le poste", refused["error"])
         self.assertEqual(self.call("127.0.0.1", "POST", "/api/login", {"username": "admin", "password": "admin"})[0], 200)
+
+    def test_01b_opened_with_host_instead_of_lan(self):
+        self.cfg["lan_share"] = False
+        try:
+            self.assertFalse(self.call(self.ip, "GET", "/api/about")[1]["prefill"])
+            self.assertEqual(self.call(self.ip, "POST", "/api/login", {"username": "admin", "password": "admin"})[0], 403)
+            self.assertEqual(self.call("127.0.0.1", "POST", "/api/login", {"username": "admin", "password": "admin"})[0], 200)
+        finally:
+            self.cfg["lan_share"] = True
+        self.assertEqual(devshare.shown_addresses("0.0.0.0"), ["127.0.0.1"] + devshare.lan_addresses())
+        self.assertEqual(devshare.shown_addresses("127.0.0.1"), ["127.0.0.1"])
 
     def test_02_allow_list(self):
         self.cfg["lan_allow"] = ["10.9.9.9"]

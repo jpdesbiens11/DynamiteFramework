@@ -7,9 +7,12 @@ carried by one; a part that carries no function of the tree is a candidate to re
 Golden Nuggets); a function no part carries yet is not designed. The functions offered are those of the structure
 (the sub-systems of the general view and the functions of the detail view). Every write is journalled.
 """
+import json
+
 from core import audit, db, validate
 from core.errors import ApiError
 
+from . import company_pn as PN
 from . import functions as F
 
 KINDS = {"designed": "Conçue", "bought": "Achetée", "standard": "Normalisée"}
@@ -44,9 +47,18 @@ def rows(conn, pid, live):
     for r in conn.execute("SELECT part_id, function_id FROM diamond_part_functions WHERE project_id = ?", (pid,)):
         if r["function_id"] in live:
             links.setdefault(r["part_id"], []).append(r["function_id"])
+    costs, pns = attached(conn, pid)
     for p in parts:
         p["functions"] = sorted(links.get(p["id"], []))
+        p["cost"], p["pns"] = costs.get(p["id"]), pns.get(p["id"], [])
     return parts
+
+
+def attached(conn, pid):
+    """({part id: its cost line}, {part id: [its company PNs]}): what goes with a part when it is deleted (CASCADE)."""
+    costs = {r["part_id"]: {k: r[k] for k in r.keys() if k != "part_id" and r[k] not in (None, "")} for r in conn.execute(
+        "SELECT part_id, qty, proto_unit, prod_1, prod_2, prod_3, supplier, notes FROM diamond_cost_parts WHERE project_id = ? AND part_id IS NOT NULL", (pid,))}
+    return costs, {k: [x["label"] for x in v] for k, v in PN.links(conn, pid).items()}
 
 
 def analysis(parts, view_nodes):
@@ -114,8 +126,11 @@ def _function(conn, pid, value):
 def add_part(conn, user_id, pid, name, kind, notes=""):
     if conn.execute("SELECT COUNT(*) FROM diamond_parts WHERE project_id = ?", (pid,)).fetchone()[0] >= MAX_PARTS:
         raise ApiError(409, "{} pièces au maximum par Space. Correctif : regroupez-les en sous-ensembles.".format(MAX_PARTS))
+    gone = [json.loads(r["details"] or "{}").get("number") or 0 for r in conn.execute(
+        "SELECT details FROM audit_log WHERE action = 'diamond_part_delete' AND project_id = ?", (pid,))]
     number, pos = conn.execute("SELECT COALESCE(MAX(number), 0) + 1, COALESCE(MAX(position), -1) + 1 FROM diamond_parts "
                                "WHERE project_id = ?", (pid,)).fetchone()
+    number = max([number] + [n + 1 for n in gone])  # the number of a deleted part is never given to another one
     now = db.utc_now()
     return conn.execute("INSERT INTO diamond_parts (project_id, number, name, kind, notes, position, created_by, created_at, "
                         "updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", (pid, number, name, kind, notes, pos, user_id, now, now)).lastrowid
@@ -176,6 +191,9 @@ def api_delete(ctx):
     pid = F.access(ctx, "editor")
     row = _part(ctx, pid)
     n = ctx.conn.execute("SELECT COUNT(*) FROM diamond_part_functions WHERE part_id = ?", (row["id"],)).fetchone()[0]
-    ctx.conn.execute("DELETE FROM diamond_parts WHERE id = ?", (row["id"],))  # its tags go with it (CASCADE)
-    _log(ctx, "diamond_part_delete", row["id"], {"number": row["number"], "name": row["name"], "functions": n})
+    costs, pns = attached(ctx.conn, pid)
+    ctx.conn.execute("DELETE FROM diamond_parts WHERE id = ?", (row["id"],))  # its tags, its cost line and its PNs go with it (CASCADE)
+    audit.log_action(ctx.conn, ctx.user["id"], "diamond_part_delete", "diamond_parts", row["id"],
+                     {"number": row["number"], "name": row["name"], "functions": n, "cost": costs.get(row["id"]), "pns": pns.get(row["id"], [])},
+                     ctx.ip, project_id=pid)
     return structure.payload(ctx.conn, pid)

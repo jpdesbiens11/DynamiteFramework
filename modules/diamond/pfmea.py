@@ -29,7 +29,8 @@ MAX_ROWS = 800
 def rows(conn, pid):
     """Every row with its operation, line, characteristic, inherited S, effective S, RPN, AP, ticket."""
     from . import characteristics as CH
-    chars = {c["id"]: c for c in CH.payload(conn, pid)["items"]}
+    found = CH.payload(conn, pid)
+    chars, retired = {c["id"]: c for c in found["items"]}, {c["id"]: c["code"] for c in found["archived"]}
     ops = {o["id"]: o for o in conn.execute("SELECT o.*, l.number AS line_number, l.name AS line_name FROM diamond_operations o "
                                             "JOIN diamond_lines l ON l.id = o.line_id WHERE o.project_id = ?", (pid,))}
     items = [dict(r) for r in conn.execute("SELECT p.*, u.display_name AS action_owner_name FROM diamond_pfmea p "
@@ -45,6 +46,7 @@ def rows(conn, pid):
         r.update(op=o["op"] if o else None, op_name=o["name"] if o else "", line_id=o["line_id"] if o else None,
                  line_number=o["line_number"] if o else None, code="PF-{}.{}".format(o["op"], r["number"]) if o else "PF-?.{}".format(r["number"]),
                  char_code=c["code"] if c else "", char_label=c["label"] if c else "", char_spec=c["spec"] if c else "",
+                 char_retired=retired.get(r["characteristic_id"], ""),
                  class_code=c["class_code"] if c else "", class_symbol=c["class_symbol"] if c else "",
                  dfmea_line=c["dfmea"]["line"] if c and c["dfmea"] else None, inherited_s=inherited, s=s,
                  rpn=AP.rpn(s, r["occurrence"], r["detection"]), ap=AP.action_priority(s, r["occurrence"], r["detection"]))
@@ -57,6 +59,10 @@ def checks(items):
     drafts = [r for r in items if r["state"] == "draft"]
     if drafts:
         out.append("{} ligne(s) en brouillon (proposées par l'IA) : à accepter ou rejeter, une par une.".format(len(drafts)))
+    gone = [r for r in live if r["char_retired"]]
+    if gone:
+        out.append("{} — caractéristique retirée : la sévérité héritée et la classe manquent ici. Rétablissez-la dans Caractéristiques, ou changez "
+                   "la ligne.".format(", ".join("{} ({})".format(r["code"], r["char_retired"]) for r in gone[:12])))
     high = [r for r in live if r["ap"] == "H" and not r["action"].strip()]
     if high:
         out.append("{} : AP High sans action.".format(", ".join(r["code"] for r in high[:12])))
@@ -214,8 +220,14 @@ def api_review(ctx):
 
 
 def api_accept_all(ctx):
+    """{ids: [...]}: the drafts the page shows and counts (one line); without ids, every draft of the Space."""
     pid = PR.access(ctx, "editor")
-    n = ctx.conn.execute("UPDATE diamond_pfmea SET state = 'accepted', updated_by = ?, updated_at = ? WHERE project_id = ? AND state = 'draft'",
-                         (ctx.user["id"], db.utc_now(), pid)).rowcount
+    ids = ctx.body.get("ids")
+    if ids is not None and not (isinstance(ids, list) and all(type(i) is int for i in ids)):
+        raise ApiError(400, "Liste de brouillons illisible. Correctif : rechargez la page.")
+    drafts = [r[0] for r in ctx.conn.execute("SELECT id FROM diamond_pfmea WHERE project_id = ? AND state = 'draft'", (pid,))]
+    n = ctx.conn.executemany("UPDATE diamond_pfmea SET state = 'accepted', updated_by = ?, updated_at = ? WHERE id = ?",
+                             [(ctx.user["id"], db.utc_now(), i) for i in drafts if ids is None or i in set(ids)]).rowcount
+    n = max(n, 0)
     audit.log_action(ctx.conn, ctx.user["id"], "diamond_pfmea_accept_all", "project", pid, {"rows": n}, ctx.ip)
     return dict(payload(ctx.conn, ctx.user, pid), accepted=n)

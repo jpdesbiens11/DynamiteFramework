@@ -10,7 +10,6 @@ account with a generated note) is refreshed when the catalogue changes, and
 removed when its method leaves the catalogue; a page edited by someone is
 never touched. Every active account is an editor of TOOLS.
 """
-from core import audit, permissions
 from core.errors import ApiError
 
 from modules.help.gtd import _b, _ol, _ul
@@ -34,7 +33,7 @@ RENAMED = {"Generator": "Reference Generator",  # old page title -> new (D-B-073
            # D-B-085: technical names in English
            "Matrice de Pugh": "Pugh Matrix", "Kepner-Tregoe (analyse de décision)": "Kepner-Tregoe (Decision Analysis)",
            "Storytelling (mise en récit)": "Storytelling", "Carte mentale (mind mapping)": "Mind Map"}
-OLD_NOTES = ("", "Création", "Modèle de base du projet", "Boîte à outils (D-B-065)")  # notes of generated versions (creation, 0.25 catalogue)
+OLD_NOTES = ("Boîte à outils (D-B-065)",)  # the note of the versions written by the 0.25 catalogue
 
 
 def faq_title(m):
@@ -85,9 +84,8 @@ def project_id(conn):
 
 def _generated(ctx, page_id):
     """True while every version was written by the start-up account with a generated note."""
-    rows = ctx.conn.execute("SELECT author_id, note FROM dynamite_versions WHERE page_id = ?", (page_id,)).fetchall()
-    return all(r["author_id"] == ctx.user["id"] and ((r["note"] or "") in OLD_NOTES or (r["note"] or "").startswith(GENERATED))
-               for r in rows)
+    from modules.dynamite import generated
+    return generated.untouched(ctx.conn, page_id, ctx.user["id"], GENERATED, OLD_NOTES)
 
 
 def _refresh(ctx, api, base, page_id, title, body):
@@ -156,8 +154,7 @@ def ensure(ctx):
             api.post(base, {"title": faq_title(m), "parent_id": page["id"], "body": faq_page(m)})
         else:
             _refresh(ctx, api, base, faq["id"], faq_title(m), faq_page(m))
-    ctx.conn.execute("INSERT OR IGNORE INTO memberships (user_id, project_id, role) "
-                     "SELECT id, ?, 'editor' FROM users WHERE is_active = 1 AND is_admin = 0", (pid,))
+    reference.enrol_everyone(ctx.conn, pid)
     return pid
 
 
@@ -167,14 +164,17 @@ def local_api(ctx):
 
 
 def api_catalog(ctx):
-    """Sections, methods with their wiki page ids, examples; joins the caller to TOOLS (editor) if needed."""
+    """Sections, methods with their wiki page ids, examples; joins the caller to the Space of the pages (editor) if needed. When
+    that Space is closed to him, the methods stay usable in his own Spaces, without the links to their pages."""
     pid = project_id(ctx.conn)
     if pid is None:
         raise ApiError(404, "Le Space Tools n'existe pas encore. Correctif : redémarrez le serveur.")
-    if permissions.project_role(ctx.conn, ctx.user, pid) is None:
-        ctx.conn.execute("INSERT INTO memberships (user_id, project_id, role) VALUES (?, ?, 'editor')", (ctx.user["id"], pid))
-        audit.log_action(ctx.conn, ctx.user["id"], "tools_joined", "project", pid, None, ctx.ip)
-    ids = {r["title"]: r["id"] for r in ctx.conn.execute("SELECT id, title FROM dynamite_pages WHERE project_id = ?", (pid,))}
+    from modules.help import reference
+    try:
+        reference.join(ctx, pid, "tools_joined")
+        ids = {r["title"]: r["id"] for r in ctx.conn.execute("SELECT id, title FROM dynamite_pages WHERE project_id = ?", (pid,))}
+    except ApiError:
+        ids = {}
     return {"space": KEY, "families": FAMILY, "hub_page": ids.get(HUB),
             "sections": {k: {"label": v[0], "families": v[1]} for k, v in SECTIONS.items()},
             "methods": [{"key": m["key"], "name": m["name"], "family": m["family"], "tagline": m["tagline"],

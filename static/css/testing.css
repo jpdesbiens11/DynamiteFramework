@@ -75,3 +75,7 @@ html[data-theme="dark"] { --testing: #4bce97; --testing-soft: rgba(75, 206, 151,
 .te-history { margin: .3rem 0 0; padding-left: 1rem; }
 .te-linkset { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: .4rem .8rem .2rem; margin: 0 0 .8rem; }
 .te-linkset legend { font-weight: 600; padding: 0 .3rem; }
+
+/* 0.7.5: the acceptance criterion a result was judged with */
+.tb-criterion { white-space: pre-line; overflow-wrap: anywhere; }
+.tb-judged { margin-top: .3rem; font-size: .9em; max-width: 24rem; }

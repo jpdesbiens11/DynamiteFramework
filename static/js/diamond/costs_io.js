@@ -46,7 +46,7 @@
     const apply = el("button", { type: "button", class: "btn btn-primary", disabled: true }, "Appliquer");
     let close = null;
     file.addEventListener("change", async () => {
-      if (file.files[0]) { text.value = await file.files[0].text(); check(); }
+      if (file.files[0]) { text.value = (await DA.agile.readCsvFile(file.files[0])).text; check(); }
     });
     let run = 0;
     async function check() {

@@ -63,8 +63,9 @@ def rows(conn, pid):
                           "WHERE project_id = ? AND archived = 0 GROUP BY concept_id", (pid,)):
         sheets[r["concept_id"]] = (r["n"], r["chosen"] or 0)
     chosen = {}
-    for r in conn.execute("SELECT concept_id, number, title FROM diamond_concept_sheets WHERE project_id = ? AND archived = 0 "
-                          "AND status = 'selected' ORDER BY updated_at DESC", (pid,)):
+    for r in conn.execute("SELECT s.concept_id, s.number, s.title FROM diamond_concept_sheets s WHERE s.project_id = ? AND s.archived = 0 "
+                          "AND s.status = 'selected' ORDER BY (SELECT MAX(p.updated_at) FROM goldmine_pugh p JOIN diamond_pugh_option_sheets o "
+                          "ON o.option_id = p.decision_concept_id WHERE o.sheet_id = s.id AND p.status = 'decided') DESC, s.updated_at DESC", (pid,)):
         chosen.setdefault(r["concept_id"], r)
     pughs = {}
     for r in conn.execute("SELECT s.concept_id, p.id, p.title, p.round, p.status FROM diamond_pugh_scope s JOIN goldmine_pugh p "

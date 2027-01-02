@@ -7,6 +7,8 @@ reports, spreadsheets, photos, logs...) are dropped in bulk on the plan, then po
 
 A plan cannot be closed before every bundle is complete (see close_blockers): a result for each test, a note for any
 result other than Passed, and at least one evidence file behind every result except Abandoned.
+
+A result keeps the acceptance criterion it was judged with (0.7.5): a criterion changed later does not change what was proved.
 """
 import json
 
@@ -43,12 +45,24 @@ def _bundle(ctx, row):
     return b
 
 
+def criteria(conn, pid):
+    """{test_id: its acceptance criterion today}."""
+    return {r["test_id"]: r["acceptance"] for r in conn.execute("SELECT test_id, acceptance FROM testing_tests WHERE project_id = ?", (pid,))}
+
+
+def judged(criterion, today):
+    """What a result says of its criterion: the text it was judged with (None = recorded before it was kept), and whether it changed since."""
+    return {"criterion": criterion, "criterion_changed": None not in (criterion, today) and criterion != today}
+
+
 def public(conn, row, config=None):
     """Bundles (with their results) and evidence of a plan, for the plan screen."""
     from . import evidence
+    today = criteria(conn, row["project_id"])
     bundles = []
     for b in conn.execute("SELECT * FROM testing_bundles WHERE plan_id = ? ORDER BY id", (row["id"],)):
-        results = {r["test_id"]: {"result": r["result"], "note": r["note"], "evidence": json.loads(r["evidence"] or "[]")}
+        results = {r["test_id"]: dict(judged(r["criterion"], today.get(r["test_id"])), result=r["result"], note=r["note"],
+                                      evidence=json.loads(r["evidence"] or "[]"))
                    for r in conn.execute("SELECT * FROM testing_results WHERE bundle_id = ?", (b["id"],))}
         bundles.append({"id": b["id"], "proto": b["proto"], "serial": b["serial"], "note": b["note"], "results": results})
     return {"bundles": bundles, "evidence": evidence.listing(conn, row), "result_labels": RESULTS,
@@ -131,7 +145,8 @@ def api_result(ctx):
     if test_id not in json.loads(row["tests"] or "[]"):
         raise ApiError(404, "Le test {} n'est pas dans le plan {}.".format(test_id, row["code"]))
     had = ctx.conn.execute("SELECT * FROM testing_results WHERE bundle_id = ? AND test_id = ?", (b["id"], test_id)).fetchone()
-    had = dict(had, evidence=json.loads(had["evidence"] or "[]")) if had else {"result": "", "note": "", "evidence": [], "updated_by": None}
+    had = dict(had, evidence=json.loads(had["evidence"] or "[]")) if had else {
+        "result": "", "note": "", "evidence": [], "criterion": None, "updated_by": None}
     edits.check(ctx.conn, was, ctx.body, had, {"result": "Résultat", "note": "Justification", "evidence": "Preuves"}, had["updated_by"])
     result = str(ctx.body.get("result", had["result"]) or "")
     if result and result not in RESULTS:
@@ -144,10 +159,13 @@ def api_result(ctx):
     if set(ids) - known:
         raise ApiError(400, "Preuve inconnue dans {}. Correctif : déposez d'abord le fichier dans « Preuves ».".format(row["code"]))
     now = db.utc_now()
+    criterion = had["criterion"]  # a note or an evidence added later is not a new judgement
+    if result != had["result"]:
+        criterion = criteria(ctx.conn, pid).get(test_id) if result else None
     ctx.conn.execute(
-        "INSERT INTO testing_results (bundle_id, test_id, result, note, evidence, updated_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) "
-        "ON CONFLICT(bundle_id, test_id) DO UPDATE SET result = excluded.result, note = excluded.note, evidence = excluded.evidence, "
+        "INSERT INTO testing_results (bundle_id, test_id, result, note, evidence, criterion, updated_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) "
+        "ON CONFLICT(bundle_id, test_id) DO UPDATE SET result = excluded.result, note = excluded.note, evidence = excluded.evidence, criterion = excluded.criterion, "
         "updated_by = excluded.updated_by, updated_at = excluded.updated_at",
-        (b["id"], test_id, result, note, json.dumps(sorted(set(ids))), ctx.user["id"], now))
+        (b["id"], test_id, result, note, json.dumps(sorted(set(ids))), criterion, ctx.user["id"], now))
     _plans()._log(ctx, "testing_result_set", row["id"], {"bundle": b["proto"], "test": test_id, "result": result})
     return {"ok": True}

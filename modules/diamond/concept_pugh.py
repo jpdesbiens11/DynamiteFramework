@@ -194,9 +194,11 @@ api_concept_update = _twin(G.api_concept_update, relink=True)
 
 
 def api_update(ctx):
-    """Goldmine's update; deciding also selects the concept sheets of the chosen column, and their bricks."""
+    """Goldmine's update; deciding also selects the concept sheets of the chosen column, and their bricks -- the sheet of the same
+    brick an earlier decision had selected is open again, and so are the sheets of a decision that is reopened."""
     pid = F.access(ctx, "editor")
-    mid = _mid(ctx, pid)["id"]
+    before = _mid(ctx, pid)
+    mid = before["id"]
     G.api_update(ctx)
     if "concept_ids" in ctx.body:
         G._editable(ctx, _mid(ctx, pid))
@@ -206,10 +208,17 @@ def api_update(ctx):
         sheets = [r[0] for r in ctx.conn.execute("SELECT sheet_id FROM diamond_pugh_option_sheets WHERE option_id = ?",
                                                  (row["decision_concept_id"],))]
         for sid in sheets:
+            ctx.conn.execute("UPDATE diamond_concept_sheets SET status = 'open' WHERE status = 'selected' AND concept_id = (SELECT concept_id "
+                             "FROM diamond_concept_sheets WHERE id = ?)", (sid,))
+        for sid in sheets:
             ctx.conn.execute("UPDATE diamond_concept_sheets SET status = 'selected' WHERE id = ? AND project_id = ?", (sid, pid))
             ctx.conn.execute("UPDATE diamond_concepts SET status = 'selected' WHERE id = (SELECT concept_id FROM "
                              "diamond_concept_sheets WHERE id = ?)", (sid,))
         audit.log_action(ctx.conn, ctx.user["id"], "diamond_pugh_decide", "goldmine_pugh", mid, {"sheets": sheets}, ctx.ip)
+    elif before["status"] == "decided" and row["status"] != "decided":  # reopened: its sheets, unless another decision chose them too
+        ctx.conn.execute("UPDATE diamond_concept_sheets SET status = 'open' WHERE status = 'selected' AND id IN (SELECT sheet_id FROM "
+                         "diamond_pugh_option_sheets WHERE option_id = ?) AND id NOT IN (SELECT o.sheet_id FROM diamond_pugh_option_sheets o "
+                         "JOIN goldmine_pugh p ON p.decision_concept_id = o.option_id WHERE p.status = 'decided')", (before["decision_concept_id"],))
     return merged(ctx.conn, pid, mid)
 
 

@@ -37,15 +37,15 @@
     const admin = data.can_admin;
     const input = (name, value, attrs) => el("input", Object.assign({ name, type: "number", value, disabled: !admin,
       class: "ex-set-input" }, attrs));
-    const rate = input("hourly_rate", s.hourly_rate || "", { min: 0, step: "0.5", placeholder: "à définir", "aria-label": "Taux par défaut" });
+    const rate = input("hourly_rate", s.hourly_rate || "", { min: 0, step: "any", placeholder: "à définir", "aria-label": "Taux par défaut" });
     /* 0.60.139 (D-O-152): a rate per country -- the countries of the plan's tasks, and those that already have a rate. */
     const own = s.country_rates || {};
     const used = [...new Set(data.tasks.flatMap((t) => EX.list(t.country)).concat(Object.keys(own)))];
-    const rates = used.map((code) => ({ code, node: input("rate_" + code, own[code] ?? "", { min: 0, step: "0.5",
+    const rates = used.map((code) => ({ code, node: input("rate_" + code, own[code] ?? "", { min: 0, step: "any",
       placeholder: s.hourly_rate ? String(s.hourly_rate) : "à définir", "aria-label": "Taux " + EX.countryName(data, code), "data-new": "0.60.139-country-rate" }) }));
-    const hours = input("hours_per_week", s.hours_per_week, { min: 1, max: 168, step: "0.5", "aria-label": "Heures par semaine" });
-    const cont = input("contingency_pct", s.contingency_pct, { min: 0, max: 300, step: "1", "aria-label": "Contingence calendrier (%)" });
-    const costCont = input("cost_contingency_pct", s.cost_contingency_pct, { min: 0, max: 300, step: "1", "aria-label": "Contingence coût (%)" });
+    const hours = input("hours_per_week", s.hours_per_week, { min: 1, max: 168, step: "any", "aria-label": "Heures par semaine" });
+    const cont = input("contingency_pct", s.contingency_pct, { min: 0, max: 300, step: "any", "aria-label": "Contingence calendrier (%)" });
+    const costCont = input("cost_contingency_pct", s.cost_contingency_pct, { min: 0, max: 300, step: "any", "aria-label": "Contingence coût (%)" });
     const currency = el("select", { name: "currency", disabled: !admin, "aria-label": "Devise" },
       (data.currencies || ["CAD"]).map((c) => el("option", { value: c, selected: c === s.currency }, c)));
     const changed = DA.edits(() => ({ hourly_rate: rate.value, hours_per_week: hours.value,

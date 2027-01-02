@@ -79,9 +79,8 @@ def hub_body():
 
 
 def _generated(ctx, page_id):
-    versions = ctx.conn.execute("SELECT author_id, note FROM dynamite_versions WHERE page_id = ?", (page_id,)).fetchall()
-    return all(v["author_id"] == ctx.user["id"] and ((v["note"] or "").startswith(GENERATED) or (v["note"] or "") in ("", "Création"))
-               for v in versions)
+    from modules.dynamite import generated
+    return generated.untouched(ctx.conn, page_id, ctx.user["id"], GENERATED)
 
 
 def _put(ctx, api, base, pages, name, parent_id, doc):

@@ -20,7 +20,7 @@
         const data = await api.post(D.base(ctx) + path, body || {});
         state.data = data;
         if (data.created) state.current = data.created;
-      } catch (err) { toast(err.message, "error"); }
+      } catch (err) { toast(err.message, "error"); return; }  // refused: what was typed stays
       state.selected = null;
       D.later(() => draw(holder, ctx, state));
     };

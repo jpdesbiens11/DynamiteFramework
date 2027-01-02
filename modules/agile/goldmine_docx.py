@@ -66,10 +66,10 @@ TEXT = {
 def _groups(items, group, functions):
     out = {}
     if group == "function":
-        for code, label in functions.items():
+        for code, label in lists.with_used(functions, items).items():
             members = [r for r in items if code in lists.split(r.get("functions"))]
             if members:
-                out["{} - {}".format(code, label)] = members
+                out[lists.heading(code, label)] = members
         rest = [r for r in items if not lists.split(r.get("functions"))]
         if rest:
             out[None] = rest

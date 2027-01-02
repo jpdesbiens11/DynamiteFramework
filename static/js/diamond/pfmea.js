@@ -49,7 +49,7 @@
     holder.append(el("div", { class: "dm-actions" }, pick, tab("accepted", "Validées"), tab("draft", "Brouillons"), tab("rejected", "Rejetées"),
       state.editable ? el("button", { type: "button", class: "btn btn-small btn-primary", onclick: () => state.send("post", "/rows", { operation_id: line.operations[0] ? line.operations[0].id : null },
         "Ligne ajoutée.") }, "Nouvelle ligne") : null,
-      state.editable && n("draft") ? el("button", { type: "button", class: "btn btn-small", onclick: () => state.send("post", "/accept-all", {}, (r) => r.accepted + " brouillon(s) acceptés.") },
+      state.editable && n("draft") ? el("button", { type: "button", class: "btn btn-small", onclick: () => state.send("post", "/accept-all", { ids: rows.filter((r) => r.state === "draft").map((r) => r.id) }, (r) => r.accepted + " brouillon(s) acceptés.") },
         "Tout accepter (" + n("draft") + ")") : null,
       ...D.aiTools({ base: state.base, title: "PFMEA · " + line.code, exportHref: state.base + "/export.csv", editable: state.editable, drafts: true,  // 0.60.104 (D-O-116)
         modes: ["generate"], promptLabel: "Générer avec l'IA", query: () => "line=" + line.number,

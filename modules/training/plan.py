@@ -80,6 +80,12 @@ def _reachable(conn, user, topic_id):
     return row
 
 
+def _catalogue_topic(conn, topic_id):
+    """A topic of the catalogue; None for any other number, the lesson of a Space included: it is written in Forge only."""
+    return conn.execute("SELECT * FROM training_topics WHERE id = ? AND project_id = ? AND id NOT IN ({})".format(LESSONS),
+                        (topic_id, catalog.project_id(conn))).fetchone()
+
+
 def _topic_values(conn, body, current=None):
     out = {}
     for key, limit in TOPIC_FIELDS.items():
@@ -95,7 +101,7 @@ def _topic_values(conn, body, current=None):
         if parent in (None, "", 0):
             out["parent_id"] = None
         else:
-            prow = conn.execute("SELECT id, parent_id FROM training_topics WHERE id = ?", (parent,)).fetchone()
+            prow = _catalogue_topic(conn, parent)
             if prow is None or (current and prow["id"] == current["id"]) or (prow["parent_id"] is not None):
                 raise ApiError(400, "Topic parent invalide. Correctif : choisissez un topic principal (un seul niveau de "
                                     "sous-topics), jamais le topic lui-même.")
@@ -128,7 +134,7 @@ def api_update_topic(ctx):
         raise ApiError(403, "Réservé aux administrateurs et aux Admin du Space TRAINING.")
     was = edits.take(ctx)
     tid = validate.int_param(ctx.params, "tid")
-    row = ctx.conn.execute("SELECT * FROM training_topics WHERE id = ?", (tid,)).fetchone()
+    row = _catalogue_topic(ctx.conn, tid)
     if row is None:
         raise ApiError(404, "Topic introuvable.")
     edits.check(ctx.conn, was, ctx.body, row, {"title": "Titre", "content": "Contenu", "quiz_md": "Test", "reference": "Référence"})

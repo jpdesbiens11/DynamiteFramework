@@ -45,6 +45,15 @@ def cell(value):
     return str(value).strip()
 
 
+def readable(text):
+    """Refuses a text whose accents were lost (« Relev\ufffd »): read in the wrong encoding, it would overwrite good texts."""
+    lost = re.search(r"[^\s;,\"]*\ufffd[^\s;,\"]*", text)
+    if lost:
+        raise ApiError(400, "Ligne {} : des lettres accentuées sont perdues (« {} »), rien n'a été importé. Correctif : choisissez le fichier .csv "
+                            "au lieu de coller son texte, ou enregistrez-le dans Excel en « CSV UTF-8 ».".format(
+                                text.count("\n", 0, lost.start()) + 1, lost.group()[:40]))
+
+
 def _json_items(text):
     start = text.find("[")
     end = text.rfind("]")
@@ -67,6 +76,7 @@ def read_rows(text):
         raise ApiError(400, "Fichier vide. Correctif : collez la réponse de l'assistant IA ou choisissez le .csv.")
     if len(text) > MAX_TEXT:
         raise ApiError(413, "Texte trop long ({} caractères au plus). Correctif : importez en plusieurs fois.".format(MAX_TEXT))
+    readable(text)
     fence = re.search(r"```([A-Za-z]*)[ \t]*\n(.*?)```", text, re.S)
     body = fence.group(2) if fence else text
     lang = fence.group(1).lower() if fence else ""

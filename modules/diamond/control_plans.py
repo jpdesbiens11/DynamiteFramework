@@ -48,10 +48,14 @@ def items(conn, pid, chars):
 
 def payload(conn, user, pid):
     from . import characteristics as CH
-    chars = {c["id"]: c for c in CH.payload(conn, pid)["items"]}
+    found = CH.payload(conn, pid)
+    chars = {c["id"]: c for c in found["items"]}
     proc = PR.payload(conn, user, pid)
     all_plans = plans(conn, pid)
     rows = items(conn, pid, chars)
+    retired = {c["id"]: c["code"] for c in found["archived"]}
+    for r in rows:
+        r["char_retired"] = retired.get(r["characteristic_id"], "")
     lines = {line["id"]: line for line in proc["lines"]}
     for p in all_plans:
         p["code"] = "PC-{}".format(p["number"])
@@ -68,6 +72,10 @@ def payload(conn, user, pid):
 def checks(all_plans, chars):
     out = []
     for p in all_plans:
+        gone = ["{} ({})".format(r["code"], r["char_retired"]) for r in p["items"] if r["char_retired"]]
+        if gone:
+            out.append("{} : {} — caractéristique retirée : sa cote et sa classe manquent ici. Rétablissez-la dans Caractéristiques, ou changez "
+                       "la ligne.".format(p["code"], ", ".join(gone[:12])))
         bare = [r["code"] for r in p["items"] if r["class_code"] == "CC" and not r["reaction_plan"].strip()]
         if bare:
             out.append("{} : {} — CC sans Reaction Plan : écrivez la réaction, jusqu'au dernier bon contrôle.".format(p["code"], ", ".join(bare)))
@@ -211,6 +219,8 @@ def api_item_update(ctx):
         _log(ctx, "diamond_cp_item_delete", "diamond_cp_items", row["id"], {"plan": plan["number"]})
         return payload(ctx.conn, ctx.user, pid)
     changes = _item_fields(ctx.conn, pid, plan, ctx.body)
+    if "operation_id" in changes and changes["operation_id"] != row["operation_id"]:
+        changes["seq"] = next_seq(ctx.conn, plan["id"], changes["operation_id"])  # its code follows its new operation, as in the import
     if changes:
         ctx.conn.execute("UPDATE diamond_cp_items SET {}, updated_at = ? WHERE id = ?".format(", ".join(k + " = ?" for k in changes)),
                          list(changes.values()) + [db.utc_now(), row["id"]])

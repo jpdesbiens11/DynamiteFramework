@@ -42,14 +42,14 @@
     const title = input("title", t.title, { maxlength: 200, required: true, placeholder: "[Ca] ou [Sa] au début : le drapeau se pose tout seul" });
     const description = el("textarea", { rows: 2, maxlength: 4000, disabled: !admin }, t.description);
     const owner = EX.ownerSelect(data, task, { disabled: !admin, "data-new": "0.60.138-assignee" });
-    const weeks = input("duration_weeks", t.duration_weeks, { type: "number", min: 0, max: 520, step: "0.5" });
+    const weeks = input("duration_weeks", t.duration_weeks, { type: "number", min: 0, max: 520, step: "any" });
     const buy = buyFields(t, weeks, admin);  // 0.60.142 (D-O-155): order, supplier lead time, receipt
     const imposed = input("start_date", t.start_date || "", { type: "date" });
     const country = picked("Pays responsable(s)", () => EX.countryOptions(data), t.country, (v) => EX.flags(data, v), !admin, "0.60.137-country");
     const skill = picked("Skills (une le plus souvent)", (v) => EX.skillOptions(data, v), t.skill, (v) => EX.skills(data, v), !admin,
       "0.60.138-skills");
     const hpw = (data.settings || {}).hours_per_week || 40;
-    const effort = input("effort_hours", t.effort_hours ?? "", { type: "number", min: 0, step: "1", "data-new": "0.60.137-effort",
+    const effort = input("effort_hours", t.effort_hours ?? "", { type: "number", min: 0, step: "any", "data-new": "0.60.137-effort",
       placeholder: "auto : " + Math.round(Number(t.duration_weeks || 0) * hpw) + " h" });
     const autoEffort = () => { effort.placeholder = "auto : " + Math.round(buy.workWeeks() * hpw) + " h"; };
     weeks.addEventListener("input", autoEffort);
@@ -57,7 +57,7 @@
     autoEffort();
     const preds = input("predecessors", (t.predecessors || []).join(", "), { placeholder: "ex. T1, T3" });
     const status = el("select", { disabled: !follow }, data.statuses.map((s) => el("option", { value: s.key, selected: s.key === t.status }, s.label)));
-    const progress = el("input", { type: "number", min: 0, max: 100, step: 5, value: t.progress, disabled: !follow });
+    const progress = el("input", { type: "number", min: 0, max: 100, step: 1, value: t.progress, disabled: !follow });
     const note = el("textarea", { rows: 2, maxlength: 500, disabled: !follow }, t.note);
     const error = el("p", { class: "form-error", role: "alert" });
     const costs = EX.costsPanel(data, task, admin);  // 0.60.140 (D-O-153): non-HR costs, to the right of the fields
@@ -124,13 +124,13 @@
      (waiting: no hours, no HR cost) and a short receipt / inspection ending on a milestone, on one line of the plan. The
      duration is their sum; the effort counts the order and the receipt only. */
   function buyFields(t, weeks, admin) {
-    const num = (name, value, attrs) => el("input", Object.assign({ name, type: "number", min: 0, max: 520, step: "0.1",
+    const num = (name, value, attrs) => el("input", Object.assign({ name, type: "number", min: 0, max: 520, step: "any",
       value: value ?? "", disabled: !admin }, attrs || {}));
     const kind = el("select", { name: "kind", disabled: !admin, "data-new": "0.60.142-buy" },
       el("option", { value: "", selected: t.kind !== "buy" }, "Normale"),
       el("option", { value: "buy", selected: t.kind === "buy" }, "Achat — délai fournisseur"));
     const burst = num("burst_weeks", t.burst_weeks ?? 1);
-    const lead = num("lead_weeks", t.lead_weeks ?? "", { step: "0.5", required: false });
+    const lead = num("lead_weeks", t.lead_weeks ?? "", { required: false });
     const receipt = num("receipt_weeks", t.receipt_weeks ?? 0.4);
     const row = el("div", { class: "form-row ex-row3 ex-buy-row" },
       field("Commande (sem.)", burst, "Soumission, bon de commande : du travail"),

@@ -181,7 +181,7 @@ def _refresh_images(ctx, api, base, page_id, pid):
 
 
 def ensure(ctx):
-    from modules.dynamite import content
+    from modules.dynamite import content, generated
     pid = gtd.project_id(ctx.conn)
     if pid is None:
         return False
@@ -194,9 +194,7 @@ def ensure(ctx):
     if page is None:
         api.post(base, {"title": TITLE, "parent_id": hub["id"] if hub else None, "body": doc})
         return True
-    versions = ctx.conn.execute("SELECT author_id, note FROM dynamite_versions WHERE page_id = ?", (page["id"],)).fetchall()
-    if not all(v["author_id"] == ctx.user["id"] and ((v["note"] or "").startswith(GENERATED) or (v["note"] or "") in ("", "Création"))
-               for v in versions):
+    if not generated.untouched(ctx.conn, page["id"], ctx.user["id"], GENERATED):
         return _refresh_images(ctx, api, base, page["id"], pid)  # edited by hand: only the screenshots are renewed
     full = api.get(base + "/{}".format(page["id"]))["page"]
     if full.get("body") != json.loads(content.validate(doc)):

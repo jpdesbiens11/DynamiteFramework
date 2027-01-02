@@ -163,8 +163,7 @@ def ensure(ctx):
     # Retired topics stay inactive (out of the catalogue, plans keep their history); never deleted.
     conn.execute("UPDATE training_topics SET active = 0, updated_at = ? WHERE project_id = ? AND code IN ({}) AND active = 1"
                  .format(",".join("?" * len(RETIRED_TOPICS))), (now, pid) + RETIRED_TOPICS)
-    conn.execute("INSERT OR IGNORE INTO memberships (user_id, project_id, role) SELECT id, ?, 'reader' FROM users "
-                 "WHERE is_active = 1 AND is_admin = 0", (pid,))
+    reference.enrol_everyone(conn, pid, "reader")
     return pid
 
 

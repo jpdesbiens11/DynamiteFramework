@@ -150,6 +150,51 @@ class GoldmineQaTest(unittest.TestCase):
             self.admin.post(self.base + "/qa/{}/answer".format(q["id"]), {"answer": "x"})
         self.assertEqual(self.admin.get(self.base + "/qa")["counts"]["cancelled"], 1)
 
+    def _ask(self, text):
+        return self.admin.post(self.base + "/issues/2/qa", {"direction": "team", "question": text})
+
+    def _import(self, data, dry=1):
+        return self.admin.upload(self.base + "/qa/import?dry_run={}".format(dry), data, "application/octet-stream", "retour.xlsx")
+
+    def _edited(self, raw, changes=None, keep=None):
+        """The exported Q&R table with {ref: {column: value}} typed in it, and only its first `keep` columns."""
+        table = xlsx.read(raw)["Q&R"]
+        sheet = xlsx.Sheet("Q&R")
+        for row in table:
+            row = list(row)
+            for name, value in (changes or {}).get(row[0] if row else "", {}).items():
+                row[table[0].index(name)] = value
+            sheet.add(*row[:keep])
+        return xlsx.write([sheet])
+
+    def test_02c_a_file_sent_back_late_brings_only_what_the_client_changed(self):
+        phone, mail, colour = self._ask("Température à la buse ?"), self._ask("Pression maximale ?"), self._ask("Couleur du capot ?")
+        say = lambda q, text: self.admin.post(self.base + "/qa/{}/answer".format(q["id"]), {"answer": text})  # noqa: E731
+        say(colour, "Bleu")
+        raw = self.admin.raw_get(self.base + "/qa/client.xlsx")[2]
+        say(phone, "180 °C")
+        self.admin.post(self.base + "/qa/{}/close".format(phone["id"]), {})
+        say(mail, "12 bar")
+        say(colour, "Gris RAL 7016")
+        before = self.admin.get(self.base + "/qa")["items"]
+        same = self._import(raw)
+        self.assertEqual((set(same["summary"]), same["warning"]), ({"unchanged"}, ""), same["lines"])
+        self._import(raw, 0)
+        self.assertEqual(self.admin.get(self.base + "/qa")["items"], before)
+        # what the client did change comes in, beside the answer it would replace
+        edited = self._edited(raw, {colour["ref"]: {"Réponse": "Vert"}, mail["ref"]: {"Commentaire / suivi": "À revoir"}})
+        lines = {(x["ref"], x["action"]): x["message"] for x in self._import(edited)["lines"] if x["action"] != "unchanged"}
+        self.assertEqual(set(lines), {(colour["ref"], "answer"), (mail["ref"], "comment")})
+        self.assertIn("Vert", lines[(colour["ref"], "answer")])
+        self.assertIn("Gris RAL 7016", lines[(colour["ref"], "answer")])
+
+    def test_02d_a_file_exported_before_is_still_read_with_a_warning(self):
+        q = self._ask("Masse à vide ?")
+        raw = self._edited(self.admin.raw_get(self.base + "/qa/client.xlsx")[2], {q["ref"]: {"Réponse": "12 kg"}}, keep=16)
+        dry = self._import(raw)
+        self.assertIn((q["ref"], "answer"), [(x["ref"], x["action"]) for x in dry["lines"]])
+        self.assertTrue(dry["warning"])
+
     def test_03_register(self):
         st, _h, raw = self.admin.raw_get(self.base + "/qa/register.xlsx")
         self.assertEqual(st, 200)

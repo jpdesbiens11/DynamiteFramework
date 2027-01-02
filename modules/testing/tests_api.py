@@ -11,6 +11,7 @@ from core.errors import ApiError
 from core.files import RawFile
 
 from modules.agile import csv_io
+from modules.help import reference
 
 from . import catalog, lists
 from .data_tests import CATEGORIES, LEVELS, STATUSES, SUBJECTS
@@ -90,7 +91,7 @@ def space(ctx, minimum="reader"):
     if row is None:
         raise ApiError(404, "Space « {} » introuvable. Correctif : choisissez un Space de la liste de Testing.".format(key[:20]))
     if row["id"] == catalog.project_id(ctx.conn):  # the reference Space (DEMO; TESTING before 0.60.41)
-        _join(ctx, row["id"])
+        reference.join(ctx, row["id"], "testing_joined")
     elif permissions.project_role(ctx.conn, ctx.user, row["id"]) is None:
         raise ApiError(404, "Space « {} » introuvable ou non accessible.".format(key[:20]))
     if minimum == "editor":
@@ -138,13 +139,6 @@ def _public(row, pages, linked):
     item["procedure"] = pages.get(row["subject"])
     item["requirements"] = len(linked.get(row["test_id"], []))
     return item
-
-
-def _join(ctx, pid):
-    """Like TOOLS (D-B-065): an account created after the last start-up becomes an editor of TESTING on first use."""
-    if permissions.project_role(ctx.conn, ctx.user, pid) is None:
-        ctx.conn.execute("INSERT INTO memberships (user_id, project_id, role) VALUES (?, ?, 'editor')", (ctx.user["id"], pid))
-        audit.log_action(ctx.conn, ctx.user["id"], "testing_joined", "project", pid, None, ctx.ip)
 
 
 def _can_edit(conn, user, pid):
@@ -259,8 +253,7 @@ def update(ctx, row, body):
     ctx.conn.execute("UPDATE testing_tests SET {}, edited = 1, updated_by = ?, updated_at = ? WHERE id = ?".format(
         ", ".join(k + " = ?" for k in changes)), tuple(changes.values()) + (ctx.user["id"], db.utc_now(), row["id"]))
     for field, value in changes.items():
-        long = field in ("objective", "acceptance", "means", "notes")
-        _history(ctx, row["id"], LABELS[field], None if long else row[field] or None, "(modifié)" if long else value or None)
+        _history(ctx, row["id"], LABELS[field], row[field] or None, value or None)  # the full text: nothing else keeps the old one
     audit.log_action(ctx.conn, ctx.user["id"], "testing_test_update", "testing_test", row["id"],
                      {"test_id": row["test_id"], "fields": sorted(changes)}, ctx.ip)
     return sorted(changes)

@@ -47,7 +47,7 @@
   function nreTable(data, run, ro) {
     const L = data.labels, m = D.costMoney(data.settings.currency, 2);
     const patch = (r, body) => run("/costs/nre/" + r.id, body, "patch");
-    const rows = data.nre.map((r) => el("tr", null,
+    const rows = data.nre.map((r) => el("tr", { "data-row": "nre-" + r.id },
       el("td", { class: "dm-cost-code" }, "NRE-" + r.number),
       el("td", null, field(r.title, (v) => patch(r, { title: v }), { disabled: ro, label: "Intitulé", size: 28 })),
       el("td", null, select(r.category, L.categories, (v) => patch(r, { category: v }), ro, "Catégorie")),
@@ -62,7 +62,7 @@
     const cat = select("outillage", L.categories, () => {}, false, "Catégorie");
     const add = ro ? null : el("form", { class: "dm-cost-add", onsubmit: (ev) => {
       ev.preventDefault();
-      run("/costs/nre", { title: title.value, amount: amount.value, category: cat.value });
+      run("/costs/nre", { title: title.value, amount: amount.value, category: cat.value }, "post", ev.target);
     } }, title, cat, amount, el("button", { type: "submit", class: "btn btn-small btn-primary" }, "Ajouter un NRE"));
     const total = data.nre.reduce((s, r) => s + Number(r.amount || 0), 0);
     return el("section", { class: "dm-cost-section" }, el("h2", null, "NRE — coûts uniques du projet"),
@@ -80,7 +80,7 @@
     const save = (ln, body) => (ln.id ? run("/costs/lines/" + ln.id, body, "patch") : run("/costs/lines", Object.assign({ part_id: ln.part_id }, body)));
     const num = (ln, key, label) => field(ln[key], (v) => save(ln, { [key]: v }), { number: true, disabled: ro, label, size: 7,
       placeholder: key === "proto_unit" ? "" : "= proto" });
-    const rows = data.lines.map((ln) => el("tr", { class: ln.part_id ? null : "dm-cost-free" },
+    const rows = data.lines.map((ln) => el("tr", { class: ln.part_id ? null : "dm-cost-free", "data-row": ln.part_id ? "part-" + ln.part_id : "line-" + ln.id },
       el("td", { class: "dm-cost-code" }, ln.code || "+"),
       el("td", null, ln.part_id ? el("span", { title: ln.kind }, ln.name) : field(ln.name, (v) => save(ln, { name: v }), { disabled: ro, label: "Désignation", size: 24 })),
       el("td", null, field(ln.qty, (v) => save(ln, { qty: v }), { number: true, disabled: ro, label: "Quantité", size: 4 })),
@@ -95,7 +95,7 @@
         onclick: () => { if (window.confirm(ln.part_id ? "Effacer les prix de « " + ln.name + " » ? La pièce reste dans Diamond." : "Retirer « " + ln.name + " » ?")) run("/costs/lines/" + ln.id + "/delete"); } }, "✕"))));
     const b = data.budget;
     const name = el("input", { type: "text", maxlength: 160, placeholder: "Ex. Boîte du kit et notice imprimée", "aria-label": "Nouvelle ligne", size: 30 });
-    const add = ro ? null : el("form", { class: "dm-cost-add", onsubmit: (ev) => { ev.preventDefault(); run("/costs/lines", { name: name.value }); } },
+    const add = ro ? null : el("form", { class: "dm-cost-add", onsubmit: (ev) => { ev.preventDefault(); run("/costs/lines", { name: name.value }, "post", ev.target); } },
       name, el("button", { type: "submit", class: "btn btn-small btn-primary" }, "Ajouter une ligne hors pièces"));
     return el("section", { class: "dm-cost-section" }, el("h2", null, "Coût par pièce"),
       el("p", { class: "muted" }, "Une ligne par pièce de Diamond (Structure fonctionnelle → Pièces), plus les lignes hors pièces : emballage, "

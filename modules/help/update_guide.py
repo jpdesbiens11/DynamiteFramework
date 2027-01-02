@@ -71,7 +71,9 @@ def body():
             "vérifiez ensuite le nouveau zip."),
         _h(2, "Étape 5 — Appliquer"),
         _ol("Quand toutes les étapes sont approuvées, le bouton « Appliquer la mise à jour » apparaît : cliquez-le et confirmez.",
-            "Le site fait d'abord deux copies de sécurité : l'ancien code (les 3 dernières versions sont gardées) et un point de "
+            "Le site essaie d'abord la nouvelle version sur une copie de vos données. Si elle ne démarre pas, il dit pourquoi et rien "
+            "n'est remplacé.",
+            "Il fait ensuite deux copies de sécurité : l'ancien code (les 3 dernières versions sont gardées) et un point de "
             "restauration des données (les 3 derniers sont gardés).",
             "Il remplace le code, puis redémarre tout seul (environ 10 secondes). La page se recharge."),
         _h(2, "Étape 6 — Regarder ce qui est nouveau"),
@@ -82,7 +84,10 @@ def body():
         _h(2, "Si quelque chose ne va pas"),
         _panel("warning", _p("Volet « ↺ Restaurer », à gauche : « Revenir à la v… » remet l'une des 3 dernières versions du "
                              "code ; le site redémarre et les données restent telles qu'elles sont. À droite, le point « Avant la "
-                             "mise à jour … » garde les données d'avant l'étape 5 (voir plus bas).")),
+                             "mise à jour … » garde les données d'avant l'étape 5 (voir plus bas)."),
+               _p("Le site ne répond plus du tout : sur son ordinateur, suivez « La plateforme ne démarre plus » dans "
+                  "docs/ORDINATEUR.md, ou « Revenir à la version d'avant » dans deploy/DEPLOIEMENT_VPS.md pour un serveur. Ces deux "
+                  "fichiers sont dans le dossier du code.")),
         _h(2, "Volet ↺ Restaurer — 2 × 3 chances"),
         _ol("Code (Framework) : chaque mise à jour garde une copie du code qu'elle remplace ; les 3 plus récentes restent. "
             "« Revenir à la v… » remet cette version du code sans toucher aux données (un point de données est pris d'abord).",
@@ -144,7 +149,7 @@ def body():
 
 
 def ensure(ctx):
-    from modules.dynamite import content
+    from modules.dynamite import content, generated
     pid = gtd.project_id(ctx.conn)
     if pid is None:
         return False
@@ -157,9 +162,7 @@ def ensure(ctx):
     if page is None:
         api.post(base, {"title": TITLE, "parent_id": hub["id"] if hub else None, "body": doc})
         return True
-    versions = ctx.conn.execute("SELECT author_id, note FROM dynamite_versions WHERE page_id = ?", (page["id"],)).fetchall()
-    if not all(v["author_id"] == ctx.user["id"] and ((v["note"] or "").startswith(GENERATED) or (v["note"] or "") in ("", "Création"))
-               for v in versions):
+    if not generated.untouched(ctx.conn, page["id"], ctx.user["id"], GENERATED):
         return False  # edited by hand: left alone
     full = api.get(base + "/{}".format(page["id"]))["page"]
     if full.get("body") != json.loads(content.validate(doc)):

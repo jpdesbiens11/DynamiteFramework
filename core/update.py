@@ -4,7 +4,8 @@
    of the installation (version, modules, applied migrations, row counts -- no content) and the database structure.
 2. Claude works on it (CLAUDE.md + the prompt) and returns a zip of the code, same structure.
 3. Import, in two steps: « Vérifier » (structure, higher version, Python syntax of every file, no DROP of table or
-   column, no data/) then « Appliquer »: automatic backup of the current code AND a restore point of the data
+   column, no data/) then « Appliquer »: a start on a copy of the data (core/update_trial.py: a version that does not
+   start would take « Restaurer » away with the site), automatic backup of the current code AND a restore point of the data
    (core/restorepoints.py), new code written over the old one (data/ is never touched), service restarted. The
    migrations of the new code run at start-up: they only add (tables, columns), so everything entered by hand is kept.
 4. « Revenir à cette version »: the code backup of any previous update, same mechanism. D-B-104: the 3 most recent
@@ -23,7 +24,7 @@ import threading
 import zipfile
 from pathlib import Path
 
-from . import APP_VERSION, audit, db, permissions, release, restorepoints
+from . import APP_VERSION, audit, db, permissions, release, restorepoints, update_trial
 from . import code_files as code_write
 from . import update_review as review
 from .errors import ApiError
@@ -310,14 +311,29 @@ def _restart(ctx):
     return True
 
 
-def _apply(ctx, data, action, allow_same=False, write=None):
-    """`write`: another way to put the code in place than writing the files of the zip (a folder cloned with git)."""
+_placing = threading.Lock()  # one version put in place at a time: the trial lasts a few seconds
+
+
+def _apply(ctx, data, action, **how):
+    if not _placing.acquire(blocking=False):
+        raise ApiError(409, "Une mise à jour est déjà en cours.")
+    try:
+        return _place(ctx, data, action, **how)
+    finally:
+        _placing.release()
+
+
+def _place(ctx, data, action, allow_same=False, write=None, tried=False):
+    """`write`: another way to put the code in place than writing the files of the zip (a folder cloned with git). `tried`: already
+    started on a copy of the data."""
     root = _cfg_root(ctx)
     report = check(root, data)
     problems = [p for p in report["problems"] if not (allow_same and p.startswith("Version "))]
     if problems:
         raise ApiError(409, "Mise à jour refusée — {} problème(s) : {}".format(len(problems), " | ".join(problems[:10])))
     code_write.require_writable(root)
+    if not tried:
+        update_trial.required(ctx, report["zip"], report["files"], report["version"])
     stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
     backups = _dir(ctx, "backups")
     code_backup = backups / "code_v{}_{}.zip".format(APP_VERSION, stamp)

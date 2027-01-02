@@ -61,19 +61,25 @@ def client_allowed(cfg, ip):
 
 
 def prefill(cfg, ip):
-    """The sign-in page is pre-filled with admin / admin only in development, and only on this computer."""
-    return bool(cfg.get("dev_mode")) and (not cfg.get("lan_share") or is_local(ip))
+    """The sign-in page is pre-filled with admin / admin only in development, and only on this computer, however the server was
+    opened to the network (--lan, --host or « host » in config.json)."""
+    return bool(cfg.get("dev_mode")) and is_local(ip)
 
 
 def guard_login(ctx, username):
     """Refuse the development admin / admin from another computer (the password is known by everybody)."""
-    if not ctx.config.get("lan_share") or is_local(ctx.ip):
+    if not ctx.config.get("dev_mode") or is_local(ctx.ip):
         return
     if str(username or "").strip().lower() != auth.INITIAL_ADMIN_USERNAME:
         return
     row = ctx.conn.execute("SELECT password_hash FROM users WHERE username = ?", (auth.INITIAL_ADMIN_USERNAME,)).fetchone()
     if row and auth.verify_password("admin", row["password_hash"]):
         raise ApiError(403, ADMIN_REMOTE)
+
+
+def shown_addresses(host):
+    """Where a server listening on this interface answers: on every interface, this computer and each of its network addresses."""
+    return ["127.0.0.1"] + lan_addresses() if host in ("0.0.0.0", "") else [host]
 
 
 def lan_addresses():

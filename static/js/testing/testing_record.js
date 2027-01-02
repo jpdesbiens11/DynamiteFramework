@@ -55,7 +55,7 @@
       el("h2", null, "History"),
       data.history.length ? el("ul", { class: "tg-history" }, data.history.map((h) => el("li", null,
         el("span", { class: "muted" }, DA.formatDate(h.at) + " · " + (h.who || "Système") + " — "), h.field,
-        h.new_value ? " : " + (h.old_value ? h.old_value + " → " : "") + h.new_value : "")))
+        h.old_value ? " : " + h.old_value + " → " + (h.new_value || "—") : h.new_value ? " : " + h.new_value : "")))
         : el("p", { class: "muted" }, t.origin === "catalog" ? "Test du catalogue, jamais modifié." : "—"));
     }
 

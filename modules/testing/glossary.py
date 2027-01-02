@@ -142,14 +142,12 @@ def translation_page(defs, acr):
 
 
 def _ensure(ctx, api, base, pages, parent, title, body):
-    from modules.dynamite import content
+    from modules.dynamite import content, generated
     page = next((p for p in pages if p["title"] == title), None)
     if page is None:
         api.post(base, {"title": title, "parent_id": parent, "body": body})
         return True
-    versions = ctx.conn.execute("SELECT author_id, note FROM dynamite_versions WHERE page_id = ?", (page["id"],)).fetchall()
-    if not all(v["author_id"] == ctx.user["id"] and ((v["note"] or "").startswith(GENERATED) or (v["note"] or "") in ("", "Création"))
-               for v in versions):
+    if not generated.untouched(ctx.conn, page["id"], ctx.user["id"], GENERATED):
         return False  # edited by hand: left alone
     full = api.get(base + "/{}".format(page["id"]))["page"]
     if full.get("body") == json.loads(content.validate(body)):

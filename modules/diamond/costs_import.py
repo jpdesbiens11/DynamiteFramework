@@ -4,7 +4,8 @@ The file is the one « Exporter (.csv) » writes, or the one an AI assistant ret
   - « Budget du projet ;CAD »            → the currency;
   - the « NRE ; Intitulé ; Catégorie… » table → NRE lines: « NRE-3 » updates NRE 3 of the Space, an empty code adds one;
   - the « Pièce ; Désignation ; Quantité ; Prix prototype ; Prix à 100… » table → cost lines: « P-5 » is part 5 of
-    Diamond (its line is created or updated), an empty code is a free line (packaging, assembly…), matched by its name;
+    Diamond (its line is created or updated), an empty code is a free line (packaging, assembly…), matched by its name (a name
+    that several free lines carry names none of them: that row is refused, unless nothing in it changed);
     the « Prix à N » headers set the three volumes.
 The summary and the volume table are computed, never read. Nothing is deleted: a line absent from the file stays.
 POST …/costs/import with {"file": text, "apply": false} answers what would change (dry run); "apply": true does it, in one
@@ -13,10 +14,12 @@ transaction, every change journalled. Separator « ; », « , » or tab; decimal
 import csv
 import io
 import re
+from collections import Counter
 
 from core import db
 from core.errors import ApiError
 
+from . import ai_io as IO
 from . import costs as C
 from . import functions as F
 
@@ -59,6 +62,7 @@ def parse(text):
     """{currency, volumes, nre: [...], lines: [...], problems: [...]} from the file, nothing written."""
     out = {"currency": None, "volumes": None, "nre": [], "lines": [], "problems": []}
     section = None
+    IO.readable(text)
     for n, row in enumerate(_rows(text), 1):
         if not any(row):
             section = None if section in ("summary", "volumes") else section
@@ -108,7 +112,11 @@ def _plan(conn, pid, data):
     parts = {r["number"]: r["id"] for r in conn.execute("SELECT id, number FROM diamond_parts WHERE project_id = ?", (pid,))}
     current = C.lines(conn, pid)
     by_part = {ln["part_id"]: ln for ln in current if ln["part_id"]}
-    free = {ln["name"].lower(): ln for ln in current if not ln["part_id"]}
+    free = {}
+    for ln in current:
+        if not ln["part_id"]:
+            free.setdefault(ln["name"].lower(), []).append(ln)
+    named = Counter(" ".join(item["body"]["name"].split()).lower() for item in data["lines"] if not item["part"])
     plan, problems = [], list(data["problems"])
     for item in data["nre"]:
         try:
@@ -135,7 +143,13 @@ def _plan(conn, pid, data):
         except ApiError as err:
             problems.append("Ligne {} : {}".format(item["line"], err.message))
             continue
-        row = by_part.get(part_id) if part_id else free.get(fields["name"].lower())
+        same_name = [] if part_id else free.get(fields["name"].lower(), [])
+        if same_name and max(len(same_name), named[fields["name"].lower()]) > 1:  # which one of them is it?
+            if not any(all(ln.get(k) == v for k, v in fields.items()) for ln in same_name):
+                problems.append("Ligne {} : plusieurs lignes libres se nomment « {} » ; celle-ci n'est pas importée. Correctif : donnez à chacune "
+                                "son propre nom sur la page, puis réexportez.".format(item["line"], fields["name"][:60]))
+            continue
+        row = by_part.get(part_id) if part_id else (same_name or [None])[0]
         if row is not None and row.get("id") is None:
             row = None  # a part of Diamond without its cost line yet
         if row is not None and all(row.get(k) == v for k, v in fields.items() if k != "name" or part_id is None):

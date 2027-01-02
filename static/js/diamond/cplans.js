@@ -90,8 +90,8 @@
     const place = plan.scope === "assembly"
       ? opt([["", "— opération —"]].concat((line ? line.operations : []).map((o) => [o.id, "OP" + o.op + " · " + o.name])), r && r.operation_id, "Opération")
       : opt([["", "— pièce —"]].concat(d.parts.map((p) => [p.id, "P-" + p.number + " " + p.name])), r && r.part_id, "Pièce");
-    const chr = opt([["", "— caractéristique de procédé (texte) —"]].concat(d.characteristics.map((c) => [c.id, c.code + (c.class_code ? " " + c.class_symbol : "") + " · " + c.label])),
-      r && r.characteristic_id, "Caractéristique");
+    const chr = opt([["", "— caractéristique de procédé (texte) —"]].concat(d.characteristics.map((c) => [c.id, c.code + (c.class_code ? " " + c.class_symbol : "") + " · " + c.label]),
+      r && r.char_retired ? [[r.characteristic_id, r.char_retired + " · retirée"]] : []), r && r.characteristic_id, "Caractéristique");
     const free = el("input", { type: "text", value: r ? r.char_label : "", placeholder: "ex. couple de la vis", "aria-label": "Caractéristique de procédé" });
     const inputs = Object.fromEntries(COLS.map(([k, l]) => [k, k === "reaction_plan" || k === "control_method" ? el("textarea", { rows: 2, "aria-label": l }, r ? r[k] : "")
       : el("input", { type: "text", value: r ? r[k] : "", "aria-label": l })]));
