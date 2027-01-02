@@ -350,7 +350,7 @@
     el("p", { class: "muted" }, "Classement du tour : décochez les concepts écartés. Mêmes critères, cases à renoter "
       + "contre la nouvelle référence (habituellement le meilleur concept)."),
     field("Concepts gardés", el("div", { class: "pg-keep" }, list.map((c, i) => el("label", { class: "check" }, keep[i],
-      c.name + " (net " + state.data.totals[c.id].net + ")")))),
+      c.name + " (" + (state.data.totals[c.id].rank === null ? "à finir de noter" : "net " + state.data.totals[c.id].net) + ")")))),
     field("Nouvelle référence (datum)", datum),
     el("div", { class: "form-actions" }, el("button", { type: "button", class: "btn", onclick: () => close() }, "Annuler"),
       el("button", { type: "submit", class: "btn btn-primary" }, "Créer le tour suivant")));

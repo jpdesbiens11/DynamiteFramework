@@ -155,7 +155,7 @@
   }
 
   /* the lists are cut by the server: never without a word */
-  const cutNote = (data) => (data.cut_at ? el("p", { class: "ag-import-advice ag-import-advice-bad", role: "status", "data-new": "F0.7.6-tickets-cut" },
+  const cutNote = (data) => (data.cut_at ? el("p", { class: "form-error", role: "status", "data-new": "F0.7.6-tickets-cut" },
     "Seuls les " + data.cut_at + " premiers tickets, dans l'ordre du Backlog, sont affichés. Les autres se trouvent dans la liste « Tickets », par la recherche.") : "");
 
   /* ---------- Board ---------- */
