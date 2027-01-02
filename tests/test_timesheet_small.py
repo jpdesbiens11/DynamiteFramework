@@ -96,7 +96,7 @@ class TimesheetSmall(ServerCase):
     def test_a_year_typed_wrong_is_named(self):
         status, answer = self.admin("GET", "/api/timesheet/week?start=0202-01-11")
         self.assertEqual(status, 400)
-        self.assertIn("2000", answer["error"])
+        self.assertIn("1900", answer["error"])
         self.assertEqual(self.admin("GET", "/api/timesheet/week?start=9999-12-31")[0], 400)
 
     def test_empty_export_adds_up_no_cell_of_its_own(self):
