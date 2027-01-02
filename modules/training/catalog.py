@@ -12,7 +12,7 @@ import json
 from core import admin, db
 from core.address import address_of, former
 
-from . import quizzes
+from . import circle, quizzes
 
 KEY = "TRAINING"
 NAME = "Training — Topics et plans de formation"
@@ -66,6 +66,12 @@ def project_id(conn):
     return reference.space(conn, KEY)
 
 
+def space_key(conn):
+    """The key of that Space: its Admins manage the topics, as the administrators do."""
+    row = conn.execute("SELECT key FROM projects WHERE id = ?", (project_id(conn),)).fetchone()
+    return row["key"] if row else "DEMO"
+
+
 def workflow(conn):
     row = conn.execute("SELECT value FROM app_settings WHERE key = ?", (SETTING,)).fetchone()
     if row:
@@ -98,7 +104,7 @@ def _topics():
              "#/dynamite/DEMO", "Page « Getting Things Done »"),
             ("KB-03", "KB", "Structure des fonctions du produit (F-XX)", "Les fonctions de l'analyse fonctionnelle "
              "et leurs composants.", "#/testing/lists", "Page BDC des fonctions"),
-            ("TL", None, "Méthodes de conception (Tools)", "Les méthodes de l'onglet Tools et leurs pages dans le Space TOOLS.",
+            ("TL", None, "Méthodes de conception (Tools)", "Les méthodes de l'onglet Tools, chacune avec sa page et sa FAQ dans Dynamite.",
              "#/tools", "Tools"),
             ("TL-01", "TL", "Idéation et brainwriting", "Générer des idées en équipe, les regrouper, voter.", "#/tools/design",
              "Tools → Design"),
@@ -170,12 +176,14 @@ def ensure(ctx):
 RETIRED_TOPICS = ("TL-04", "TL-05", "KB-04")  # retired topics stay inactive
 UPGRADES = {"HL-09": (EXAMPLE_QUIZ,), "HF-02": (quizzes.hf.HF_02_V1,), "HF-04": (quizzes.hf_b.HF_04_V1,),
             "HF-05": (quizzes.hf_b.HF_05_V1,)}  # topic code -> previous default tests a new default may replace
-OLD_TEXTS = {"HF-05": "Mesurer avant et après, les sept portes du déploiement, les diapositives pour la direction."}  # the same, for the text of a topic (0.4.0)
+UPGRADES.update({code: (quizzes.spaces.before(code, quizzes.default(code)),) for code in quizzes.spaces.BEFORE})
+OLD_TEXTS = {"HF-05": "Mesurer avant et après, les sept portes du déploiement, les diapositives pour la direction.",  # the same, for the text of a topic (0.4.0)
+             "TL": quizzes.spaces.TL_BEFORE}
 
 
 QUIZ_SETTING = "training_default_quizzes"  # version of the default tests already handed out
-QUIZ_VERSION = "F0.5.0"  # 0.50.10: first tests; 0.60.01: generic tests; Framework 0.3.0: two tracks, what may leave the company; 0.4.0: the phases of the
-# site; 0.5.0: the name of Forge
+QUIZ_VERSION = "F0.7.6"  # 0.50.10: first tests; 0.60.01: generic tests; Framework 0.3.0: two tracks, what may leave the company; 0.4.0: the phases of the
+# site; 0.5.0: the name of Forge; 0.7.6: who keeps the lists and the topics, whatever the Spaces of the installation
 
 
 def _fill_quizzes(conn, pid, now):
@@ -201,3 +209,4 @@ def _fill_quizzes(conn, pid, now):
         if current and current not in {q.strip() for old in olds for q in (old, former(old))}:
             continue
         conn.execute("UPDATE training_topics SET quiz_md = ?, updated_at = ? WHERE id = ?", (text, now, row["id"]))
+        circle.follow(conn, row["id"], row["quiz_md"], text)

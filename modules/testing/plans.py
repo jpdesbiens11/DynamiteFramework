@@ -42,7 +42,7 @@ def _row(ctx, pid):
     code = str(ctx.params.get("code") or "").upper()
     row = ctx.conn.execute("SELECT * FROM testing_plans WHERE project_id = ? AND code = ?", (pid, code)).fetchone()
     if row is None:
-        raise ApiError(404, "Plan de test « {} » introuvable.".format(code))
+        raise ApiError(404, "Plan de test « {} » introuvable. Correctif : choisissez-le dans la liste des Test Plans.".format(code[:40]))
     return row
 
 
@@ -77,7 +77,8 @@ def _location(conn, code):
     active = {r["code"] for r in lists.entries(conn, "location", active_only=True)}
     if code not in active:
         raise ApiError(400, "Fournisseur « {} » absent de la liste Test Location. Correctif : choisissez-en un, ou demandez "
-                            "à un Admin du Space TESTING de l'ajouter (Testing → Listes centrales).".format(code))
+                            "à un administrateur ou à un Admin du Space « {} » de l'ajouter (Testing → Listes)."
+                       .format(code[:60], catalog.ref_key(conn)))
     return code
 
 
@@ -207,7 +208,7 @@ def api_results_file(ctx):
     row = _row(ctx, pid)
     att = ctx.conn.execute("SELECT * FROM attachments WHERE id = ?", (row["results_id"],)).fetchone() if row["results_id"] else None
     if att is None:
-        raise ApiError(404, "Aucun PDF de résultats joint à {}.".format(row["code"]))
+        raise ApiError(404, "Aucun PDF de résultats joint à {}. Correctif : « Joindre les résultats (PDF) » dans le plan.".format(row["code"]))
     return RawFile(uploads.read(ctx.data_dir, att), "{}_resultats.pdf".format(row["code"]), "application/pdf", export=False)
 
 
@@ -295,7 +296,7 @@ def body(ctx, pid, plan, supplier):
     for subject in subjects:
         out.append(d.heading(2, catalog.SUBJECTS.get(subject, subject)))
         if subject in pages:
-            out.append(d.para([d.run("Procedure (Dynamite, TESTING Space): ", bold=True), d.run(pages[subject]["title"])]))
+            out.append(d.para([d.run("Procedure (Dynamite, {} Space): ".format(catalog.ref_key(conn)), bold=True), d.run(pages[subject]["title"])]))
             out += _page_blocks(ctx, ref, pages[subject]["id"])
         else:
             out.append(_todo("Aucune procédure existante pour ce sujet : rédigez-la à la main (moyens, conditions, séquence)."))

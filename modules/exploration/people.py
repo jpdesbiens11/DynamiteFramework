@@ -32,9 +32,9 @@ def _clean(conn, project_id, body, current=None):
     if "name" in body or current is None:
         name = " ".join(str(body.get("name") or "").split())
         if not name:
-            raise ApiError(400, "Le nom de l'assignee est obligatoire.")
+            raise ApiError(400, "Le nom de l'assignee est obligatoire. Correctif : tapez un nom.")
         if len(name) > 80:
-            raise ApiError(400, "Nom : 80 caractères au maximum.")
+            raise ApiError(400, "Nom « {}… » : 80 caractères au maximum. Correctif : raccourcissez-le.".format(name[:30]))
         out["name"] = name
     if "country" in body:
         code = countries.country_key(body.get("country"))
@@ -46,7 +46,8 @@ def _clean(conn, project_id, body, current=None):
         if user in (None, ""):
             out["user_id"] = None
         elif not any(m["id"] == user for m in plan.members(conn, project_id)):
-            raise ApiError(400, "Le compte lié doit être un membre du Space.")
+            raise ApiError(400, "Le compte lié doit être un membre du Space. "
+                                "Correctif : choisissez-le dans la liste, ou ajoutez d'abord la personne au Space.")
         else:
             out["user_id"] = user
     if "note" in body:
@@ -54,14 +55,15 @@ def _clean(conn, project_id, body, current=None):
     if "name" in out:  # accents and case ignored (SQLite's lower() leaves É as it is)
         others = [p for p in listing(conn, project_id) if not current or p["id"] != current["id"]]
         if find(others, out["name"]):
-            raise ApiError(409, "« {} » est déjà dans la liste des assignees.".format(out["name"]))
+            raise ApiError(409, "« {} » est déjà dans la liste des assignees. Correctif : modifiez sa ligne, ou tapez un autre nom."
+                                .format(out["name"]))
     return out
 
 
 def create(conn, project_id, values):
     count = conn.execute("SELECT COUNT(*) FROM exploration_people WHERE project_id = ?", (project_id,)).fetchone()[0]
     if count >= MAX_PEOPLE:
-        raise ApiError(409, "{} assignees au maximum par plan.".format(MAX_PEOPLE))
+        raise ApiError(409, "{} assignees au maximum par plan. Correctif : retirez ceux qui ne portent plus de task.".format(MAX_PEOPLE))
     return conn.execute(
         "INSERT INTO exploration_people (project_id, name, country, user_id, note, position, updated_at) "
         "VALUES (?, ?, ?, ?, ?, ?, ?)", (project_id, values["name"], values.get("country") or "", values.get("user_id"),
@@ -86,7 +88,7 @@ def _person(ctx, project_id):
     pid_ = validate.int_param(ctx.params, "aid")
     row = ctx.conn.execute("SELECT * FROM exploration_people WHERE id = ? AND project_id = ?", (pid_, project_id)).fetchone()
     if row is None:
-        raise ApiError(404, "Assignee introuvable.")
+        raise ApiError(404, "Assignee introuvable. Correctif : rechargez la page ; il a peut-être été retiré.")
     return row
 
 

@@ -66,12 +66,13 @@ def skills_key(value, catalog):
         if not part:
             continue
         if len(part) > 40:
-            raise ApiError(400, "Skill « {}… » : 40 caractères au maximum.".format(part[:20]))
+            raise ApiError(400, "Skill « {}… » : 40 caractères au maximum. Correctif : raccourcissez-le, ou séparez deux skills par une virgule."
+                                .format(part[:20]))
         code = by.get(part.lower()) or by.get(countries._norm(part)) or part
         if code not in out:
             out.append(code)
     if len(out) > MAX_SKILLS:
-        raise ApiError(400, "{} skills au maximum par task.".format(MAX_SKILLS))
+        raise ApiError(400, "{} skills au maximum par task ({} reçus). Correctif : gardez les plus importants.".format(MAX_SKILLS, len(out)))
     return ", ".join(out)
 
 
@@ -95,9 +96,9 @@ def clean_buy(body, out, current=None):
             try:
                 given[k] = round(float(raw), 2) if raw else None
             except ValueError:
-                raise ApiError(400, "Achat : nombre de semaines invalide « {} ».".format(body.get(k)))
+                raise ApiError(400, "Achat : nombre de semaines invalide « {} ». Correctif : un nombre, ex. 8 ou 0,5.".format(str(body.get(k))[:60]))
             if given[k] is not None and not 0 <= given[k] <= 520:
-                raise ApiError(400, "Achat : de 0 à 520 semaines.")
+                raise ApiError(400, "Achat : « {} » semaines, hors limites. Correctif : de 0 à 520 semaines.".format(raw[:60]))
     typed = "duration_weeks" in out and all(v is None for v in given.values())
     if "kind" not in body and not given and not (typed and old("kind") == BUY):
         return out
@@ -116,7 +117,8 @@ def clean_buy(body, out, current=None):
     if typed:
         parts["lead_weeks"] = round(out["duration_weeks"] - parts["burst_weeks"] - parts["receipt_weeks"], 2)
         if parts["lead_weeks"] <= 0:
-            raise ApiError(400, "Achat : la durée ({:g} sem.) doit dépasser commande + réception ({:g} sem.).".format(
+            raise ApiError(400, "Achat : la durée ({:g} sem.) doit dépasser commande + réception ({:g} sem.). "
+                                "Correctif : allongez la durée, ou raccourcissez la commande ou la réception.".format(
                 out["duration_weeks"], parts["burst_weeks"] + parts["receipt_weeks"]))
     if not parts["lead_weeks"]:
         raise ApiError(400, "Achat : le délai fournisseur (semaines) est obligatoire. Correctif : ex. 8.")
@@ -148,7 +150,7 @@ def clean_extra(body, out, lists, current=None):
         except ValueError:
             raise ApiError(400, "Effort invalide. Correctif : un nombre d'heures, ou vide (durée x heures par semaine).")
         if hours is not None and not 0 <= hours <= 100000:
-            raise ApiError(400, "Effort hors limites (0 à 100 000 h).")
+            raise ApiError(400, "Effort « {} » h hors limites. Correctif : de 0 à 100 000 h, ou vide (durée x heures par semaine).".format(raw[:60]))
         out["effort_hours"] = hours
     if "assignee_id" in body:
         value = body.get("assignee_id")
@@ -158,7 +160,7 @@ def clean_extra(body, out, lists, current=None):
             try:
                 value = int(value)
             except (TypeError, ValueError):
-                raise ApiError(400, "Assignee invalide.")
+                raise ApiError(400, "Assignee « {} » invalide. Correctif : choisissez-le dans la liste du plan.".format(str(value)[:60]))
             if not any(a["id"] == value for a in lists.get("assignees") or []):
                 raise ApiError(400, "Cet assignee n'est pas dans la liste du plan. Correctif : ajoutez-le dans « Assignees ».")
             out["assignee_id"] = value

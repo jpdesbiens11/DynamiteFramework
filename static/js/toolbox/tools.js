@@ -1,6 +1,6 @@
 /* « Tools » (D-B-065, sections D-B-073): the toolbox tab, in place of Generator in the top bar.
    #/tools, #/tools/design   -> Design: divergent and convergent methods, each with « Ouvrir l'outil »,
-                                « La méthode » and « FAQ » (wiki pages of the TOOLS space)
+                                « La méthode » and « FAQ » (wiki pages in Dynamite)
    #/tools/generator          -> Generator: document references (#/codex/KEY, its own screen)
    #/tools/KEY/<tool>[/id]    -> a Design tool for a Space, in the Agile shell (Space picker, sidebar):
                                 ideation (brainstorming, brainwriting, mind map), pugh, kt. */
@@ -74,7 +74,7 @@
       families.forEach((family) => {
         const list = data.methods.filter((m) => m.family === family);
         grid.append(el("h2", { class: "tl-family tl-" + family }, data.families[family]),
-          el("div", { class: "tl-grid" }, list.map((m) => card(m, picker.value))));
+          el("div", { class: "tl-grid" }, list.map((m) => card(m, picker.value, data.space))));
       });
     };
     picker.addEventListener("change", draw);
@@ -84,12 +84,12 @@
       : head("Tools · Generator", "Références documentaires : numéroter et classer les documents du PDP (Lean "
         + "Canvas, Concept Review, CdCF, PDR / CDR, Validation Report…). Le registre est tenu par Space."),
     el("div", { class: "tl-bar" }, el("label", null, "Space de travail ", picker),
-      data.hub_page ? el("a", { class: "btn btn-small", href: "#/dynamite/TOOLS/page/" + data.hub_page }, "Wiki Tools") : null),
+      data.hub_page ? el("a", { class: "btn btn-small", href: "#/dynamite/" + data.space + "/page/" + data.hub_page }, "Wiki Tools") : null),
     grid);
     draw();
   }
 
-  function card(m, space) {
+  function card(m, space, wiki) {  // wiki: the Space that holds the pages of the methods
     const toolHref = m.tool === "codex" ? "#/codex/" + space
       : "#/tools/" + space + "/" + TOOL_VIEW[m.tool] + (m.tool === "ideation" ? "/new-" + m.key : "");
     return el("article", { class: "tl-card tl-card-" + m.family },
@@ -97,8 +97,8 @@
       el("p", { class: "muted" }, m.tagline),
       el("div", { class: "tl-actions" },
         m.tool ? el("a", { class: "btn btn-small btn-primary", href: toolHref }, OPEN_LABEL[m.tool]) : null,
-        m.page_id ? el("a", { class: "btn btn-small", href: "#/dynamite/TOOLS/page/" + m.page_id }, "La méthode") : null,
-        m.faq_id ? el("a", { class: "btn btn-small", href: "#/dynamite/TOOLS/page/" + m.faq_id }, "FAQ") : null));
+        m.page_id ? el("a", { class: "btn btn-small", href: "#/dynamite/" + wiki + "/page/" + m.page_id }, "La méthode") : null,
+        m.faq_id ? el("a", { class: "btn btn-small", href: "#/dynamite/" + wiki + "/page/" + m.faq_id }, "FAQ") : null));
   }
 
   /* The Design tools (Idéation, Pugh, Kepner-Tregoe) open here for a Space: #/tools/KEY/<tool>[/id]. */

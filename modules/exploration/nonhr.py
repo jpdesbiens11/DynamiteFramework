@@ -56,13 +56,14 @@ def listing():
 def clean(lines):
     """[{category, label, amount}] -> validated list; one bad line refuses the whole list (nothing half saved)."""
     if not isinstance(lines, list):
-        raise ApiError(400, "Coûts non-RH : une liste de lignes {category, label, amount} est attendue.")
+        raise ApiError(400, "Coûts non-RH : une liste de lignes {category, label, amount} est attendue. "
+                            "Correctif : rechargez la page, puis recommencez.")
     if len(lines) > MAX_LINES:
-        raise ApiError(400, "{} lignes de coûts au maximum par task.".format(MAX_LINES))
+        raise ApiError(400, "{} lignes de coûts au maximum par task ({} reçues). Correctif : regroupez des lignes.".format(MAX_LINES, len(lines)))
     out = []
     for i, line in enumerate(lines, start=1):
         if not isinstance(line, dict):
-            raise ApiError(400, "Coût non-RH n° {} : ligne invalide.".format(i))
+            raise ApiError(400, "Coût non-RH n° {} : ligne invalide. Correctif : retirez cette ligne, puis retapez-la.".format(i))
         label = " ".join(str(line.get("label") or "").split())
         raw = str(line.get("amount") if line.get("amount") is not None else "").replace(" ", "").replace(",", ".").replace("$", "")
         if not label and not raw:
@@ -74,14 +75,17 @@ def clean(lines):
         try:
             amount = round(float(raw), 2)
         except ValueError:
-            raise ApiError(400, "Coût non-RH n° {} : montant invalide « {} ».".format(i, line.get("amount")))
+            raise ApiError(400, "Coût non-RH n° {} : montant invalide « {} ». Correctif : un nombre, ex. 1250,50."
+                                .format(i, str(line.get("amount"))[:60]))
         if not 0 <= amount <= MAX_AMOUNT:
-            raise ApiError(400, "Coût non-RH n° {} : montant hors limites.".format(i))
+            raise ApiError(400, "Coût non-RH n° {} : montant « {} » hors limites. Correctif : de 0 à {:.0f}.".format(i, raw[:60], MAX_AMOUNT))
         if len(label) > 120:
-            raise ApiError(400, "Coût non-RH n° {} : description de 120 caractères au maximum.".format(i))
+            raise ApiError(400, "Coût non-RH n° {} : description de 120 caractères au maximum ({} reçus). Correctif : raccourcissez-la."
+                                .format(i, len(label)))
         country = countries.country_key(line.get("country") or "")
         if country is None:
-            raise ApiError(400, "Coût non-RH n° {} : pays inconnu « {} ».".format(i, line.get("country")))
+            raise ApiError(400, "Coût non-RH n° {} : pays inconnu « {} ». Correctif : {}.".format(
+                i, str(line.get("country"))[:60], ", ".join(countries.COUNTRIES)))
         out.append({"category": code, "label": label, "amount": amount, "country": country})
     return out
 
@@ -162,7 +166,8 @@ def read_sheet(table, codes):
             continue
         code = cell("code").upper()
         if code not in codes:
-            problems.append("Feuille « Costs », ligne {} : task « {} » absente de la feuille Plan.".format(n, code))
+            problems.append("Feuille « Costs », ligne {} : task « {} » absente de la feuille Plan. Correctif : corrigez « Task ID », ou ajoutez "
+                            "la task au plan.".format(n, code[:60]))
             continue
         try:
             lines.setdefault(code, []).extend(clean([{"category": cell("category") or "OTH", "label": cell("label"),

@@ -43,7 +43,7 @@ pass: 80
 - [ ] Les quatre phases du PDP
 - [ ] Les niveaux de criticité
 ## Où modifie-t-on une definition ou un acronym ?
-- [x] Testing → Listes centrales (Admin du Space TESTING ou administrateur)
+- [x] Testing → Listes centrales (un administrateur, ou un Admin du Space de référence)
 - [ ] Directement dans la page Definitions de la BDC
 - [ ] Dans le fichier Word exporté
 > La page de la BDC est régénérée depuis la liste ; une modification manuelle y arrête la mise à jour.
@@ -131,7 +131,7 @@ pass: 80
 - [ ] 12F
 > F suivi de 1 à 3 chiffres ; une sous-fonction est permise (F35.1).
 ## Qui ajoute ou désactive une fonction de la liste centrale ?
-- [x] Un Admin du Space TESTING ou un administrateur
+- [x] Un administrateur, ou un Admin du Space de référence
 - [ ] Tout éditeur d'un Space
 - [ ] Seulement l'auteur du requirement
 ## Une fonction déjà utilisée par un test…
@@ -161,5 +161,5 @@ pass: 80
 ## Dans « Test Procedure » d'un requirement, quels tests viennent en premier ?
 - [x] Ceux des mêmes fonctions que le requirement
 - [ ] Les plus récents
-- [ ] Ceux du catalogue TESTING seulement
+- [ ] Ceux du catalogue de référence seulement
 """

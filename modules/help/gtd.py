@@ -239,11 +239,11 @@ def leave_page():
         _h(1, "Vacances"),
         _ul("Banque annuelle : [à confirmer] heures, au prorata [à confirmer].",
             "Demande à son approbateur au moins [à confirmer] semaines à l'avance pour une absence de plus de 3 jours.",
-            ("Dans Timesheet : Space ", _b("INT"), ", code ", _b("INT-VAC · Vacances"), " — chaque heure est déduite de "
+            ("Dans Timesheet, sur le Space où vous travaillez : code ", _b("INT-VAC · Vacances"), " — chaque heure est déduite de "
              "votre banque (solde affiché en haut de la semaine, visible par votre approbateur).")),
         _h(1, "Congé santé"),
         _ul("Un congé santé peut être accordé sous approbation, sans être déduit de la banque de vacances [à confirmer].",
-            ("Dans Timesheet : Space ", _b("INT"), ", code ", _b("INT-SAN · Congé santé"), " ; aucune justification médicale "
+            ("Dans Timesheet, sur le Space où vous travaillez : code ", _b("INT-SAN · Congé santé"), " ; aucune justification médicale "
              "n'est saisie dans la plateforme.")),
         _h(1, "Projets financés"),
         _p("Les vacances et les congés ne sont jamais réclamés à un organisme : INT-VAC et INT-SAN ne sont pas « réclamables » "

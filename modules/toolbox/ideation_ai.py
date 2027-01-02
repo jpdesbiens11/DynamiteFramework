@@ -33,7 +33,7 @@ def _session(ctx, minimum):
     row = ctx.conn.execute("SELECT * FROM tools_ideation WHERE id = ? AND project_id = ?",
                            (validate.int_param(ctx.params, "sid"), pid)).fetchone()
     if row is None:
-        raise ApiError(404, "Séance d'idéation introuvable dans ce Space.")
+        raise ApiError(404, "Séance d'idéation introuvable dans ce Space. Correctif : choisissez-la dans la liste des séances.")
     return pid, row
 
 
@@ -105,7 +105,8 @@ def _read(text):
     if not text.strip():
         raise ApiError(400, "Réponse vide. Correctif : collez la réponse de l'assistant IA (son bloc JSON).")
     if len(text) > MAX_TEXT:
-        raise ApiError(413, "Texte trop long ({} caractères au plus).".format(MAX_TEXT))
+        raise ApiError(413, "Texte trop long : {} caractères, {} au plus. Correctif : collez seulement la réponse de l'assistant (son bloc JSON)."
+                       .format(len(text), MAX_TEXT))
     data = validate.json_object(text, lambda found: isinstance(found.get("groups"), list))
     if data is not None:
         return data
@@ -171,7 +172,9 @@ def api_import(ctx):
                              (row["id"], e["text"], e["group"], ctx.user["id"], "IA", db.utc_now()))
             added += 1
     if not moved and not added:
-        raise ApiError(400, "Rien à appliquer : tous les post-it sont déjà dans leur groupe, refusés ou décochés.")
+        raise ApiError(400, "Rien à appliquer : tous les post-it sont déjà dans leur groupe, refusés ou décochés. "
+                            "Correctif : cochez au moins un changement, "
+                            "ou fermez cette fenêtre.")
     ctx.conn.execute("UPDATE tools_ideation SET updated_by = ?, updated_at = ? WHERE id = ?", (ctx.user["id"], db.utc_now(), row["id"]))
     audit.log_action(ctx.conn, ctx.user["id"], "ideation_ai_groups", "tools_ideation", row["id"],
                      {"moved": moved, "added": added, "refused": counts["refused"]}, ctx.ip)
