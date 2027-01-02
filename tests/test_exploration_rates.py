@@ -2,10 +2,11 @@
 import csv
 import datetime as dt
 import io
+import re
 import unittest
 
 from modules.exploration import critical, gantt_pdf, pdf_synthesis
-from tests.server import ServerCase
+from tests.server import BASE_DIR, ServerCase
 
 START = dt.date(2027, 1, 4)
 
@@ -82,6 +83,16 @@ class ExportTest(ServerCase):
         self.assertEqual((mine, plan["summary"]["unrated"]), ({"A": 1100, "B": None}, 20))
         rows = {r["ID"]: r["HR Cost"] for r in csv.DictReader(io.StringIO(self.admin("GET", base + "/export.csv")[1].lstrip("\ufeff")))}
         self.assertEqual((float(rows["A"]), rows["B"]), (1100, ""))
+
+
+class NumberFieldsTest(unittest.TestCase):
+    def test_no_field_refuses_a_value_the_server_keeps(self):
+        """The server keeps two decimals of a duration, an effort, an amount, a rate; a progress is a whole number. A wider step
+        in the browser blocks the whole form."""
+        steps = [(path.name, line.strip()[:60], step) for path in (BASE_DIR / "static" / "js" / "exploration").glob("*.js")
+                 for line in path.read_text(encoding="utf-8").splitlines() for step in re.findall(r"\bstep: \"?([^,\" }]+)", line)]
+        self.assertGreater(len(steps), 5)
+        self.assertEqual([s for s in steps if s[2] != "any" and not (s[2] == "1" and "const progress" in s[1])], [])
 
 
 if __name__ == "__main__":

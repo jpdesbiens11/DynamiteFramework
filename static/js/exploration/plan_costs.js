@@ -31,7 +31,7 @@
         tags.map((c) => el("option", { value: c.code, selected: c.code === (x ? x.category : "MAT") }, c.fr)));
       const label = el("input", { type: "text", maxlength: 120, value: x ? x.label : "", placeholder: "ex. Cellules 21700, banc d'essai",
         disabled: !admin, "aria-label": "Description" });
-      const amount = el("input", { type: "number", min: 0, step: "1", value: x ? x.amount : "", placeholder: "0", disabled: !admin,
+      const amount = el("input", { type: "number", min: 0, step: "any", value: x ? x.amount : "", placeholder: "0", disabled: !admin,
         "aria-label": "Montant (" + cur + ")" });
       // 0.60.141 (D-O-154): the country that bears the line -- empty = the task's country (a cost transferred to CH…)
       const land = el("select", { "aria-label": "Pays du coût", disabled: !admin,
