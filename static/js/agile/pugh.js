@@ -234,7 +234,7 @@
     datum.addEventListener("change", () => {
       const wanted = Number(datum.value);
       if (!state.data.scores.length) { run("patch", "", { datum_id: wanted }, "Nouvelle référence."); return; }
-      datum.value = m.datum_id || "";  // the scores compare with this one: another reference is another round
+      datum.value = m.datum_id ? String(m.datum_id) : "";  // the scores compare with this one: another reference is another round
       openRound(ctx, state, wanted);
     });
     const usedFn = new Set(criteria.filter((k) => k.fn).map((k) => k.function_id));

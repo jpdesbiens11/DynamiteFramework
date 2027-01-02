@@ -39,7 +39,9 @@
     if (!ui.editable) return H.wave(m, e) || "—";
     const pick = el("select", { "aria-label": "Vague de " + e.code }, el("option", { value: "" }, "—"), m.waves.filter((w) => w.status !== "done" || w.id === e.wave_id).map((w) => el("option", { value: String(w.id), selected: w.id === e.wave_id }, w.code)));
     pick.addEventListener("click", (ev) => ev.stopPropagation());
-    pick.addEventListener("change", () => ui.run("put", "/steps/" + e.id + "/wave", { wave_id: pick.value ? Number(pick.value) : null }));
+    pick.addEventListener("change", async () => {
+      if (await ui.run("put", "/steps/" + e.id + "/wave", { wave_id: pick.value ? Number(pick.value) : null }) === null) pick.value = e.wave_id ? String(e.wave_id) : "";
+    });
     return pick;
   }
 

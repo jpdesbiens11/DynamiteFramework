@@ -28,7 +28,14 @@
         onchange: (ev) => { ev.target.checked ? chosen.add(e.id) : chosen.delete(e.id); save(); } }), " " + e.name));
       const save = run(async () => {
         const body = changed();
-        if (body) { await api.put(url("/bundles/" + b.id + "/results/" + t.test_id), body); reload(); }
+        if (!body) return;
+        try { await api.put(url("/bundles/" + b.id + "/results/" + t.test_id), body); } catch (err) {
+          sel.value = cur.result;  // the recorded choices again; the justification being written stays
+          chosen.clear(); cur.evidence.forEach((x) => chosen.add(x));
+          boxes.forEach((box, i) => { box.querySelector("input").checked = chosen.has(p.evidence[i].id); });
+          throw err;
+        }
+        reload();
       });
       const changed = DA.edits(() => ({ result: sel.value, note: note.value, evidence: [...chosen].sort((x, y) => x - y) }), cur);
       sel.addEventListener("change", save); note.addEventListener("change", save);

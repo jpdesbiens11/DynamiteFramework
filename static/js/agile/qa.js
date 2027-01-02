@@ -34,8 +34,10 @@
       ? el("select", { class: "qa-owner", "aria-label": "Assignee (équipe)" },
         A.options(data.members.map((m) => [m.id, m.display_name]), q.owner_id || "", "— Assignee —"))
       : el("span", { class: "muted" }, q.owner_name ? "Resp. " + q.owner_name : "");
-    if (owner.tagName === "SELECT") owner.addEventListener("change", () => patch({ owner_id: owner.value || null }));
-    const late = q.due_date && !isDone(q) && q.due_date < new Date().toISOString().slice(0, 10);
+    if (owner.tagName === "SELECT") owner.addEventListener("change", async () => {
+      if (!await patch({ owner_id: owner.value || null })) owner.value = String(q.owner_id || "");
+    });
+    const late = q.due_date && !isDone(q) && q.due_date < DA.localDay();
     node.append(el("header", { class: "qa-head" },
       el("span", { class: "qa-ref" }, q.ref),
       el("a", { class: "ag-key", href: "#/goldmine/" + ctx.key + "/issue/" + q.number }, q.req_key),
@@ -95,7 +97,10 @@
       if (!isDone(q)) {
         buttons.append(btn("✕ Annuler la question…", () => cancel(), "btn-danger"),
           el("label", { class: "check qa-block-toggle" },
-            el("input", { type: "checkbox", checked: !!q.blocking, onchange: (ev) => patch({ blocking: ev.target.checked }) }), "Blocking"));
+            el("input", { type: "checkbox", checked: !!q.blocking, onchange: async (ev) => {
+              const box = ev.target;
+              if (!await patch({ blocking: box.checked })) box.checked = !!q.blocking;
+            } }), "Blocking"));
       }
       actions.append(buttons);
       node.qaReply = () => { replyRow.hidden = false; box.focus(); };
@@ -121,7 +126,7 @@
     }
 
     async function patch(body) {
-      try { await api.patch(base(ctx) + "/qa/" + q.id, body); onChange(q.id, true); } catch (err) { toast(err.message, "error"); }
+      try { await api.patch(base(ctx) + "/qa/" + q.id, body); onChange(q.id, true); return true; } catch (err) { toast(err.message, "error"); return false; }
     }
     async function action(kind, note) {
       const done = { close: " close.", reopen: " rouverte.", cancel: " annulée.", revert: " : retour à « Répondue »." }[kind];

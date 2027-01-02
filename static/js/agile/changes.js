@@ -56,8 +56,11 @@
   }
 
   async function changesView(page, ctx) {
+    const mine = page.asked = (page.asked || 0) + 1;
     const data = await api.get(base(ctx) + "/changes");
-    const reload = () => { clear(page); changesView(page, ctx); };
+    if (mine !== page.asked) return;  // asked again meanwhile: the last answer is the one to show
+    clear(page);
+    const reload = () => changesView(page, ctx).catch((err) => toast(err.message, "error"));
     const create = (role) => A.openCreate(ctx, { typeId: data.types[role].id, types: [data.types[role].id],
       onCreated: (made) => { location.hash = "#/agile/" + ctx.key + "/issue/" + made.number; } });
     page.append(A.pageHead(ctx, [el("span", null, "Change Management")],

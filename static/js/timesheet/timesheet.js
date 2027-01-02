@@ -58,7 +58,9 @@
 
   /* ---------- Week view ---------- */
   async function weekView(page, startParam, goWeek) {
+    const mine = page.asked = (page.asked || 0) + 1;
     const data = await api.get("/api/timesheet/week" + (startParam ? "?start=" + encodeURIComponent(startParam) : ""));
+    if (mine !== page.asked) return;  // two changes in a row: the last answer is the one to show
     const w = data.week;
     const editable = w.editable;
     const projects = {};

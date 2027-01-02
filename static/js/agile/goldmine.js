@@ -195,8 +195,11 @@
   }
 
   async function goldmineView(page, ctx) {
+    const mine = page.asked = (page.asked || 0) + 1;
     const data = await api.get(base(ctx) + "/goldmine");
-    const reload = () => { clear(page); goldmineView(page, ctx); };
+    if (mine !== page.asked) return;  // asked again meanwhile: the last answer is the one to show
+    clear(page);
+    const reload = () => goldmineView(page, ctx).catch((err) => toast(err.message, "error"));
     page.append(A.pageHead(ctx, [el("span", null, "Requirements et needs")],
       data.enabled && A.canEdit(ctx) ? el("button", { type: "button", class: "btn",
         onclick: () => openCreate(ctx, reload) }, "Nouveau Requirement") : null));

@@ -128,8 +128,10 @@
     const url = urlOf(ctx);
     /* 0.7.4: the ticket is read first, then the page is drawn in one go, and what is being typed elsewhere on it stays (unsaved.js) */
     const reload = async () => {
+      const mine = page.asked = (page.asked || 0) + 1;
       let fresh;
       try { fresh = (await api.get(url)).issue; } catch (err) { toast(err.message, "error"); return; }
+      if (mine !== page.asked) return;  // another field was saved meanwhile: its answer is the one to show
       DA.keepScroll(() => { DA.unsaved.renew(page); draw(page, ctx, fresh); });
     };
 
@@ -189,10 +191,11 @@
     heading.title = "Cliquer pour modifier";
     const startEdit = () => {
       const input = el("input", { type: "text", value: issue.title, maxlength: 255, class: "ag-title-input", "aria-label": "Title" });
-      const done = () => { if (input.value.trim() && input.value !== issue.title) save({ title: input.value }); else input.replaceWith(heading); };
+      let over = false;  // removing the field from the page blurs it: Enter and Escape decide once
+      const done = () => { if (over) return; over = true; if (input.value.trim() && input.value !== issue.title) save({ title: input.value }); else input.replaceWith(heading); };
       input.addEventListener("keydown", (ev) => {
         if (ev.key === "Enter") done();
-        if (ev.key === "Escape") input.replaceWith(heading);
+        if (ev.key === "Escape") { over = true; input.replaceWith(heading); }
       });
       input.addEventListener("blur", done);
       DA.unsaved.hold(key, input, { get: () => true });
