@@ -17,9 +17,8 @@ The team works as on a blackboard with post-its -- the AI is the blackboard -- a
            Every write goes through the page's own route (its checks, its numbering, its journal): nothing is written here
            that the page itself would refuse.
 
-A section is declared in rt_sections.py (Section, Field); this file is the engine, rt_api.py the routes. No duplicate of an AI
-(rt_dup.py): an item given back without its code takes it back, a repeat starts unticked. A section may be read only here
-(Section.writes). The engine also carries the whole package of a Space (core/aipack*.py).
+Sections: rt_sections.py (Section, Field; Section.writes: read only here); routes: rt_api.py; no duplicate of an AI: rt_dup.py (an item given
+back without its code takes it back, a repeat starts unticked). The engine also carries the whole package of a Space (core/aipack*.py).
 """
 import copy
 import json

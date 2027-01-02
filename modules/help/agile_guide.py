@@ -123,7 +123,7 @@ def body(ids):
         _h(2, "8. Problèmes connus"),
         _ul("« Initiales requises » à la première écriture : définissez vos 3 lettres dans le menu à votre nom → Paramètres.",
             "Une carte ne se glisse pas sur le Board : vous n'êtes pas son Assignee, ou la transition n'existe pas dans le workflow.",
-            "« Un sprint est déjà actif : clôturez-le d'abord » : c'est normal, un seul Sprint actif par Space.",
+            "« Un sprint est déjà actif » : c'est normal, un seul Sprint actif par Space. Clôturez-le d'abord.",
             "Un ticket clôturé avec le Sprint revient au Backlog même s'il était presque fini : c'est voulu, il sera replanifié."),
         _h(2, "9. FAQ"),
         _ul("« Combien de temps dure un Sprint ? » 2 semaines est un bon départ ; gardez la même durée d'un Sprint à l'autre.",
