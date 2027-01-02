@@ -5,7 +5,7 @@ Off by default. The administrator turns it on (Admin → Comptes → Accès invi
 account `invite`, a reader of those Spaces only -- each visitor has their own session, nobody types a password.
 
 Read-only, enforced by the server (router.py calls guard() before every handler): every write is refused except
-signing out, the privacy events and the PDF / Word export of a Dynamite page (exporting is allowed on purpose: the
+signing out, the privacy events, the PDF / Word export of a Dynamite page and the PowerPoint of « Stratégie » (exporting is allowed on purpose: the
 tool is free and is shown off). Admin, Settings, password and initials stay closed; 0.60.66: the team's timesheets of the
 guest's Spaces are read-only (modules/timesheet/manage.py), the language stays in the browser (admin routes
 are admin-only; writes are refused). Guest sign-ins are limited per IP address and journalled.
@@ -24,7 +24,7 @@ DISPLAY_NAME = "Invité (lecture seule)"
 SESSION_HOURS = 8
 MAX_PER_HOUR = 30  # guest sign-ins per IP address and per hour
 # The only writes a guest may make.
-ALLOWED_WRITES = re.compile(r"/api/(logout|privacy/event)|/api/dynamite/p/\d+/pages/\d+/export\.(pdf|docx)")
+ALLOWED_WRITES = re.compile(r"/api/(logout|privacy/event)|/api/dynamite/p/\d+/pages/\d+/export\.(pdf|docx)|/api/headframe/p/\d+/strategy\.pptx")
 READ_ONLY = ("Mode invité : lecture seule. Cette action demande un compte d'équipe. Correctif : installez Dynamite | Framework "
              "pour votre équipe (gratuit, open source), ou demandez un compte à l'administrateur.")
 

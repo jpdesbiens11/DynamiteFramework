@@ -1,5 +1,50 @@
 """Small helpers to validate JSON request bodies and URL parameters."""
+import json
+import re
+
 from .errors import ApiError
+
+HALF = re.compile("[\ud800-\udfff]")
+
+
+def json_value(text):
+    """The value of a JSON text that came from outside; ValueError when it is not JSON. What reads but cannot be kept or sent back is
+    refused here: nesting without end, and half a character (« \\ud83d » alone, left by a text cut in the middle of an emoji)."""
+    try:
+        data = json.loads(text)
+    except RecursionError:
+        raise ApiError(400, "JSON illisible : des listes ou des objets imbriqués sans fin. Correctif : gardez quelques niveaux seulement.")
+    todo = [("", data)] if "\\ud" in text.lower() else []
+    while todo:
+        where, value = todo.pop()
+        if isinstance(value, dict):
+            todo += [(k, k) for k in value] + [("{}.{}".format(where, k) if where else k, v) for k, v in value.items()]
+        elif isinstance(value, list):
+            todo += [("{}[{}]".format(where, n), v) for n, v in enumerate(value)]
+        elif isinstance(value, str) and HALF.search(value):
+            raise ApiError(400, "{} « {} » : un caractère est coupé en deux. Correctif : tapez-le de nouveau, ou retirez-le.".format(
+                HALF.sub("?", where)[:120] or "Texte", HALF.sub("?", value)[:60]))
+    return data
+
+
+def json_object(text, wanted=lambda data: True):
+    """The JSON object in the answer of an assistant: the last ``` block that holds one, else the text itself. Read from its first brace to
+    the one that closes it, so a ``` block written inside one of its texts does not cut it. None when there is none."""
+    starts = [(m.start(1), m.end(1)) for m in re.finditer(r"```(?:json)?[ \t]*\n(.*?)```", text, re.S)]
+    for start, end in list(reversed(starts)) + [(0, len(text))]:
+        at = text.find("{", start, end)
+        if at < 0:
+            continue
+        try:
+            end = json.JSONDecoder().raw_decode(text, at)[1]
+        except RecursionError:
+            end = len(text)  # said by json_value
+        except ValueError:
+            continue
+        data = json_value(text[at:end])
+        if isinstance(data, dict) and wanted(data):
+            return data
+    return None
 
 
 def text(body, name, max_len, required=True):

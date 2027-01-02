@@ -4,7 +4,7 @@
 (function () {
   "use strict";
 
-  const state = { csrf: null, pending: 0 };
+  const state = { csrf: null, pending: 0, last: null };
 
   class ApiError extends Error {
     constructor(status, message) {
@@ -26,7 +26,18 @@
     if (!response.ok && !message) throw unreachable(response.status);
   }
 
-  async function request(method, url, body, file) {
+  /* A double click sends once: the same write again, while the one before has not answered, is that one. « Monter » pressed twice is two
+     moves ({direction}); and a value put back (A, B, then A) is sent, since B left in between. */
+  function request(method, url, body, file) {
+    if (method === "GET" || file || (body && body.direction)) return send(method, url, body, file);
+    const key = [method, url, JSON.stringify(body)].join(" ");
+    if (state.last && state.last.key === key) return state.last.answer;
+    const mine = state.last = { key, answer: send(method, url, body) }, over = () => { if (state.last === mine) state.last = null; };
+    mine.answer.then(over, over);
+    return mine.answer;
+  }
+
+  async function send(method, url, body, file) {
     state.pending += 1;
     const told = method !== "GET" && DA.unsaved ? DA.unsaved.sending(body) : null;  // 0.7.4: what is typed on the page and leaves with this write
     try {

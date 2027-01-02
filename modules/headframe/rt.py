@@ -23,6 +23,7 @@ A section is declared in rt_sections.py (Section, Field); this file is the engin
 """
 import copy
 import json
+import math
 import re
 import sqlite3
 from collections import Counter
@@ -41,12 +42,15 @@ TRUNCATED = 0.5  # an answer that keeps less than half of a section's items: its
 class Field:
     """key: the JSON key of the document; src: the key of the page's list (default key); api: the body field of the page's routes
     (default src); kind: text | int | num | bool | enum | ref | refs; ref: the section a ref / refs points to; values: the allowed
-    values of an enum; ro: shown to the AI, never written; setter(rt, item_id, value): a field written by its own route."""
+    values of an enum; ro: shown to the AI, never written; setter(rt, item_id, value): a field written by its own route;
+    long: its lines count (a page, a lesson), when a short one is kept on one line; person: why it is ro -- a person decides it on the
+    screen --, and an answer that fills it is told so."""
 
     def __init__(self, key, src=None, api=None, kind="text", ref=None, values=None, ro=False, setter=None, note="",
-                 out=None, check=None, to_api=None, create_only=False):
+                 out=None, check=None, to_api=None, create_only=False, long=False, person=False):
         self.key, self.src, self.kind, self.ref, self.values, self.ro, self.setter, self.note = key, src or key, kind, ref, values, ro, setter, note
         self.api = api or self.src
+        self.long, self.person = long, person
         self.create_only = create_only  # given when the item is created, never changed after (a sheet's brick, a row's plan)
         self.out, self.check, self.to_api = out, check, to_api  # hooks of a field that is none of the kinds: out(rt, rec),
         # check(rt, value, temps) -> (value, reason), to_api(rt, value)
@@ -187,6 +191,15 @@ def _norm(value):
     return " ".join(_cell(value).split())
 
 
+def _same(f, before, value):
+    """The text of a long field is compared line by line: an indent, a list under a list or a new paragraph is a change, a blank at the
+    end of a line is not."""
+    if not f.long:
+        return _norm(before) == _norm(value)
+    return [re.sub(r"\s", " ", line).rstrip() for line in _cell(before).splitlines()] == [
+        re.sub(r"\s", " ", line).rstrip() for line in _cell(value).splitlines()]
+
+
 def _check(rt, f, value, temps):
     """(clean value, reason) of a field of the document; reason non-empty: refused."""
     if f.check:
@@ -203,11 +216,20 @@ def _check(rt, f, value, temps):
         return None, "{} : « {} » n'est pas une valeur permise ({}).".format(f.key, value, ", ".join(f.values))
     if f.kind in ("int", "num") and value not in (None, ""):
         try:
-            value = int(value) if f.kind == "int" else float(value)
-        except (TypeError, ValueError):
-            return None, "{} : « {} » n'est pas un nombre.".format(f.key, value)
+            number = float(value)
+        except (TypeError, ValueError, OverflowError):
+            number = math.nan
+        if not math.isfinite(number):
+            return None, "{} : « {} » n'est pas un nombre. Correctif : donnez un nombre, ou laissez le champ vide.".format(f.key, str(value)[:40])
+        if f.kind == "int" and not number.is_integer():
+            return None, "{} : « {} » n'est pas un nombre entier. Correctif : donnez un nombre entier, ou laissez le champ vide.".format(f.key, str(value)[:40])
+        value = int(number) if f.kind == "int" else number
     if f.kind == "bool":
         value = value if isinstance(value, bool) else str(value).strip().lower() in ("1", "true", "oui", "yes", "x")
+    if f.kind in ("text", "long") and value is not None and not isinstance(value, str):
+        if isinstance(value, (list, dict, bool)):
+            return None, "{} : un texte est attendu. Correctif : écrivez-le entre guillemets.".format(f.key)
+        value = str(value)
     return value, ""
 
 
@@ -247,7 +269,7 @@ def plan(rt, doc, removals=True, updates=True, foreign=False):
             warnings.append("{} : une liste d'objets est attendue ; section ignorée.".format(sec.label))
             continue
         current = {sec.code(r): r for r in rt.records(key)}
-        seen = set()
+        seen, decided = set(), []
         by_key = {f.key: f for f in sec.fields}
         guard = rt_dup.Guard(sec, {} if foreign else current, items, lambda name, rec: _out_value(rt, by_key[name], rec))
         for n, item in enumerate(items, start=1):
@@ -275,6 +297,8 @@ def plan(rt, doc, removals=True, updates=True, foreign=False):
             rec = current.get(code)
             values, changes, reasons = {}, [], []
             for f in sec.fields:
+                if f.person and f.key in item and not _same(f, _out_value(rt, f, rec) if rec else f.values[0], item[f.key] or f.values[0]):
+                    decided.append("{} (« {} »)".format(code or _label(sec, item) or "nouveau", _show(item[f.key])[:40]))
                 if f.ro or f.key not in item:
                     continue
                 value, why = _check(rt, f, item[f.key], temps)
@@ -282,11 +306,11 @@ def plan(rt, doc, removals=True, updates=True, foreign=False):
                     reasons.append(why)
                     continue
                 before = _out_value(rt, f, rec) if rec else None
-                if rec is not None and f.create_only and _norm(before) != _norm(value):
+                if rec is not None and f.create_only and not _same(f, before, value):
                     reasons.append("{} ne change pas après la création (« {} » → « {} »). Correctif : gardez la valeur, ou retirez l'élément "
                                    "et créez-en un nouveau.".format(f.key, _show(before), _show(value)))
                     continue
-                if rec is None or _norm(before) != _norm(value):
+                if rec is None or not _same(f, before, value):
                     values[f.key] = value
                     changes.append([f.key, _show(before), _show(value)])
             label = _label(sec, item, rec)
@@ -297,12 +321,15 @@ def plan(rt, doc, removals=True, updates=True, foreign=False):
             else:
                 entries.append(_entry(base, "update" if values else "same", label, changes=changes, values=values, item_id=rec["id"],
                                       note=guard.note(back, temp) if back else "", temp=temp, default=updates))
+        if decided:
+            warnings.append("{} : l'avancement et la décision se donnent à l'écran, par une personne ; laissé de côté : {}.".format(sec.label, ", ".join(decided[:12])))
         gone = [c for c in current if c not in seen and (sec.removable is None or sec.removable(current[c]))]
         if gone and sec.remove and removals:
-            short = len(seen) < TRUNCATED * len(current)
+            kept = len(seen & set(current))  # what the answer adds says nothing of what it forgot
+            short = kept < TRUNCATED * len(current)
             if short:
                 warnings.append("{} : la réponse garde {} élément(s) sur {} ; les retraits sont décochés (réponse peut-être tronquée)."
-                                .format(sec.label, len(seen), len(current)))
+                                .format(sec.label, kept, len(current)))
             for i, c in enumerate(gone, start=1):
                 rec = current[c]
                 entries.append(_entry(dict(section=key, n=len(items) + i, id="{}:-{}".format(key, c), code=c), "remove", _label(sec, None, rec),

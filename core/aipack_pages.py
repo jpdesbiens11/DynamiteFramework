@@ -83,9 +83,12 @@ def _check(rt, value, temps):
     if len(text) > 400000:
         return None, "body : page trop longue ({} caractères ; 400 000 au plus). Correctif : découpez-la en sous-pages.".format(len(text))
     key = space_key(rt)
-    body, _codes = aipack_md.parse(text, key, resolve=lambda c: c.replace("+", PLUS, 1) if c.startswith("+") else c,
-                                   image=lambda src, alt: {"type": "image", "id": 0, "alt": alt, "src": _delivered(rt, src)})
-    md = aipack_mdout.render(body, key, image=lambda node: node.get("src") or "")
+    try:
+        body, _codes = aipack_md.parse(text, key, resolve=lambda c: c.replace("+", PLUS, 1) if c.startswith("+") else c,
+                                       image=lambda src, alt: {"type": "image", "id": 0, "alt": alt, "src": _delivered(rt, src)})
+        md = aipack_mdout.render(body, key, image=lambda node: node.get("src") or "")
+    except RecursionError:
+        return None, "body : des citations ou des listes imbriquées sans fin. Correctif : gardez quelques niveaux seulement."
     return md.replace(PLUS, "+"), ""
 
 
@@ -155,7 +158,7 @@ PAGES = Section(
     fields=[
         Field("title", note="titre de la page"),
         Field("parent", src="parent_id", api="parent_id", kind="ref", ref="pages", check=_parent_check, note="code de la page parente, ou vide"),
-        Field("body", out=_out, check=_check, to_api=to_body, note="le texte de la page en Markdown ; [[CODE]] pour un lien"),
+        Field("body", long=True, out=_out, check=_check, to_api=to_body, note="le texte de la page en Markdown ; [[CODE]] pour un lien"),
     ])
 
 SECTIONS = [PAGES]

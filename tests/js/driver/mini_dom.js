@@ -1,5 +1,5 @@
 /* A page small enough to read, for the tests of what the browser gives: nodes, fields, events that go down then up, one selection. Only what
-   unsaved.js, undo.js and api.js use (0.7.4, D-F-055). It is no browser: each screen was also tried in Chromium when it was written. */
+   unsaved.js, undo.js, api.js and the forms of Forge use (0.7.4, D-F-055). It is no browser: each screen was also tried in Chromium when it was written. */
 const vm = require("vm"), fs = require("fs"), path = require("path");
 
 class Target {
@@ -71,6 +71,10 @@ class Element extends N {
   get classList() {
     const list = this.className.split(/\s+/).filter(Boolean), put = (l) => { this.className = l.join(" "); };
     return { contains: (c) => list.includes(c), add: (c) => put([...new Set([...list, c])]), remove: (c) => put(list.filter((x) => x !== c)) };
+  }
+  get dataset() {
+    const name = (k) => "data-" + String(k).replace(/[A-Z]/g, (c) => "-" + c.toLowerCase());
+    return new Proxy({}, { get: (_, k) => (this.hasAttribute(name(k)) ? this.getAttribute(name(k)) : undefined), set: (_, k, v) => { this.setAttribute(name(k), v); return true; } });
   }
   get type() { return this.tagName === "TEXTAREA" ? "textarea" : this.tagName === "SELECT" ? "select-one" : this.getAttribute("type") || (this.tagName === "INPUT" ? "text" : ""); }
   get name() { return this.getAttribute("name") || ""; }

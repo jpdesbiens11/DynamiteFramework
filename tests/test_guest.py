@@ -4,6 +4,7 @@ import sys
 import tempfile
 import threading
 import unittest
+import urllib.request
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -93,6 +94,12 @@ class GuestTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertTrue(data.startswith(b"%PDF"))
         guest.guard({"username": "invite"}, "POST", "/api/dynamite/p/1/pages/2/export.docx")  # the POST export (Mermaid) passes
+        # the PowerPoint of « Stratégie »: a POST because the screen sends its words, and nothing is written
+        ask = urllib.request.Request("{}/api/headframe/p/{}/strategy.pptx".format(self.url, self.demo), data=b"{}", method="POST",
+                                     headers={"Content-Type": "application/json", "X-CSRF-Token": c.csrf})
+        with c.opener.open(ask, timeout=30) as answer:
+            data = answer.read()
+        self.assertTrue(data.startswith(b"PK"))
         c.post("/api/logout")
         self.assertEqual(self.status(lambda: c.get("/api/me"))[0], 401)
 

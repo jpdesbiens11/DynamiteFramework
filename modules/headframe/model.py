@@ -122,9 +122,11 @@ def build(conn, pid, today=None):
         for r in rows:
             if r["step_id"]:
                 r["process_id"] = steps[r["step_id"]]["process_id"]
-    for rows in (data["processes"], data["tools"], data["pilots"], data["risks"], data["fmea"], data["trainings"]):
-        for r in rows:
-            r["owner_name"] = names.get(r["owner_id"], "") if r["owner_id"] else ""
+    owned = [r for k in ("processes", "tools", "pilots", "risks", "fmea", "trainings") for r in data[k]]
+    gone = {r["owner_id"] for r in owned} - set(names) - {None}  # no longer a member, still named: nobody else has taken the work
+    names.update((r[0], r[1]) for r in conn.execute("SELECT id, display_name FROM users WHERE id IN ({})".format(",".join("?" * len(gone))), list(gone)))
+    for r in owned:
+        r["owner_name"] = names.get(r["owner_id"], "")
 
     # ---- activities, steps, processes
     for a in data["activities"]:
@@ -249,12 +251,12 @@ def totals(data):
         known = [r[name] for r in rows if r[name] is not None]
         return round(sum(known), 2) if known else None
     gains = [dict(g, measured=g["real"]) for g in data["gains"]]
-    kinds = {k: {"estimated": 0.0, "measured": 0.0, "count": 0} for k in L.GAIN_KINDS}
+    kinds = {k: {"estimated": None, "measured": None, "count": 0} for k in L.GAIN_KINDS}
     for g in gains:
         k = kinds[g["kind"]]
         k["count"] += 1
-        k["estimated"] += (g["amount"] or 0) * g["confidence"] / 100.0
-        k["measured"] += g["measured"] or 0
+        for name, v in (("estimated", None if g["amount"] is None else g["amount"] * g["confidence"] / 100.0), ("measured", g["measured"])):
+            k[name] = k[name] if v is None else round((k[name] or 0) + v, 2)
     # a sum of nothing is unknown, not zero: 0 $ is said only when someone wrote 0
     tools = [t for t in data["tools"] if t["status"] != "dropped"]
     priced = any(t["annual"] is not None for t in tools)
@@ -282,7 +284,7 @@ def totals(data):
             "activities_counted": sum(e["hours"]["known"] for e in counted), "hours_unrated": round(sum(e["hours_year"] for e in counted if e["time_money_year"] is None), 2),
             "tool_cost_year": tool_cost, "investment": invest, "money_year": money, "balance_year": balance,
             "payback_months": round(12 * invest / balance, 1) if invest and (balance or 0) > 0 else None,
-            "kinds": {k: dict(v, estimated=round(v["estimated"], 2), measured=round(v["measured"], 2)) for k, v in kinds.items()},
+            "kinds": kinds,
             "actors_before": _share(both, "actor_before", "hours_before"), "actors_after": _share(both, "actor_after", "hours_after"),
             "activities_known": sum(e["hours"]["known"] for e in data["steps"]), "activities": len(acts),
             "high_risks": sum(1 for r in data["risks"] + data["fmea"] if r["high"]),

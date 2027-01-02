@@ -6,7 +6,7 @@ import io
 from core.errors import ApiError
 from core.files import RawFile
 
-from . import costs, crud, labels as L, model
+from . import costs, crud, labels as L, model, reality
 from .tables import T
 
 
@@ -78,8 +78,9 @@ def branches(d):  # 0.6.0 (D-F-037)
 
 
 def gains(d):
-    head = ["Code", "Gain", "Nature", "Client", "Montant par an", "Confiance (%)", "Compté", "Mesuré", "Étape", "Pilote", "S'appuie sur"]
+    head = ["Code", "Gain", "Nature", "Client", "Montant par an", "Confiance (%)", "Compté", "Mesuré", "Prouvé dans Testing", "Mesure dans Testing", "Étape", "Pilote", "S'appuie sur"]
     return head, [[g["code"], g["title"], L.GAIN_KINDS[g["kind"]], g["customer"], g["amount"], g["confidence"], None if g["value"] is None else round(g["value"], 2), g["measured"],
+                   g["proof"]["after"] if reality.closed(g["proof"]) else None, g["proof"]["code"] if g["proof"] else "",
                    _one(d["steps"], g["step_id"]), _one(d["pilots"], g["pilot_id"]), g["evidence"]] for g in d["gains"]]
 
 
@@ -142,6 +143,8 @@ def _cell(value):
     if isinstance(value, float):
         value = int(value) if value.is_integer() else value
         return str(value).replace(".", ",")
+    if isinstance(value, int):
+        return str(value)
     text = str(value)
     return "'" + text if text.startswith(("=", "+", "-", "@", "\t", "\r")) else text  # a text never becomes a formula in the spreadsheet
 

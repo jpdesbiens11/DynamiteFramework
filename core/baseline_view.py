@@ -3,7 +3,7 @@ was at that moment -- every tab, every Space -- and every export carries that re
 
 How: the router (core/router.py) gives the handlers of a GET request a connection to a working copy of the revision
 instead of the live database; any other method is refused (lecture seule), except the few routes of FREE (leave the
-view, settings of the person, session). Nothing in the handlers changes.
+view, settings of the person, session) and EXPORTS. Nothing in the handlers changes.
 - cache   data/baselines_work/cache/<rev>_<code version>.sqlite: the .gz checked (SHA-256), unpacked once, and brought to
           the schema of the running code (migrations), so a revision taken with an older code still opens;
 - work    data/baselines_work/<rev>_u<user id>.sqlite: a copy per person (what a GET handler might write stays there),
@@ -24,6 +24,7 @@ from .errors import ApiError
 
 WORK = "baselines_work"
 FREE = re.compile(r"/api/(me|me/prefs|me/password|logout|login|about|baselines(/.*)?|new/seen|privacy/event)")
+EXPORTS = re.compile(r"/api/headframe/p/\d+/strategy\.pptx")  # a POST that only reads, in the copy of the revision: the screen sends its translations
 READ_ONLY = ("LECTURE_SEULE: vous consultez la révision {} : tout le site est en lecture seule. Correctif : « Revenir à "
              "la base courante » dans le bandeau, puis refaites votre action.")
 LIVE_TABLES = ("users", "memberships", "user_prefs")
@@ -132,6 +133,6 @@ def drop_copies(data_dir, user_id=None):
 
 def guard(method, path, rec):
     """The router's rule: in a revision, only reading -- or leaving it."""
-    if rec is not None and method != "GET" and not FREE.fullmatch(path):
+    if rec is not None and method != "GET" and not FREE.fullmatch(path) and not EXPORTS.fullmatch(path):
         raise ApiError(409, READ_ONLY.format(rec["label"]))
     return rec is not None and not FREE.fullmatch(path)

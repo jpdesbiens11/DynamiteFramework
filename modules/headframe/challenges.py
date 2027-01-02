@@ -35,7 +35,7 @@ def answer(conn, pid, challenge_id, body):
         wanted = body[key] if isinstance(body[key], list) else []
         try:
             wanted = list(dict.fromkeys(int(x) for x in wanted))
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):
             wanted = [-1]
         known = {r[0] for r in conn.execute("SELECT id FROM headframe_{} WHERE project_id = ? AND archived = 0".format(key), (pid,))}
         if set(wanted) - known:
