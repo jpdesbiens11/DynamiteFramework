@@ -13,6 +13,7 @@ Examples:
     python app_dynamite_framework.py --lan                    (development: share with a colleague, D-B-091)
     python lancer_dev.py [local|reseau]                   (the same, from Spyder F5 or Lancer_dev_*.bat)
 """
+import _thread
 import argparse
 import logging
 import logging.handlers
@@ -20,6 +21,8 @@ import os
 import ssl
 import stat
 import sys
+import threading
+import time
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -27,7 +30,7 @@ if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
 from core import APP_DESCRIPTION, APP_NAME, APP_VERSION  # noqa: E402
-from core import audit, auth, db, devshare, modules, router, startup, tls  # noqa: E402
+from core import audit, auth, db, devshare, modules, router, startup, tls, update_auto  # noqa: E402
 from core.config import load_config  # noqa: E402
 
 DEFAULT_DATA_DIR = BASE_DIR / "data"
@@ -197,6 +200,24 @@ def print_initial_admin(temp_password, retired=False):
     print("=" * 64)
 
 
+def stop_with_launcher():
+    """0.7.2: started by lancer_dev.py, the server ends when its launcher does, even closed by force (Spyder's console restarted): the
+    other end of our standard input closes. Without this it would keep the port."""
+    if not os.environ.get("DYNAMITE_SUPERVISED"):
+        return
+
+    def watch():
+        try:
+            while os.read(0, 1):
+                pass
+        except OSError:
+            pass
+        _thread.interrupt_main()
+        time.sleep(4)
+        os._exit(0)  # the main thread was busy, or ignores Ctrl+C
+    threading.Thread(target=watch, daemon=True).start()
+
+
 def main(argv=None):
     args = parse_args(argv)
     data_dir = args.data_dir if args.data_dir.is_absolute() else BASE_DIR / args.data_dir
@@ -296,6 +317,8 @@ def main(argv=None):
              scheme, shown_host, cfg["port"])
     if lan is not None:
         print(devshare.banner(cfg, scheme, server.server_address[1], lan, data_dir / "tls" / "ca.crt"), flush=True)
+    update_auto.start(server)
+    stop_with_launcher()
     try:
         server.serve_forever(poll_interval=0.5)
     except KeyboardInterrupt:

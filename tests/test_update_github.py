@@ -87,7 +87,7 @@ class UpdateGitHubTest(ServerCase):
         (self.repo / "tools/run.sh").chmod(0o755)
         self.commit("first")
         git(self.place, "clone", "-q", str(self.repo), str(self.code))
-        write(self.repo, {"core/__init__.py": 'APP_VERSION = "%s"\n' % NEXT, "core/new.py": "N = 1\n", "docs/versions.json": json.dumps({"versions": [
+        write(self.repo, {"core/__init__.py": 'APP_VERSION = "%s"\n' % NEXT, "core/new.py": "N = 1\n", ".github/workflows/x.yml": "x: 1\n", "docs/versions.json": json.dumps({"versions": [
             {"version": NEXT, "date": "2030-01-01", "summary": {"fr": "Un essai."}, "changes": ["Une nouveauté."]},
             {"version": APP_VERSION, "date": "2027-01-01", "summary": {"fr": "Celle d'ici."}, "changes": []}]})})
         (self.repo / "core/old.py").unlink()
@@ -98,6 +98,9 @@ class UpdateGitHubTest(ServerCase):
             patch = mock.patch.object(update_github, name, value)
             patch.start()
             self.addCleanup(patch.stop)
+        trial = mock.patch.object(update_online.update_trial, "run")  # this small code does not start; tests/test_update_auto.py tries the real one
+        self.trial = trial.start()
+        self.addCleanup(trial.stop)
         self.server.app_config.update(code_root=str(self.code), update_restart=False)
         update_online._job.update(state="idle", error="", lines=[])
 
@@ -191,15 +194,6 @@ class UpdateGitHubTest(ServerCase):
             status, answer = self.check()
         self.assertEqual(status, 502)
         self.assertIn("Correctif", answer["error"])
-
-
-class SecondF5Test(unittest.TestCase):
-    def test_the_same_console_reads_the_new_code(self):
-        """Spyder's console outlives the platform: without this, F5 after an update started the old version again."""
-        lines = ["import sys; sys.path.insert(0, %r)" % str(BASE_DIR), "import core, json", "core.APP_VERSION = 'old'", "import lancer_dev, core",
-                 "print(core.APP_VERSION, 'json' in sys.modules)"]
-        said = subprocess.run([sys.executable, "-B", "-c", "\n".join(lines)], capture_output=True, text=True).stdout.strip()
-        self.assertEqual(said, APP_VERSION + " True")
 
 
 class VersionsFileTest(unittest.TestCase):

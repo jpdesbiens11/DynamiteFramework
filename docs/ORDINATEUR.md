@@ -45,16 +45,18 @@ dans ⚙ **Administration** → « Update et sauvegardes ».
 
 Un paquet reçu s'importe au même endroit : « Données » → « Importer un paquet… ».
 
-## Prendre une nouvelle version
+## Les nouvelles versions
 
-Dans la plateforme : ⚙ **Administration** → « Update et sauvegardes » → « Vérifier les mises à jour en ligne », puis **Vérifier maintenant**.
-Lisez ce que chaque version apporte, cochez « Lu », approuvez. Un point de restauration est pris d'abord, et la page revient toute seule.
-Depuis Spyder, elle vous demande de redémarrer : le carré rouge, puis F5.
+**Toutes seules** : ⚙ **Administration** → « Update et sauvegardes », cochez une fois **Installer les nouvelles versions toutes seules**. La
+plateforme les essaie sur une copie de vos données, prend un point de restauration, puis redémarre quand personne n'enregistre. Rien d'autre à
+faire, dans Spyder non plus. Si vous préférez `git pull`, faites-le sans l'arrêter : elle voit le nouveau code et redémarre.
 
-Ou dans le terminal. Arrêtez la plateforme, puis, dans le dossier où vous l'avez mise :
+**À la main** : au même endroit, « Vérifier les mises à jour en ligne », puis **Vérifier maintenant**. Lisez, cochez « Lu », approuvez.
 
-```bash
-cd ~/DynamiteFramework && git pull
-```
+Vos données et votre mot de passe restent.
 
-Repartez-la. Vos données et votre mot de passe restent.
+## Une copie complète dans un autre dossier
+
+Au même endroit, cochez **Garder une copie complète sur cet ordinateur**. Le dossier proposé est à côté de celui de la plateforme. La copie contient
+le Framework et vos données, comptes compris ; elle se refait seule. Pour vous en servir : arrêtez la plateforme, puis lancez le `lancer_dev.py`
+de la copie. Une copie qui a servi n'est plus jamais écrasée.

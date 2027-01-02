@@ -2613,7 +2613,7 @@
 "Contrôles du code": "Checks of the code",
 "Téléchargement du code": "Download of the code",
 "Téléchargement par git": "Download by git",
-"Coupé, le serveur ne va jamais sur Internet (réseau fermé) : on télécharge alors le paquet à la main, ci-dessous. Activé, il ne va sur le site du projet (https://github.com/jpdesbiens#/DynamiteFramework/) que lorsqu'un administrateur le demande.": "Off, the server never goes on the Internet (closed network): the package is then downloaded by hand, below. On, it goes to the project's site (https://github.com/jpdesbiens#/DynamiteFramework/) only when an administrator asks.",
+"Coupé, le serveur ne va jamais sur Internet (réseau fermé) : on télécharge alors le paquet à la main, ci-dessous. Activé, il lit le site du projet (https://github.com/jpdesbiens#/DynamiteFramework/) quand un administrateur le demande, ou seul si la case suivante est cochée.": "Off, the server never goes on the Internet (closed network): the package is then downloaded by hand, below. On, it reads the project's site (https://github.com/jpdesbiens#/DynamiteFramework/) when an administrator asks, or by itself if the next box is ticked.",
 "# version(s) plus récente(s)": "# newer version(s)",
 "que la vôtre (#.#) — la dernière : #.# du #-#-#. Lisez ce que chacune apporte, cochez « Lu », puis approuvez.": "than yours (#.#) — the latest: #.# of #-#-#. Read what each one brings, tick “Read”, then approve.",
 "Approuver et installer #.#": "Approve and install #.#",
@@ -2622,5 +2622,15 @@
 "Ouvrez le dépôt et téléchargez le code de la dernière version (Code → Download ZIP).": "Open the repository and download the code of the latest version (Code → Download ZIP).",
 "Vos données, vos comptes, vos Spaces et les réglages de la plateforme ne changent pas ; le code d'avant reste disponible (« Revenir à la … »).": "Your data, accounts, Spaces and the platform settings do not change; the previous code stays available (“Go back to…”).",
 "Nouveau code en place : arrêtez la plateforme, puis repartez-la": "New code in place: stop the platform, then start it again",
-"✓ À jour : #.# est la dernière version publiée (#-#-#).": "✓ Up to date: #.# is the latest published version (#-#-#)."
+"✓ À jour : #.# est la dernière version publiée (#-#-#).": "✓ Up to date: #.# is the latest published version (#-#-#).",
+"Installer les nouvelles versions toutes seules": "Install new versions by themselves",
+"Une version publiée, ou du code plus récent mis dans le dossier de la plateforme : elle l'essaie sur une copie de vos données, prend un point de restauration, puis redémarre en quelques secondes, quand personne n'enregistre. Si la version ne démarre pas, celle en place continue.": "A published version, or newer code put in the platform's folder: it tries it on a copy of your data, takes a restore point, then restarts in a few seconds, when nobody is saving. If the version does not start, the one in place carries on.",
+"Garder une copie complète sur cet ordinateur (Framework et données), dans ce dossier :": "Keep a complete copy on this computer (Framework and data), in this folder:",
+"Dossier de la copie": "Folder of the copy",
+"Faite après chaque nouvelle version, et dans l'heure quand quelque chose a été enregistré. Prête à démarrer, avec les comptes : gardez ce dossier pour vous.": "Made after each new version, and within the hour when something was saved. Ready to start, with the accounts: keep this folder to yourself.",
+"La première copie se fait dans la minute.": "The first copy is made within a minute.",
+"Dernière copie : #-#-# #:#": "Last copy: #-#-# #:#",
+"Essai de la nouvelle version sur une copie de vos données": "Trial of the new version on a copy of your data",
+"Version #.# installée. Cette page la prendra au prochain changement de page.": "Version #.# installed. This page will take it at the next change of page.",
+"Mise à jour automatique": "Automatic update"
 }

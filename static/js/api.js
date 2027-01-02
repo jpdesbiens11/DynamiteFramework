@@ -4,7 +4,7 @@
 (function () {
   "use strict";
 
-  const state = { csrf: null };
+  const state = { csrf: null, pending: 0 };
 
   class ApiError extends Error {
     constructor(status, message) {
@@ -27,6 +27,11 @@
   }
 
   async function request(method, url, body, file) {
+    state.pending += 1;
+    try { return await ask(method, url, body, file); } finally { state.pending -= 1; }
+  }
+
+  async function ask(method, url, body, file) {
     const options = { method, headers: {}, credentials: "same-origin" };
     if (file) {  // raw file upload (core lot v0.4): bytes as the body, name in a header
       options.headers["Content-Type"] = file.type || "application/octet-stream";
@@ -48,6 +53,7 @@
     } catch (err) {
       throw unreachable();
     }
+    if (DA.sawVersion) DA.sawVersion(response.headers.get("X-Dynamite-Version"));
     const text = await response.text();
     let data = null;
     if (text) {
@@ -296,6 +302,7 @@
       del: (url) => request("DELETE", url),
       upload: (url, file) => request("POST", url, undefined, file),
       download,
+      pending: () => state.pending,
     },
     setCsrf(token) { state.csrf = token; },
     onUnauthorized: null,
