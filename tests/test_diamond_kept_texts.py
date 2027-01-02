@@ -165,3 +165,13 @@ class KeptTextsTest(ServerCase):
         self.assertEqual((kept["cost"]["proto_unit"], kept["cost"]["supplier"], kept["pns"]), (480, "Acme", ["X-1 C"]))
         self.post("/structure/parts", {"name": "Aimant"})
         self.assertEqual([(p["number"], p["name"]) for p in self.get("/structure")["parts"]], [(1, "Vis"), (3, "Aimant")])
+
+    def test_a_bom_without_all_its_columns_keeps_the_others(self):
+        self.post("/pn/bom", {"file": "PN;Révision;Désignation;Fournisseur;Matière\nX-1;C;Équerre;Acme;Alu\nX-2;B;Aimant;Acme;NdFeB", "mode": "apply"})
+        seen = self.post("/pn/bom", {"file": "PN;Désignation\nX-1;Équerre\nX-2;Aimant rond\nX-3;Cale"})
+        self.assertEqual(seen["counts"], {"new": 1, "changed": 1, "same": 1})
+        self.assertEqual(seen["plan"][1]["changes"], {"designation": "Aimant rond"})
+        self.assertEqual(seen["plan"][1]["supplier"], "Acme")  # the preview shows what will be kept
+        self.post("/pn/bom", {"file": "PN;Désignation;Matière\nX-1;Équerre;\nX-2;Aimant rond;NdFeB", "mode": "apply"})
+        self.assertEqual([(b["pn"], b["rev"], b["designation"], b["supplier"], b["material"]) for b in self.get("/pn")["bom"]],
+                         [("X-1", "C", "Équerre", "Acme", ""), ("X-2", "B", "Aimant rond", "Acme", "NdFeB")])

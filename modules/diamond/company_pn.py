@@ -106,7 +106,7 @@ def parse(text):
         out.append(dict({k: item.get(k, "") for k in LIMITS}, line=n))
     if len(out) > MAX_PNS:
         raise ApiError(413, "{} PN au plus par Space. Correctif : seulement la nomenclature du produit.".format(MAX_PNS))
-    return {"rows": out, "problems": problems}
+    return {"rows": out, "problems": problems, "columns": list(index)}
 
 
 def api_get(ctx):
@@ -121,6 +121,8 @@ def api_bom(ctx):
     plan = []
     for r in parsed["rows"]:
         old = current.get(r["pn"].upper())
+        if old:  # a column the file does not have keeps its value (a column left empty in the file clears it)
+            r = dict(r, **{k: old[k] for k in LIMITS if k not in parsed["columns"]})
         changes = {k: r[k] for k in ("rev", "designation", "supplier", "material") if old and r[k] != old[k]} if old else None
         plan.append(dict(r, status="new" if old is None else "changed" if changes else "same", changes=changes or {}))
     counts = {k: sum(1 for p in plan if p["status"] == k) for k in ("new", "changed", "same")}
