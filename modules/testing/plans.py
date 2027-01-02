@@ -237,6 +237,20 @@ def _page_blocks(ctx, pid, page_id):
     return out
 
 
+def _criteria(conn, plan_id, test):
+    """Rows « Acceptance Criteria » of a test: today's text before any result, then the one each prototype was judged with -- and
+    today's too when it is no longer the same. A result recorded before the criterion was kept says « — »."""
+    today = test["acceptance"] or "—"
+    used = {}
+    for r in conn.execute("SELECT b.proto, r.criterion FROM testing_results r JOIN testing_bundles b ON b.id = r.bundle_id "
+                          "WHERE b.plan_id = ? AND r.test_id = ? AND r.result != '' ORDER BY b.id", (plan_id, test["test_id"])):
+        used.setdefault("— (not recorded with the result)" if r["criterion"] is None else r["criterion"] or "—", []).append(r["proto"])
+    if set(used) <= {today}:
+        return [["Acceptance Criteria", today]]
+    return [["Acceptance Criteria applied to " + ", ".join(protos), text] for text, protos in used.items()] + [
+        ["Acceptance Criteria today", today]]
+
+
 def body(ctx, pid, plan, supplier):
     conn = ctx.conn
     tests = {r["test_id"]: r for r in conn.execute("SELECT * FROM testing_tests WHERE project_id = ?", (pid,))}
@@ -275,7 +289,7 @@ def body(ctx, pid, plan, supplier):
                     d.table(["Item", "Value"], [["Standard · Section", (t["standard"] + " · " + t["section"]).strip(" ·")],
                                                 ["Level · Method", "{} · {}".format(t["level"], t["method"])],
                                                 ["Test Equipment", t["equipment"] or "—"], ["Objective", t["objective"] or "—"],
-                                                ["Acceptance Criteria", t["acceptance"] or "—"],
+                                                *_criteria(conn, plan["id"], t),
                                                 ["Test Means", t["means"] or "—"]], [2600, 6800])]
             if not (t["means"] or "").strip():
                 out.append(_todo("Montage, instrumentation et réglages particuliers de ce test chez le fournisseur."))

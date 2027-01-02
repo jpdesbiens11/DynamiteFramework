@@ -42,10 +42,10 @@ def build_body(conn, row, data):
         out.append(d.heading(2, "Prototype {}{}".format(b["proto"], " · S/N " + b["serial"] if b["serial"] else "")))
         rows = []
         for t in tests:
-            r = b["results"].get(t) or {"result": "", "note": "", "evidence": []}
-            rows.append([t + " — " + titles.get(t, ""), bundles.RESULTS.get(r["result"], "Not recorded"), r["note"] or "—",
+            r = b["results"].get(t) or {"result": "", "note": "", "evidence": [], "criterion": None}
+            rows.append([t + " — " + titles.get(t, ""), bundles.RESULTS.get(r["result"], "Not recorded"), r["criterion"] or "—", r["note"] or "—",
                          ", ".join(names[i] for i in r["evidence"] if i in names) or "—"])
-        out.append(d.table(["Test", "Result", "Justification", "Evidence"], rows, [2800, 1500, 2600, 2500]))
+        out.append(d.table(["Test", "Result", "Acceptance criterion applied", "Justification", "Evidence"], rows, [2200, 1300, 2200, 1900, 1800]))
     out.append(d.heading(1, "Evidence Index"))
     if data["evidence"]:
         label = {b["id"]: b["proto"] for b in data["bundles"]}

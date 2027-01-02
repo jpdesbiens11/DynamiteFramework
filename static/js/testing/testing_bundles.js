@@ -33,7 +33,8 @@
       const changed = DA.edits(() => ({ result: sel.value, note: note.value, evidence: [...chosen].sort((x, y) => x - y) }), cur);
       sel.addEventListener("change", save); note.addEventListener("change", save);
       return el("tr", null, el("td", null, el("a", { class: "ag-key", href: T.href("test/" + t.test_id) }, t.test_id), " " + t.title),
-        el("td", { class: "tb-res tb-" + (RESULT_CLASS[cur.result] || "none") }, sel), el("td", null, note),
+        el("td", { class: "tb-res tb-" + (RESULT_CLASS[cur.result] || "none") }, sel,
+          cur.result ? el("div", { class: "tb-judged" }, el("span", { class: "muted" }, "Critère appliqué"), " ", T.criterion(cur)) : null), el("td", null, note),
         el("td", null, boxes.length ? el("details", { open: OPEN.has(row), ontoggle: (ev) => { if (ev.target.isConnected) OPEN[ev.target.open ? "add" : "delete"](row); } }, el("summary", null, chosen.size + " preuve(s)"), boxes) : el("span", { class: "muted" }, "aucune")));
     };
     const bundleBlock = (b) => {

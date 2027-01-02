@@ -253,8 +253,7 @@ def update(ctx, row, body):
     ctx.conn.execute("UPDATE testing_tests SET {}, edited = 1, updated_by = ?, updated_at = ? WHERE id = ?".format(
         ", ".join(k + " = ?" for k in changes)), tuple(changes.values()) + (ctx.user["id"], db.utc_now(), row["id"]))
     for field, value in changes.items():
-        long = field in ("objective", "acceptance", "means", "notes")
-        _history(ctx, row["id"], LABELS[field], None if long else row[field] or None, "(modifié)" if long else value or None)
+        _history(ctx, row["id"], LABELS[field], row[field] or None, value or None)  # the full text: nothing else keeps the old one
     audit.log_action(ctx.conn, ctx.user["id"], "testing_test_update", "testing_test", row["id"],
                      {"test_id": row["test_id"], "fields": sorted(changes)}, ctx.ip)
     return sorted(changes)
