@@ -42,7 +42,7 @@ def _row(ctx, pid):
     code = str(ctx.params.get("code") or "").upper()
     row = ctx.conn.execute("SELECT * FROM testing_plans WHERE project_id = ? AND code = ?", (pid, code)).fetchone()
     if row is None:
-        raise ApiError(404, "Plan de test « {} » introuvable.".format(code))
+        raise ApiError(404, "Plan de test « {} » introuvable. Correctif : choisissez-le dans la liste des Test Plans.".format(code[:40]))
     return row
 
 
@@ -77,7 +77,8 @@ def _location(conn, code):
     active = {r["code"] for r in lists.entries(conn, "location", active_only=True)}
     if code not in active:
         raise ApiError(400, "Fournisseur « {} » absent de la liste Test Location. Correctif : choisissez-en un, ou demandez "
-                            "à un Admin du Space TESTING de l'ajouter (Testing → Listes centrales).".format(code))
+                            "à un administrateur ou à un Admin du Space « {} » de l'ajouter (Testing → Listes)."
+                       .format(code[:60], catalog.ref_key(conn)))
     return code
 
 
@@ -120,7 +121,8 @@ def api_get(ctx):
     p["test_rows"] = [dict(tests[t], has_procedure=tests[t]["subject"] in pages) for t in p["tests"] if t in tests]
     p["results_name"] = row["results_name"]
     p.update(bundles.public(ctx.conn, row, ctx.config))  # 0.60.90 (D-O-096)
-    return {"plan": p, "statuses": STATUSES}
+    from .tests_api import _can_edit
+    return {"plan": p, "statuses": STATUSES, "can_edit": _can_edit(ctx.conn, ctx.user, pid)}
 
 
 def api_update(ctx):
@@ -172,6 +174,18 @@ def api_status(ctx):
     return {"ok": True}
 
 
+def _keep_previous(ctx, row, new_id, new_name):
+    """The results PDF that a new one replaces joins the evidence of the plan, with who attached it and when: it can still be opened."""
+    old = ctx.conn.execute("SELECT * FROM attachments WHERE id = ?", (row["results_id"],)).fetchone() if row["results_id"] else None
+    if old is None or old["id"] == new_id or ctx.conn.execute("SELECT 1 FROM testing_evidence WHERE plan_id = ? AND attachment_id = ?",
+                                                              (row["id"], old["id"])).fetchone():
+        return
+    ctx.conn.execute(
+        "INSERT INTO testing_evidence (plan_id, attachment_id, name, note, kind, created_by, created_at) VALUES (?, ?, ?, ?, 'file', ?, ?)",
+        (row["id"], old["id"], row["results_name"] or old["original_name"] or "resultats.pdf", "PDF des résultats remplacé le {} par « {} » ({}).".format(
+            db.utc_now()[:10], new_name, ctx.user["display_name"]), old["created_by"], old["created_at"]))
+
+
 @uploads.binary_body
 def api_results(ctx):
     pid = _pid(ctx, "editor")
@@ -181,9 +195,11 @@ def api_results(ctx):
                             "envoyez d'abord le plan.".format(row["code"], STATUSES[row["status"]]))
     stored = uploads.store_pdf(ctx, pid, "testing_plan", int(ctx.config.get("max_upload_mb", 50)) * 1048576)
     name = stored["original_name"] or "resultats.pdf"
+    _keep_previous(ctx, row, stored["id"], name)
     ctx.conn.execute("UPDATE testing_plans SET results_id = ?, results_name = ?, status = 'results', updated_by = ?, updated_at = ? "
                      "WHERE id = ?", (stored["id"], name, ctx.user["id"], db.utc_now(), row["id"]))
-    _log(ctx, "testing_plan_results", row["id"], {"file": name, "size": stored["size"]})
+    _log(ctx, "testing_plan_results", row["id"], dict({"file": name, "size": stored["size"]},
+                                                      **({"previous": row["results_name"]} if row["results_id"] else {})))
     return {"ok": True, "name": name}
 
 
@@ -192,7 +208,7 @@ def api_results_file(ctx):
     row = _row(ctx, pid)
     att = ctx.conn.execute("SELECT * FROM attachments WHERE id = ?", (row["results_id"],)).fetchone() if row["results_id"] else None
     if att is None:
-        raise ApiError(404, "Aucun PDF de résultats joint à {}.".format(row["code"]))
+        raise ApiError(404, "Aucun PDF de résultats joint à {}. Correctif : « Joindre les résultats (PDF) » dans le plan.".format(row["code"]))
     return RawFile(uploads.read(ctx.data_dir, att), "{}_resultats.pdf".format(row["code"]), "application/pdf", export=False)
 
 
@@ -280,7 +296,7 @@ def body(ctx, pid, plan, supplier):
     for subject in subjects:
         out.append(d.heading(2, catalog.SUBJECTS.get(subject, subject)))
         if subject in pages:
-            out.append(d.para([d.run("Procedure (Dynamite, TESTING Space): ", bold=True), d.run(pages[subject]["title"])]))
+            out.append(d.para([d.run("Procedure (Dynamite, {} Space): ".format(catalog.ref_key(conn)), bold=True), d.run(pages[subject]["title"])]))
             out += _page_blocks(ctx, ref, pages[subject]["id"])
         else:
             out.append(_todo("Aucune procédure existante pour ce sujet : rédigez-la à la main (moyens, conditions, séquence)."))
@@ -317,8 +333,8 @@ def api_docx(ctx):
     plan["author"] = author["display_name"] if author else ""
     loc = next((e for e in lists.entries(ctx.conn, "location") if e["code"] == row["location"]), None)
     supplier = {"code": row["location"], "label": loc["label"] if loc else row["location"]}
-    meta = d.meta_from_query({"title": "{} — {}".format(row["title"], supplier["label"]), "docno": row["docno"] or row["code"],
-                              "rev": row["rev"] or "A", "doctype": "Test Plan", "prepared": plan["author"], "lang": "en"}, {})
+    meta = d.meta_from_query({}, {"title": "{} — {}".format(row["title"], supplier["label"]), "docno": row["docno"] or row["code"],
+                              "rev": row["rev"] or "A", "doctype": "Test Plan", "prepared": plan["author"], "lang": "en"})
     data = d.build(meta, "".join(body(ctx, pid, plan, supplier)), "Issued to " + supplier["label"], ctx.user["display_name"])
     _log(ctx, "testing_plan_docx", row["id"], {"supplier": supplier["code"]})
     safe = re.sub(r"[^A-Za-z0-9]+", "-", supplier["label"]).strip("-")[:30]

@@ -176,7 +176,7 @@ def api_export(ctx):
         raise ApiError(400, "Aucun test à exporter. Correctif : élargissez les filtres.")
     group = ctx.query.get("group") or "subject"
     if group not in ("subject", "function", "location"):
-        raise ApiError(400, "Regroupement « {} » inconnu : subject, function ou location.".format(str(group)[:20]))
+        raise ApiError(400, "Regroupement « {} » inconnu. Correctif : subject, function ou location.".format(str(group)[:20]))
     meta = d.meta_from_query(ctx.query, {"title": "Test Specification", "doctype": "Test Specification",
                                          "subject": tests_api.space(ctx)[1], "rev": "A", "prepared": ctx.user["display_name"]})
     linked = tests_api._visible_requirements(ctx.conn, ctx.user, tests_api.space(ctx)[0])

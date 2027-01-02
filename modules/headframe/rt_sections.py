@@ -2,6 +2,7 @@
 only through the routes of the screens: the checks, the numbers, the journal and the rules of the waves apply to an AI too."""
 from . import challenges, labels as L, model
 from .rt import Field, Section
+from .tables import SETTINGS, T
 
 
 def _data(rt):
@@ -15,8 +16,15 @@ def _items(key):
     return lambda rt: _data(rt)[key]
 
 
+def _long(fields, cols):
+    """Marks the fields whose lines the page keeps."""
+    for f in fields:
+        f.long = f.long or (f.src in cols and cols[f.src].kind == "long")
+    return fields
+
+
 def _section(key, label, pages, order, guide, fields, **more):
-    return Section(key, label, pages, fields, _items(key), lambda r: r["code"], "headframe_" + key, create="/" + key, update="/" + key + "/{id}",
+    return Section(key, label, pages, _long(fields, T[key].cols), _items(key), lambda r: r["code"], "headframe_" + key, create="/" + key, update="/" + key + "/{id}",
                    remove="/" + key + "/{id}/archive", removes="archive", prefix=L.CODES[key] + "-", guide=guide, order=order, **more)
 
 
@@ -41,13 +49,18 @@ def _tests_check(rt, value, temps):
     codes = [str(c).strip().upper() for c in codes if str(c).strip()]
     known = known_tests(rt)
     bad = [c for c in codes if c not in known and c not in temps.get("tests", set())]
-    return (None, "tests : « {} » n'est pas un essai de la Test Base du Space.".format(", ".join(bad))) if bad else (codes, "")
+    return (None, "tests : « {} » n'est pas un essai de la Test Base du Space. Correctif : prenez un code de Testing, ex. TST-PRO-01.".format(
+        ", ".join(bad)[:60])) if bad else (codes, "")
 
 
 def _tests(key):
     return Field("tests", kind="json", out=lambda rt, rec: [t["test_id"] for t in rec["tests"]], check=_tests_check,
                  setter=lambda rt, item_id, codes: rt.call("PUT", "/{}/{}/tests".format(key, item_id), {"tests": codes}),
                  note="codes des essais de la Test Base (TST-PRO-01…) qui prouvent que le risque est contrôlé")
+
+
+def _plain(value):
+    return "{:.6f}".format(value).rstrip("0").rstrip(".")  # every digit, never 1.23457e+06
 
 
 def _proof(rt, rec):
@@ -58,16 +71,22 @@ def _proof(rt, rec):
     if p["state"] != "closed":
         return "{} : mesure en cours".format(p["code"])
     return "{} : {}, {}{} {}".format(p["code"], "prouvé" if p["verdict"] == "passed" else "sous la promesse",
-                                     "{:g} → ".format(p["before"]) if p["compare"] else "", "{:g}".format(p["after"]), p["unit"]).strip()
+                                     _plain(p["before"]) + " → " if p["compare"] else "", _plain(p["after"]), p["unit"]).strip()
 
 
 PROOF = Field("proof", ro=True, out=_proof, note="gain réel, mesuré et conclu dans Testing ; vide = rien de prouvé")
 
 
+def _teach(rt, item_id, name, text):
+    from . import learn
+    if str(text or "").strip() or learn.lesson(rt.ctx.conn, item_id).get(name):  # an empty part that was already empty writes nothing
+        rt.call("POST", "/trainings/{}/topic".format(item_id), {name: text})
+
+
 def _lesson(name, note):
     """A part of the lesson of a training (0.2.0, D-F-018): written in Training by the route of the lesson."""
-    return Field(name, out=lambda rt, rec: (rec["topic"] or {}).get(name, ""), note=note,
-                 setter=lambda rt, item_id, text: rt.call("POST", "/trainings/{}/topic".format(item_id), {name: text}) if str(text or "").strip() else None)
+    return Field(name, out=lambda rt, rec: (rec["topic"] or {}).get(name, ""), note=note, long=True,
+                 setter=lambda rt, item_id, text: _teach(rt, item_id, name, text))
 
 
 def _settings(rt):
@@ -77,11 +96,11 @@ def _settings(rt):
 CONTROL = Field("control", ro=True, note="none = sans essai ; todo = essai à faire ; failed = non contrôlé ; passed = contrôlé (lu dans Testing)")
 
 SECTIONS = [
-    Section("settings", "Client et message", ["overview", "strategy"], [
+    Section("settings", "Client et message", ["overview", "strategy"], _long([
         Field("client", note="pour qui l'entreprise construit"), Field("builds", note="ce qu'elle construit pour lui"),
         Field("hourly_rate", kind="num", note="coût moyen d'une heure de travail ; vide si personne ne le donne"),
         Field("currency", kind="enum", values=["CAD", "USD", "EUR", "CHF", "GBP"]), Field("audience", note="à qui la stratégie est présentée"),
-        Field("message", note="ce que la direction doit retenir, en une phrase"), Field("decision", note="ce qu'on lui demande : un accord, un budget, une date ; une demande par ligne")],
+        Field("message", note="ce que la direction doit retenir, en une phrase"), Field("decision", note="ce qu'on lui demande : un accord, un budget, une date ; une demande par ligne")], SETTINGS),
             _settings, lambda r: r["code"], "headframe_settings", update=lambda rt, _id, values: rt.call("PUT", "/settings", values), single=True, order=9,
             guide="Une seule fiche, code CLIENT : pour qui on travaille, et le message de la présentation à la direction."),
     _section("processes", "Processus", ["tree", "compare"], 10, "Un processus de l'entreprise, rattaché à une fonction (area). runs_per_year × heures "
@@ -130,7 +149,7 @@ SECTIONS = [
                  Field("team"), Field("sponsor"), Field("separate_team", kind="bool"),
                  Field("pace", note="équipe à part : son rythme"), Field("borrows", note="ce qu'elle emprunte à l'entreprise : des gens, des essais, des références"),
                  Field("skips", note="ce qu'elle ne suit pas : les vagues, les marges, les habitudes"), Field("fences", note="ses clôtures : ce que même cette équipe ne fait pas"),
-                 Field("budget", kind="num"), Field("start_date"), Field("end_date"), _enum("stage", L.STAGES), _enum("decision", L.DECISIONS),
+                 Field("budget", kind="num"), Field("start_date"), Field("end_date"), _enum("stage", L.STAGES, ro=True, person=True), _enum("decision", L.DECISIONS, ro=True, person=True),
                  Field("learned", note="ce que la démonstration a appris"), Field("step", src="step_id", kind="ref", ref="steps", note="l'étape démontrée"),
                  Field("process", src="process_id", kind="ref", ref="processes", note="ou tout un processus, si la démonstration les couvre toutes")]),
     _section("criteria", "Critères des pilotes", ["pilots"], 16, "Comment on saura si le pilote a réussi.", [

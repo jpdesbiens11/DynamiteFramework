@@ -66,6 +66,12 @@ class RankTest(unittest.TestCase):
     def test_no_effort_is_not_ranked(self):
         self.assertIsNone(C.rank([self.step(1, 100, 1000, effort=None)], self.WEIGHTS)[1]["priority"])
 
+    def test_a_step_nothing_is_known_of_has_no_value_and_no_rank(self):
+        r = C.rank([self.step(1, None, None, None, None), self.step(2, 50, None, None, None), self.step(3, None, None, 0, None), self.step(4, 0, None, None, None)], self.WEIGHTS)
+        self.assertEqual([(r[n]["value"], r[n]["priority"]) for n in (1, 2, 3, 4)], [(None, None), (30, 30), (0, 0), (0, 0)])  # a zero that somebody gave is known
+        known, unknown = self.ranked(1, "A", 40, 2), dict(self.ranked(2, "B", 0, 1), value=None, priority=None)
+        self.assertEqual([g["area"] for g in C.rank_areas([known, unknown], 3)], ["A"])
+
     def test_people_who_lose_pull_a_step_down(self):
         good, bad = self.step(1, 100, 1000), self.step(2, 100, 1000, emp=-2, cust=-1)
         r = C.rank([good, bad], self.WEIGHTS)
@@ -148,6 +154,16 @@ class PeopleTest(unittest.TestCase):
         self.assertEqual(s["employees"]["phases"]["before"]["score"], 7.5)
         self.assertEqual(s["employees"]["change"], -1.0)
         self.assertIsNone(s["customers"]["change"])
+
+    def test_satisfaction_shows_the_mark_that_its_change_compares(self):
+        def sat(*rows):
+            s = C.satisfaction([{"number": n, "audience": "employees", "phase": phase, "score": score, "responses": 10, "date": "2026-01-0{}".format(n), "process_id": place} for n, (phase, score, place) in enumerate(rows, 1)])["employees"]
+            return s["now"], s["change"]
+        self.assertEqual(sat(("before", 7, None), ("during", 4, None), ("during", 8, None)), (6, -1))  # « 8 / 10, −1 »: two different things
+        self.assertEqual(sat(("before", 9, 1), ("before", 4, 2), ("during", 5, 2)), (5, 1))  # the only one asked again is happier
+        self.assertEqual(sat(("before", 4, 1), ("during", 9, 2)), (9, None))  # two different processes say nothing of each other
+        self.assertEqual(sat(("before", 6, 1), ("during", 5, 1), ("after", 8, 1)), (8, 2))
+        self.assertEqual((sat(("before", 6, 1)), sat()), ((6, None), (None, None)))
 
 
 if __name__ == "__main__":

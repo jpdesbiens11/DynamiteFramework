@@ -127,12 +127,12 @@ pass: 80
 HL_13 = """# Quiz : Testing — tests, procédures et Test Plans
 pass: 80
 ## Comment fonctionne « une Test Base par Space » ?
-- [x] Chaque Space reçoit une copie de la base TESTING, modifiable sans toucher les autres
-- [ ] Tous les Spaces lisent la base TESTING ; seul TESTING la modifie
+- [x] Chaque Space reçoit une copie de la base de référence, modifiable sans toucher les autres
+- [ ] Tous les Spaces lisent la même base ; seuls les administrateurs la modifient
 - [ ] Chaque Space crée sa Test Base à partir de rien, par import CSV
 ## Qu'est-ce qui reste commun à tous les Spaces dans Testing ?
 - [x] Les listes centrales
-- [x] Les procédures (wiki TESTING)
+- [x] Les procédures (pages Dynamite du Space de référence)
 - [ ] Les tests de chaque Test Base
 ## Quelles sont les categories d'un test ?
 - [x] Standard, Industry Practice, Custom Test
@@ -141,7 +141,7 @@ pass: 80
 ## Vous créez un « Nouveau Test » dans le sujet Custom. Comment démarre-t-il ?
 - [x] Avec un identifiant qui suit le sujet, en Draft
 - [ ] Avec un numéro libre que vous choisissez, déjà actif
-- [ ] Sans identifiant jusqu'à son approbation par TESTING
+- [ ] Sans identifiant jusqu'à son approbation par un administrateur
 ## Quel est le cycle d'un Test Plan fournisseur ?
 - [x] Draft → Sent to Supplier → Results Received → Closed
 - [ ] Draft → Approved → Sent to Supplier → Closed
@@ -156,7 +156,7 @@ pass: 80
 - [ ] Dans Admin → Utilisateurs
 ## Il manque un équipement dans la liste Test Equipment. Que faire ?
 - [ ] L'écrire en texte libre dans le champ du test
-- [x] Demander l'ajout à un Admin du Space TESTING
+- [x] Demander l'ajout à un administrateur, ou à un Admin du Space de référence
 - [ ] L'ajouter vous-même dans la copie de votre Space
 ## Une entrée de liste centrale est remplacée. Que devient l'ancienne ?
 - [x] Elle reste sur ses tests, mais n'est plus proposée
@@ -194,10 +194,10 @@ pass: 80
 ## Qui passe un item à « Achieved » ?
 - [ ] L'employé, dès que le test est réussi
 - [x] Le gestionnaire, après le test réussi et son évaluation
-- [ ] Un Admin du Space TRAINING, en fin d'année
+- [ ] Un administrateur, en fin d'année
 ## Qui est votre gestionnaire pour Training ?
 - [x] La personne choisie dans menu à votre nom → Paramètres
-- [ ] L'Admin du Space TRAINING
+- [ ] L'Admin de votre Space
 - [ ] Le premier administrateur de la liste
 ## Que garde votre gestionnaire après une réussite par reprises ?
 - [x] La note du test complet, visible sur l'item
@@ -208,9 +208,9 @@ pass: 80
 - [ ] Dans « Mon équipe » seulement
 - [ ] Dans le profil professionnel
 ## Qui gère les topics et leurs tests ?
-- [x] Les administrateurs et les Admin du Space TRAINING
+- [x] Les administrateurs, et les Admin du Space où sont les topics
 - [ ] Chaque gestionnaire, pour son équipe
-- [ ] Tout Éditeur du Space TRAINING
+- [ ] Tout Éditeur d'un Space
 ## Votre gestionnaire peut-il passer le test à votre place ?
 - [x] Non
 - [ ] Oui, depuis « Plan · <nom> »

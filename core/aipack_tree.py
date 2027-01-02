@@ -6,6 +6,7 @@ and links, paragraphs, headings, list items, tables, images, rules, code -- and 
 exactly like a .md page: the same checks, the same [[CODE]] links, the same images. A [[CODE]] typed in the text becomes a link.
 """
 import re
+from collections import Counter
 
 from . import aipack_links, aipack_mdout, signs
 
@@ -22,6 +23,8 @@ class Tree:
         self.inline = []
         self.items = []      # list paragraphs waiting to be nested: (ordered, level, inline nodes)
         self.title = ""
+        self.named = ""      # the title the document gives itself (the « Title » style of Word, <title> of HTML), not a mere heading
+        self.lost = Counter()  # what the page does not take: {what: how many}
 
     # ------------------------------------------------------------ inline
     def text(self, text, marks=(), href=None):
@@ -84,10 +87,11 @@ class Tree:
         else:
             self._block({"type": "paragraph", "content": nodes})
 
-    def list_item(self, ordered, level):
+    def list_item(self, ordered, level, more=False):
+        """more: another paragraph of the item above, not an item of its own."""
         nodes = self.take()
         if nodes:
-            self.items.append((bool(ordered), max(0, min(MAX_LIST_DEPTH - 1, int(level or 0))), nodes))
+            self.items.append((bool(ordered), max(0, min(MAX_LIST_DEPTH - 1, int(level or 0))), nodes, more))
 
     def end_list(self):
         entries, self.items = self.items, []
@@ -104,7 +108,7 @@ class Tree:
         self.paragraph()
         text = str(text or "").strip("\n")
         if text.strip():
-            self._block({"type": "code", "text": text[:20000], "lang": ""})
+            self._block({"type": "code", "text": text, "lang": ""})
 
     def rule(self):
         self.paragraph()
@@ -113,10 +117,17 @@ class Tree:
     def table(self, rows):
         """rows: [[inline nodes of a cell, ...], ...]; the first row is the header."""
         self.paragraph()
+        cut = max((len(r) for r in rows), default=0) - MAX_COLS
+        if cut > 0:
+            self.lost["colonne(s) de tableau après la {}e".format(MAX_COLS)] += cut
         rows = [r[:MAX_COLS] for r in rows if any(any(n.get("text", "").strip() for n in c) for c in r)]
         if rows:
             width = max(len(r) for r in rows)
             self._block({"type": "table", "header": True, "rows": [r + [[]] * (width - len(r)) for r in rows]})
+
+    def said(self):
+        """What was left aside, in words: « 2 équation(s), 1 image(s) EMF ou WMF »; "" if nothing was."""
+        return ", ".join("{} {}".format(n, what) for what, n in self.lost.items())
 
     def markdown(self):
         self.paragraph()
@@ -129,8 +140,11 @@ def _nest(entries, i, level):
     ordered = entries[i][0]
     items = []
     while i < len(entries) and entries[i][1] >= level:
-        o, lv, nodes = entries[i]
-        if lv == level:
+        o, lv, nodes, more = entries[i]
+        if lv == level and more and items:
+            items[-1].append({"type": "paragraph", "content": nodes})
+            i += 1
+        elif lv == level:
             if items and o != ordered:
                 break
             items.append([{"type": "paragraph", "content": nodes}])

@@ -25,7 +25,8 @@ def api_review(ctx):
     pid, _key = tests_api.space(ctx, "editor")
     row = tests_api._row(ctx.conn, pid, ctx.params["tid"])
     if row["review"] != TO_VERIFY:
-        raise ApiError(409, "Rien à confirmer : la norme de {} n'est pas « À vérifier ».".format(row["test_id"]))
+        raise ApiError(409, "Rien à confirmer : la norme de {} n'est pas « À vérifier ». Correctif : rechargez la fiche ; "
+                            "quelqu'un l'a peut-être déjà confirmée.".format(row["test_id"]))
     edition = validate.text(ctx.body, "edition", 80)
     clause = validate.text(ctx.body, "clause", 80, required=False)
     checked = " · ".join(x for x in (db.utc_now()[:10], ctx.user["username"], edition, clause) if x)

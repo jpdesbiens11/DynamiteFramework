@@ -77,7 +77,7 @@ def _type(conn, project_id, row):
         raise RowError("Colonne « type » vide.", "Indiquez un type : " + _listing([t["name"] for t in types]) + ".")
     found = _by_name(types, value)
     if found is None:
-        raise RowError("Type « {} » inconnu dans ce projet.".format(value),
+        raise RowError("Type « {} » inconnu dans ce projet.".format(value[:60]),
                        "Types acceptés : {}. Un nouveau type se crée dans Agile → Paramètres → "
                        "Types (admin).".format(_listing([t["name"] for t in types])))
     return found
@@ -89,7 +89,7 @@ def _priority(row, existing):
         return existing["priority"] if existing else "medium"
     key = PRIORITY_ALIASES.get(value.casefold())
     if key is None:
-        raise RowError("Priorité « {} » inconnue.".format(value),
+        raise RowError("Priorité « {} » inconnue.".format(value[:60]),
                        "Valeurs acceptées : Bloquante, Haute, Moyenne, Basse, Minime "
                        "(ou blocker, high, medium, low, trivial).")
     return key
@@ -112,7 +112,7 @@ def _status(conn, itype, row, existing, role):
     target = _by_name(statuses, value)
     if target is None:
         raise RowError("Status « {} » absent du workflow « {} » (type « {} »).".format(
-            value, workflow["name"], itype["name"]),
+            value[:60], workflow["name"], itype["name"]),
             "Statuts acceptés : {} — ou laissez la cellule vide pour conserver « {} ».".format(
                 _listing([s["name"] for s in statuses]), current["name"]))
     if target["id"] == current["id"]:
@@ -159,7 +159,7 @@ def _assignee(conn, project_id, row, existing):
         if mine and wanted in (mine["display_name"].casefold(), mine["username"].casefold()):
             return mine["id"]
     if found is None:
-        raise RowError("Assigné « {} » introuvable parmi les membres du projet.".format(value),
+        raise RowError("Assigné « {} » introuvable parmi les membres du projet.".format(value[:60]),
                        "Noms acceptés : {}. Une personne s'ajoute au projet dans Admin → "
                        "Projets → Membres, ou videz la cellule.".format(
                            _listing([m["display_name"] for m in members])))
@@ -180,7 +180,7 @@ def _named_ref(conn, project_id, row, column, table, label, where_hint, kept=Non
         if mine and _by_name([mine], value):
             return kept
     if found is None:
-        raise RowError("{} « {} » introuvable.".format(label, value),
+        raise RowError("{} « {} » introuvable.".format(label, value[:60]),
                        "{} existants : {}. Créez-le d'abord dans {}, ou videz la cellule.".format(
                            label + "s", _listing([r["name"] for r in rows]), where_hint))
     return found["id"]
@@ -193,10 +193,10 @@ def _points(row):
     try:
         points = float(value)
     except ValueError:
-        raise RowError("Points « {} » non numériques.".format(row.get("points")),
+        raise RowError("Points « {} » non numériques.".format(_cell(row, "points")[:60]),
                        "Indiquez un nombre (ex. 3 ou 2,5), ou videz la cellule.")
     if not 0 <= points <= 1000:
-        raise RowError("Points {} hors limites.".format(value), "Indiquez un nombre entre 0 et 1000.")
+        raise RowError("Points {} hors limites.".format(value[:60]), "Indiquez un nombre entre 0 et 1000.")
     return points
 
 
@@ -213,7 +213,7 @@ def _due_date(row):
                                "Vérifiez le jour et le mois (jj/mm/aaaa ou aaaa-mm-jj) ; Excel inverse "
                                "parfois jour et mois selon la langue du poste.")
             return iso
-    raise RowError("Date d'échéance « {} » non reconnue.".format(value),
+    raise RowError("Date d'échéance « {} » non reconnue.".format(value[:60]),
                    "Formats acceptés : aaaa-mm-jj (recommandé), aaaa/mm/jj ou jj/mm/aaaa.")
 
 
@@ -221,7 +221,7 @@ def _labels(row):
     labels = [x.strip() for x in _cell(row, "labels").split(";") if x.strip()]
     bad = [label for label in labels if not c.LABEL_RE.match(label)]
     if bad:
-        raise RowError("Label(s) invalide(s) : {}.".format(", ".join("« {} »".format(b) for b in bad)),
+        raise RowError("Label(s) invalide(s) : {}.".format(", ".join("« {} »".format(b[:60]) for b in bad[:12])),
                        "Un label n'a ni espace ni caractère spécial (40 caractères max) : remplacez "
                        "les espaces par un tiret, ex. « {} ». Séparez plusieurs labels par « ; ».".format(
                            bad[0].replace(" ", "-")[:40]))
@@ -238,7 +238,7 @@ def _existing(conn, project_id, prefix, key, row, tickets_mode=False):
     that would actually change something."""
     match = c.KEY_RE.match(key.upper())
     if not match:
-        raise RowError("Clé « {} » invalide.".format(key),
+        raise RowError("Clé « {} » invalide.".format(key[:60]),
                        "Format attendu : {}-numéro (ex. {}-4), ou cellule vide pour créer un ticket.".format(
                            prefix, prefix))
     if match.group(1) != prefix:
@@ -283,7 +283,7 @@ def _parent(conn, project_id, prefix, row, existing):
         return None
     match = c.KEY_RE.match(value.upper())
     if not match or match.group(1) != prefix:
-        raise RowError("Parent « {} » invalide.".format(value),
+        raise RowError("Parent « {} » invalide.".format(value[:60]),
                        "Le parent doit être un ticket du même projet ({}-numéro), ou une cellule vide.".format(prefix))
     try:
         parent = c.get_issue(conn, project_id, int(match.group(2)))

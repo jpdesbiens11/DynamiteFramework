@@ -18,6 +18,7 @@ from . import export
 SCALE = 2  # the browser draws at twice the size, for a sharp print; the writers divide by it
 MAX_DIAGRAMS = 60
 MAX_PNG = 1_500_000
+AGAIN = "Correctif : rechargez la page, puis refaites l'export."
 LOOKS = re.compile(r"^(flowchart|graph)\s+(TB|TD|BT|RL|LR)\b|^(sequenceDiagram|stateDiagram(-v2)?|classDiagram|erDiagram|gantt)\s*$")
 
 
@@ -70,17 +71,18 @@ def _diagrams(raw):
     if raw is None:
         return {}
     if not isinstance(raw, dict) or len(raw) > MAX_DIAGRAMS:
-        raise ApiError(400, "Diagrammes invalides : au plus {} diagrammes, sous forme {{code: PNG base64}}.".format(MAX_DIAGRAMS))
+        raise ApiError(400, "Diagrammes invalides : au plus {} diagrammes, sous forme {{code: PNG base64}}. "
+                            "Correctif : exportez la page sans ses sous-pages.".format(MAX_DIAGRAMS))
     out = {}
     for source, b64 in raw.items():
         if not isinstance(source, str) or not isinstance(b64, str):
-            raise ApiError(400, "Diagramme invalide : le code et l'image doivent être du texte.")
+            raise ApiError(400, "Diagramme invalide : le code et l'image doivent être du texte. " + AGAIN)
         try:
             data = base64.b64decode(b64.split(",", 1)[-1], validate=True)
         except (binascii.Error, ValueError):
-            raise ApiError(400, "Diagramme invalide : image PNG base64 attendue.")
+            raise ApiError(400, "Diagramme invalide : image PNG base64 attendue. " + AGAIN)
         if not data.startswith(b"\x89PNG\r\n\x1a\n") or len(data) > MAX_PNG:
-            raise ApiError(400, "Diagramme invalide : image PNG de 1,5 Mo au plus attendue.")
+            raise ApiError(400, "Diagramme invalide : image PNG de 1,5 Mo au plus attendue. Correctif : découpez ce diagramme en plusieurs.")
         out[source] = data
     return out
 

@@ -15,7 +15,7 @@ from http import cookies
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from . import APP_VERSION, access_rules, admin, aipack, auth, changes_api, contact, features, guest, intake, mail, password_reset, backup, bot, bot_admin, update_online, proxy, static_cache, baseline_view, baselines, dashboard, datapack, db, devshare, members, mentions, modules, objectives, platform_config, prefs, profile, restorepoints, reviews, team, search, session_api, sitemove, space_i18n, spacecard, spacecopy, stamp, tls, ui_audit, update, xref
+from . import APP_VERSION, access_rules, admin, aipack, auth, changes_api, contact, features, guest, intake, mail, password_reset, backup, bot, bot_admin, update_online, proxy, static_cache, baseline_view, baselines, dashboard, datapack, db, devshare, members, mentions, modules, new_tags, objectives, platform_config, prefs, profile, restorepoints, reviews, team, search, session_api, sitemove, space_i18n, spacecard, spacecopy, stamp, standstill, tls, ui_audit, update, xref
 from .errors import ApiError
 
 # D-B-058: no write without the person's 3-letter traceability key, except to set it (and privacy events).
@@ -108,7 +108,7 @@ ROUTES = [(method, re.compile(pattern), handler, access)
           + features.ROUTES  # 0.60.103 (D-O-111): « Modules et fonctions »
           + space_i18n.ROUTES  # 0.60.108 (D-O-120): FR | EN of a Space's content
           + changes_api.ROUTES  # 0.60.120 (D-O-133): « Changements » of a Space
-          + aipack.ROUTES + xref.ROUTES  # 0.60.144 (D-O-157): « Paquet IA » of a Space, [[CODE]] links
+          + aipack.ROUTES + xref.ROUTES + new_tags.ROUTES  # 0.60.144 (D-O-157): « Paquet IA » of a Space, [[CODE]] links
           + modules.registered_routes()]
 
 
@@ -200,29 +200,33 @@ class AppHandler(BaseHTTPRequestHandler):
 
     # ------------------------------------------------------------------
     def _dispatch(self, method):
-        path = urlsplit(self.path).path
         self._cors = {}  # 0.60.74 (D-O-080): set only for a route marked cors, from the allowed origin
         self._peer_cache = None  # one connection may carry the requests of several visitors (keep-alive from the proxy)
         try:
+            path = intake.address(self.path)
             if proxy.refused(self.server.app_config, self.client_address[0], self.server.use_tls):
                 log.warning("Refused (not through the trusted proxy): %s", self.client_address[0])
                 raise ApiError(403, proxy.REFUSED)
             if not devshare.client_allowed(self.server.app_config, self.client_address[0]):
                 log.warning("Refused (not in the development sharing allow list): %s", self.client_address[0])
-                raise ApiError(403, "Accès refusé : ce poste n'est pas autorisé sur ce serveur de développement.")
+                raise ApiError(403, "Accès refusé : ce poste n'est pas autorisé sur ce serveur de développement. Correctif : demandez à "
+                                    "la personne qui l'a lancé d'ajouter votre adresse.")
             if path.startswith("/api/"):
                 self._handle_api(method)
             elif method == "GET":
                 self._serve_static(path)
             else:
-                raise ApiError(405, "Méthode non permise.")
+                raise ApiError(405, "Méthode non permise. Correctif : rechargez la page.")
         except ApiError as exc:
             self._send_json(exc.status, {"error": exc.message})
         except (BrokenPipeError, ConnectionResetError, TimeoutError):
             self.close_connection = True  # Browser closed the connection; nothing to answer
-        except Exception:
-            log.exception("Unhandled error on %s %s", method, self.path)
-            self._send_json(500, {"error": "Erreur interne du serveur. Consultez le journal."})
+        except Exception as exc:
+            refused = intake.cannot_hold(exc) or (method in BODY_METHODS and intake.wrong_type(exc))
+            if not refused or refused == intake.WRONG_TYPE:
+                log.exception("Unhandled error on %s %s", method, self.path)
+            self._send_json(400 if refused else 500, {"error": refused or "Erreur interne du serveur. Correctif : recommencez ; si cela revient, un "
+                                                      "administrateur consulte le journal du serveur."})
 
     def _handle_api(self, method):
         parts = urlsplit(self.path)
@@ -245,21 +249,19 @@ class AppHandler(BaseHTTPRequestHandler):
         except Exception:  # never blocks the request
             log.exception("Daily restore point failed")
 
-        with db.connect() as conn:
+        with standstill.request(method), db.connect() as conn:
             features.guard(conn, parts.path)  # 0.60.103 (D-O-111): a part turned off answers 404, its data kept
             if access == "bot":  # 0.60.36 (D-O-044): an AI agent's key, read-only, no session (core/bot.py)
                 if method != "GET":
-                    raise ApiError(405, "Une clé d'agent ne fait que lire.")
+                    raise ApiError(405, "Une clé d'agent ne fait que lire. Correctif : une demande GET.")
                 ctx = RequestContext(conn, None, None, {}, params, query, self._peer()[0], self._peer()[1],
                                      self.server.app_config, self.server.data_dir)
                 ctx.bot = bot.authenticate(conn, self.headers.get("Authorization"))
                 ctx.host = (self.headers.get("Host") or "").strip()
-                result = handler(ctx)
-                self._send_json(200, result)
+                self._send_json(200, handler(ctx))
                 return
             session = self._authorize(conn, method, parts.path, access, token, transport)
-            ctx = RequestContext(conn, session, token, body, params, query,
-                                 self._peer()[0], self._peer()[1],
+            ctx = RequestContext(conn, session, token, body, params, query, self._peer()[0], self._peer()[1],
                                  self.server.app_config, self.server.data_dir)
             ctx.upload = upload
             ctx.transport = transport
@@ -268,10 +270,13 @@ class AppHandler(BaseHTTPRequestHandler):
             ctx.baseline = baseline_view.active(conn, session, self.server.data_dir) if access != "public" else None
             frozen = baseline_view.guard(method, parts.path, ctx.baseline)
             work = baseline_view.open_copy(self.server.data_dir, ctx.baseline, session["id"]) if frozen else None
+            modules.begin_write(conn, method, parts.path, handler)
             try:
                 if work is not None:
                     ctx.conn = work
                 result = guest.scrub(session, handler(ctx))
+                if work is not None:
+                    baseline_view.keep_journal(work, conn, ctx.baseline)
             finally:
                 if work is not None:
                     work.rollback()
@@ -293,13 +298,13 @@ class AppHandler(BaseHTTPRequestHandler):
             session = None  # D-B-090: a cookie taken from one computer does not open the session on another
         if access != "public":
             if session is None:
-                raise ApiError(401, "Authentification requise.")
+                raise ApiError(401, "Authentification requise. Correctif : connectez-vous.")
             if method != "GET":
                 self._check_csrf(session)
             if session["must_change_password"] and access != "pending_ok":
-                raise ApiError(403, "Vous devez d'abord changer votre mot de passe.")
+                raise ApiError(403, "Votre mot de passe est temporaire. Correctif : choisissez d'abord le vôtre.")
             if access == "admin" and not session["is_admin"]:
-                raise ApiError(403, "Réservé aux administrateurs.")
+                raise ApiError(403, "Réservé aux administrateurs. Correctif : demandez à un administrateur.")
             guest.guard(session, method, path)  # 0.60.63 (D-O-072): a guest reads, never writes
             if (method != "GET" and access != "pending_ok" and self.server.app_config.get("require_initials", True)
                     and not INITIALS_FREE.fullmatch(path) and not prefs.ensure_initials(conn, session["id"])):  # 0.60.19
@@ -327,25 +332,18 @@ class AppHandler(BaseHTTPRequestHandler):
                     return route, match.groupdict()
                 path_exists = True
         if path_exists:
-            raise ApiError(405, "Méthode non permise.")
-        raise ApiError(404, "Ressource introuvable.")
+            raise ApiError(405, "Méthode non permise. Correctif : rechargez la page.")
+        raise ApiError(404, "Ressource introuvable. Correctif : rechargez la page.")
 
     def _read_json(self):
         length = intake.length(self.headers)
         if length > MAX_JSON_BYTES:
-            raise ApiError(413, "Requête trop volumineuse.")
+            raise ApiError(413, "Requête trop volumineuse. Correctif : {} Mo au maximum ; coupez le texte en deux.".format(MAX_JSON_BYTES // 1048576))
         if length == 0:
             return {}
         if not self.headers.get("Content-Type", "").startswith("application/json"):
-            raise ApiError(415, "Contenu JSON attendu.")
-        raw = intake.read(self.rfile, length)
-        try:
-            data = json.loads(raw.decode("utf-8"))
-        except (UnicodeDecodeError, ValueError):
-            raise ApiError(400, "JSON invalide.")
-        if not isinstance(data, dict):
-            raise ApiError(400, "Objet JSON attendu.")
-        return data
+            raise ApiError(415, "Contenu JSON attendu. Correctif : en-tête « Content-Type: application/json ».")
+        return intake.json_object(intake.read(self.rfile, length))
 
     def _read_upload(self, handler=None):
         """Raw body of a file upload (core lot v0.4). The file name travels
@@ -378,8 +376,8 @@ class AppHandler(BaseHTTPRequestHandler):
 
     def _check_csrf(self, session):
         sent = self.headers.get("X-CSRF-Token", "")
-        if not hmac.compare_digest(sent, session["csrf_token"]):
-            raise ApiError(403, "Jeton de sécurité invalide. Rechargez la page.")
+        if not hmac.compare_digest(sent.encode("utf-8", "replace"), session["csrf_token"].encode("utf-8")):  # bytes: an accent is no error
+            raise ApiError(403, "Jeton de sécurité invalide. Correctif : rechargez la page.")
 
     # ------------------------------------------------------------------
     def _serve_static(self, path):
@@ -388,11 +386,12 @@ class AppHandler(BaseHTTPRequestHandler):
         try:
             target = (static_dir / relative).resolve()
             target.relative_to(static_dir)  # Blocks ../ path traversal
+            there = target.is_file()  # OSError: a name longer than the disk allows
         except (ValueError, OSError):
-            raise ApiError(404, "Fichier introuvable.")
+            raise ApiError(404, "Fichier introuvable. Correctif : vérifiez l'adresse.")
         content_type = STATIC_TYPES.get(target.suffix.lower())
-        if content_type is None or not target.is_file():
-            raise ApiError(404, "Fichier introuvable.")
+        if content_type is None or not there:
+            raise ApiError(404, "Fichier introuvable. Correctif : vérifiez l'adresse.")
         # 0.60.31 (D-O-039): ETag -> 304 when the browser already has the file; gzip for the text types
         entry = static_cache.get(target)
         fresh = static_cache.not_modified(entry, self.headers.get("If-None-Match"))
@@ -416,12 +415,12 @@ class AppHandler(BaseHTTPRequestHandler):
         if relative.startswith(APP_PREFIX) and target.suffix.lower() == ".html":
             for name, value in APP_HEADERS.items():  # lot v0.15: isolated offline tool
                 self.send_header(name, value)
-            for name, value in tls.transport_headers(self.server).items():
+            for name, value in tls.transport_headers(self.server, self._peer()[1]).items():
                 self.send_header(name, value)
         elif relative.endswith(WORKER_SUFFIX):
             for name, value in WORKER_HEADERS.items():  # core lot v0.32: background worker, own policy
                 self.send_header(name, value)
-            for name, value in tls.transport_headers(self.server).items():
+            for name, value in tls.transport_headers(self.server, self._peer()[1]).items():
                 self.send_header(name, value)
         else:
             self._send_security_headers()
@@ -448,7 +447,7 @@ class AppHandler(BaseHTTPRequestHandler):
             pass
 
     def _send_json(self, status, payload, cookies_out=()):
-        data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        data = json.dumps(payload, ensure_ascii=False).encode("utf-8", "replace")  # an answer always leaves
         try:
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -470,7 +469,7 @@ class AppHandler(BaseHTTPRequestHandler):
                 self.send_header(name, value)
         for name, value in cors.items():
             self.send_header(name, value)
-        for name, value in tls.transport_headers(self.server).items():  # HSTS once HTTPS is on
+        for name, value in tls.transport_headers(self.server, self._peer()[1]).items():  # HSTS once HTTPS is on
             self.send_header(name, value)
 
 

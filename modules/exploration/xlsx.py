@@ -71,6 +71,8 @@ def _cell_xml(ref, cell):
         style = cell.get("s", TEXT)
         cached = cell.get("v")
         value = "" if cached is None else "<v>{}</v>".format(cached)
+        if isinstance(cached, str):  # a formula whose result is a text
+            return '<c r="{}" s="{}" t="str"><f>{}</f><v>{}</v></c>'.format(ref, style, escape(cell["f"]), escape(cached))
         return '<c r="{}" s="{}"><f>{}</f>{}</c>'.format(ref, style, escape(cell["f"]), value)
     value, style = cell if isinstance(cell, tuple) else (cell, TEXT)
     if value is None or value == "":
@@ -209,7 +211,9 @@ def write(sheets):
 # Reader
 # --------------------------------------------------------------------------
 class XlsxError(ValueError):
-    pass
+    def fixed(self, how):
+        """The message with one « Correctif »: its own, or the one of the screen that reads the file."""
+        return str(self) if "Correctif" in str(self) else "{} Correctif : {}".format(self, how)
 
 
 def _q(tag):
@@ -221,22 +225,28 @@ def _text(node):
     return "".join(t.text or "" for t in node.iter(_q("t")))
 
 
-def _date_styles(z):
-    """Indexes of cellXfs whose number format is a date."""
+class Percent(str):
+    """Text of a number shown as a percentage: « 100 % » is stored 1, like a plain 1."""
+
+
+def _number_styles(z):
+    """Indexes of cellXfs whose number format is a date, then those whose format is a percentage."""
     try:
         root = ET.fromstring(z.read("xl/styles.xml"))
     except KeyError:
-        return set()
+        return set(), set()
     custom = {int(n.get("numFmtId")): n.get("formatCode", "") for n in root.iter(_q("numFmt"))}
     builtin_dates = set(range(14, 23)) | {45, 46, 47}
-    out = set()
+    out, percents = set(), set()
     xfs = root.find(_q("cellXfs"))
     for i, xf in enumerate(xfs if xfs is not None else []):
         fmt = int(xf.get("numFmtId", 0))
         code = custom.get(fmt, "").lower().replace('"', "")
         if fmt in builtin_dates or (fmt in custom and re.search(r"[dy]", re.sub(r"\[[^\]]*\]", "", code))):
             out.add(i)
-    return out
+        elif fmt in (9, 10) or "%" in re.sub(r'"[^"]*"|\\.', "", custom.get(fmt, "")):  # a « % » between quotes is only a letter
+            percents.add(i)
+    return out, percents
 
 
 def read(data, prefer=("Plan",)):
@@ -261,7 +271,7 @@ def read(data, prefer=("Plan",)):
         try:  # 0.60.89 (D-O-095): a malformed part is a 400 with its message, never a 500
             if "xl/sharedStrings.xml" in z.namelist():
                 shared = [_text(si) for si in ET.fromstring(z.read("xl/sharedStrings.xml")).iter(_q("si"))]
-            dates = _date_styles(z)
+            dates, percents = _number_styles(z)
         except (ValueError, ET.ParseError):
             raise XlsxError("Classeur illisible (styles ou textes partagés mal formés).")
         result, budget = {}, [MAX_CELLS]
@@ -272,11 +282,11 @@ def read(data, prefer=("Plan",)):
                 root = ET.fromstring(z.read(path))
             except (KeyError, ET.ParseError):
                 continue
-            result[sheet.get("name")] = _rows(root, shared, dates, budget)
+            result[sheet.get("name")] = _rows(root, shared, dates, budget, percents)
         return result
 
 
-def _rows(root, shared, dates, budget=None):
+def _rows(root, shared, dates, budget=None, percents=()):
     budget = budget if budget is not None else [MAX_CELLS]
     rows = []
     for row in root.iter(_q("row")):
@@ -292,6 +302,8 @@ def _rows(root, shared, dates, budget=None):
             except ValueError:  # 0.60.89 (D-O-095): a style or a shared-string index that is not a number
                 raise XlsxError("Classeur illisible (cellule {} mal formée). Correctif : enregistrez le classeur "
                                 "depuis Excel ou LibreOffice, puis réessayez.".format(c.get("r", "")[:20]))
+            if percents and c.get("t", "n") == "n" and int(c.get("s", 0)) in percents:
+                values[col] = Percent(values[col])
         try:
             index = int(row.get("r", len(rows) + 1)) - 1
         except ValueError:

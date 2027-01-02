@@ -2,7 +2,6 @@
 applied. The engine is rt.py."""
 import hashlib
 import json
-import re
 from collections import Counter
 
 from core import audit, backup, permissions, validate
@@ -20,17 +19,10 @@ def read_doc(text):
     if not text.strip():
         raise ApiError(400, "Réponse vide. Correctif : collez la réponse de l'assistant IA (son bloc JSON) ou choisissez le .json.")
     if len(text) > MAX_TEXT:
-        raise ApiError(413, "Texte trop long ({} caractères au plus).".format(MAX_TEXT))
-    blocks = re.findall(r"```(?:json)?[ \t]*\n(.*?)```", text, re.S)
-    for body in reversed(blocks) if blocks else [text]:
-        start, end = body.find("{"), body.rfind("}")
-        if 0 <= start < end:
-            try:
-                data = json.loads(body[start:end + 1])
-            except ValueError:
-                continue
-            if isinstance(data, dict):
-                return data.get("headframe") if isinstance(data.get("headframe"), dict) else data
+        raise ApiError(413, "Texte trop long ({} caractères au plus). Correctif : demandez moins de sections à la fois.".format(MAX_TEXT))
+    data = validate.json_object(text)
+    if data is not None:
+        return data.get("headframe") if isinstance(data.get("headframe"), dict) else data
     raise ApiError(400, "Aucun objet JSON lu. Correctif : la réponse doit contenir un bloc ```json { \"processes\": [...], ... } ```.")
 
 
@@ -59,7 +51,7 @@ def api_export(ctx):
     pid = _pid(ctx, "reader")
     rt = RoundTrip(ctx, pid)
     keys = _keys(rt, ctx.query.get("sections"))
-    doc = dict({"_framework": rt_foreign.stamp(ctx.conn, pid)}, **dump(rt, keys), _context=context(rt, keys))
+    doc = dict({"_framework": rt_foreign.stamp(ctx, pid)}, **dump(rt, keys), _context=context(rt, keys))
     key = ctx.conn.execute("SELECT key FROM projects WHERE id = ?", (pid,)).fetchone()[0]
     return RawFile((json.dumps(doc, ensure_ascii=False, indent=1) + "\n").encode("utf-8"),
                    "{}_headframe_{}.json".format(key, "-".join(keys) if len(keys) < 4 else "complet"), "application/json")
@@ -76,6 +68,13 @@ def api_prompt(ctx):
         from modules.toolbox import ideation_ai
         board = ideation_ai.board(ctx.conn, pid, int(ctx.query["ideation"]))
     return {"prompt": rt_prompt.build(rt, keys, mode, ctx.query.get("goal", ""), board), "sections": keys}
+
+
+def _ids(ctx, name):
+    ids = ctx.body.get(name) or []
+    if not isinstance(ids, list):
+        raise ApiError(400, "« {} » : une liste de lignes est attendue. Correctif : rechargez la page, puis refaites l'aperçu.".format(name))
+    return {str(x) for x in ids}
 
 
 def api_import(ctx):
@@ -104,13 +103,13 @@ def api_import(ctx):
         return {"mode": "preview", "entries": public, "counts": summary, "warnings": warnings, "labels": labels, "seen": seen}
     if ctx.body.get("seen") not in (None, seen):  # FGB-3
         raise ApiError(409, "Ce Space a changé depuis l'aperçu : rien n'est appliqué. Correctif : refaites l'aperçu, puis relisez-le.")
-    skip = {str(x) for x in ctx.body.get("skip") or []}
-    forced = {str(x) for x in ctx.body.get("confirm") or []}  # lines unticked by default that the person ticked herself:
+    skip = _ids(ctx, "skip")
+    forced = _ids(ctx, "confirm")  # lines unticked by default that the person ticked herself:
     # the removals of a truncated section, and (0.60.135, D-O-148) the probable duplicates of an AI
     skip |= {e["id"] for e in entries if e["kind"] in ("remove", "new") and not e["default"] and e["id"] not in forced}
     apply(rt, entries, skip, dry=True)  # the same rehearsal: what the routes refuse now (a line it hung on was unticked) stays out
     if not [e for e in entries if e["kind"] in ("new", "update", "remove") and e["id"] not in skip]:
-        raise ApiError(400, "Rien à appliquer : toutes les lignes sont identiques, refusées ou décochées.")
+        raise ApiError(400, "Rien à appliquer : toutes les lignes sont identiques, refusées ou décochées. Correctif : cochez au moins une ligne.")
     saved = backup.before_import(ctx, pid)
     with audit.source("ai"):  # 0.60.120 (D-O-133): « Changements » shows these lines as written by the AI
         done = apply(RoundTrip(ctx, pid), entries, skip)  # a fresh view of the Space: the rehearsal's ids are gone

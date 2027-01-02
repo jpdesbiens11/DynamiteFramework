@@ -10,6 +10,7 @@ leave are not).
 Tables are attached to the Space TOOLS (catalog.CODES_KEY, D-A-010); until they exist (before the first start-up)
 the static catalogue of catalog.TASK_SETS is used.
 """
+import json
 import re
 
 from core import db, permissions, validate
@@ -28,10 +29,13 @@ def _company_id(conn):
 
 
 def seed(conn):
-    """Missing sets and lines of the static catalogue (never overwrites what an administrator changed)."""
+    """Missing sets and lines of the static catalogue (never overwrites what an administrator changed, never brings back
+    a line he deleted)."""
     pid = _company_id(conn)
     if pid is None:
         return
+    deleted = {json.loads(r["details"] or "{}").get("code") for r in conn.execute(
+        "SELECT details FROM audit_log WHERE action = 'timesheet_budget_line_delete'")}
     now = db.utc_now()
     for pos, (key, (label, items)) in enumerate(catalog.TASK_SETS.items()):
         row = conn.execute("SELECT id FROM timesheet_budget_sets WHERE key = ?", (key,)).fetchone()
@@ -45,7 +49,7 @@ def seed(conn):
             if old and key == catalog.DEFAULT_SET:  # 0.60.09 (D-O-021): the Lean names, only where the label was never reworded
                 conn.execute("UPDATE timesheet_budget_lines SET label = ?, updated_at = ? WHERE code = ? AND label = ?",
                              (name, now, code, old))
-            if not conn.execute("SELECT 1 FROM timesheet_budget_lines WHERE code = ?", (code,)).fetchone():
+            if code not in deleted and not conn.execute("SELECT 1 FROM timesheet_budget_lines WHERE code = ?", (code,)).fetchone():
                 conn.execute("INSERT INTO timesheet_budget_lines (set_id, code, label, claimable, position, active, created_at, "
                              "updated_at) VALUES (?, ?, ?, ?, ?, 1, ?, ?)",
                              (set_id, code, name, 0 if code in NOT_CLAIMABLE else 1, lpos, now, now))
@@ -122,14 +126,14 @@ def api_budget(ctx):
 def _set_row(conn, set_id):
     row = conn.execute("SELECT * FROM timesheet_budget_sets WHERE id = ?", (set_id,)).fetchone()
     if row is None:
-        raise ApiError(404, "Funding Space introuvable.")
+        raise ApiError(404, "Funding Space introuvable. Correctif : rechargez la page.")
     return row
 
 
 def _label(body, name="label", max_len=120):
     value = validate.text(body, name, max_len)
     if not value.strip():
-        raise ApiError(400, "Libellé obligatoire.")
+        raise ApiError(400, "Libellé obligatoire. Correctif : écrivez-le avant d'enregistrer.")
     return value.strip()
 
 
@@ -142,10 +146,10 @@ def api_create_set(ctx):
     permissions.require_admin(ctx.user)
     pid = _company_id(ctx.conn)
     if pid is None:
-        raise ApiError(409, "Le Space TOOLS n'existe pas encore. Correctif : redémarrez le serveur.")
+        raise ApiError(409, "Les codes de temps ne sont pas encore installés. Correctif : redémarrez le serveur.")
     label = _label(ctx.body)
     if ctx.conn.execute("SELECT 1 FROM timesheet_budget_sets WHERE lower(label) = lower(?)", (label,)).fetchone():
-        raise ApiError(409, "Le Funding Space « {} » existe déjà.".format(label))
+        raise ApiError(409, "Le Funding Space « {} » existe déjà. Correctif : choisissez un autre libellé.".format(label))
     n = ctx.conn.execute("SELECT COUNT(*) FROM timesheet_budget_sets").fetchone()[0] + 1
     key = "set{}".format(n)
     while ctx.conn.execute("SELECT 1 FROM timesheet_budget_sets WHERE key = ?", (key,)).fetchone():
@@ -181,10 +185,10 @@ def api_create_line(ctx):
     set_row = _set_row(ctx.conn, validate.int_param(ctx.body, "set_id"))
     code = str(ctx.body.get("code") or "").strip().upper()
     if not CODE_RE.match(code):
-        raise ApiError(400, "Code « {} » invalide : 1 à 5 lettres, un tiret, 2 à 4 lettres ou chiffres (ex. B-13, "
+        raise ApiError(400, "Code « {} » invalide. Correctif : 1 à 5 lettres, un tiret, 2 à 4 lettres ou chiffres (ex. B-13, "
                             "PARI-03).".format(code[:20]))
     if ctx.conn.execute("SELECT 1 FROM timesheet_budget_lines WHERE code = ?", (code,)).fetchone():
-        raise ApiError(409, "Le code {} existe déjà.".format(code))
+        raise ApiError(409, "Le code {} existe déjà. Correctif : choisissez-en un autre.".format(code))
     label = _label(ctx.body)
     claimable = validate.boolean(ctx.body, "claimable", True)
     now = db.utc_now()
@@ -200,7 +204,7 @@ def api_create_line(ctx):
 def _line_row(conn, line_id):
     row = conn.execute("SELECT * FROM timesheet_budget_lines WHERE id = ?", (line_id,)).fetchone()
     if row is None:
-        raise ApiError(404, "Budget Line introuvable.")
+        raise ApiError(404, "Budget Line introuvable. Correctif : rechargez la page.")
     return row
 
 

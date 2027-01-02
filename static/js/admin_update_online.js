@@ -23,7 +23,7 @@
       try { job = await api.get("/api/admin/update/online/progress"); } catch (err) { job = { state: "restarting", percent: 96, step: "Redémarrage du serveur", lines: [] }; }
       clear(box);
       box.append(el("p", { class: "uo-step" }, el("strong", null, job.step || "…")), bar(job.percent || 0),
-        el("pre", { class: "uo-lines", "aria-live": "polite" }, (job.lines || []).join("\n")));
+        el("pre", { class: "uo-lines", "aria-live": "polite" }, (job.lines || []).map((line) => (DA.translateText ? DA.translateText(line) : line)).join("\n")));
       if (job.state === "error") {
         box.append(el("p", { class: "form-error" }, "La mise à jour s'est arrêtée : " + job.error + " Rien n'est perdu : le code et "
           + "les données d'avant restent en place (ou dans ↺ Restaurer)."));

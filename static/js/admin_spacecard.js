@@ -30,7 +30,7 @@
   async function copy(card, body, done) {
     try {
       const made = await api.post("/api/admin/projects/" + card.project.id + "/copy", body);
-      toast("Space " + made.project.key + " créé" + (made.lost_links ? " (" + made.lost_links + " lien(s) vers du contenu non copié vidé(s))" : "") + ".", "success");
+      DA.spaceCopy.said(made);
       done(made);
     } catch (err) { toast(err.message, "error"); }
   }
@@ -68,7 +68,8 @@
     const goto = (made) => { location.hash = "#/admin/projects/" + made.project.id; };
     const actions = el("div", { class: "actions spc-actions" },
       el("button", { type: "button", class: "btn", onclick: () => rename(card, reload) }, "Renommer…"),
-      el("button", { type: "button", class: "btn", "data-tip": "Copie complète, clé " + card.suggested_key,
+      el("button", { type: "button", class: "btn", "data-tip": "Copie du contenu et de sa traduction, clé " + card.suggested_key
+        + ". Restent ici : plans, résultats et preuves d'essai, heures, budgets, suivi des formations, numéros Generator.",
         onclick: () => copy(card, {}, goto) }, "Dupliquer"),
       el("button", { type: "button", class: "btn", onclick: () => saveAs(card, goto) }, "Enregistrer sous…"),
       el("a", { class: "btn btn-primary", href: "#/aipack/" + encodeURIComponent(p.key), "data-new": "0.60.144-space-aipack",
@@ -79,6 +80,7 @@
         onclick: () => { if (DA.adminUpdateData) DA.adminUpdateData.preselect(p.key); location.hash = "#/admin/update/data"; } },
       "Sauvegarder ou transférer…"),
       el("button", { type: "button", class: "btn", onclick: async () => {
+        if (!p.is_archived && !confirm("Archiver le Space " + p.key + " ? Il disparaît des listes ; rien n'est effacé.")) return;
         try {
           await api.patch("/api/admin/projects/" + p.id, { is_archived: !p.is_archived });
           toast(p.is_archived ? "Space réactivé." : "Space archivé.", "success"); reload();

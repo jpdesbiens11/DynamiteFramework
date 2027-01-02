@@ -1,11 +1,11 @@
 """Default quizzes of the Training topics (0.50.10, D-B-128): one multiple-choice test of medium difficulty per
 topic, in the Markdown format of modules/training/quiz.py, 80 % to pass, circle-back of the missed questions
-(circle.py). Every answer is in the reference of the topic (Help chapter, BDC page, TOOLS page).
+(circle.py). Every answer is in the reference of the topic (Help chapter, BDC page, page of the method).
 
 catalog.ensure() puts a default quiz in a topic whose quiz is empty or still a previous default (UPGRADES); a quiz
 edited by an administrator is never replaced.
 """
-from . import dm, hf, hf_b, hl_a, hl_b, hl_c, kb, rh, tl
+from . import dm, hf, hf_b, hl_a, hl_b, hl_c, kb, rh, spaces, tl
 
 QUIZZES = {
     "HL-01": hl_a.HL_01, "HL-02": hl_a.HL_02, "HL-03": hl_a.HL_03, "HL-04": hl_a.HL_04, "HL-05": hl_a.HL_05,

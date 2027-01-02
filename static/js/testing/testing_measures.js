@@ -138,6 +138,7 @@
     const f = m.figures, todo = missing(m);
     if (m.state === "closed") return null;
     const line = (level, word, text) => el("p", { class: "tm-guide tm-guide-" + level }, el("strong", null, word), " ", text);
+    if (m.timed && !m.compare) return line("do", "À faire", el("span", null, "Sans l'avant, rien n'est prouvé. Choisissez « Avant et après » dans « Réglages de la mesure », et revoyez le changement promis."));
     if (todo.some(([s]) => s === "before") && !f.after.n) return line("do", "À faire", el("span", null, "Mesurez " + todo[0][1] + " fois avant de changer quoi que ce soit : le même travail, du début à la fin."));
     if (todo.length) return line("do", "À faire", el("span", null, el("span", null, "Il manque :"), " ", todo.flatMap(([s, n], i) => [i ? ", " : null, el("span", null, n + " valeur(s) " + (s === "before" ? "avant" : "après") + " le changement")]), "."));
     if (f.verdict === "todo") return line("do", "À faire", el("span", null, "Donnez la valeur à atteindre, dans « Réglages de la mesure »."));
@@ -190,7 +191,7 @@
   function settings(m, data, open, go) {
     const text = (key, attrs) => el("input", Object.assign({ type: "text", autocomplete: "off", value: m[key] === null ? "" : typeof m[key] === "number" ? String(m[key]).replace(".", ",") : m[key] }, attrs));
     const pick = (value, options) => el("select", null, options.map(([k, label]) => el("option", { value: String(k), selected: String(k) === String(value) }, label)));
-    const f = { title: text("title", { maxlength: 200 }), unit: text("unit", { maxlength: 30 }), direction: pick(m.direction, [["down", "Plus bas"], ["up", "Plus haut"]]), compare: pick(m.compare, [[1, "Avant et après"], [0, "Une seule valeur, contre un objectif"]]),
+    const f = { title: text("title", { maxlength: 200 }), unit: text("unit", { maxlength: 30 }), direction: pick(m.direction, [["down", "Plus bas"], ["up", "Plus haut"]]), compare: pick(m.compare, [[1, "Avant et après"]].concat(m.timed && m.compare ? [] : [[0, "Une seule valeur, contre un objectif"]])),
       need: text("need", { inputmode: "numeric" }), goal: text("goal", { inputmode: "decimal" }), share: text("share", { inputmode: "numeric" }), test_id: pick(m.test_id, [["", "—"]].concat(data.tests.concat(m.test_id && !data.tests.includes(m.test_id) ? [m.test_id] : []).map((t) => [t, t]))),
       notes: el("textarea", { rows: 2, maxlength: 2000 }, m.notes) };
     const form = el("form", { class: "form tm-settings" }, field("Titre", f.title), el("div", { class: "tm-pair" }, field("Unité", f.unit), field("Le mieux, c'est", f.direction), field("Comment on mesure", f.compare)),
@@ -215,7 +216,7 @@
         el("p", { class: "muted" }, el("span", null, m.closed_name || "—"), " · ", DA.formatDate(m.closed_at)), data.can_edit ? el("button", { type: "button", class: "btn btn-small", onclick: () => post({ state: "open" }, "Rouverte : son résultat ne compte plus.") }, "Rouvrir") : null);
     }
     if (!data.can_edit) return null;
-    const text = el("textarea", { rows: 3, maxlength: 1000, placeholder: "Ce que les mesures montrent, et ce qui a pu les fausser" }), ready = f.verdict !== "todo";
+    const text = el("textarea", { rows: 3, maxlength: 1000, placeholder: "Ce que les mesures montrent, et ce qui a pu les fausser" }), ready = f.verdict !== "todo" && !(m.timed && !m.compare);
     return el("section", null, el("h2", null, "Conclusion"), f.overlap ? el("p", { class: "hf-warn" }, "Les deux séries se chevauchent : quelques valeurs de plus rendraient l'écart plus sûr.") : null, field("En une phrase ou deux", text),
       el("button", { type: "button", class: "btn btn-primary", disabled: !ready, onclick: () => post({ state: "closed", conclusion: text.value }, "Conclue. Forge lit le résultat.") }, !ready ? "Conclure" : f.verdict === "failed" ? "Conclure : sous la promesse" : "Conclure : prouvé"),
       ready ? null : el("p", { class: "muted" }, "Le bouton s'ouvre quand toutes les valeurs demandées sont là."));
@@ -231,7 +232,7 @@
     main.append(el("p", { class: "tg-crumbs" }, el("a", { href: href() }, "Mesures"), " / ", el("span", null, m.code)),
       T.head(m.title, null, [stateBadge(m)]),
       el("p", { class: "tm-facts" }, el("span", null, data.kinds[m.kind]), m.href ? el("a", { href: m.href }, "Voir dans Forge") : el("span", { class: "muted" }, "n'est plus dans Forge"), m.test_id ? el("a", { class: "ag-key", href: T.href("test/" + m.test_id) }, m.test_id) : null),
-      ...[guide(m, data), patience(m), figures(m), plot(m, data)].filter(Boolean));
+      ...[guide(m, data), m.backwards ? el("p", { class: "hf-warn" }, "Une valeur « après » est datée avant une valeur « avant » : vérifiez les dates et les côtés.") : null, patience(m), figures(m), plot(m, data)].filter(Boolean));
     if (open) main.append(el("section", null, el("h2", null, "Ajouter une valeur"), adder(m, data, go)));
     main.append(el("section", null, el("h2", null, "Les valeurs, une par une"), undo ? el("p", { class: "tm-guide" }, el("span", null, "Valeur du " + undo.date + " retirée."), " ", el("button", { type: "button", class: "btn btn-small", onclick: () => go(() => api.post(T.api("/api/testing/measures/" + m.code + "/samples"),
       { side: undo.side, date: undo.date, value: undo.value, label: undo.label })) }, "Annuler")) : null, runs(m, data, open, go)));

@@ -57,6 +57,10 @@ def _delivered(rt, src):
     bytes are not that image goes on under another name: never one picture in place of another."""
     files = rt.temp.get("_files") or {}
     path, m = src.lstrip("./"), IMG.search(src)
+    if path not in files and not (m and int(m.group(1)) in _images(rt)):
+        rt.temp.setdefault("_image_notes", []).append(
+            "Image « {} » : elle n'est ni dans le paquet ni dans le Space ; la page dira « Image absente du paquet ». Correctif : mettez le "
+            "fichier dans files/, sous ce nom exact.".format(src[:120]))
     if path not in files or not m or int(m.group(1)) not in _images(rt):
         return src
     row = rt.ctx.conn.execute("SELECT * FROM attachments WHERE id = ?", (int(m.group(1)),)).fetchone()
@@ -83,9 +87,17 @@ def _check(rt, value, temps):
     if len(text) > 400000:
         return None, "body : page trop longue ({} caractères ; 400 000 au plus). Correctif : découpez-la en sous-pages.".format(len(text))
     key = space_key(rt)
-    body, _codes = aipack_md.parse(text, key, resolve=lambda c: c.replace("+", PLUS, 1) if c.startswith("+") else c,
-                                   image=lambda src, alt: {"type": "image", "id": 0, "alt": alt, "src": _delivered(rt, src)})
-    md = aipack_mdout.render(body, key, image=lambda node: node.get("src") or "")
+    loose = []
+    try:
+        body, _codes = aipack_md.parse(text, key, loose=loose, resolve=lambda c: c.replace("+", PLUS, 1) if c.startswith("+") else c,
+                                       image=lambda src, alt: {"type": "image", "id": 0, "alt": alt, "src": _delivered(rt, src)})
+        md = aipack_mdout.render(body, key, image=lambda node: node.get("src") or "")
+    except RecursionError:
+        return None, "body : des citations ou des listes imbriquées sans fin. Correctif : gardez quelques niveaux seulement."
+    for src, alt in loose:
+        rt.temp.setdefault("_image_notes", []).append(
+            "Image « {} » : dans un titre ou une case de tableau, la page n'en garde que le texte (« {} »). Correctif : mettez-la seule sur "
+            "sa ligne.".format(src[:120], alt[:80] or src[:80]))
     return md.replace(PLUS, "+"), ""
 
 
@@ -96,10 +108,14 @@ def _store(rt, src):
     if m and int(m.group(1)) in _images(rt):
         return int(m.group(1))
     got = (rt.temp.get("_files") or {}).get(src.lstrip("./"))
-    if not got or rt.temp.get("_dry"):
-        return None if not got else -1
+    if not got:
+        return None
     data, mime = got
-    rt.ctx.upload = uploads.Upload(data, mime, src.rsplit("/", 1)[-1])
+    upload = uploads.Upload(data, mime, src.rsplit("/", 1)[-1])
+    if rt.temp.get("_dry"):  # the preview refuses what the import would refuse
+        uploads.check_image(upload, MAX_IMAGE_MB * 1048576)
+        return -1
+    rt.ctx.upload = upload
     row = uploads.store_image(rt.ctx, rt.pid, MODULE, MAX_IMAGE_MB * 1048576)
     _images(rt)[row["id"]] = row["mime"]
     return row["id"]
@@ -144,7 +160,7 @@ def _update(rt, item_id, body):
 
 
 def _remove(rt, item_id):
-    raise ApiError(409, "Une page ne quitte pas le Space par un paquet IA.")
+    raise ApiError(409, "Une page ne quitte pas le Space par un paquet IA. Correctif : ouvrez la page, puis archivez-la.")
 
 
 PAGES = Section(
@@ -155,7 +171,7 @@ PAGES = Section(
     fields=[
         Field("title", note="titre de la page"),
         Field("parent", src="parent_id", api="parent_id", kind="ref", ref="pages", check=_parent_check, note="code de la page parente, ou vide"),
-        Field("body", out=_out, check=_check, to_api=to_body, note="le texte de la page en Markdown ; [[CODE]] pour un lien"),
+        Field("body", long=True, out=_out, check=_check, to_api=to_body, note="le texte de la page en Markdown ; [[CODE]] pour un lien"),
     ])
 
 SECTIONS = [PAGES]

@@ -15,11 +15,12 @@ up for everyone within seconds. Then « IA : proposer des groupes »:
 The board then goes to Forge or to Diamond with « ↔ IA » (the session's post-its as source material: rt_prompt, D-O-124).
 """
 import json
-import re
 
 from core import audit, db, permissions, validate
 from core.errors import ApiError
 from core.terms import RULE_FR
+
+from . import ideation_bw
 
 MAX_TEXT = 300_000
 MAX_NEW = 12
@@ -32,7 +33,7 @@ def _session(ctx, minimum):
     row = ctx.conn.execute("SELECT * FROM tools_ideation WHERE id = ? AND project_id = ?",
                            (validate.int_param(ctx.params, "sid"), pid)).fetchone()
     if row is None:
-        raise ApiError(404, "Séance d'idéation introuvable dans ce Space.")
+        raise ApiError(404, "Séance d'idéation introuvable dans ce Space. Correctif : choisissez-la dans la liste des séances.")
     return pid, row
 
 
@@ -42,11 +43,24 @@ def _ideas(conn, sid):
         "FROM tools_ideas i WHERE i.session_id = ? ORDER BY i.id", (sid,))]
 
 
+def _in_rounds(row):
+    """A brainwriting whose rounds run: each person writes without reading the others, so no text gathers the ideas yet."""
+    return row["method"] == "brainwriting" and ideation_bw.clock(row)["phase"] == "running"
+
+
+def _readable(row):
+    if _in_rounds(row):
+        raise ApiError(409, "Séance « {} » : les tours sont en cours, les idées de chacun restent cachées. Correctif : attendez la fin "
+                            "des tours, ou demandez à l'animateur de passer à la revue.".format(row["title"]))
+
+
 def board(conn, pid, sid):
     """{title, text} of a session's post-its, by group -- read by the « ↔ IA » prompts of Forge and Diamond; None when it is not in this Space."""
     row = conn.execute("SELECT * FROM tools_ideation WHERE id = ? AND project_id = ?", (sid, pid)).fetchone()
     if row is None:
         return None
+    if _in_rounds(row):
+        return {"title": row["title"], "text": "(tours en cours : les post-it se lisent à la revue)"}
     groups = {}
     for i in _ideas(conn, sid):
         groups.setdefault(i["tag"] or "Sans groupe", []).append(i)
@@ -59,6 +73,7 @@ def board(conn, pid, sid):
 
 def api_prompt(ctx):
     pid, row = _session(ctx, "reader")
+    _readable(row)
     ideas = _ideas(ctx.conn, row["id"])
     if not ideas:
         raise ApiError(409, "Aucun post-it sur le tableau. Correctif : écrivez ou dictez d'abord les idées de l'équipe.")
@@ -90,16 +105,11 @@ def _read(text):
     if not text.strip():
         raise ApiError(400, "Réponse vide. Correctif : collez la réponse de l'assistant IA (son bloc JSON).")
     if len(text) > MAX_TEXT:
-        raise ApiError(413, "Texte trop long ({} caractères au plus).".format(MAX_TEXT))
-    for body in reversed(re.findall(r"```(?:json)?[ \t]*\n(.*?)```", text, re.S)) or [text]:
-        start, end = body.find("{"), body.rfind("}")
-        if 0 <= start < end:
-            try:
-                data = json.loads(body[start:end + 1])
-            except ValueError:
-                continue
-            if isinstance(data, dict) and isinstance(data.get("groups"), list):
-                return data
+        raise ApiError(413, "Texte trop long : {} caractères, {} au plus. Correctif : collez seulement la réponse de l'assistant (son bloc JSON)."
+                       .format(len(text), MAX_TEXT))
+    data = validate.json_object(text, lambda found: isinstance(found.get("groups"), list))
+    if data is not None:
+        return data
     raise ApiError(400, "Aucun bloc JSON {\"groups\": [...]} lu. Correctif : collez la réponse complète de l'assistant.")
 
 
@@ -144,6 +154,7 @@ def api_import(ctx):
     pid, row = _session(ctx, "editor")
     if row["status"] == "closed":
         raise ApiError(409, "Séance close : lecture seule. Correctif : « Rouvrir » la séance.")
+    _readable(row)  # the preview shows the text of each post-it
     entries, left = plan(ctx.conn, row["id"], _read(ctx.body.get("file")))
     public = [{k: v for k, v in e.items() if not k.startswith("_")} for e in entries]
     counts = {k: sum(1 for e in entries if e["kind"] == k) for k in KINDS}
@@ -161,7 +172,9 @@ def api_import(ctx):
                              (row["id"], e["text"], e["group"], ctx.user["id"], "IA", db.utc_now()))
             added += 1
     if not moved and not added:
-        raise ApiError(400, "Rien à appliquer : tous les post-it sont déjà dans leur groupe, refusés ou décochés.")
+        raise ApiError(400, "Rien à appliquer : tous les post-it sont déjà dans leur groupe, refusés ou décochés. "
+                            "Correctif : cochez au moins un changement, "
+                            "ou fermez cette fenêtre.")
     ctx.conn.execute("UPDATE tools_ideation SET updated_by = ?, updated_at = ? WHERE id = ?", (ctx.user["id"], db.utc_now(), row["id"]))
     audit.log_action(ctx.conn, ctx.user["id"], "ideation_ai_groups", "tools_ideation", row["id"],
                      {"moved": moved, "added": added, "refused": counts["refused"]}, ctx.ip)

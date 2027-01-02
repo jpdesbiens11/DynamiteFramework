@@ -29,7 +29,8 @@ def slug(text, size=40):
 
 
 def front(code, title, parent):
-    lines = ["---", "code: " + code, "title: " + str(title or "").replace("\n", " "), "parent: " + (parent or ""), "---", ""]
+    title = str(title or "").replace("\n", " ")
+    lines = ["---", "code: " + code, "title: " + (json.dumps(title, ensure_ascii=False) if title.startswith('"') else title), "parent: " + (parent or ""), "---", ""]
     return "\n".join(lines)
 
 

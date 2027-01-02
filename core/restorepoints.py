@@ -23,7 +23,7 @@ import time
 import types
 from pathlib import Path
 
-from . import APP_VERSION, audit, auth, backup, db, modules, permissions, startup
+from . import APP_VERSION, audit, auth, backup, db, modules, permissions, standstill, startup
 from .errors import ApiError
 
 KEEP = 3
@@ -39,6 +39,7 @@ LABELS = {
     "quotidien": "Point quotidien (début de journée)",
     "manuel": "Créé à la main",
 }
+DAILY = "quotidien.txt"  # the day of the last daily point
 _lock = threading.Lock()
 _checked = {}  # data_dir -> local date already checked for the daily point
 _retry = {}  # data_dir -> no other attempt before this moment (the disk was full, INS-10)
@@ -83,8 +84,9 @@ def _drop(data_dir, names):
     return names
 
 
-def create(data_dir, reason, by="", label="", note="", keep=KEEP, auto=False):
-    """Copy the live database into a new point; returns its description. keep=None: no pruning (done by the caller)."""
+def create(data_dir, reason, by="", label="", note="", keep=KEEP, auto=False, version=None):
+    """Copy the live database into a new point; returns its description. keep=None: no pruning (done by the caller). `version`: the code that
+    wrote these data, when it is not this one."""
     if reason not in LABELS:
         raise ValueError("unknown restore point reason: " + reason)
     now = dt.datetime.now()
@@ -107,7 +109,7 @@ def create(data_dir, reason, by="", label="", note="", keep=KEEP, auto=False):
             left.unlink(missing_ok=True)
         raise
     meta = {"name": stem, "created_at": db.utc_now(), "ts": time.time(), "day": now.date().isoformat(), "local": now.strftime("%Y-%m-%d %H:%M"),
-            "reason": reason, "label": label or LABELS[reason], "by": by or "automatique", "version": APP_VERSION,
+            "reason": reason, "label": label or LABELS[reason], "by": by or "automatique", "version": version or APP_VERSION,
             "auto": bool(auto), "note": str(note or "")[:200], "spaces": spaces, "users": users, "audit_max_id": audit_max}
     path.with_suffix(".json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), "utf-8")
     if keep:
@@ -158,10 +160,12 @@ def daily(data_dir, config):
     with _lock:
         if _checked.get(key) == today or _retry.get(key, 0) > time.monotonic():
             return None
-        meta = None
-        if not any(p["reason"] == "quotidien" and p.get("day") == today for p in points(data_dir)):
+        meta, done = None, folder(data_dir) / DAILY  # the day, kept apart: today's point may have given its place to three later ones
+        if not ((done.exists() and done.read_text("utf-8").strip() == today)
+                or any(p["reason"] == "quotidien" and p.get("day") == today for p in points(data_dir))):
             try:
                 meta = create(data_dir, "quotidien")
+                done.write_text(today, "utf-8")
             except Exception:
                 _retry[key] = time.monotonic() + RETRY  # not again at every request
                 raise
@@ -182,7 +186,7 @@ def _point(ctx):
 
 
 def _read_only(path):
-    conn = sqlite3.connect("file:{}?mode=ro".format(path.as_posix()), uri=True)
+    conn = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)  # « # » and « % » of a folder's name escaped
     conn.row_factory = sqlite3.Row
     return conn
 
@@ -256,11 +260,16 @@ def api_revert(ctx):
     path, meta = _point(ctx)
     if str(ctx.body.get("confirm") or "") != meta["name"]:
         raise ApiError(400, "Confirmation incorrecte. Correctif : renvoyez le nom exact du point ({}).".format(meta["name"]))
-    who, user_id, ip = ctx.user["display_name"], ctx.user["id"], ctx.ip
     ctx.conn.commit()
+    with standstill.alone():
+        return _revert(ctx, path, meta)
+
+
+def _revert(ctx, path, meta):
+    who, user_id, ip = ctx.user["display_name"], ctx.user["id"], ctx.ip
     safety = create(ctx.data_dir, "avant-retour", by=who, keep=None)  # pruned once the return is done
     since = [dict(r) for r in ctx.conn.execute(
-        "SELECT a.ts, a.user_id, a.action, a.object_type, a.object_id, a.details, a.ip, u.username "
+        "SELECT a.ts, a.user_id, a.action, a.object_type, a.object_id, a.details, a.ip, a.initials, a.source, a.project_id, u.username "
         "FROM audit_log a LEFT JOIN users u ON u.id = a.user_id WHERE a.id > ? ORDER BY a.id", (meta.get("audit_max_id", 0),))]
     src = sqlite3.connect(str(path))
     try:
@@ -269,15 +278,18 @@ def api_revert(ctx):
         src.close()
     ctx.conn.execute("DELETE FROM sessions")  # a session closed since the point never comes back
     auth.settle_initial_password(ctx.conn, ctx.data_dir)  # « admin » has the password of that day again
+    ctx.conn.commit()
+    db.init_db(db._db_path, modules.registered_schema(), modules.registered_migrations())  # schema of the running code
     users = {r["id"]: r["username"] for r in ctx.conn.execute("SELECT id, username FROM users")}
     for a in since:  # the journal of audit is never taken back
         keep_user = a["user_id"] in users and users[a["user_id"]] == a["username"]
         details = a["details"] if keep_user or not a["username"] else json.dumps(
             {"compte": a["username"], "details": a["details"]}, ensure_ascii=False)
-        ctx.conn.execute("INSERT INTO audit_log (ts, user_id, action, object_type, object_id, details, ip) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                         (a["ts"], a["user_id"] if keep_user else None, a["action"], a["object_type"], a["object_id"], details, a["ip"]))
+        ctx.conn.execute("INSERT INTO audit_log (ts, user_id, action, object_type, object_id, details, ip, initials, source, project_id) "
+                         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                         (a["ts"], a["user_id"] if keep_user else None, a["action"], a["object_type"], a["object_id"], details, a["ip"],
+                          a["initials"], a["source"], a["project_id"]))
     ctx.conn.commit()
-    db.init_db(db._db_path, modules.registered_schema(), modules.registered_migrations())  # schema of the running code
     startup.run(ctx.data_dir, ctx.config)
     retired, admin_temp, note = [], None, ""
     if not ctx.config.get("dev_mode"):  # SEC-7: a point of the trial brings admin / admin back, as at a start

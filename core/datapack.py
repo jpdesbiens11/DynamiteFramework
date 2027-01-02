@@ -2,7 +2,7 @@
 
 Export: a sealed zip (core/seal.py) with the accounts WITHOUT their passwords (accounts.json), one file per Space
 with every row tied to it (spaces/<KEY>.json, found by following the foreign keys like core/backup.py) and the
-Space's attachments (attachments/<KEY>/...). All the Spaces or a selection. Data that belongs to no Space
+Space's attachments (attachments/<KEY>/...) and Q&A workbooks (qa_archives/<KEY>/...). All the Spaces or a selection. Data that belongs to no Space
 (preferences, objectives, Timesheet weeks, Audit) only travels with « Site complet » (core/sitemove.py).
 
 Import, step by step (core/update_review.py), nothing written before the last approval:
@@ -18,7 +18,7 @@ import re
 import sqlite3
 import zipfile
 
-from . import APP_VERSION, audit, auth, backup, backup_links, db, modules, permissions, restorepoints, seal, space_ids, uploads
+from . import APP_VERSION, audit, auth, backup, backup_links, db, modules, permissions, restorepoints, seal, space_files, space_ids, uploads
 from . import update_review as review
 from .errors import ApiError
 
@@ -77,6 +77,8 @@ def _members(ctx, projects):
             path = uploads.file_path(ctx.data_dir, p["id"], att["sha256"], att["mime"])
             if path.exists():
                 yield "attachments/{}/{}".format(p["key"], path.name), path.read_bytes()
+        for path in space_files.of_space(ctx.data_dir, p["key"]):
+            yield "{}{}/{}".format(space_files.MEMBER, p["key"], path.name), path.read_bytes()
 
 
 def api_export(ctx):
@@ -139,7 +141,7 @@ def free_key(conn, key, taken=()):
         if (cand not in taken and not conn.execute("SELECT 1 FROM projects WHERE key = ?", (cand,)).fetchone()
                 and not conn.execute("SELECT 1 FROM retired_project_keys WHERE key = ?", (cand,)).fetchone()):
             return cand
-    raise ApiError(409, "Aucune clé libre pour {}.".format(key))
+    raise ApiError(409, "Aucune clé libre pour {}. Correctif : choisissez une autre clé.".format(key))
 
 
 def newer_schema(conn, manifest):
@@ -231,7 +233,7 @@ def _check_options(ctx, state, step, options):
     if action == "skip":
         return {"action": "skip", "key": step["options"]["key"], "types": []}
     if action != "new":
-        raise ApiError(400, "Choix « {} » inconnu pour le Space {} (acceptés : skip, new).".format(action, step["space"]))
+        raise ApiError(400, "Choix « {} » inconnu pour le Space {}. Correctif : skip ou new.".format(str(action)[:40], step["space"]))
     key = str(options.get("key") or "").strip().upper()
     from .admin import PROJECT_KEY_RE
     if not PROJECT_KEY_RE.match(key):
@@ -245,7 +247,7 @@ def _check_options(ctx, state, step, options):
     others = [s["options"]["key"] for s in state["steps"] if s["kind"] == "space" and s is not step
               and s["status"] == "approved" and s["options"]["action"] == "new"]
     if key in others:
-        raise ApiError(409, "La clé {} est déjà choisie pour un autre Space de cet import.".format(key))
+        raise ApiError(409, "La clé {} est déjà choisie pour un autre Space de cet import. Correctif : choisissez une autre clé.".format(key))
     known = {k for k, _l, _p in TYPES}
     types = [t for t in options.get("types") or [] if t in known and t not in SITE_ONLY]
     return {"action": "new", "key": key, "types": types}
@@ -319,8 +321,11 @@ def _insert_space(ctx, z, tables, info, maps, user_map, key, types):
         if member in names:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(z.read(member))
+    if "goldmine" in types:
+        space_files.put_back(ctx.data_dir, key, z, "{}{}/".format(space_files.MEMBER, old["key"]))
     for _key, hook in modules.restore_hooks():
         hook(ctx.conn, maps, old["key"], key)
+    backup.fix_counter(ctx.conn, pid)
     return pid, counts, lost
 
 
@@ -329,18 +334,21 @@ def api_apply(ctx):
     folder, state = _state(ctx)
     review.require_ready(state)
     path = seal.incoming(ctx, state["token"], PREFIX)
-    point = restorepoints.before(ctx, "avant-import")  # D-B-104
     z = zipfile.ZipFile(path)  # the seal was checked at opening; the file has not left data/
+    accounts = _read(z, "accounts.json")
+    here = {r["username"].lower() for r in ctx.conn.execute("SELECT username FROM users")}
+    passwords = auth.hashed_temp_passwords([a["username"] for a in accounts if a["username"].lower() not in here])  # before the first write
+    point = restorepoints.before(ctx, "avant-import")  # D-B-104
     user_map, created = {}, []
-    for a in _read(z, "accounts.json"):
+    for a in accounts:
         row = ctx.conn.execute("SELECT id FROM users WHERE username = ?", (a["username"],)).fetchone()
         if row:
             user_map[a["id"]] = row["id"]
             continue
-        temp = auth.generate_temp_password()
+        temp, hashed = passwords[a["username"]]
         cols = {r[1] for r in ctx.conn.execute("PRAGMA table_info(users)")}
         values = {k: v for k, v in a.items() if k in cols and k not in ("id", "is_admin") and k not in SECRET_USER_COLS}
-        values.update(password_hash=auth.hash_password(temp), must_change_password=1, is_admin=0,
+        values.update(password_hash=hashed, must_change_password=1, is_admin=0,
                       created_at=values.get("created_at") or db.utc_now())
         user_map[a["id"]] = ctx.conn.execute('INSERT INTO users ({}) VALUES ({})'.format(
             ",".join('"{}"'.format(k) for k in values), ",".join("?" * len(values))), list(values.values())).lastrowid

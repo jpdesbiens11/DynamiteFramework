@@ -186,7 +186,7 @@ class PasswordResetTest(unittest.TestCase):
 
     def test_05_own_email_and_guest_never_reset(self):
         self.enable()
-        me = self.admin.put("/api/me/email", {"email": "admin@exemple.ca"})
+        me = self.admin.put("/api/me/email", {"email": "admin@exemple.ca", "password": "admin"})
         self.assertEqual(me["email"], "admin@exemple.ca")
         self.assertEqual(self.admin.get("/api/me/email")["email"], "admin@exemple.ca")
         with db.connect() as conn:

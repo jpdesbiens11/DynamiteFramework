@@ -47,11 +47,12 @@ def present(conn, pid):
 
 def _existing(conn, pid):
     """The Space's tree in the file format (refs F<number>) and {ref: function id}."""
+    from core.starter_diamond import SpaceTree
     from core.starter_export_more import diamond as export
     functions = export(conn, pid, {}, set(), BIG)["functions"]
     ids = {"F{}".format(r["number"]): r["id"] for r in
            conn.execute("SELECT id, number FROM diamond_functions WHERE project_id = ? AND archived = 0", (pid,))}
-    return functions, ids
+    return SpaceTree(functions), ids
 
 
 def _auto_rows(conn, pid):
@@ -72,6 +73,7 @@ def plan(conn, pid, raw, members, mode="add"):
            "counts": what will be created, "kept": {section: count already in the Space}, "dropped": {what: count}}."""
     from core import starter_diamond as SD
     d = dict(raw.get("diamond") or {})
+    SD.check_codes(d)
     have = present(conn, pid) if mode == "add" else {k: 0 for k in SECTIONS}
     if mode == "replace" and not d.get("story"):
         have["story"] = present(conn, pid)["story"]  # the Storyline stays when the file has none

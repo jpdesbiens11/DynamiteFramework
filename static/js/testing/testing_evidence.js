@@ -50,10 +50,11 @@
         ev.preventDefault();
         error.textContent = "";
         try {
-          for (const r of rows) {
+          for (const r of rows.filter((x) => !x.saved)) {  // a second try sends only what was refused
             const body = { name: r.name.value, link: r.link.value, size: r.file ? r.file.size : null };
             if (replaceOf) await api.post(url("/evidence/" + replaceOf.id + "/link"), body);
             else await api.post(url("/evidence/link"), Object.assign(body, { note: note.value }));
+            r.saved = r.name.disabled = r.link.disabled = true;
           }
           toast(rows.length > 1 ? rows.length + " liens réseau enregistrés." : "Lien réseau enregistré.", "success");
           finish();
@@ -69,7 +70,7 @@
         field("Emplacement réseau (open local folder)", r.link, "Tel que l'équipe l'ouvre dans l'Explorateur ou le Finder, ex. \\\\serveur\\partage\\… ou S:\\Essais\\…"))),
       !replaceOf ? field("Note", note) : null, error,
       el("div", { class: "form-actions" },
-        el("button", { type: "button", class: "btn", onclick: () => (reloadAfter ? finish() : close()) }, "Annuler"),
+        el("button", { type: "button", class: "btn", onclick: () => (reloadAfter || rows.some((r) => r.saved) ? finish() : close()) }, "Annuler"),
         el("button", { type: "submit", class: "btn btn-primary" }, rows.length > 1 ? "Enregistrer les liens" : "Enregistrer le lien")));
       close = modal(replaceOf ? "Nouvelle version sur le réseau" : "Fichier sur le réseau", form);
     }

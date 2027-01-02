@@ -66,7 +66,7 @@ def api_set(ctx):
     if comment_id is not None:
         if not conn.execute("SELECT 1 FROM agile_comments WHERE id = ? AND issue_id = ?",
                             (comment_id, row["id"])).fetchone():
-            raise ApiError(404, "Commentaire introuvable sur ce ticket.")
+            raise ApiError(404, "Commentaire introuvable sur ce ticket. Correctif : rechargez la page ; il a peut-être été supprimé.")
         origin = "reprise du commentaire #{}".format(comment_id)
     changed = write(ctx, row, value, origin)
     if changed:

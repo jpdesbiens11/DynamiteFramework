@@ -44,6 +44,7 @@
     } });
     async function send(dry) {
       if (!area.value.trim()) { toast("Collez ou chargez d'abord un script.", "error"); return; }
+      if (!dry && !confirm("Appliquer ces règles d'accès ? Les comptes et les droits par Space changent aussitôt.")) return;
       try {
         const res = await api.post("/api/admin/access-rules", { text: area.value, dry_run: dry });
         clear(out);

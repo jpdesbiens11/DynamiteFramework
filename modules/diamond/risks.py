@@ -14,7 +14,7 @@ import io
 
 from core import audit, db, validate
 from core.errors import ApiError
-from core.files import RawFile
+from core.files import RawFile, csv_cell
 
 from . import actions as ACT
 from . import functions as F
@@ -250,7 +250,7 @@ def api_export(ctx):
                 "Stratégie", "Action", "Responsable", "Échéance", "Status", "P résiduelle", "I résiduel", "Score résiduel",
                 "Fonction", "À détailler dans le DFMEA", "Ticket Agile", "Notes"])
     for r in rows(ctx.conn, pid):
-        w.writerow(["R-{}".format(r["number"]), r["title"], r["cause"], r["consequence"], CATEGORIES.get(r["category"], r["category"]),
+        w.writerow(csv_cell(v) for v in ["R-{}".format(r["number"]), r["title"], r["cause"], r["consequence"], CATEGORIES.get(r["category"], r["category"]),
                     PHASES.get(r["phase"], ""), r["probability"], r["impact"], r["score"], r["level"]["label"],
                     RESPONSES.get(r["response"], "") if r["response"] else "", r["action"], r["owner_name"] or "", r["due_date"],
                     STATUSES.get(r["status"], r["status"]), r["residual_p"] or "", r["residual_i"] or "", r["residual_score"] or "",

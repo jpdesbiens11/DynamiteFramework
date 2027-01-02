@@ -32,6 +32,7 @@ import io
 import re
 import unicodedata
 import zipfile
+import zlib
 
 from core import audit, uploads, validate
 from core.errors import ApiError
@@ -111,7 +112,11 @@ def read_zip(data):
             continue
         if info.file_size > MAX_FILE_MB * 1048576:
             raise ApiError(413, "« {} » fait plus de {} Mo.".format(name, MAX_FILE_MB))
-        body = z.read(info)
+        try:
+            body = z.read(info)
+        except (zipfile.BadZipFile, zlib.error, EOFError, RuntimeError, NotImplementedError):
+            raise ApiError(415, "« {} » est illisible dans le .zip : archive protégée par un mot de passe, ou abîmée. Correctif : refaites "
+                                "un .zip ordinaire, sans mot de passe, et importez-le.".format(name))
         if ext == ".json":  # 0.60.131 (D-O-144): the AI's answer, read (was left aside in 0.60.129)
             got, said = J.read(name, body)
             cards += got

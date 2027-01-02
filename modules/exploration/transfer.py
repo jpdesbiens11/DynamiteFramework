@@ -11,7 +11,7 @@ import io
 
 from core import backup, db, uploads
 from core.errors import ApiError
-from core.files import RawFile
+from core.files import RawFile, csv_cell, csv_text
 
 from . import countries, critical, fields, nonhr, people as people_mod, plan, xlsx
 
@@ -199,7 +199,7 @@ def export_csv(conn, project_id):
     writer = csv.writer(out, lineterminator="\r\n")
     writer.writerow([h for h, _ in COLUMNS])
     for t in tasks:
-        writer.writerow([t["code"], t["phase"], t["title"], t["description"], _owner_label(t), t["country"],
+        writer.writerow(csv_cell(v) for v in [t["code"], t["phase"], t["title"], t["description"], _owner_label(t), t["country"],
                          t["skill"], t["effort_hours"] if t["effort_hours"] is not None else "", ", ".join(t["predecessors"]), t["duration_weeks"], t["start_date"] or "", t["start"],
                          t["end"], t["status_label"], t["progress"], t["note"], "" if t["unrated"] else t["cost"], t["non_hr"], *_buy(t)])
     return out.getvalue()
@@ -239,7 +239,7 @@ def read_file(data, filename=""):
         try:
             sheets = xlsx.read(data)
         except xlsx.XlsxError as exc:
-            raise ApiError(400, "{} Correctif : enregistrez le fichier au format .xlsx (Classeur Excel).".format(exc))
+            raise ApiError(400, exc.fixed("enregistrez le fichier au format .xlsx (Classeur Excel)."))
         name = next((n for n in sheets if plan.norm(n) == "plan"), None) or next(iter(sheets), None)
         table = sheets.get(name) or []
         readme = next((sheets[n] for n in sheets if plan.norm(n) in ("lisez-moi", "readme", "parametres")), [])
@@ -256,7 +256,8 @@ def read_file(data, filename=""):
             except UnicodeDecodeError:
                 continue
         first = text.splitlines()[0] if text and text.splitlines() else ""
-        table = list(csv.reader(io.StringIO(text or ""), delimiter=";" if first.count(";") > first.count(",") else ","))
+        table = [[csv_text(cell) for cell in row] for row in
+                 csv.reader(io.StringIO(text or ""), delimiter=";" if first.count(";") > first.count(",") else ",")]
     header_at = next((i for i, row in enumerate(table[:10])
                       if {"code", "title"} <= set(_map_headers(row).values())), None)
     if header_at is None:
@@ -269,12 +270,21 @@ def read_file(data, filename=""):
         for i, cell in enumerate(row[:len(mapping)]):
             key = mapping.get(i)
             if key and key not in values:
-                values[key] = str(cell or "").strip()
+                values[key] = _share(cell) if key == "progress" and isinstance(cell, xlsx.Percent) else str(cell or "").strip()
         if any(values.values()):
             rows.append((offset, values))
     if len(rows) > plan.MAX_TASKS:
-        raise ApiError(413, "{} tasks au maximum ({} lues).".format(plan.MAX_TASKS, len(rows)))
+        raise ApiError(413, "{} tasks au maximum ({} lues). Correctif : partagez le fichier entre plusieurs Spaces."
+                            .format(plan.MAX_TASKS, len(rows)))
     return rows, start, costs
+
+
+def _share(cell):
+    """A cell shown as a percentage: 0.25 is « 25 % », 1 is « 100 % »."""
+    try:
+        return "{:g} %".format(float(cell) * 100)
+    except ValueError:  # empty, or a text in a cell of that format
+        return str(cell).strip()
 
 
 def _progress(text):
@@ -283,7 +293,7 @@ def _progress(text):
         value = float(raw) if raw else 0.0
     except ValueError:
         return text
-    return value * 100 if 0 < value < 1 and "." in raw else value
+    return value * 100 if 0 < value < 1 and "." in raw and "%" not in str(text) else value
 
 
 def validate_rows(conn, project_id, rows):
@@ -320,10 +330,11 @@ def validate_rows(conn, project_id, rows):
         clean["owner_id"] = owner
         clean["assignee_id"] = person["id"] if person else None
         if not clean.get("title"):
-            report.append(dict(entry, action="refusée", detail="Nom de task (colonne « Task ») manquant."))
+            report.append(dict(entry, action="refusée", detail="Nom de task (colonne « Task ») manquant. Correctif : remplissez la cellule."))
             continue
         if clean["code"] in seen:
-            report.append(dict(entry, action="refusée", detail="ID {} en double dans le fichier.".format(clean["code"])))
+            report.append(dict(entry, action="refusée", detail="ID {} en double dans le fichier. "
+                               "Correctif : donnez un autre ID à une des deux lignes.".format(clean["code"])))
             continue
         seen.add(clean["code"])
         kept = tuple(k for k in OPTIONAL if k not in values  # 0.60.137: an older file keeps country, skill, effort
@@ -352,7 +363,7 @@ def import_plan(ctx, project_id, data, dry_run):
         plan.schedule([dict(t, predecessors=plan.split_codes(t["predecessors"])) for _, t in tasks],
                       start or dt.date.today())
     except plan.PlanError as exc:
-        problems.append("{} Correctif : corrigez la colonne Prédécesseurs.".format(exc))
+        problems.append(str(exc))
     existing = {r["code"]: r for r in conn.execute("SELECT * FROM exploration_tasks WHERE project_id = ?",
                                                    (project_id,)).fetchall()}
     cols = ("phase", "title", "description", "owner_id", "duration_weeks", "start_date", "predecessors",
@@ -426,6 +437,6 @@ def api_import(ctx):
     if upload is None or not upload.data:
         raise ApiError(400, "Aucun fichier reçu. Correctif : choisissez un fichier .xlsx ou .csv.")
     if len(upload.data) > xlsx.MAX_BYTES:
-        raise ApiError(413, "Fichier de plus de 10 Mo.")
+        raise ApiError(413, "Fichier de plus de 10 Mo. Correctif : retirez les images et les feuilles inutiles, puis réessayez.")
     dry = str((ctx.query or {}).get("dry_run", "1")) not in ("0", "false", "non")
     return import_plan(ctx, project_id, upload.data, dry)

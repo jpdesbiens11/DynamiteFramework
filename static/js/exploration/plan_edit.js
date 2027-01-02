@@ -42,6 +42,7 @@
     let dragged = null;
     function dropAt(target, phase) {
       if (dragged === null) return;
+      if (target === dragged) { dragged = null; return; }  // dropped where it was taken
       const next = order.map((x) => Object.assign({}, x));
       const from = next.findIndex((x) => x.id === dragged);
       const [item] = next.splice(from, 1);

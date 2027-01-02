@@ -1,7 +1,7 @@
 """Definitions and acronyms of the platform (D-A-037).
 
-Source of truth: the central lists « definition » and « acronym » (lists.py, Testing → Listes, edited by the TESTING
-Space admins and the administrators). From them:
+Source of truth: the central lists « definition » and « acronym » (lists.py, Testing → Listes, edited by the Admins
+of the reference Space and the administrators). From them:
   * three Dynamite pages of the « Base de connaissances (BDC) » (DEMO): Definitions, Acronyms and the French
     translation of the English terms (D-B-085) -- regenerated after every change, left alone once edited by hand;
   * the « Definitions and Conventions » and « Acronyms » sections of the Word exports of Goldmine and Testing.
@@ -81,8 +81,8 @@ def docx_sections(conn, d, lang, heading, def_rows):
 def _intro(what):
     from modules.help.headlamp import _link, _p, _panel
     return _panel("warning", _p("Page générée depuis la liste centrale « {} » (".format(what),
-                                _link("Testing → Listes", "#/testing/lists"), ") : modifiez-la là (Admin du Space TESTING), "
-                                "la page et les exports Word suivent. Une modification faite ici arrête la mise à jour."))
+                                _link("Testing → Listes", "#/testing/lists"), ") : modifiez-la là (un administrateur, "
+                                "ou un Admin du Space de référence), la page et les exports Word suivent. Une modification faite ici arrête la mise à jour."))
 
 
 def definitions_page(defs):

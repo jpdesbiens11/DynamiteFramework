@@ -24,6 +24,7 @@ STATUS_ALIASES = {"a faire": "todo", "todo": "todo", "to do": "todo", "planifie"
 CODE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,19}$")
 MAX_TASKS = 500
 MAX_WEEKS = 520
+YEARS = (1900, 2200)  # dates outside are typing mistakes, and the ends computed from them would not exist
 
 
 def norm(text):
@@ -40,6 +41,12 @@ def status_key(value):
 
 
 def parse_date(value):
+    """A date of the plan, or None when it is empty, malformed or outside YEARS."""
+    day = _read_date(value)
+    return day if day and YEARS[0] <= day.year <= YEARS[1] else None
+
+
+def _read_date(value):
     value = str(value or "").strip()[:10]
     if not value:
         return None
@@ -69,7 +76,7 @@ def access(ctx, minimum="reader"):
 
 
 def log(ctx, action, object_id, details=None):
-    audit.log_action(ctx.conn, ctx.user["id"], action, "exploration", object_id, details, ctx.ip)
+    audit.log_action(ctx.conn, ctx.user["id"], action, "exploration", object_id, details, ctx.ip, project_id=pid(ctx))
 
 
 def members(conn, project_id):
@@ -107,7 +114,7 @@ def schedule(tasks, plan_start):
     for t in tasks:
         unknown = [p for p in t["predecessors"] if p not in by_code]
         if unknown:
-            raise PlanError("{} : prédécesseur(s) inconnu(s) {}.".format(t["code"], ", ".join(unknown)))
+            raise PlanError("{} : prédécesseur(s) inconnu(s) {}. Correctif : corrigez « Predecessors ».".format(t["code"], ", ".join(unknown)))
     result, state = {}, {}
 
     def visit(code, trail):
@@ -115,7 +122,7 @@ def schedule(tasks, plan_start):
             return result[code]
         if state.get(code) == "open":
             loop = trail[trail.index(code):] + [code]
-            raise PlanError("Boucle de prédécesseurs : {}.".format(" → ".join(loop)))
+            raise PlanError("Boucle de prédécesseurs : {}. Correctif : retirez un de ces liens de « Predecessors ».".format(" → ".join(loop)))
         state[code] = "open"
         task = by_code[code]
         start = parse_date(task.get("start_date")) or plan_start
@@ -183,7 +190,8 @@ def api_set_start(ctx):
     project_id, _ = access(ctx, "admin")
     start = parse_date(ctx.body.get("start_date"))
     if start is None:
-        raise ApiError(400, "Date de début invalide. Correctif : AAAA-MM-JJ.")
+        raise ApiError(400, "Date de début « {} » refusée. Correctif : AAAA-MM-JJ, de {} à {}.".format(
+            str(ctx.body.get("start_date") or "")[:20], *YEARS))
     set_start(ctx.conn, project_id, start)
     log(ctx, "exploration_plan_start", project_id, {"start_date": start.isoformat()})
     return {"ok": True}
@@ -197,7 +205,7 @@ def api_settings(ctx):
     edits.check(ctx.conn, was, ctx.body, critical.read_settings(ctx.conn, project_id))
     values = critical.clean_settings(ctx.body)
     if not values:
-        raise ApiError(400, "Aucun réglage reçu.")
+        raise ApiError(400, "Aucun réglage reçu. Correctif : changez une valeur, puis enregistrez.")
     if plan_start(ctx.conn, project_id) is None:
         set_start(ctx.conn, project_id, next_monday())
     ctx.conn.execute("UPDATE exploration_plans SET {}, updated_at = ? WHERE project_id = ?".format(
@@ -234,17 +242,18 @@ def clean(body, people, current=None, extra=None):
         if name in body:
             value = str(body.get(name) or "").strip()
             if len(value) > limit:
-                raise ApiError(400, "{} : {} caractères au maximum.".format(name, limit))
+                raise ApiError(400, "{} : {} caractères au maximum ({} reçus). Correctif : raccourcissez le texte."
+                                    .format(LABELS[name], limit, len(value)))
             out[name] = value
     if "title" in out and not out["title"]:
-        raise ApiError(400, "Le nom de la task est obligatoire.")
+        raise ApiError(400, "Le nom de la task est obligatoire. Correctif : tapez un nom.")
     if "owner_id" in body:
         owner = body.get("owner_id")
         if owner in (None, ""):
             out["owner_id"] = None
         elif not any(p["id"] == owner for p in people) and not (current is not None and current["owner_id"] == owner):
             # 0.60.138: the owner already there stays allowed (an account made inactive since)
-            raise ApiError(400, "Le responsable doit être un membre du projet.")
+            raise ApiError(400, "Le responsable doit être un membre du projet. Correctif : choisissez-le dans la liste, ou ajoutez-le au Space.")
         else:
             out["owner_id"] = owner
     if "duration_weeks" in body:
@@ -253,13 +262,14 @@ def clean(body, people, current=None, extra=None):
         except ValueError:
             raise ApiError(400, "Durée invalide. Correctif : un nombre de semaines (0 = milestone).")
         if not 0 <= weeks <= MAX_WEEKS:
-            raise ApiError(400, "Durée hors limites (0 à {} semaines).".format(MAX_WEEKS))
+            raise ApiError(400, "Durée « {} » hors limites (0 à {} semaines). Correctif : vérifiez le nombre de semaines.".format(
+                str(body.get("duration_weeks"))[:60], MAX_WEEKS))
         out["duration_weeks"] = weeks
     if "start_date" in body:
         raw = body.get("start_date")
         start = parse_date(raw)
         if raw not in (None, "") and start is None:
-            raise ApiError(400, "Début imposé invalide. Correctif : AAAA-MM-JJ ou vide.")
+            raise ApiError(400, "Début imposé « {} » refusé. Correctif : AAAA-MM-JJ, de {} à {}, ou vide.".format(str(raw)[:20], *YEARS))
         out["start_date"] = start.isoformat() if start else None
     if "predecessors" in body:
         raw = body.get("predecessors")
@@ -274,7 +284,7 @@ def clean(body, people, current=None, extra=None):
         try:
             progress = int(round(float(str(body.get("progress") or 0).replace("%", "").replace(",", "."))))
         except ValueError:
-            raise ApiError(400, "Avancement invalide (0 à 100).")
+            raise ApiError(400, "Avancement « {} » invalide. Correctif : un nombre de 0 à 100.".format(str(body.get("progress"))[:60]))
         out["progress"] = max(0, min(100, progress))
     if out.get("status") == "done" and "progress" not in out:
         out["progress"] = 100
@@ -298,11 +308,12 @@ def check_plan(conn, project_id, changed_id=None, values=None):
         r["predecessors"] = [renamed.get(c, c) for c in split_codes(r["predecessors"])]
     codes = [r["code"] for r in rows]
     if len(codes) != len(set(codes)):
-        raise ApiError(409, "Cet ID de task existe déjà dans le plan.")
+        raise ApiError(409, "Cet ID de task existe déjà dans le plan : « {} ». Correctif : tapez-en un autre."
+                       .format(next(c for c in codes if codes.count(c) > 1)))
     try:
         schedule(rows, dt.date.today())
     except PlanError as exc:
-        raise ApiError(409, "{} Correctif : corrigez la colonne Prédécesseurs.".format(exc))
+        raise ApiError(409, str(exc))
 
 
 def _task(ctx, project_id):
@@ -310,7 +321,7 @@ def _task(ctx, project_id):
     row = ctx.conn.execute("SELECT * FROM exploration_tasks WHERE id = ? AND project_id = ?",
                            (task_id, project_id)).fetchone()
     if row is None:
-        raise ApiError(404, "Task introuvable.")
+        raise ApiError(404, "Task introuvable. Correctif : rechargez le plan ; elle a peut-être été retirée.")
     return row
 
 
@@ -333,7 +344,7 @@ def api_create(ctx):
     conn = ctx.conn
     count = conn.execute("SELECT COUNT(*) FROM exploration_tasks WHERE project_id = ?", (project_id,)).fetchone()[0]
     if count >= MAX_TASKS:
-        raise ApiError(409, "{} tasks au maximum par plan.".format(MAX_TASKS))
+        raise ApiError(409, "{} tasks au maximum par plan. Correctif : retirez des tasks, ou continuez dans un autre Space.".format(MAX_TASKS))
     body = dict(ctx.body)
     if not str(body.get("code") or "").strip():
         body["code"] = next_code(conn, project_id)
@@ -344,7 +355,7 @@ def api_create(ctx):
                   **fields.follow_assignee(body, clean(body, members(conn, project_id), None, fields.extra(conn, project_id)),
                                            fields.assignees(conn, project_id)))
     if not values.get("title"):
-        raise ApiError(400, "Le nom de la task est obligatoire.")
+        raise ApiError(400, "Le nom de la task est obligatoire. Correctif : tapez un nom.")
     check_plan(conn, project_id, None, values)
     position = count
     if body.get("position") is not None:  # D-A-041: explicit place in the plan (0 = first)
@@ -395,7 +406,7 @@ def api_update(ctx):
     wanted = set(ctx.body) - {"position"}
     if not admin and (not owner or wanted - set(FOLLOW_UP) or "position" in ctx.body):
         raise ApiError(403, "Seul le responsable de la task (status, avancement, note) ou un administrateur "
-                            "(tout le plan) peut la modifier.")
+                            "(tout le plan) peut la modifier. Correctif : demandez-le à l'un d'eux.")
     extra = fields.extra(conn, project_id)
     changes = fields.follow_assignee(ctx.body, clean(ctx.body, members(conn, project_id), row, extra), extra["assignees"],
                                      row["country"])
@@ -443,11 +454,12 @@ def api_reorder(ctx):
     rows = {r["id"]: r for r in conn.execute("SELECT id, code, phase FROM exploration_tasks WHERE project_id = ?",
                                               (project_id,)).fetchall()}
     if not isinstance(order, list) or not all(isinstance(x, dict) for x in order):
-        raise ApiError(400, "Ordre attendu : une liste {id, phase} de toutes les tasks du plan.")
+        raise ApiError(400, "Ordre attendu : une liste {id, phase} de toutes les tasks du plan. "
+                            "Correctif : rechargez la page et refaites le déplacement.")
     try:
         ids = [int(x.get("id")) for x in order]
     except (TypeError, ValueError):
-        raise ApiError(400, "Ordre : chaque élément doit porter l'id numérique d'une task.")
+        raise ApiError(400, "Ordre : chaque élément doit porter l'id numérique d'une task. Correctif : rechargez la page et refaites le déplacement.")
     missing, unknown = sorted(set(rows) - set(ids)), sorted(set(ids) - set(rows))
     if missing or unknown or len(ids) != len(set(ids)):
         raise ApiError(409, "Le plan a changé pendant l'édition ({} task(s) absente(s), {} inconnue(s) ou en double). "
@@ -457,7 +469,7 @@ def api_reorder(ctx):
     for pos, (tid, item) in enumerate(zip(ids, order)):
         phase = " ".join(str(item.get("phase", rows[tid]["phase"]) or "").split())
         if len(phase) > 80:
-            raise ApiError(400, "Phase « {}… » trop longue : 80 caractères au maximum.".format(phase[:30]))
+            raise ApiError(400, "Phase « {}… » trop longue : 80 caractères au maximum. Correctif : raccourcissez-la.".format(phase[:30]))
         if phase != rows[tid]["phase"]:
             phases_changed.append(rows[tid]["code"])
             conn.execute("UPDATE exploration_tasks SET position = ?, phase = ?, updated_by = ?, updated_at = ? WHERE id = ?",

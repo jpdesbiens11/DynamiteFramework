@@ -38,7 +38,7 @@ def _code(value, mapping, label):
     for code, text in mapping.items():
         if value.casefold() == text.casefold():
             return code
-    raise ApiError(400, "{} « {} » inconnu(e). Valeurs acceptées : {}.".format(label, value[:60], ", ".join(mapping.values())))
+    raise ApiError(400, "{} « {} » inconnu(e). Correctif : une valeur parmi {}.".format(label, value[:60], ", ".join(mapping.values())))
 
 
 def _location_code(conn, value):
@@ -58,20 +58,21 @@ def clean(body, current=None, conn=None):
         value = body[field]
         value = "" if value is None else value
         if not isinstance(value, str):
-            raise ApiError(400, "Champ « {} » : texte attendu.".format(LABELS[field]))
+            raise ApiError(400, "Champ « {} » : texte attendu. Correctif : tapez un texte.".format(LABELS[field]))
         value = value.strip()
         if field in LIMITS and len(value) > LIMITS[field]:
-            raise ApiError(400, "Champ « {} » : {} caractères au maximum ({} reçus).".format(LABELS[field], LIMITS[field], len(value)))
+            raise ApiError(400, "Champ « {} » : {} caractères au maximum ({} reçus). Correctif : raccourcissez-le."
+                           .format(LABELS[field], LIMITS[field], len(value)))
         if field == "subject":
             value = _code(value, SUBJECTS, "Subject")
         if field == "category":
             value = _code(value, CATEGORIES, "Category")
         if field == "status" and value not in STATUSES:
-            raise ApiError(400, "Status « {} » inconnu. Valeurs acceptées : {}.".format(value[:40], ", ".join(STATUSES)))
+            raise ApiError(400, "Status « {} » inconnu. Correctif : une valeur parmi {}.".format(value[:40], ", ".join(STATUSES)))
         if field == "method":
             letters = re.sub(r"[\s,;+/]", "", value.upper())
             if any(ch not in "IADT" for ch in letters):
-                raise ApiError(400, "Method « {} » inconnue : lettres I, A, D, T (ex. « T » ou « AT »).".format(value[:10]))
+                raise ApiError(400, "Method « {} » inconnue. Correctif : lettres I, A, D, T (ex. « T » ou « AT »).".format(value[:10]))
             value = "".join(ch for ch in "IADT" if ch in letters)
         if field in ("location", "equipment", "functions") and conn is not None:  # D-B-082: central lists only
             kind = {"location": "location", "equipment": "equipment", "functions": "function"}[field]
@@ -80,7 +81,7 @@ def clean(body, current=None, conn=None):
             value = lists.check(conn, kind, value, current[field] if current is not None else "", single=field == "location")
         out[field] = value
     if "title" in out and not out["title"]:
-        raise ApiError(400, "Le titre du test est obligatoire.")
+        raise ApiError(400, "Le titre du test est obligatoire. Correctif : tapez un titre.")
     return out
 
 
@@ -89,11 +90,11 @@ def space(ctx, minimum="reader"):
     key = str(ctx.query.get("space") or (ctx.body or {}).get("space") or catalog.ref_key(ctx.conn)).strip().upper()
     row = ctx.conn.execute("SELECT id, key FROM projects WHERE key = ?", (key,)).fetchone()
     if row is None:
-        raise ApiError(404, "Space « {} » introuvable. Correctif : choisissez un Space de la liste de Testing.".format(key[:20]))
+        raise ApiError(404, "Space « {} » introuvable ou non accessible. Correctif : choisissez un Space de la liste de Testing.".format(key[:20]))
     if row["id"] == catalog.project_id(ctx.conn):  # the reference Space (DEMO; TESTING before 0.60.41)
         reference.join(ctx, row["id"], "testing_joined")
     elif permissions.project_role(ctx.conn, ctx.user, row["id"]) is None:
-        raise ApiError(404, "Space « {} » introuvable ou non accessible.".format(key[:20]))
+        raise ApiError(404, "Space « {} » introuvable ou non accessible. Correctif : choisissez un Space de la liste de Testing.".format(key[:20]))
     if minimum == "editor":
         permissions.require_project_role(ctx.conn, ctx.user, row["id"], "editor")
     catalog.base(ctx.conn, row["id"], ctx.user["id"])
@@ -104,15 +105,16 @@ def _row(conn, pid, test_id):
     row = conn.execute("SELECT * FROM testing_tests WHERE project_id = ? AND test_id = ?",
                        (pid, str(test_id or "").upper())).fetchone()
     if row is None:
-        raise ApiError(404, "Test « {} » introuvable dans cette Test Base.".format(str(test_id)[:40]))
+        raise ApiError(404, "Test « {} » introuvable dans cette Test Base. Correctif : cherchez-le dans la liste des tests."
+                            .format(str(test_id)[:40]))
     return row
 
 
-def _visible_requirements(conn, user, pid=None):
+def _visible_requirements(conn, user, pid=None, own=False):
     """{test_id: [{key, title, status, external_id}]} for the requirements of the Space (D-B-097: its own base), or
-    of every Space the user sees for the reference catalogue."""
+    of every Space the user sees for the reference catalogue (`own`: of that Space only, also there)."""
     projects = {p["id"]: p["key"] for p in permissions.visible_projects(conn, user)}
-    if pid is not None and pid != catalog.project_id(conn):
+    if pid is not None and (own or pid != catalog.project_id(conn)):
         projects = {k: v for k, v in projects.items() if k == pid}
     out = {}
     if not projects:
@@ -222,13 +224,14 @@ def create(ctx, pid, body):
     fields = clean(body, None, ctx.conn)
     for need in ("title", "subject"):
         if not fields.get(need):
-            raise ApiError(400, "Champ « {} » obligatoire pour un nouvel test.".format(LABELS[need]))
+            raise ApiError(400, "Champ « {} » obligatoire pour un nouveau test. Correctif : remplissez-le.".format(LABELS[need]))
     fields.setdefault("category", "custom")
     fields.setdefault("status", "Draft")
     test_id = str(body.get("test_id") or "").strip().upper()
     if test_id:
         if not catalog.ID_RE.match(test_id) or len(test_id) > 30:
-            raise ApiError(400, "Identifiant « {} » invalide : lettres, chiffres et tirets, ex. TST-CUS-30.".format(test_id[:40]))
+            raise ApiError(400, "Identifiant « {} » invalide. Correctif : lettres, chiffres et tirets, 30 caractères au plus, ex. TST-CUS-30."
+                                .format(test_id[:40]))
         if ctx.conn.execute("SELECT 1 FROM testing_tests WHERE project_id = ? AND test_id = ?", (pid, test_id)).fetchone():
             raise ApiError(409, "Le test {} existe déjà. Correctif : ouvrez sa fiche pour le modifier.".format(test_id))
     else:
@@ -302,7 +305,8 @@ def api_import(ctx):
     pid, _key = space(ctx, "editor")
     mode = ctx.body.get("mode") or "apply"
     if mode not in ("preview", "apply"):
-        raise ApiError(400, "Mode d'import « {} » inconnu (preview ou apply).".format(str(mode)[:20]))
+        raise ApiError(400, "Mode d'import « {} » inconnu (preview ou apply). Correctif : rechargez la page, puis recommencez l'import."
+                            .format(str(mode)[:20]))
     rows = csv_io._read_csv_body(ctx, ["test_id", "title"])
     report = []
     db.begin_write(ctx.conn)

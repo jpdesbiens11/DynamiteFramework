@@ -27,7 +27,7 @@ def _kt(ctx, pid):
     row = ctx.conn.execute("SELECT * FROM tools_kt WHERE id = ? AND project_id = ?",
                            (validate.int_param(ctx.params, "kid"), pid)).fetchone()
     if row is None:
-        raise ApiError(404, "Analyse Kepner-Tregoe introuvable dans ce Space.")
+        raise ApiError(404, "Analyse Kepner-Tregoe introuvable dans ce Space. Correctif : choisissez-la dans la liste des analyses.")
     return row
 
 
@@ -123,7 +123,7 @@ def api_update(ctx):
     if body.get("status") == "decided":
         alt = int(body.get("decision_alt_id") or 0)
         if not ctx.conn.execute("SELECT 1 FROM tools_kt_alts WHERE id = ? AND kt_id = ?", (alt, row["id"])).fetchone():
-            raise ApiError(400, "Choisissez l'alternative retenue.")
+            raise ApiError(400, "Aucune alternative retenue. Correctif : choisissez-la dans la liste « Alternative retenue ».")
         changes.update(status="decided", decision_alt_id=alt, decision_note=_text(body, "decision_note", "Rationale", 4000))
     if changes:
         ctx.conn.execute("UPDATE tools_kt SET {} WHERE id = ?".format(", ".join("{} = ?".format(k) for k in changes)),
@@ -138,7 +138,7 @@ def _weight(body):
     except (TypeError, ValueError):
         weight = 0
     if not 1 <= weight <= 10:
-        raise ApiError(400, "Poids d'un VEUT : entier de 1 à 10.")
+        raise ApiError(400, "Poids « {} » refusé pour un VEUT. Correctif : un nombre entier de 1 à 10.".format(str(body.get("weight"))[:60]))
     return weight
 
 
@@ -152,14 +152,15 @@ def api_criterion(ctx):
     if cid is None:
         kind = body.get("kind")
         if kind not in KINDS:
-            raise ApiError(400, "Type de critère : DOIT (must) ou VEUT (want).")
+            raise ApiError(400, "Type de critère « {} » inconnu. Correctif : DOIT (must) ou VEUT (want).".format(str(kind)[:60]))
         issue_id = None
         if body.get("issue_number"):
             found = ctx.conn.execute(
                 "SELECT i.id, i.title FROM agile_issues i JOIN agile_issue_types t ON t.id = i.type_id AND t.is_requirement = 1 "
                 "WHERE i.project_id = ? AND i.number = ?", (pid, int(body["issue_number"]))).fetchone()
             if found is None:
-                raise ApiError(400, "Requirement ou besoin Goldmine introuvable dans ce Space.")
+                raise ApiError(400, "Requirement ou besoin Goldmine introuvable dans ce Space. "
+                                    "Correctif : choisissez-le dans la liste, ou tapez le critère.")
             issue_id = found["id"]
             body = dict(body, text=body.get("text") or found["title"])
         ctx.conn.execute("INSERT INTO tools_kt_criteria (kt_id, kind, text, weight, issue_id, position) VALUES (?, ?, ?, ?, ?, "
@@ -170,7 +171,7 @@ def api_criterion(ctx):
     else:
         crit = ctx.conn.execute("SELECT * FROM tools_kt_criteria WHERE id = ? AND kt_id = ?", (int(cid), row["id"])).fetchone()
         if crit is None:
-            raise ApiError(404, "Critère introuvable.")
+            raise ApiError(404, "Critère introuvable. Correctif : rechargez l'analyse ; il a peut-être été retiré.")
         if body.get("delete"):
             ctx.conn.execute("DELETE FROM tools_kt_criteria WHERE id = ?", (crit["id"],))
         else:
@@ -212,16 +213,17 @@ def api_score(ctx):
                             (int(ctx.body.get("criterion_id") or 0), row["id"])).fetchone()
     alt = int(ctx.body.get("alt_id") or 0)
     if crit is None or not ctx.conn.execute("SELECT 1 FROM tools_kt_alts WHERE id = ? AND kt_id = ?", (alt, row["id"])).fetchone():
-        raise ApiError(400, "Case introuvable dans cette analyse.")
+        raise ApiError(400, "Case introuvable dans cette analyse. Correctif : rechargez-la ; le critère ou l'alternative a peut-être été retiré.")
     raw = ctx.body.get("value")
     if raw in (None, ""):
         ctx.conn.execute("DELETE FROM tools_kt_scores WHERE criterion_id = ? AND alt_id = ?", (crit["id"], alt))
     else:
         value = int(raw)
         if crit["kind"] == "must" and value not in (0, 1):
-            raise ApiError(400, "Un DOIT se note Passe (1) ou Échoue (0).")
+            raise ApiError(400, "Note « {} » refusée pour un DOIT. Correctif : Passe (1) ou Échoue (0).".format(value))
         if crit["kind"] == "want" and not 1 <= value <= 10:
-            raise ApiError(400, "Un VEUT se note de 1 à 10 (10 = la meilleure alternative sur ce critère).")
+            raise ApiError(400, "Note « {} » refusée pour un VEUT. Correctif : de 1 à 10 (10 = la meilleure alternative sur ce critère)."
+                                .format(value))
         ctx.conn.execute("INSERT INTO tools_kt_scores (criterion_id, alt_id, value, note) VALUES (?, ?, ?, ?) "
                          "ON CONFLICT(criterion_id, alt_id) DO UPDATE SET value = excluded.value, note = excluded.note",
                          (crit["id"], alt, value, _text(ctx.body, "note", "Note", 1000)))
@@ -241,12 +243,12 @@ def api_risk(ctx):
         return detail(ctx, row)
     alt = int(ctx.body.get("alt_id") or 0)
     if not ctx.conn.execute("SELECT 1 FROM tools_kt_alts WHERE id = ? AND kt_id = ?", (alt, row["id"])).fetchone():
-        raise ApiError(400, "Alternative introuvable.")
+        raise ApiError(400, "Alternative introuvable. Correctif : rechargez l'analyse ; elle a peut-être été retirée.")
     levels = []
     for name, label in (("probability", "Probabilité"), ("seriousness", "Gravité")):
         value = int(ctx.body.get(name) or 0)
         if value not in LEVELS:
-            raise ApiError(400, "{} : Faible (1), Moyenne (2) ou Élevée (3).".format(label))
+            raise ApiError(400, "{} « {} » inconnue. Correctif : Faible (1), Moyenne (2) ou Élevée (3).".format(label, value))
         levels.append(value)
     ctx.conn.execute("INSERT INTO tools_kt_risks (kt_id, alt_id, text, probability, seriousness) VALUES (?, ?, ?, ?, ?)",
                      (row["id"], alt, _text(ctx.body, "text", "Risque", 500, True), *levels))

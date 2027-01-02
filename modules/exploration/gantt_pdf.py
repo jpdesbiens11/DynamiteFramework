@@ -128,7 +128,9 @@ def totals(items, settings, country, lang):
         n = max(1, len(countries.codes(t.get("country"))))
         hours += (t.get("effort") or 0) / n
         cost += (t.get("effort") or 0) / n * (rate or 0)
-        other += (t.get("non_hr") or 0) / n
+        for x in t.get("costs") or []:
+            payers = critical.borne_by(x, countries.codes(t.get("country")))
+            other += x["amount"] / len(payers) if one in payers else 0
     W, cur = WORDS[lang], settings.get("currency") or "CAD"
     return SY.num(hours, 0, lang) + " h" + (" · {} {}".format(W["hr"], SY.money(cost, cur, lang)) if cost else "") + \
         (" · " + SY.TEXT[lang]["unrated"].format(SY.num(unrated, 0, lang)) if cost and unrated else "") + \

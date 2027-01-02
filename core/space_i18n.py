@@ -102,7 +102,7 @@ def _pid(ctx, minimum="reader"):
 
 def _require_manager(ctx, pid):
     if not permissions.is_project_manager(ctx.conn, ctx.user, pid):
-        raise ApiError(403, "Réservé aux administrateurs et à l'Admin du projet de ce Space.")
+        raise ApiError(403, "Réservé aux administrateurs et à l'Admin du projet de ce Space. Correctif : demandez à l'un d'eux.")
 
 
 def _static_known():
@@ -202,7 +202,7 @@ def _clean(raw):
     if isinstance(raw, dict):
         items = list(raw.items())
     elif isinstance(raw, list):
-        items = [(x.get("fr"), x.get("en")) if isinstance(x, dict) else tuple(x)[:2] for x in raw if isinstance(x, (dict, list, tuple))]
+        items = [(x.get("fr"), x.get("en")) if isinstance(x, dict) else (tuple(x) + (None, None))[:2] for x in raw if isinstance(x, (dict, list, tuple))]
     else:
         raise ApiError(400, "Traduction illisible. Correctif : un objet JSON {\"texte français\": \"English text\", …}.")
     out = {}

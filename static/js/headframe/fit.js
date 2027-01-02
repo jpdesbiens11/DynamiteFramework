@@ -18,7 +18,7 @@
         bar.style.width = (100 * f.advantage / top).toFixed(1) + "%";
         return el("li", { class: best(f, i) ? "hf-podium-first" : "" }, el("span", { class: "hf-rank-medal", "aria-hidden": "true" }, f.rated ? String(i + 1) : "?"), H.picto(H.areaPicto(f.area), "xl"),
           el("div", { class: "hf-podium-words" }, el("div", null, el("strong", null, f.area), best(f, i) ? el("span", { class: "hf-first" }, H.picto("flag", "s"), el("span", null, "le plus d'avantage")) : null),
-            f.rated ? el("div", { class: "hf-podium-track" }, bar, el("strong", null, H.num(f.advantage, 0))) : el("div", { class: "hf-missing" }, "À évaluer"),
+            f.rated && f.advantage === null ? el("div", { class: "hf-missing" }, "à chiffrer") : f.rated ? el("div", { class: "hf-podium-track" }, bar, el("strong", null, H.num(f.advantage, 0))) : el("div", { class: "hf-missing" }, "À évaluer"),
             el("div", { class: "hf-podium-facts muted" }, f.rated < f.steps.length ? H.sign("verify", f.rated + " étape(s) évaluée(s) sur " + f.steps.length, "s") : null, f.ground === null ? null : H.sign("target", "terrain " + f.ground + " %", "s"), f.hours ? H.sign("hours", H.num(f.hours, 0) + " h par an aujourd'hui", "s") : null,
               f.blocked ? H.sign("keep", f.blocked + " à préparer d'abord", "s", "hf-warn") : null)));
       })));
@@ -47,7 +47,7 @@
   const spot = (e) => "terrain " + e.ground.score + " % · valeur " + e.relative + " %";
 
   function map(ui) {
-    const m = ui.m, good = m.labels.fit_limits[1], rated = m.steps.filter((e) => e.ground.score !== null);
+    const m = ui.m, good = m.labels.fit_limits[1], rated = m.steps.filter((e) => e.ground.score !== null && e.relative !== null);
     const here = el("div", { class: "hf-fit-here", "aria-live": "polite" });
     const list = (steps) => { ui.memo.here = steps[0].id; DA.clear(here); here.append(el("p", null, el("strong", null, steps.length + " étapes à cet endroit")), el("ul", { class: "hf-plain" }, steps.map((e) => el("li", null,
       el("button", { type: "button", class: "hf-line", onclick: () => ui.open("steps", e.id) }, H.code(e), el("span", { class: "hf-line-name" }, e.name), el("span", { class: "muted" }, spot(e) + " · " + m.labels.fit_verdicts[e.ground.verdict])))))); };
@@ -71,11 +71,11 @@
       dot.style.top = p.y + "%";
       plot.append(dot);
     });
-    const left = m.steps.filter((e) => e.ground.score === null);
+    const codes = (words, steps) => (steps.length ? el("p", { class: "muted" }, el("span", null, words), steps.map((e) => e.code).join(", ")) : null);
     return el("section", null, el("h2", null, "Par étape"), el("figure", { class: "hf-chart" }, el("div", { class: "hf-map-frame" }, el("span", { class: "hf-map-y" }, "Valeur de l'étape"), plot, el("span", { class: "hf-map-x" }, "Qualité du terrain")),
       el("p", { class: "muted hf-fit-legend" }, [["good", null, "bon terrain"], ["careful", null, "avec prudence ou peu d'avantage"], ["blocked", null, "à préparer d'abord"]]
         .concat(plot.querySelector("small") ? [["several", "+2", "plusieurs étapes au même endroit : cliquez pour les voir"]] : []).map(([kind, more, label]) => el("span", null, el("span", { class: "hf-pin hf-pin-" + kind }, "E", more ? el("small", null, more) : null), " ", el("span", null, label)))), here,
-      left.length ? el("p", { class: "muted" }, el("span", null, "Pas encore évaluées : "), left.map((e) => e.code).join(", ")) : null));
+      codes("Pas encore évaluées : ", m.steps.filter((e) => e.ground.score === null)), codes("Valeur à chiffrer, donc pas sur la carte : ", m.steps.filter((e) => e.ground.score !== null && e.relative === null))));
   }
 
   /* ---------- the five questions, step by step ---------- */

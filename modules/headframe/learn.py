@@ -10,7 +10,7 @@ from core.errors import ApiError
 from . import api, crud  # api: loaded by name only, it reads the model that calls attach()
 from .tables import T
 
-FEW = 3  # below, « 1 person passed » would point at somebody: the count is hidden
+FEW = 3  # below, « 1 person passed » would point at somebody: the count is hidden, whoever started; nobody at all points at no one
 
 
 def attach(conn, pid, data):
@@ -28,10 +28,11 @@ def attach(conn, pid, data):
             parsed, problems = quiz.parse(t["quiz_md"]) if t["quiz_md"].strip() else ({"questions": []}, [])
             f["topic"] = {"id": t["id"], "code": t["code"], "title": t["title"], "content": t["content"], "reference": t["reference"], "quiz_md": t["quiz_md"],
                           "questions": 0 if problems else len(parsed["questions"]), "started": t["started"] if t["started"] >= FEW else None,
-                          "passed": t["passed"] if t["started"] >= FEW else None}
+                          "passed": t["passed"] if t["started"] >= FEW and not 0 < t["passed"] < FEW else None}
         f["hours_total"] = round(f["people"] * f["hours"], 1) if f["people"] is not None and f["hours"] is not None else None
         f["cost"] = round(f["hours_total"] * rate, 2) if f["hours_total"] is not None and rate is not None else None
-        f["left"] = max(0, f["people"] - (f["trained"] or 0)) if f["people"] is not None else None
+        trained = 0 if f["trained"] is None and f["status"] == "planned" else f["trained"]  # not begun: every place is still to fill; begun and not counted: unknown
+        f["left"] = max(0, f["people"] - trained) if f["people"] is not None and trained is not None else None
 
 
 def without_answers(ctx, pid, data):
@@ -70,13 +71,22 @@ def save_topic(ctx, pid, training, values):
     return topic_id
 
 
+def lesson(conn, training_id):
+    """{content, reference, quiz_md} as Training keeps them; {} when nothing is written yet."""
+    row = conn.execute("SELECT t.content, t.reference, t.quiz_md FROM training_topics t JOIN headframe_trainings f ON f.topic_id = t.id "
+                       "AND f.project_id = t.project_id WHERE f.id = ?", (training_id,)).fetchone()
+    return dict(row) if row else {}
+
+
 def api_topic(ctx):
-    """POST /trainings/<id>/topic {content, reference, quiz_md}: the lesson, kept in Training."""
+    """POST /trainings/<id>/topic {content, reference, quiz_md}: the lesson, kept in Training. One part can be emptied, not the whole lesson."""
     pid = crud.access(ctx, "editor")
     training = api.item_of(ctx, pid, T["trainings"])
     values = {k: ctx.body[k] for k in ("content", "reference", "quiz_md") if k in ctx.body}
-    if not any(str(v or "").strip() for v in values.values()):
-        raise ApiError(400, "Rien à enregistrer. Correctif : écrivez le contenu, un lien ou un test.")
+    kept = lesson(ctx.conn, training["id"])
+    if not any(str(v or "").strip() for v in dict(kept, **values).values()):
+        raise ApiError(400, "La leçon n'aurait plus rien. Correctif : gardez un contenu, un lien ou un test." if any(kept.values()) else
+                       "Rien à enregistrer. Correctif : écrivez le contenu, un lien ou un test.")
     return api.answer(ctx, pid, topic=save_topic(ctx, pid, training, values))
 
 

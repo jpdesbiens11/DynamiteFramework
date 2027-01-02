@@ -7,7 +7,7 @@
   const { api, el, clear, toast, modal, field } = DA;
   const TS = (DA.timesheet = DA.timesheet || {});
   const fmtH = (h) => (TS.hours ? TS.hours(h) : h + " h");
-  const iso = (d) => d.toISOString().slice(0, 10);
+  const iso = DA.localDay;
 
   /* ---------- Absences (D-B-031): bank and leave of a week ---------- */
   TS.leaveBanner = function (leave, forApprover) {
@@ -49,11 +49,18 @@
         + "puis approuvez ou renvoyez avec une note. Vous voyez les personnes qui vous ont choisi comme gestionnaire.")),
     el("div", { class: "tt-toolbar" }, filter), holder);
 
+    let asked = 0;
     async function draw() {
-      clear(holder);
-      let data;
+      const mine = ++asked;
+      let data, refused = null;
       try { data = await api.get("/api/timesheet/approvals?status=" + filter.value); }
-      catch (err) { holder.append(el("div", { class: "empty" }, el("p", null, err.message))); return; }
+      catch (err) { refused = err; }
+      if (mine !== asked) return;  // a later choice is on its way: this answer is not what the list says
+      clear(holder);
+      if (refused) { holder.append(el("div", { class: "empty" }, el("p", null, refused.message))); return; }
+      if (data.cut_at) {
+        holder.append(el("p", { class: "muted", "data-new": "F0.7.6-approvals-cut" }, "Seules les " + data.cut_at + " semaines les plus récentes sont affichées."));
+      }
       if (!data.weeks.length) { holder.append(el("div", { class: "empty" }, el("p", null, "Aucune feuille dans cet état."))); return; }
       data.weeks.forEach((w) => holder.append(weekCard(w, draw, data.read_only)));
     }
@@ -103,7 +110,7 @@
   TS.exportView = async function (page) {
     const data = await api.get("/api/timesheet/projects");
     const today = new Date();
-    const from = el("input", { type: "date", value: iso(new Date(Date.UTC(today.getFullYear(), today.getMonth(), 1))) });
+    const from = el("input", { type: "date", value: iso(new Date(today.getFullYear(), today.getMonth(), 1)) });
     const to = el("input", { type: "date", value: iso(today) });
     const organism = el("select", null, el("option", { value: "" }, "Tous les organismes"),
       data.organisms.map((o) => el("option", { value: o }, o)));
@@ -131,10 +138,10 @@
     function preset(kind) {
       const y = today.getFullYear(), m = today.getMonth();
       const ranges = {
-        month: [new Date(Date.UTC(y, m, 1)), today],
-        last: [new Date(Date.UTC(y, m - 1, 1)), new Date(Date.UTC(y, m, 0))],
-        quarter: [new Date(Date.UTC(y, Math.floor(m / 3) * 3, 1)), today],
-        year: [new Date(Date.UTC(y, 0, 1)), today],
+        month: [new Date(y, m, 1), today],
+        last: [new Date(y, m - 1, 1), new Date(y, m, 0)],
+        quarter: [new Date(y, Math.floor(m / 3) * 3, 1), today],
+        year: [new Date(y, 0, 1), today],
       };
       from.value = iso(ranges[kind][0]); to.value = iso(ranges[kind][1]); update();
     }

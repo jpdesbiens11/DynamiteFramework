@@ -5,7 +5,7 @@ Off by default. The administrator turns it on (Admin → Comptes → Accès invi
 account `invite`, a reader of those Spaces only -- each visitor has their own session, nobody types a password.
 
 Read-only, enforced by the server (router.py calls guard() before every handler): every write is refused except
-signing out, the privacy events and the PDF / Word export of a Dynamite page (exporting is allowed on purpose: the
+signing out, the privacy events, the PDF / Word export of a Dynamite page and the PowerPoint of « Stratégie » (exporting is allowed on purpose: the
 tool is free and is shown off). Admin, Settings, password and initials stay closed; 0.60.66: the team's timesheets of the
 guest's Spaces are read-only (modules/timesheet/manage.py), the language stays in the browser (admin routes
 are admin-only; writes are refused). Guest sign-ins are limited per IP address and journalled.
@@ -24,7 +24,7 @@ DISPLAY_NAME = "Invité (lecture seule)"
 SESSION_HOURS = 8
 MAX_PER_HOUR = 30  # guest sign-ins per IP address and per hour
 # The only writes a guest may make.
-ALLOWED_WRITES = re.compile(r"/api/(logout|privacy/event)|/api/dynamite/p/\d+/pages/\d+/export\.(pdf|docx)")
+ALLOWED_WRITES = re.compile(r"/api/(logout|privacy/event)|/api/dynamite/p/\d+/pages/\d+/export\.(pdf|docx)|/api/headframe/p/\d+/strategy\.pptx")
 READ_ONLY = ("Mode invité : lecture seule. Cette action demande un compte d'équipe. Correctif : installez Dynamite | Framework "
              "pour votre équipe (gratuit, open source), ou demandez un compte à l'administrateur.")
 
@@ -104,7 +104,8 @@ def api_login(ctx):
     """POST /api/login/guest -- opens a guest session (no password)."""
     value = settings(ctx.conn)
     if not value["enabled"]:
-        raise ApiError(403, "L'accès invité n'est pas ouvert sur ce serveur.")
+        raise ApiError(403, "L'accès invité n'est pas ouvert sur ce serveur. Correctif : connectez-vous avec un compte, "
+                            "ou demandez à un administrateur.")
     _rate(ctx.ip)
     user = _sync(ctx.conn, value)
     auth.purge_expired_sessions(ctx.conn)
@@ -136,11 +137,11 @@ def api_admin_put(ctx):
     if "projects" in ctx.body:
         raw = ctx.body.get("projects")
         if not isinstance(raw, list) or not all(isinstance(p, int) for p in raw):
-            raise ApiError(400, "Spaces invalides : une liste d'identifiants est attendue.")
+            raise ApiError(400, "Spaces invalides. Correctif : cochez-les dans la liste.")
         known = {r["id"] for r in ctx.conn.execute("SELECT id FROM projects WHERE is_archived = 0")}
         current["projects"] = sorted({p for p in raw if p in known})
     if current["enabled"] and not current["projects"]:
-        raise ApiError(400, "Choisissez au moins un Space visible par les invités avant d'ouvrir l'accès.")
+        raise ApiError(400, "Accès invité sans Space. Correctif : choisissez au moins un Space visible par les invités avant d'ouvrir l'accès.")
     ctx.conn.execute("INSERT INTO app_settings (key, value, updated_by, updated_at) VALUES ('guest', ?, ?, ?) "
                      "ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_by = excluded.updated_by, "
                      "updated_at = excluded.updated_at", (json.dumps(current), ctx.user["id"], db.utc_now()))

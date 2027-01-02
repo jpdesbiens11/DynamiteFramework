@@ -191,7 +191,8 @@ def api_download_current(ctx):
 def _snapshot(ctx):
     row = ctx.conn.execute("SELECT * FROM config_snapshots WHERE id = ?", (int(ctx.params["sid"]),)).fetchone()
     if row is None:
-        raise ApiError(404, "Version de configuration introuvable (effacée après 3 mois ?).")
+        raise ApiError(404, "Version de configuration introuvable (effacée après 3 mois ?). Correctif : rechargez la page, "
+                            "puis choisissez-en une autre.")
     return row
 
 
@@ -335,7 +336,7 @@ def api_import(ctx):
     if not isinstance(text, str) or not text.strip():
         raise ApiError(400, "Fichier vide. Correctif : choisissez le fichier .md de configuration.")
     if len(text) > 2_000_000:
-        raise ApiError(413, "Fichier de plus de 2 Mo.")
+        raise ApiError(413, "Fichier de plus de 2 Mo. Correctif : choisissez le fichier .md de configuration.")
     return _apply(ctx, text, bool(ctx.body.get("dry_run", True)), "import", str(ctx.body.get("note") or "Chargée"))
 
 

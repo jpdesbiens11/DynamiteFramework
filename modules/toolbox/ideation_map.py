@@ -25,7 +25,8 @@ def coordinate(value, limit, label):
     try:
         v = float(value)
     except (TypeError, ValueError):
-        raise ApiError(400, "Position « {} » illisible : nombre attendu.".format(label))
+        raise ApiError(400, "Position « {} » illisible : nombre attendu. Correctif : rechargez la séance, puis déplacez de nouveau la carte."
+                            .format(label))
     return max(0.0, min(float(limit - 40), v))
 
 
@@ -38,7 +39,7 @@ def _idea(conn, sid, iid):
         return None
     iid = int(iid)
     if not conn.execute("SELECT 1 FROM tools_ideas WHERE id = ? AND session_id = ?", (iid, sid)).fetchone():
-        raise ApiError(400, "Carte {} introuvable dans cette séance.".format(iid))
+        raise ApiError(400, "Carte {} introuvable dans cette séance. Correctif : rechargez la séance ; elle a peut-être été retirée.".format(iid))
     return iid
 
 
@@ -47,9 +48,9 @@ def add_link(ctx, row):
     b = ctx.body.get("b_id")
     b = None if b in (None, "", 0, "0", "centre") else _idea(ctx.conn, row["id"], b)
     if a is None:
-        raise ApiError(400, "Carte de départ manquante.")
+        raise ApiError(400, "Carte de départ manquante. Correctif : « Lier » sur une carte, puis cliquez l'autre.")
     if a == b:
-        raise ApiError(400, "Une carte ne se relie pas à elle-même.")
+        raise ApiError(400, "Une carte ne se relie pas à elle-même. Correctif : choisissez une autre carte.")
     if b is not None and a > b:
         a, b = b, a
     exists = ctx.conn.execute("SELECT 1 FROM tools_idea_links WHERE session_id = ? AND a_id = ? AND b_id IS ?",
@@ -63,5 +64,5 @@ def add_link(ctx, row):
 def delete_link(ctx, row):
     lid = validate.int_param(ctx.params, "lid")
     if not ctx.conn.execute("DELETE FROM tools_idea_links WHERE id = ? AND session_id = ?", (lid, row["id"])).rowcount:
-        raise ApiError(404, "Ligne introuvable.")
+        raise ApiError(404, "Ligne introuvable. Correctif : rechargez la séance ; elle a peut-être déjà été retirée.")
     audit.log_action(ctx.conn, ctx.user["id"], "ideation_link_delete", "tools_ideation", row["id"], {"link": lid}, ctx.ip)

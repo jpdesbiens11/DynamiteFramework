@@ -61,13 +61,13 @@
 
   function plan(main, code, [data, all], reload) {
     const p = data.plan;
-    const draft = p.status === "draft";
-    const loc = el("select", { disabled: !draft, "aria-label": "Fournisseur" }, all.locations.map((l) => el("option", { value: l.code, selected: l.code === p.location }, l.label)));
-    const title = el("input", { type: "text", maxlength: 200, value: p.title });
-    const purpose = el("textarea", { rows: 3, maxlength: 4000, "data-new": "0.40.0-plan-purpose" });  // D-A-049 example
+    const draft = p.status === "draft", edit = !!data.can_edit;
+    const loc = el("select", { disabled: !draft || !edit, "aria-label": "Fournisseur" }, all.locations.map((l) => el("option", { value: l.code, selected: l.code === p.location }, l.label)));
+    const title = el("input", { type: "text", maxlength: 200, value: p.title, disabled: !edit });
+    const purpose = el("textarea", { rows: 3, maxlength: 4000, disabled: !edit, "data-new": "0.40.0-plan-purpose" });  // D-A-049 example
     purpose.value = p.purpose || "";
-    const docno = el("input", { type: "text", maxlength: 40, value: p.docno || "", placeholder: p.code });
-    const rev = el("input", { type: "text", maxlength: 10, value: p.rev || "A" });
+    const docno = el("input", { type: "text", maxlength: 40, value: p.docno || "", placeholder: p.code, disabled: !edit });
+    const rev = el("input", { type: "text", maxlength: 10, value: p.rev || "A", disabled: !edit });
     const changed = DA.edits(() => Object.assign({ title: title.value, purpose: purpose.value, docno: docno.value, rev: rev.value },
       draft ? { location: loc.value } : {}), p);
     const save = el("button", { type: "button", class: "btn btn-small", onclick: async () => {
@@ -91,24 +91,24 @@
         el("p", null, badge(p.status, p.status_label), p.has_results ? el("span", { class: "muted" }, " · résultats : " + p.results_name) : null)),
         el("div", { class: "tg-actions" },
           el("a", { class: "btn btn-small btn-primary", href: T.api("/api/testing/plans/" + code + "/plan.docx"), download: "" }, "Générer le plan (.docx)"),
-          ["sent", "results"].includes(p.status) ? el("button", { type: "button", class: "btn btn-small", onclick: () => file.click() },
+          edit && ["sent", "results"].includes(p.status) ? el("button", { type: "button", class: "btn btn-small", onclick: () => file.click() },
             p.has_results ? "Remplacer le PDF des résultats" : "Joindre les résultats (PDF)") : null, file,
           p.has_results ? el("a", { class: "btn btn-small", href: T.api("/api/testing/plans/" + code + "/results.pdf"), download: "" }, "Ouvrir le PDF") : null,
           p.bundles && p.bundles.length ? el("a", { class: "btn btn-small", "data-new": "0.60.92-results-docx", download: "",
             href: T.api("/api/testing/plans/" + code + "/results-summary.docx") }, "Résumé des résultats (.docx)") : null,
-          p.moves.map((m) => el("button", { type: "button", class: "btn btn-small" + (m.to === "closed" || m.to === "sent" ? " btn-primary" : ""),
+          !edit ? null : p.moves.map((m) => el("button", { type: "button", class: "btn btn-small" + (m.to === "closed" || m.to === "sent" ? " btn-primary" : ""),
             onclick: move(m.to) }, "→ " + m.label)))),
       el("p", { class: "tg-notice" }, "Le document reprend les procédures existantes du wiki et les fiches des tests ; tout le reste y est marqué "
         + "« À COMPLÉTER » à rédiger à la main." + (missing ? " " + missing + " test(s) sans procédure de sujet : leur procédure est à rédiger." : "")
         + (p.status === "results" && !p.has_results ? "" : "") + (p.status !== "closed" && p.status !== "cancelled" ? " La fermeture exige le PDF des résultats." : "")),
       el("div", { class: "form-row", "data-guard": "" }, field("Fournisseur (Test Location)", loc), field("Titre", title)),
       field("Objet de la campagne", purpose), el("div", { class: "form-row", "data-guard": "" }, field("No de document", docno), field("Révision", rev)),
-      el("div", { class: "form-actions tt-left" }, save),
+      edit ? el("div", { class: "form-actions tt-left" }, save) : "",
       el("h2", null, "Tests du plan (" + p.test_rows.length + ")"),
       DA.table(["Test", "Title", "Standard · Section", "Method", "Procédure", "Status"], p.test_rows.map((t) => el("tr", null,
         el("td", null, el("a", { class: "ag-key", href: T.href("test/" + t.test_id) }, t.test_id)), el("td", null, t.title),
         el("td", null, (t.standard + " · " + t.section).replace(/ · $/, "")), el("td", null, t.method),
         el("td", null, t.has_procedure ? "Wiki" : el("span", { class: "tp-todo" }, "À rédiger")), el("td", null, T.statusBadge(t.status))))),
-      p.status === "draft" || p.status === "cancelled" ? "" : T.execution(p, code, reload));  // 0.60.90 (D-O-096)
+      p.status === "draft" || p.status === "cancelled" ? "" : T.execution(p, code, reload, edit));  // 0.60.90 (D-O-096)
   }
 })();

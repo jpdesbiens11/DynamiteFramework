@@ -112,7 +112,7 @@ def enable(ctx, project_id):
     """Also run when a project is created (D-B-012)."""
     conn = ctx.conn
     if "ecn" in types_by_role(conn, project_id):
-        raise ApiError(409, "La gestion des changements est déjà activée sur ce projet.")
+        raise ApiError(409, "La gestion des changements est déjà activée sur ce projet. Correctif : rechargez la page.")
     pwf, pids = _workflow(conn, project_id, PROBLEM_WF, PROBLEM_STATUSES, PROBLEM_TRANSITIONS)
     ewf, eids = _workflow(conn, project_id, ECN_WF, ECN_STATUSES, ECN_TRANSITIONS)
     default_wf = conn.execute("SELECT id FROM agile_workflows WHERE project_id = ? AND is_default = 1",

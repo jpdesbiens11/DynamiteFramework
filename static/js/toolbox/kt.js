@@ -96,7 +96,9 @@
       c.issue_key ? el("a", { class: "ag-key", href: "#/goldmine/" + ctx.key + "/issue/" + c.issue_number }, c.issue_key) : null,
       c.issue_key ? " " : null, c.text,
       editable ? el("button", { type: "button", class: "icon-btn", "aria-label": "Retirer", title: "Retirer ce critère",
-        onclick: () => run("patch", "/criteria/" + c.id, { delete: true }) }, "×") : null);
+        onclick: () => {
+          if (window.confirm("Retirer le critère « " + c.text + " » et son évaluation ?")) run("patch", "/criteria/" + c.id, { delete: true });
+        } }, "×") : null);
     const weightCell = (c) => {
       if (c.kind !== "want") return el("td", { class: "muted" }, "—");
       if (!editable) return el("td", { class: "pg-num" }, String(c.weight));
@@ -159,7 +161,9 @@
       el("td", null, (alts.find((a) => a.id === k.alt_id) || {}).name || "?"), el("td", null, k.text),
       el("td", null, LEVEL[k.probability]), el("td", null, LEVEL[k.seriousness]), el("td", { class: "pg-num" }, String(k.probability * k.seriousness)),
       el("td", null, editable ? el("button", { type: "button", class: "icon-btn", "aria-label": "Retirer",
-        onclick: () => run("patch", "/risks/" + k.id, { delete: true }) }, "×") : null)))));
+        onclick: () => {
+          if (window.confirm("Retirer le risque « " + k.text + " » ?")) run("patch", "/risks/" + k.id, { delete: true });
+        } }, "×") : null)))));
     if (editable && alts.length) {
       const alt = el("select", { "aria-label": "Alternative" }, alts.map((a) => el("option", { value: a.id }, a.name)));
       const text = el("input", { type: "text", maxlength: 500, placeholder: "ex. Fournisseur unique : rupture d'approvisionnement" });

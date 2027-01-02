@@ -93,6 +93,15 @@
         + "(P-1, E-4, R-2…) qui ramènent chaque changement au bon artéfact."), out);
   }
 
+  /* Each reason, and « Refusé par la page : » before it, is a text of its own on screen: each one finds its English */
+  const REFUSED = "Refusé par la page : ";
+  function reason(text) {
+    return text.split("\n").map((line, i) => {
+      const at = line.indexOf(REFUSED);
+      return [i ? " " : null].concat(at < 0 ? line : [line.slice(0, at), REFUSED, line.slice(at + REFUSED.length)]);
+    }).flat();
+  }
+
   function entryRow(e, boxes) {
     const tick = ["new", "update", "remove"].includes(e.kind);
     const box = tick ? el("input", { type: "checkbox", checked: e.default, "aria-label": "Appliquer " + (e.code || e.label) }) : null;
@@ -100,7 +109,7 @@
     return el("tr", { class: "hf-ai-" + e.kind }, el("td", null, box), el("td", { class: "hf-code nowrap" }, e.code || "—"),
       el("td", null, el("span", { class: "hf-ai-kind" }, e.kind_label)), el("td", null, el("div", { class: "aip-label" }, e.label || "")),
       el("td", null, e.note ? el("div", { class: "hf-ai-note" }, "⚠ " + e.note) : null,
-        e.reason ? el("span", { class: e.kind === "refused" ? "hf-ch-miss" : "muted" }, e.reason)
+        e.reason ? el("span", { class: e.kind === "refused" ? "hf-ch-miss" : "muted" }, reason(e.reason))
           : el("ul", { class: "hf-ai-changes" }, e.changes.map(([f, a, b]) => el("li", null, el("strong", null, f), " : ",
             a ? el("del", null, a) : null, a ? " → " : null, b || "—")))));
   }
@@ -174,7 +183,7 @@
         close();
         if (res.refused) {  // FGB-4: a line that cited an unticked one is not written, and it is said
           DA.modal("Lignes non écrites", el("div", { class: "form" }, el("p", { class: "form-error" }, res.refused + " ligne(s) n'ont pas été écrites, souvent parce qu'elles citent une ligne décochée."),
-            el("ul", null, res.reasons.map((r) => el("li", null, r)))));
+            el("ul", null, res.reasons.map((r) => el("li", null, reason(r))))));
         }
         window.dispatchEvent(new HashChangeEvent("hashchange"));  // every page of Forge reads the Space again
       } catch (err) { apply.disabled = false; toast(err.message, "error"); }

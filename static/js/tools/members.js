@@ -47,7 +47,9 @@
       const sel = roleSelect(m.role, "Droit de " + m.display_name);
       sel.addEventListener("change", () => put(m.id, sel.value, m.display_name));
       return el("tr", null, el("td", null, m.display_name), el("td", { class: "muted" }, m.username), el("td", null, sel),
-        el("td", null, el("button", { type: "button", class: "btn btn-small btn-danger", onclick: () => put(m.id, null, m.display_name) }, DA.t("mem.remove"))));
+        el("td", null, el("button", { type: "button", class: "btn btn-small btn-danger", onclick: () => {
+          if (confirm("Retirer " + m.display_name + " du Space " + project.key + " ?")) put(m.id, null, m.display_name);
+        } }, DA.t("mem.remove"))));
     });
     const who = el("select", { "aria-label": "Personne à ajouter" }, el("option", { value: "" }, "— choisir —"),
       data.candidates.map((u) => el("option", { value: u.id }, u.display_name + " (" + u.username + ")")));

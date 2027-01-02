@@ -3,7 +3,7 @@ was at that moment -- every tab, every Space -- and every export carries that re
 
 How: the router (core/router.py) gives the handlers of a GET request a connection to a working copy of the revision
 instead of the live database; any other method is refused (lecture seule), except the few routes of FREE (leave the
-view, settings of the person, session). Nothing in the handlers changes.
+view, settings of the person, session) and EXPORTS. Nothing in the handlers changes.
 - cache   data/baselines_work/cache/<rev>_<code version>.sqlite: the .gz checked (SHA-256), unpacked once, and brought to
           the schema of the running code (migrations), so a revision taken with an older code still opens;
 - work    data/baselines_work/<rev>_u<user id>.sqlite: a copy per person (what a GET handler might write stays there),
@@ -13,6 +13,7 @@ view, settings of the person, session). Nothing in the handlers changes.
           the revision no longer sees it there either.
 """
 import gzip
+import json
 import re
 import shutil
 import sqlite3
@@ -24,11 +25,17 @@ from .errors import ApiError
 
 WORK = "baselines_work"
 FREE = re.compile(r"/api/(me|me/prefs|me/password|logout|login|about|baselines(/.*)?|new/seen|privacy/event)")
+EXPORTS = re.compile(r"/api/headframe/p/\d+/strategy\.pptx")  # a POST that only reads, in the copy of the revision: the screen sends its translations
 READ_ONLY = ("LECTURE_SEULE: vous consultez la révision {} : tout le site est en lecture seule. Correctif : « Revenir à "
              "la base courante » dans le bandeau, puis refaites votre action.")
 LIVE_TABLES = ("users", "memberships", "user_prefs")
 _locks = {}
 _guard = threading.Lock()
+
+
+class _Copy(sqlite3.Connection):
+    """A working copy; `journal_from`: the last line of its journal when the request began."""
+    journal_from = 0
 
 
 def _lock(key):
@@ -111,12 +118,26 @@ def open_copy(data_dir, rec, user_id):
     with _lock(str(path)):
         if not path.exists() or path.stat().st_mtime < cache.stat().st_mtime:
             shutil.copyfile(cache, path)
-        conn = sqlite3.connect(str(path), timeout=10)
+        conn = sqlite3.connect(str(path), timeout=10, factory=_Copy)
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA foreign_keys = OFF")  # a frozen copy: nothing cascades
         conn.execute("PRAGMA busy_timeout = 10000")
         _sync(conn)
+        conn.journal_from = conn.execute("SELECT COALESCE(MAX(id), 0) FROM audit_log").fetchone()[0]
     return conn
+
+
+def keep_journal(work, live, rec):
+    """Who read whose objectives or evaluation is journalled, in a revision too: the lines written in the working copy, which is thrown
+    away, go to the journal of the site, with the revision they were read in."""
+    for row in work.execute("SELECT * FROM audit_log WHERE id > ? ORDER BY id", (work.journal_from,)).fetchall():
+        new = {k: row[k] for k in row.keys() if k != "id"}
+        try:
+            details = json.loads(new["details"] or "{}")
+        except ValueError:
+            details = {"details": new["details"]}
+        new["details"] = json.dumps(dict(details if isinstance(details, dict) else {"details": details}, revision=rec["label"]), ensure_ascii=False)
+        live.execute("INSERT INTO audit_log ({}) VALUES ({})".format(", ".join(new), ", ".join("?" * len(new))), list(new.values()))
 
 
 def drop_copies(data_dir, user_id=None):
@@ -132,6 +153,6 @@ def drop_copies(data_dir, user_id=None):
 
 def guard(method, path, rec):
     """The router's rule: in a revision, only reading -- or leaving it."""
-    if rec is not None and method != "GET" and not FREE.fullmatch(path):
+    if rec is not None and method != "GET" and not FREE.fullmatch(path) and not EXPORTS.fullmatch(path):
         raise ApiError(409, READ_ONLY.format(rec["label"]))
     return rec is not None and not FREE.fullmatch(path)

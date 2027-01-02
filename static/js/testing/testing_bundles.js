@@ -10,11 +10,11 @@
   const OPEN = new Set();  // the lists of evidence left open: a row that is saved draws the plan again (0.7.4)
   const RESULT_CLASS = { passed: "ok", derogation: "warn", failed: "danger", abandoned: "neutral" };
 
-  T.execution = function (p, code, reload) {
+  T.execution = function (p, code, reload, edit) {
     // 0.60.94 (D-O-100): « ?space= » goes at the end of the address. With "/evidence" glued after it, the query string
     // swallowed the rest of the path, every call hit the plan itself, and the server answered « Méthode non permise ».
     const url = (rest) => T.api("/api/testing/plans/" + code + (rest || ""));
-    const live = ["sent", "results"].includes(p.status);
+    const open = ["sent", "results"].includes(p.status), live = open && edit;  // a reader sees the campaign, without its fields
     const run = (job) => async (...args) => { try { await job(...args); } catch (err) { toast(err.message, "error"); } };
     const evidenceBlock = T.evidenceBlock(p, url, live, reload);
 
@@ -28,7 +28,14 @@
         onchange: (ev) => { ev.target.checked ? chosen.add(e.id) : chosen.delete(e.id); save(); } }), " " + e.name));
       const save = run(async () => {
         const body = changed();
-        if (body) { await api.put(url("/bundles/" + b.id + "/results/" + t.test_id), body); reload(); }
+        if (!body) return;
+        try { await api.put(url("/bundles/" + b.id + "/results/" + t.test_id), body); } catch (err) {
+          sel.value = cur.result;  // the recorded choices again; the justification being written stays
+          chosen.clear(); cur.evidence.forEach((x) => chosen.add(x));
+          boxes.forEach((box, i) => { box.querySelector("input").checked = chosen.has(p.evidence[i].id); });
+          throw err;
+        }
+        reload();
       });
       const changed = DA.edits(() => ({ result: sel.value, note: note.value, evidence: [...chosen].sort((x, y) => x - y) }), cur);
       sel.addEventListener("change", save); note.addEventListener("change", save);
@@ -73,7 +80,7 @@
       el("p", { class: "muted" }, "Un bundle par prototype effectivement testé : chaque test du plan y reçoit un résultat. « Passed », « Passed with "
         + "derogation » et « Failed » exigent au moins une preuve ; tout sauf « Passed » exige une justification."),
       live ? el("div", { class: "form-actions tt-left" }, el("button", { type: "button", class: "btn btn-small btn-primary", onclick: () => bundleForm(null) }, "+ Bundle (prototype testé)")) : null,
-      live && p.blockers.length ? el("div", { class: "tg-notice", role: "status" }, el("b", null, "Avant de fermer le plan :"), el("ul", null, p.blockers.slice(0, 8).map((m) => el("li", null, m)))) : null,
-      !p.bundles.length ? el("p", { class: "muted" }, live ? "Aucun bundle." : "Aucun bundle : les bundles se saisissent une fois le plan envoyé au fournisseur.") : p.bundles.map(bundleBlock));
+      open && p.blockers.length ? el("div", { class: "tg-notice", role: "status" }, el("b", null, "Avant de fermer le plan :"), el("ul", null, p.blockers.slice(0, 8).map((m) => el("li", null, m)))) : null,
+      !p.bundles.length ? el("p", { class: "muted" }, open ? "Aucun bundle." : "Aucun bundle : les bundles se saisissent une fois le plan envoyé au fournisseur.") : p.bundles.map(bundleBlock));
   };
 })();

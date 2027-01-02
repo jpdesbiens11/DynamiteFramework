@@ -24,5 +24,23 @@ const headed = new Function("dict", "heads", "norm", src.match(/const SENTENCE =
 [["Semaine du 2 novembre", "Week of 2 novembre"], ["Répondre à Alex", "Reply to Alex"], ["Note : la suite demain", "Note: la suite demain"],
   ["Répondre à une demande de soutien", null], ["Répondre à l'équipe", null], ["Répondre à", null]]
   .forEach(([fr, en]) => { if (headed(fr) !== en) bad.push(fr + " → " + headed(fr) + " (expected " + en + ")"); });
+/* 0.7.6: a message that names values; what somebody typed between « » stays as it is, a field's label has its own English */
+const words = new Map([["{1} « {2} » : un nombre est attendu.", "{1} “{2}”: a number is expected."], ["Fois par an", "Times a year"],
+  ["La clé {1} a servi. Correctif : choisissez {2}.", "Choose {2}: the key {1} was used."], ["{1} est déjà pris.", "{1} is already taken."],
+  ["Fichier de plus de {1} Mo.", "File over {1} MB."], ["{1} à {2}", "{1} to {2}"]]);
+const source = src.match(/const SLOT = [\s\S]*?const known = [^\n]*\n/)[0];
+const phrase = new Function("dict", "norm", "template", "let phrases = null;\n" + source + "\nphrases = phraseBook(dict);\nreturn phrase;")(words, norm, () => null);
+[["Fois par an « abc » : un nombre est attendu.", "Times a year “abc”: a number is expected."],
+  ["Délai « Fois par an » : un nombre est attendu.", "Délai “Fois par an”: a number is expected."],
+  ["La clé A-1 a servi. Correctif : choisissez A-2.", "Choose A-2: the key A-1 was used."], ["Fichier de plus de 2,5 Mo.", "File over 2,5 MB."],
+  ["(a+b) [c] est déjà pris.", "(a+b) [c] is already taken."], ["Fichier de plus de 2 Mo", null], ["Lyon à Paris", null],
+  ["La clé A-1 a servi. Correctif : choisissez B-2 est déjà pris. | Fois par an.", "Choose B-2 is already taken. | Times a year: the key A-1 was used."]]
+  .forEach(([fr, en]) => { if (phrase(fr) !== en) bad.push(fr + " → " + phrase(fr) + " (expected " + en + ")"); });
+/* 0.7.6: the browser's own questions open in English too, line by line, then sentence by sentence */
+const asked = [], win = { confirm: (text, more) => { asked.push(text + "/" + more); return true; } };
+const said = new Map([["Partir ?", "Leave?"], ["Rien n'est perdu.", "Nothing is lost."]]);
+new Function("window", "dict", "on", "translate", src.match(/function spoken[\s\S]*?\n  }\);\n/)[0])(win, said, true, (s) => said.get(s) || null);
+win.confirm("Partir ?\n\n« Alex » Rien n'est perdu. Partir ?", 2);
+if (asked[0] !== "Leave?\n\n« Alex » Rien n'est perdu. Leave?/2") bad.push("confirm → " + asked[0]);
 if (bad.length) { console.log("i18n_templates FAILED\n" + bad.join("\n")); process.exit(1); }
 console.log("i18n_templates OK");

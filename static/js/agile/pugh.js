@@ -76,16 +76,33 @@
     draw(holder, ctx, state);
   }
 
+  /* answers that cross (a score after another, on the keyboard): the matrix of the latest request is the one drawn */
   async function act(holder, ctx, state, method, path, body, done) {
+    const mine = state.asked = (state.asked || 0) + 1;
+    let ok = true;
     try {
-      state.data = await api[method](base(ctx) + "/" + state.data.matrix.id + path, body);
+      const data = await api[method](base(ctx) + "/" + state.data.matrix.id + path, body);
+      if (mine > (state.shown || 0)) { state.data = data; state.shown = mine; }
       if (done) toast(done, "success");
-    } catch (err) { toast(err.message, "error"); draw(holder, ctx, state); return false; }
-    draw(holder, ctx, state);
-    return true;
+    } catch (err) { toast(err.message, "error"); ok = false; }
+    if (mine === state.asked) draw(holder, ctx, state);
+    return ok;
   }
 
+  /* the cell being rated and the part of the table in sight, found again after a drawing */
+  function place(holder) {
+    const here = document.activeElement, cell = here && holder.contains(here) ? here.getAttribute("data-cell") : null, wrap = holder.querySelector(".pg-wrap");
+    const left = wrap ? wrap.scrollLeft : 0, top = wrap ? wrap.scrollTop : 0;
+    return () => {
+      const now = holder.querySelector(".pg-wrap"), again = cell ? holder.querySelector('[data-cell="' + cell + '"]') : null;
+      if (now) { now.scrollLeft = left; now.scrollTop = top; }
+      if (again) again.focus({ preventScroll: true });
+    };
+  }
+  const rankOf = (t) => (t.rank === null ? "—" : String(t.rank));
+
   function draw(holder, ctx, state) {
+    const back = place(holder);
     clear(holder);
     const { matrix: m, concepts, criteria, totals, labels } = state.data;
     const editable = canWrite(ctx, m);
@@ -126,7 +143,7 @@
         : "Ajoutez des critères : requirements une à une, toute une life-cycle phase" + (inDiamond(ctx) ? ", ou des fonctions de l'arbre." : "."))));
       if (!concepts.length || !criteria.length) return;
     }
-    const best = Math.min(...concepts.filter((c) => c.id !== m.datum_id).map((c) => totals[c.id].rank));
+    const best = Math.min(...concepts.filter((c) => c.id !== m.datum_id).map((c) => totals[c.id].rank).filter((r) => r !== null));
     const head = el("tr", null, el("th", { scope: "col" }, state.data.groups ? "Critère" : "Requirement (critère)"),
       el("th", { scope: "col" }, state.data.groups ? "Phase / Kano" : "Phase"),
       concepts.map((c) => el("th", { scope: "col", class: "pg-concept" + (c.id === m.datum_id ? " pg-datum" : "") },
@@ -163,12 +180,13 @@
     const foot = [["Σ +", "plus"], ["Σ S", "same"], ["Σ −", "minus"], ["Net (+ − −)", "net"], ["Rang", "rank"]].map(([label, k]) =>
       el("tr", { class: "pg-total pg-total-" + k }, el("th", { scope: "row", colspan: 2 }, label),
         concepts.map((c) => el("td", { class: "pg-num" + (k === "rank" && totals[c.id].rank === best && c.id !== m.datum_id ? " pg-best" : "") },
-          String(totals[c.id][k]))), editable ? el("td") : null));
+          k === "rank" ? rankOf(totals[c.id]) : String(totals[c.id][k]))), editable ? el("td") : null));
     holder.append(el("div", { class: "pg-wrap" }, el("table", { class: "data pg-matrix" },
       el("thead", null, head), el("tbody", null, body), el("tfoot", null, foot))));
     const unrated = concepts.filter((c) => c.id !== m.datum_id).reduce((n, c) => n + criteria.length - totals[c.id].rated, 0);
-    holder.append(el("p", { class: "muted" }, unrated ? unrated + " case(s) encore à noter. " : "Toutes les cases sont notées. ",
-      "Double-clic sur une case : ajouter une note (justification)."));
+    holder.append(el("p", { class: "muted" }, unrated ? unrated + " case(s) encore à noter : un concept n'a un rang que noté sur tous les critères. "
+      : "Toutes les cases sont notées. ", "Double-clic sur une case : ajouter une note (justification)."));
+    back();
   }
 
   function cell(ctx, state, run, k, c, s, editable, isDatum) {
@@ -177,7 +195,7 @@
     const td = el("td", { class: "pg-cell" + (value ? " pg-" + (value === "-" ? "minus" : value === "+" ? "plus" : "S") : ""),
       title: s && s.note ? s.note : "" });
     if (editable) {
-      const sel = el("select", { "aria-label": k.key + " / " + c.name }, el("option", { value: "" }, "·"),
+      const sel = el("select", { "aria-label": k.key + " / " + c.name, "data-cell": k.id + ":" + c.id }, el("option", { value: "" }, "·"),
         Object.entries(SCORE_LABEL).map(([v, l]) => el("option", { value: v, selected: v === value }, l.split(" ")[0])));
       sel.addEventListener("change", () => run("put", "/score", { criterion_id: k.id, concept_id: c.id, score: sel.value, note: s ? s.note : "" }));
       td.append(sel);
@@ -211,9 +229,14 @@
       run("post", "/criteria", body, "Critère(s) ajouté(s).");
     };
     const concept = el("input", { type: "text", maxlength: 80, placeholder: "Nom du concept" });
-    const datum = el("select", { "aria-label": "Référence (datum)" },
+    const datum = el("select", { "aria-label": "Référence (datum)" }, concepts.some((c) => c.id === m.datum_id) ? null : el("option", { value: "" }, "—"),
       concepts.map((c) => el("option", { value: c.id, selected: c.id === m.datum_id }, c.name)));
-    datum.addEventListener("change", () => run("patch", "", { datum_id: Number(datum.value) }, "Nouvelle référence."));
+    datum.addEventListener("change", () => {
+      const wanted = Number(datum.value);
+      if (!state.data.scores.length) { run("patch", "", { datum_id: wanted }, "Nouvelle référence."); return; }
+      datum.value = m.datum_id ? String(m.datum_id) : "";  // the scores compare with this one: another reference is another round
+      openRound(ctx, state, wanted);
+    });
     const usedFn = new Set(criteria.filter((k) => k.fn).map((k) => k.function_id));
     const fn = inDiamond(ctx) ? el("select", { "aria-label": "Fonction à ajouter" }, el("option", { value: "" }, "— une fonction de l'arbre —"),
       state.functions.filter((f) => !usedFn.has(f.id)).map((f) => el("option", { value: f.id }, "F" + f.number + " · " + f.text))) : null;
@@ -287,13 +310,14 @@
 
   function ranked(state) {
     const { concepts, totals } = state.data;
-    return concepts.slice().sort((a, b) => totals[a.id].rank - totals[b.id].rank);
+    const last = (c) => totals[c.id].rank || concepts.length + 1;  // not fully rated: after the others
+    return concepts.slice().sort((a, b) => last(a) - last(b));
   }
 
   function openDecide(holder, ctx, state) {
     const list = ranked(state);
     const chosen = el("select", null, list.map((c) => el("option", { value: c.id },
-      c.name + " — net " + state.data.totals[c.id].net + " (rang " + state.data.totals[c.id].rank + ")")));
+      c.name + " — net " + state.data.totals[c.id].net + " (rang " + rankOf(state.data.totals[c.id]) + ")")));
     const note = el("textarea", { rows: 4, maxlength: 4000, placeholder: "Pourquoi ce concept : forces, risques acceptés, suites" });
     let close = null;
     const form = el("form", { class: "ag-form", onsubmit: async (ev) => {
@@ -307,10 +331,10 @@
     close = modal("Décider", form);
   }
 
-  function openRound(ctx, state) {
+  function openRound(ctx, state, wanted) {
     const list = ranked(state);
     const keep = list.map((c) => el("input", { type: "checkbox", value: c.id, checked: true }));
-    const datum = el("select", null, list.map((c) => el("option", { value: c.id }, c.name)));
+    const datum = el("select", null, list.map((c) => el("option", { value: c.id, selected: c.id === wanted }, c.name)));
     let close = null;
     const form = el("form", { class: "ag-form", onsubmit: async (ev) => {
       ev.preventDefault();
@@ -321,10 +345,12 @@
         toast("Tour " + res.matrix.round + " créé.", "success");
         location.hash = A.href(ctx, "pugh/" + res.matrix.id);
       } catch (err) { toast(err.message, "error"); }
-    } }, el("p", { class: "muted" }, "Classement du tour : décochez les concepts écartés. Mêmes critères, cases à renoter "
+    } }, wanted ? el("p", { "data-new": "F0.7.6-pugh-datum" }, el("strong", null, "Changer de référence demande un nouveau tour. "),
+      "Les cases déjà notées comparent à la référence actuelle ; ce tour-ci reste comme il est.") : null,
+    el("p", { class: "muted" }, "Classement du tour : décochez les concepts écartés. Mêmes critères, cases à renoter "
       + "contre la nouvelle référence (habituellement le meilleur concept)."),
     field("Concepts gardés", el("div", { class: "pg-keep" }, list.map((c, i) => el("label", { class: "check" }, keep[i],
-      c.name + " (net " + state.data.totals[c.id].net + ")")))),
+      c.name + " (" + (state.data.totals[c.id].rank === null ? "à finir de noter" : "net " + state.data.totals[c.id].net) + ")")))),
     field("Nouvelle référence (datum)", datum),
     el("div", { class: "form-actions" }, el("button", { type: "button", class: "btn", onclick: () => close() }, "Annuler"),
       el("button", { type: "submit", class: "btn btn-primary" }, "Créer le tour suivant")));

@@ -13,10 +13,11 @@ the router's plain http.server parsing.
 """
 import csv
 import io
+import re
 
 from core import backup, db, permissions, validate
 from core.errors import ApiError
-from core.files import RawFile
+from core.files import RawFile, csv_cell, csv_text
 
 from . import common as c
 from . import issues as issues_mod
@@ -30,6 +31,12 @@ QUESTION_FIELDS = ["issue_key", "comment_id", "parent_comment_id", "requirement_
 
 MAX_CSV_BYTES = 5 * 1024 * 1024
 MAX_ROWS = 5000
+MAX_KEY_JUMP = 100000  # a key typed in the file never moves the numbering of the Space further than this: it cannot come back
+
+
+def _unreadable(line):
+    return ApiError(400, "Fichier CSV illisible à partir de la ligne {}. Correctif : ouvrez-le dans Excel, vérifiez qu'un guillemet « \" » ne "
+                         "reste pas ouvert sur cette ligne, puis enregistrez-le au format « CSV UTF-8 ».".format(line))
 
 
 def _read_csv_body(ctx, expected_fields):
@@ -42,11 +49,14 @@ def _read_csv_body(ctx, expected_fields):
     if len(text.encode("utf-8")) > MAX_CSV_BYTES:
         raise ApiError(413, "Fichier CSV trop volumineux (5 Mo maximum). Correctif : "
                             "découpez-le en plusieurs imports.")
-    text = text.lstrip("\ufeff")
+    text = re.sub(r"\r(?!\n)", "\n", text.lstrip("\ufeff"))  # « CSV (Macintosh) » ends its lines with a lone return
     header = text.splitlines()[0] if text.splitlines() else ""
     delimiter = ";" if header.count(";") > header.count(",") else ","
     reader = csv.DictReader(io.StringIO(text), delimiter=delimiter)
-    fieldnames = [f.strip() for f in (reader.fieldnames or [])]
+    try:
+        fieldnames = [f.strip() for f in (reader.fieldnames or [])]
+    except csv.Error:
+        raise _unreadable(1)
     reader.fieldnames = fieldnames
     missing = [f for f in expected_fields if f not in fieldnames]
     if missing:
@@ -54,7 +64,13 @@ def _read_csv_body(ctx, expected_fields):
                             "gardez la première ligne exactement comme dans un export "
                             "(noms en anglais, sans les renommer).".format(
                                 ", ".join(missing), ", ".join(fieldnames) or "(aucune)"))
-    rows = list(reader)
+    rows, line = [], 1
+    try:
+        for row in reader:
+            rows.append({name: csv_text(cell) for name, cell in row.items()})
+            line = reader.line_num
+    except csv.Error:
+        raise _unreadable(line + 1)
     if len(rows) > MAX_ROWS:
         raise ApiError(413, "{} lignes au maximum par import ({} reçues). Correctif : "
                             "découpez le fichier.".format(MAX_ROWS, len(rows)))
@@ -66,7 +82,7 @@ def _write_csv(fields, rows):
     writer = csv.DictWriter(buf, fieldnames=fields, extrasaction="ignore", lineterminator="\r\n")
     writer.writeheader()
     for row in rows:
-        writer.writerow({k: ("" if v is None else v) for k, v in row.items()})
+        writer.writerow({k: ("" if v is None else csv_cell(v)) for k, v in row.items()})
     return buf.getvalue()
 
 
@@ -155,11 +171,17 @@ def _new_number(ctx, project_id, wanted_key):
     a number never used yet (EQP-21 while the project is at EQP-15) is
     honoured -- that is what the user meant. Otherwise the next number, kept
     above every key present in the file so a new ticket can never take the
-    key of a later row (D-B-008). Returns (number, honoured)."""
+    key of a later row (D-B-008). A number far above the numbering is a
+    slip (EQP-120000 for EQP-12): refused. Returns (number, honoured)."""
     conn = ctx.conn
     next_number = conn.execute("SELECT next_ticket_number FROM projects WHERE id = ?",
                                (project_id,)).fetchone()[0]
     wanted = int(wanted_key.rsplit("-", 1)[1]) if wanted_key else 0
+    if wanted > ctx.csv_last_number:
+        raise csv_rows.RowError(
+            "Clé {} très loin de la numérotation du projet, qui en est à {}.".format(wanted_key, next_number),
+            "Vérifiez le numéro, ou videz « key » pour créer le ticket avec le numéro suivant. Un numéro aussi haut ferait "
+            "sauter la numérotation de tous les tickets suivants.")
     if wanted >= next_number:
         number, honoured = wanted, True
     else:
@@ -286,9 +308,10 @@ def api_import_tickets(ctx):
     project_id, role = c.access(ctx, "editor")
     prefix = c.project_key(ctx.conn, project_id)
     rows = _read_csv_body(ctx, TICKET_FIELDS)
-    numbers = [int(k.rsplit("-", 1)[1]) for k in ((r.get("key") or "").strip().upper() for r in rows)
-               if k.startswith(prefix + "-") and k.rsplit("-", 1)[1].isdigit()]
+    found = (c.KEY_RE.match((r.get("key") or "").strip().upper()) for r in rows)
     backup.before_import(ctx, project_id)  # DAT-10
+    ctx.csv_last_number = MAX_KEY_JUMP + ctx.conn.execute("SELECT next_ticket_number FROM projects WHERE id = ?", (project_id,)).fetchone()[0]
+    numbers = [n for n in (int(m.group(2)) for m in found if m and m.group(1) == prefix) if n <= ctx.csv_last_number]
     ctx.csv_number_floor = max(numbers) + 1 if numbers else 0
     report = []
     for index, row in enumerate(rows):
@@ -302,8 +325,9 @@ def api_import_tickets(ctx):
             entry = {"row": label, "status": "refusée", "reason": exc.message, "fix": exc.fix,
                      "warning": "", "problems": [{"message": m, "fix": f} for m, f in exc.problems]}
         except ApiError as exc:
-            entry = {"row": label, "status": "refusée", "reason": exc.message,
-                     "fix": "Corrigez la ligne puis réimportez-la.", "warning": ""}
+            reason, _, fix = exc.message.partition(" Correctif : ")
+            entry = {"row": label, "status": "refusée", "reason": reason,
+                     "fix": fix or "Corrigez la ligne puis réimportez-la.", "warning": ""}
         entry["line"] = line
         report.append(entry)
     refused = sum(1 for r in report if r["status"] == "refusée")
@@ -370,7 +394,7 @@ def api_import_questions(ctx):
             issue = c.find_by_key(conn, ctx.user, issue_key)
             permissions.require_project_role(conn, ctx.user, issue["project_id"], "editor")
         except ApiError as exc:
-            report.append({"row": issue_key, "status": "refusée", "reason": exc.message,
+            report.append({"row": issue_key, "status": "refusée", "reason": exc.message.partition(" Correctif : ")[0],
                            "fix": "Vérifiez la clé du ticket et vos droits d'éditeur sur son projet."})
             continue
         parent_id = None
@@ -380,13 +404,19 @@ def api_import_questions(ctx):
                                   (parent_raw, issue["id"])).fetchone()
             if parent is None:
                 report.append({"row": issue_key, "status": "refusée",
-                               "reason": "Commentaire parent {} introuvable sur ce ticket.".format(parent_raw),
+                               "reason": "Commentaire parent {} introuvable sur ce ticket.".format(parent_raw[:60]),
                                "fix": "Reprenez le comment_id de la question dans un export récent, "
                                       "ou videz parent_comment_id."})
                 continue
             parent_id = parent["id"]
         author = (row.get("author") or "").strip()
         is_question = (row.get("is_question") or "").strip().lower() in ("oui", "yes", "true", "1")
+        if conn.execute("SELECT 1 FROM agile_comments WHERE issue_id = ? AND parent_comment_id IS ? AND author_id IS NULL "
+                        "AND external_author = ? AND is_question = ? AND body = ?",
+                        (issue["id"], parent_id, author or "Externe", int(is_question), body)).fetchone():
+            report.append({"row": issue_key, "status": "ignorée", "reason": "Réponse déjà enregistrée, par la même personne.",
+                           "fix": "Normal si ce fichier a déjà été importé. Pour ajouter une autre réponse, changez son texte."})
+            continue
         conn.execute(
             "INSERT INTO agile_comments (issue_id, parent_comment_id, author_id, external_author, "
             "is_question, requirement_ref, body, created_at) VALUES (?, ?, NULL, ?, ?, ?, ?, ?)",

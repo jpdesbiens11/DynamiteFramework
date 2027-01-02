@@ -124,11 +124,11 @@ def api_update(ctx):
                             "à jour ; votre parcours, lui, est à vous (section Parcours).")
     body, changes = ctx.body, {}
     if "kind" in body:
-        if body["kind"] not in KINDS:
+        if not validate.known(body["kind"], KINDS):
             raise ApiError(400, "Type « {} » inconnu. Correctif : employee ou intern.".format(body["kind"]))
         changes["kind"] = body["kind"]
     if "level" in body:
-        if body["level"] not in LEVELS and body["level"] != "":
+        if body["level"] != "" and not validate.known(body["level"], LEVELS):
             raise ApiError(400, "Niveau « {} » inconnu. Correctif : {}.".format(body["level"], ", ".join(LEVELS)))
         changes["level"] = body["level"]
     for name, size in MANAGER_TEXT.items():
@@ -142,7 +142,7 @@ def api_update(ctx):
     if start and end and end <= start:
         raise ApiError(400, "Fin du stage ({}) avant son début ({}). Correctif : vérifiez les deux dates.".format(end, start))
     if not changes:
-        raise ApiError(400, "Aucune modification demandée.")
+        raise ApiError(400, "Aucune modification demandée. Correctif : changez au moins un champ, puis enregistrez.")
     now = db.utc_now()
     ctx.conn.execute("INSERT INTO user_profiles (user_id, updated_by, updated_at) VALUES (?, ?, ?) ON CONFLICT(user_id) DO NOTHING",
                      (target, ctx.user["id"], now))
@@ -159,7 +159,7 @@ def api_update(ctx):
 def _entry_values(body, partial=False):
     out = {}
     if "section" in body or not partial:
-        if body.get("section") not in SECTIONS:
+        if not validate.known(body.get("section"), SECTIONS):
             raise ApiError(400, "Section inconnue. Correctif : {}.".format(", ".join(SECTIONS)))
         out["section"] = body["section"]
     for name, size in ENTRY_TEXT.items():
@@ -172,7 +172,7 @@ def _own_entry(ctx):
     eid = validate.int_param(ctx.params, "eid")
     row = ctx.conn.execute("SELECT * FROM profile_entries WHERE id = ?", (eid,)).fetchone()
     if row is None:
-        raise ApiError(404, "Élément de parcours introuvable.")
+        raise ApiError(404, "Élément de parcours introuvable. Correctif : rechargez la page.")
     if relation(ctx.conn, ctx.user, row["user_id"]) != "self":
         raise ApiError(403, "Le parcours est rempli par l'employé lui-même. Correctif : commentez-le dans l'évaluation.")
     return row
@@ -195,7 +195,7 @@ def api_update_entry(ctx):
     row = _own_entry(ctx)
     values = _entry_values(ctx.body, partial=True)
     if not values:
-        raise ApiError(400, "Aucune modification demandée.")
+        raise ApiError(400, "Aucune modification demandée. Correctif : changez au moins un champ, puis enregistrez.")
     ctx.conn.execute("UPDATE profile_entries SET {}, updated_at = ? WHERE id = ?".format(", ".join(k + " = ?" for k in values)),
                      list(values.values()) + [db.utc_now(), row["id"]])
     _log(ctx, "profile_entry_updated", row["user_id"], {"fields": sorted(values)})

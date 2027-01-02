@@ -57,16 +57,18 @@
   function newDialog(data, kind, reload) {
     const title = el("input", { type: "text", maxlength: 200, required: true });
     const desc = el("textarea", { rows: 3, maxlength: 4000 });
+    const add = el("button", { type: "submit", class: "btn btn-primary" }, "Ajouter");
     let close = null;
     const form = el("form", { class: "form", onsubmit: async (ev) => {
       ev.preventDefault();
       const body = { kind, title: title.value, description: desc.value };
+      add.disabled = true;  // a double click adds one objective
       try { await api.post("/api/objectives/" + data.person.id + "/" + data.year, body); close(); reload(); }
-      catch (err) { toast(err.message, "error"); }
+      catch (err) { toast(err.message, "error"); add.disabled = false; }
     } }, field("Objectif", title, kind === "development" ? "Ex. « Maîtriser l'analyse fonctionnelle d'un produit »" : "Ex. « Passer la Concept Review de l'équipe d'ici décembre »"),
     field("Description (optionnel)", desc),
     el("div", { class: "form-actions" }, el("button", { type: "button", class: "btn", onclick: () => close() }, "Annuler"),
-      el("button", { type: "submit", class: "btn btn-primary" }, "Ajouter")));
+      add));
     close = modal(data.kinds[kind] + " " + data.year, form);
     title.focus();
   }
@@ -163,6 +165,7 @@
     const context = el("select", { "aria-label": "Contexte" }, Object.entries(data.contexts).map(([k, v]) => el("option", { value: k }, v)));
     const target = el("select", { "aria-label": "Objectif concerné" }, el("option", { value: "" }, "— général —"),
       data.objectives.map((o) => el("option", { value: o.id }, o.title)));
+    const publish = el("button", { type: "submit", class: "btn btn-primary" }, "Publier");
     const thread = el("section", { class: "ob-thread panel" }, el("h2", null, "Échanges (" + data.comments.length + ")"),
       data.comments.length ? el("ol", { class: "ob-comments" }, data.comments.map((m) => el("li", { class: "ob-comment ob-ctx-" + m.context },
         el("div", { class: "qa-who" }, el("strong", null, m.author || "—"), " · ", DA.formatDate(m.created_at), " · ",
@@ -171,12 +174,13 @@
         el("p", { class: "ob-text" }, m.body)))) : el("p", { class: "muted" }, "Aucun échange pour l'instant."),
       data.archived ? null : el("form", { class: "form", onsubmit: async (ev) => {
         ev.preventDefault();
+        publish.disabled = true;  // a double click says it once
         try {
           await api.post("/api/objectives/" + who + "/" + data.year + "/comments", { body: text.value, context: context.value, objective_id: target.value || null });
           reload();
-        } catch (err) { toast(err.message, "error"); }
+        } catch (err) { toast(err.message, "error"); publish.disabled = false; }
       } }, text, el("div", { class: "form-row" }, field("Contexte", context), field("Objectif", target),
-        el("button", { type: "submit", class: "btn btn-primary" }, "Publier"))));
+        publish)));
     main.append(el("div", { class: "ob-layout" }, cards, thread),
       data.archived || step !== "end" ? "" : el("div", { class: "form-actions ob-close" },
         el("button", { type: "button", class: "btn" + (review.phases.end.signed ? " btn-primary" : ""), disabled: !review.phases.end.signed,

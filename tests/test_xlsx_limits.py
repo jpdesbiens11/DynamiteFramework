@@ -50,6 +50,16 @@ class XlsxLimitsTest(unittest.TestCase):
         self.assertIn("colonnes d'Excel", str(caught.exception))
         xlsx.read(book('<row r="1">{}</row>'.format(cell("XFD1", "x"))))  # the last column of Excel is fine
 
+    def test_one_correctif(self):
+        """0.7.6: the screen adds its own « Correctif » only to a message that has none."""
+        for data, said in ((b"PK no zip", "Ce fichier n'est pas un classeur Excel .xlsx valide. Correctif : faites ceci."),
+                           (book('<row r="1">{}</row>'.format(cell("ZZZZZZZ1", "x"))), None)):
+            with self.assertRaises(xlsx.XlsxError) as caught:
+                xlsx.read(data)
+            text = caught.exception.fixed("faites ceci.")
+            self.assertEqual(text, said or str(caught.exception))
+            self.assertEqual(text.count("Correctif"), 1)
+
     def test_row_beyond_excel_refused(self):
         with self.assertRaises(xlsx.XlsxError) as caught:
             xlsx.read(book('<row r="999999999">{}</row>'.format(cell("A999999999", "x"))))

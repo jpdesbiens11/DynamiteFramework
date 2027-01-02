@@ -28,7 +28,10 @@ def cpk_req(c):
 
 
 def cpk(c):
-    return c.get("cpk_text") or {"test100": "essai 100 %", "design": "—"}.get(c["control"], "à mesurer")
+    text = c.get("cpk_text") or {"test100": "essai 100 %", "design": "—"}.get(c["control"], "à mesurer")
+    if c.get("cpk") is not None and c.get("short"):  # as on the card of the characteristic: a Cpk of a few values says so
+        text += " ({} valeurs, échantillon court)".format(c["n"])
+    return text
 
 
 def parts(c):

@@ -56,6 +56,15 @@ check("layout group box", L.groups.length === 1 && L.groups[0].w > 0, L.groups);
 const svg = MM.draw(flow);
 check("draw flow", svg.tag === "svg" && count(svg, "path") >= 8 && texts(svg).includes("Client HTTP"), texts(svg));
 
+// 1b. a line that links 1,000 boxes to 1,000 boxes is refused at once, with its number; a large diagram a person can read is drawn
+const many = (letter, n) => Array.from({ length: n }, (_x, i) => letter + i).join(" & ");
+const refused = (text) => { try { MM.parse(text); return null; } catch (err) { return err; } };
+const big = refused("flowchart TD\n  x --> y\n  " + many("a", 1000) + " --> " + many("b", 1000));
+check("too many links", big && big.mermaid && big.line === 3, big && [big.line, big.message]);
+check("too many boxes", (refused("flowchart TD\n" + Array.from({ length: 2100 }, (_x, i) => "n" + i).join("\n")) || {}).mermaid, "drawn");
+check("too many transitions", (refused("stateDiagram-v2\n" + Array.from({ length: 2100 }, (_x, i) => "s" + (i % 9) + " --> s" + (i % 7)).join("\n")) || {}).mermaid, "drawn");
+check("a large one", MM.parse("flowchart TD\n" + many("a", 40) + " --> " + many("b", 40)).edges.length === 1600, "refused");
+
 // 2. left to right, chains, quoted labels with brackets, <br>
 const lr = MM.parse('graph LR\n  a["Lire (config)"] --> b["Valider<br/>schéma"] --> c[OK]\n  a ==> c');
 check("lr chain", lr.dir === "LR" && lr.edges.length === 3 && lr.nodes[0].text === "Lire (config)" && lr.nodes[1].text === "Valider\nschéma", lr);

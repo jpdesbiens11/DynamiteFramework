@@ -40,7 +40,7 @@ def _parent(conn, project_id, value, own_id=None):
     try:
         parent_id = int(value)
     except (TypeError, ValueError):
-        raise ApiError(400, "Page parente invalide.")
+        raise ApiError(400, "Page parente invalide. Correctif : choisissez-la dans la liste.")
     parent = _page(conn, project_id, parent_id)
     walk, seen = parent, set()
     while walk is not None and walk["id"] not in seen:  # refuse a cycle: a page under its own descendant
@@ -261,7 +261,7 @@ def api_restore(ctx):
     old = conn.execute("SELECT * FROM dynamite_versions WHERE page_id = ? AND version = ?",
                        (page["id"], number)).fetchone()
     if old is None:
-        raise ApiError(404, "Version introuvable.")
+        raise ApiError(404, "Version introuvable. Correctif : choisissez-la dans l'historique.")
     version = page["current_version"] + 1
     now = db.utc_now()
     conn.execute("INSERT INTO dynamite_versions (page_id, version, title, body, author_id, created_at, note) "
@@ -279,7 +279,8 @@ def api_ticket(ctx):
     ticket and a ticket in a project the viewer cannot read, so a page never
     reveals what its reader is not allowed to see (D-A-036)."""
     key = (ctx.params.get("key") or "").upper()
-    hidden = ApiError(404, "Ticket {} introuvable ou non accessible avec vos droits.".format(key))
+    hidden = ApiError(404, "Ticket {} introuvable ou non accessible avec vos droits. Correctif : vérifiez la clé, ou "
+                           "demandez à l'Admin du Space.".format(key))
     if not content.KEY_RE.match(key):
         raise ApiError(400, "Clé « {} » invalide. Correctif : format PROJET-numéro, ex. EQP-4.".format(key))
     prefix, number = key.rsplit("-", 1)

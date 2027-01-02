@@ -7,224 +7,65 @@ trusted, the page route still refuses what the whitelist refuses. HTML is never 
     key       the Space key (links [[CODE]] become #/xref/<KEY>/<CODE>)
     resolve   resolve(code) -> the code to write (a « +F1 » of the package becomes the real F12), or the code itself
     image     image(src, alt) -> an image block, or None (the line stays a paragraph with its text)
+    loose     a list that receives (src, text) of each image a title or a table cell cannot show: its text only is kept
 """
 import re
+from itertools import groupby
+
+from .aipack_md_inline import Inline, image_at, images, map_images, merge, node, pairs_of  # noqa: F401 (images, map_images: core/aipack_read.py)
 
 LIST = re.compile(r"^( *)([-*+]|\d{1,3}[.)])(?: +|$)(.*)$")
-HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
+HEADING = re.compile(r"^(#{1,6})\s+(.*)$")
+CLOSING = re.compile(r"(?:^|\s)#+$")  # « ## Titre ## »; the sign of « Langage C# » stays
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})\s*([\w+#.\-]{0,20})")
+FENCED = re.compile(r"^((?:[\s>]|[-*+]\s|\d{1,3}[.)]\s)*)(`{3,}|~{3,})")  # the same, inside a list or a quote
 RULE = re.compile(r"^ {0,3}([-*_])( *\1){2,} *$")
-IMAGE = re.compile(r"^!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)\s*$")
 SEPARATOR = re.compile(r"^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$")
 CALLOUT = re.compile(r"^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*(.*)$", re.I)
 PANELS = {"NOTE": "note", "TIP": "success", "IMPORTANT": "info", "WARNING": "warning", "CAUTION": "warning"}
 SPECIAL = re.compile(r"^\{\{(toc|children|ticket:([A-Z][A-Z0-9]{1,9}-\d+))\}\}\s*$")
-LINK_OK = re.compile(r"^(https?://[^\s\"<>]+|#/[\w/.\-]*)$")
-XREF_IN = re.compile(r"^(?:([a-z_]+):)?([+\w.\-]{1,40})(?:\|(.*))?$", re.S)
-STATUS = re.compile(r"^status:([^|}]{1,40})\|(gray|blue|green|yellow|red)$")
-COLORS = ("red", "orange", "green", "blue", "purple", "gray")
-PUNCT = set("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~")
 TASK = re.compile(r"^\[([ xX])\]\s+")
+MAX_NEST = 24  # blocks inside blocks
 
-
-class _Inline:
-    def __init__(self, key, resolve):
-        self.key, self.resolve, self.codes = key, resolve or (lambda c: c), []
-
-    def run(self, s):
-        out = []
-        self._parse(s, frozenset(), None, None, out)
-        return _merge(out)
-
-    def _text(self, out, text, marks, link, color):
-        if text:
-            out.append(_node(text, marks, link, color))
-
-    def _parse(self, s, marks, link, color, out):
-        buf, i, n = [], 0, len(s)
-
-        def flush():
-            self._text(out, "".join(buf), marks, link, color)
-            buf.clear()
-        while i < n:
-            ch = s[i]
-            if ch == "\\" and i + 1 < n and s[i + 1] in PUNCT:
-                buf.append(s[i + 1])
-                i += 2
-                continue
-            if ch == "`":
-                ticks = len(s[i:]) - len(s[i:].lstrip("`"))
-                close = s.find("`" * ticks, i + ticks)
-                while close != -1 and close + ticks < n and s[close + ticks] == "`":
-                    close = s.find("`" * ticks, close + ticks + 1)
-                if close != -1:
-                    code = s[i + ticks:close]
-                    if ticks > 1 and code.startswith(" ") and code.endswith(" ") and code.strip():
-                        code = code[1:-1]
-                    flush()
-                    self._text(out, code, marks | {"code"}, link, color)
-                    i = close + ticks
-                    continue
-            if s.startswith("[[", i):
-                close = s.find("]]", i + 2)
-                m = XREF_IN.match(s[i + 2:close]) if close != -1 else None
-                if m:
-                    flush()
-                    kind, code, label = m.group(1), m.group(2), m.group(3)
-                    real = self.resolve(code) or code
-                    self.codes.append(real)
-                    href = "#/xref/{}/{}{}".format(self.key, real, "/" + kind if kind else "")
-                    if real.startswith("+"):  # an item of the package not created yet: the text stays, the link comes later
-                        href = link
-                        label = label or s[i:close + 2]
-                    self._text(out, (label or "").strip() or real, marks, href, color)
-                    i = close + 2
-                    continue
-            if s.startswith("{{", i):
-                close = s.find("}}", i + 2)
-                inner = s[i + 2:close] if close != -1 else ""
-                st = STATUS.match(inner)
-                if st:
-                    flush()
-                    out.append({"type": "status", "text": st.group(1).strip() or "?", "color": st.group(2)})
-                    i = close + 2
-                    continue
-                if inner.startswith("color:") and "|" in inner and inner[6:inner.index("|")] in COLORS:
-                    flush()
-                    self._parse(inner[inner.index("|") + 1:], marks, link, inner[6:inner.index("|")], out)
-                    i = close + 2
-                    continue
-            if s.startswith("![", i):
-                end = _bracket(s, i + 1)
-                if end != -1 and end + 1 < n and s[end + 1] == "(" and s.find(")", end) != -1:
-                    buf.append(s[i + 2:end])  # an image inside a sentence: its text only (an image is a block of its own)
-                    i = s.find(")", end) + 1
-                    continue
-            if ch == "[" and not s.startswith("[[", i):
-                end = _bracket(s, i)
-                if end != -1 and end + 1 < n and s[end + 1] == "(":
-                    close = s.find(")", end + 2)
-                    href = s[end + 2:close].strip().strip("<>") if close != -1 else ""
-                    if close != -1 and " " not in href:
-                        flush()
-                        self._parse(s[i + 1:end], marks, href if LINK_OK.match(href) else link, color, out)
-                        i = close + 1
-                        continue
-            if ch == "<" and s.startswith(("<http://", "<https://"), i):
-                close = s.find(">", i)
-                href = s[i + 1:close] if close != -1 else ""
-                if href and LINK_OK.match(href):
-                    flush()
-                    self._text(out, href, marks, href, color)
-                    i = close + 1
-                    continue
-            hit = self._delim(s, i, marks)
-            if hit:
-                mark, size, close = hit
-                flush()
-                self._parse(s[i + size:close], marks | {mark}, link, color, out)
-                i = close + size
-                continue
-            buf.append(ch)
-            i += 1
-        flush()
-
-    def _delim(self, s, i, marks):
-        for token, mark in (("**", "bold"), ("__", "bold"), ("~~", "strike"), ("++", "underline"), ("*", "italic"), ("_", "italic")):
-            if not s.startswith(token, i) or mark in marks:
-                continue
-            if token == "*" and s.startswith("**", i):
-                continue
-            after = s[i + len(token):i + len(token) + 1]
-            if not after or after.isspace():
-                continue
-            if token in ("_", "__") and i > 0 and (s[i - 1].isalnum()):
-                continue
-            close = _close(s, i + len(token), token)
-            if close != -1:
-                return mark, len(token), close
-        return None
-
-
-def _close(s, start, token):
-    """Index of the delimiter that closes `token`, skipping escapes and code spans; -1 if none."""
-    i, n = start, len(s)
-    while i < n:
-        if s[i] == "\\":
-            i += 2
-            continue
-        if s[i] == "`":
-            end = s.find("`", i + 1)
-            i = end + 1 if end != -1 else i + 1
-            continue
-        if s.startswith(token, i) and i > start and not s[i - 1].isspace():
-            if token == "*" and s.startswith("**", i):
-                nxt = _close(s, i + 2, "**")
-                if nxt != -1:
-                    i = nxt + 2
-                    continue
-                i += 2
-                continue
-            if token in ("_", "__") and i + len(token) < n and s[i + len(token)].isalnum():
-                i += 1
-                continue
-            return i
-        i += 1
-    return -1
-
-
-def _bracket(s, i):
-    """Index of the « ] » that closes the « [ » at i (escapes and nested brackets respected); -1 if none."""
-    depth, j = 0, i
-    while j < len(s):
-        if s[j] == "\\":
-            j += 2
-            continue
-        if s[j] == "[":
-            depth += 1
-        elif s[j] == "]":
-            depth -= 1
-            if depth == 0:
-                return j
-        j += 1
-    return -1
-
-
-def _node(text, marks, link, color):
-    order = [m for m in ("bold", "italic", "underline", "strike", "code") if m in marks]
-    out = list(order)
-    if link:
-        out.append({"type": "link", "href": link})
-    if color:
-        out.append({"type": "color", "color": color})
-    node = {"type": "text", "text": text}
-    if out:
-        node["marks"] = out
-    return node
-
-
-def _merge(nodes):
-    out = []
-    for node in nodes:
-        if (node.get("type") == "text" and out and out[-1].get("type") == "text"
-                and out[-1].get("marks") == node.get("marks")):
-            out[-1] = dict(out[-1], text=out[-1]["text"] + node["text"])
-        else:
-            out.append(node)
-    return out
-
-
-# ---------------------------------------------------------------- blocks
 
 class _Blocks:
-    def __init__(self, key, resolve, image):
-        self.inline = _Inline(key, resolve)
+    def __init__(self, key, resolve, image, loose=None):
+        self.inline = Inline(key, resolve)
         self.image = image
+        self.loose = loose if loose is not None else []
+        self.depth = 0
 
-    def para(self, text):
-        return {"type": "paragraph", "content": self.inline.run(text.strip())}
+    def words(self, text):
+        """The text of a title or of a cell: an image has no place there, its text stays."""
+        nodes = self.inline.run(text)
+        self.loose += [(n["src"], n["alt"]) for n in nodes if n["type"] == "image"]
+        return merge([node(n["alt"] or n["src"], (), None, None) if n["type"] == "image" else n for n in nodes])
+
+    def paras(self, text):
+        """The paragraph, cut where an image stands: an image is a block of its own."""
+        if not self.image:
+            return [{"type": "paragraph", "content": self.words(text.strip())}]
+        out = []
+        for is_image, nodes in groupby(self.inline.run(text.strip()), key=lambda n: n["type"] == "image"):
+            nodes = list(nodes)
+            if is_image:
+                out += [self.image(n["src"], n["alt"]) or {"type": "paragraph", "content": [node(n["alt"] or n["src"], (), None, None)]} for n in nodes]
+            elif any(n["text"].strip() for n in nodes):
+                nodes[0] = dict(nodes[0], text=nodes[0]["text"].lstrip())
+                nodes[-1] = dict(nodes[-1], text=nodes[-1]["text"].rstrip())
+                out.append({"type": "paragraph", "content": [n for n in nodes if n["text"]]})
+        return out or [{"type": "paragraph", "content": []}]
 
     def parse(self, lines):
+        if self.depth > MAX_NEST:  # a page refuses it far before: no need to go to the bottom
+            return [{"type": "paragraph", "content": [node(" ".join(lines).strip(), (), None, None)]}]
+        self.depth += 1
+        try:
+            return self._read(lines)
+        finally:
+            self.depth -= 1
+
+    def _read(self, lines):
         out, i = [], 0
         while i < len(lines):
             line = lines[i]
@@ -234,8 +75,7 @@ class _Blocks:
             fence = FENCE.match(line)
             if fence:
                 body, i = [], i + 1
-                while i < len(lines) and not (lines[i].strip().startswith(fence.group(1)[0] * len(fence.group(1)))
-                                              and not lines[i].strip().strip(fence.group(1)[0])):
+                while i < len(lines) and not _ends(lines[i], fence.group(1)):
                     body.append(lines[i])
                     i += 1
                 out.append({"type": "code", "text": "\n".join(body), "lang": fence.group(2)})
@@ -249,7 +89,7 @@ class _Blocks:
                 continue
             head = HEADING.match(line)
             if head:
-                out.append({"type": "heading", "level": min(3, len(head.group(1))), "content": self.inline.run(head.group(2))})
+                out.append({"type": "heading", "level": min(3, len(head.group(1))), "content": self.words(CLOSING.sub("", head.group(2).strip()))})
                 i += 1
                 continue
             if RULE.match(line):
@@ -275,18 +115,12 @@ class _Blocks:
             if LIST.match(line):
                 i = self._list(lines, i, out)
                 continue
-            img = IMAGE.match(line.strip())
-            if img:
-                node = self.image(img.group(2), img.group(1)) if self.image else None
-                out.append(node or self.para(img.group(1) or img.group(2)))
-                i += 1
-                continue
             text = [line.strip()]
             i += 1
             while i < len(lines) and lines[i].strip() and not _starts_block(lines, i):
                 text.append(lines[i].strip())
                 i += 1
-            out.append(self.para(" ".join(text)))
+            out += self.paras(" ".join(text))
         return out
 
     def _table(self, lines, i, out):
@@ -302,16 +136,17 @@ class _Blocks:
         if not table:
             table = [[""] * width]
         out.append({"type": "table", "header": has_head,
-                    "rows": [[self.inline.run(c.strip()) for c in (r + [""] * width)[:width]] for r in table]})
+                    "rows": [[self.words(c.strip()) for c in (r + [""] * width)[:width]] for r in table]})
         return i
 
     def _list(self, lines, i, out):
         first = LIST.match(lines[i])
         indent, ordered = len(first.group(1)), first.group(2)[0].isdigit()
-        items = []
+        items, number = [], 0
         while i < len(lines):
             m = LIST.match(lines[i])
             if m and len(m.group(1)) == indent and m.group(2)[0].isdigit() == ordered:
+                number = int(m.group(2)[:-1]) if ordered else 0
                 pad = m.start(3) if m.group(3) else len(lines[i])
                 body = [TASK.sub(lambda t: "☑ " if t.group(1).strip() else "☐ ", m.group(3))]
                 i += 1
@@ -319,11 +154,20 @@ class _Blocks:
                     line = lines[i]
                     if not line.strip():
                         nxt = next((k for k in range(i + 1, len(lines)) if lines[k].strip()), None)
+                        if nxt is not None and LIST.match(lines[nxt]) and _lead(lines[nxt]) >= indent + 2:
+                            pad = min(pad, _lead(lines[nxt]))  # « 1. » then « - » two spaces in: a list of that step
                         if nxt is not None and _lead(lines[nxt]) >= pad:
-                            body.append("")
-                            i += 1
+                            body += [""] * (nxt - i)
+                            i = nxt
                             continue
+                        nxt = self._next_step(lines, nxt, indent, number) if ordered else None
+                        if nxt is None:
+                            break
+                        body += lines[i:nxt]
+                        i = nxt
                         break
+                    if LIST.match(line) and _lead(line) >= indent + 2:
+                        pad = min(pad, _lead(line))
                     if _lead(line) >= pad:
                         body.append(line[pad:])
                         i += 1
@@ -338,6 +182,40 @@ class _Blocks:
             break
         out.append({"type": "ordered_list" if ordered else "bullet_list", "items": items})
         return i
+
+    def _next_step(self, lines, i, indent, number):
+        """After a blank line, the index of the next step of the same numbered list: its number goes on (a list that starts again at
+        1 is another list). A block of code written between the two belongs to the step above it."""
+        fence = FENCE.match(lines[i]) if i is not None else None
+        if fence:
+            i = next((k for k in range(i + 1, len(lines)) if _ends(lines[k], fence.group(1))), len(lines)) + 1
+            i = next((k for k in range(i, len(lines)) if lines[k].strip()), None)
+        m = LIST.match(lines[i]) if i is not None else None
+        return i if m and len(m.group(1)) == indent and m.group(2)[0].isdigit() and int(m.group(2)[:-1]) > number else None
+
+
+def _ends(line, mark):
+    """The line closes the block of code opened by `mark` (« ``` », « ~~~~ »…)."""
+    return line.strip().startswith(mark) and not line.strip().strip(mark[0])
+
+
+def _spaces(text):
+    """The lines, each tab written as four spaces, except in the text of a block of code."""
+    out, mark, tabs = [], None, False
+    for line in text.split("\n"):
+        inside = mark is not None and not _ends(line.lstrip("> \t"), mark)
+        if not inside:
+            found = FENCED.match(line) if mark is None else None
+            mark, tabs = (found.group(2), "\t" in found.group(1)) if found else (None, False)
+        out.append(line if inside and not tabs else line.replace("\t", "    "))
+    return out
+
+
+def _lone(line):
+    """The line is one image and nothing else."""
+    line = line.strip()
+    got = image_at(line, 0, pairs_of(line), set()) if line.startswith("![") else None
+    return bool(got) and got[2] == len(line)
 
 
 def _lead(line):
@@ -354,8 +232,8 @@ def _cells(line):
     cells, cur, i, depth = [], [], 0, 0
     while i < len(text):
         two = text[i:i + 2]
-        if text[i] == "\\" and i + 1 < len(text) and text[i + 1] == "|":
-            cur.append("\\|")
+        if text[i] == "\\" and i + 1 < len(text):
+            cur.append("|" if text[i + 1] == "|" else two)
             i += 2
             continue
         if two in ("[[", "{{"):
@@ -375,13 +253,12 @@ def _cells(line):
 def _starts_block(lines, i):
     line = lines[i]
     return bool(FENCE.match(line) or HEADING.match(line) or RULE.match(line) or line.lstrip().startswith(">")
-                or LIST.match(line) or SPECIAL.match(line.strip()) or IMAGE.match(line.strip())
+                or LIST.match(line) or SPECIAL.match(line.strip()) or _lone(line)
                 or (line.lstrip().startswith("|") and i + 1 < len(lines) and SEPARATOR.match(lines[i + 1].strip())))
 
 
-def parse(md, key="", resolve=None, image=None):
+def parse(md, key="", resolve=None, image=None, loose=None):
     """The page body ({type: doc, content}) of a Markdown text, and the codes its [[…]] links name."""
-    reader = _Blocks(key, resolve, image)
-    lines = str(md or "").replace("\r\n", "\n").replace("\r", "\n").replace("\t", "    ").split("\n")
-    body = {"type": "doc", "content": reader.parse(lines)}
+    reader = _Blocks(key, resolve, image, loose)
+    body = {"type": "doc", "content": reader.parse(_spaces(str(md or "").replace("\r\n", "\n").replace("\r", "\n")))}
     return body, list(dict.fromkeys(reader.inline.codes))

@@ -62,7 +62,7 @@ def _text(ctx, name, required=False):
         raise ApiError(400, "Destinataire obligatoire. Correctif : entrez le nom de l'organisme de subvention ou du "
                             "client à qui le rapport est adressé.")
     if len(value) > LIMIT:
-        raise ApiError(400, "Champ « {} » : {} caractères au maximum (reçu : {}).".format(name, LIMIT, len(value)))
+        raise ApiError(400, "Champ « {} » : {} caractères au maximum (reçu : {}). Correctif : raccourcissez-le.".format(name, LIMIT, len(value)))
     return value
 
 

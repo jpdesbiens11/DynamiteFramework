@@ -106,10 +106,22 @@
     return line.slice(i);
   }
 
-  /* one list, from lines[i]: [block, the line after it] */
+  const FENCE = /^(`{3,})\s*[\w+#.-]{0,20}$/;
+  /* one list, from lines[i]: [block, the line after it]. A blank line ends it, except before the next step of a numbered list (its
+     number goes on; a block of code between the two belongs to the step above) */
   function listAt(lines, i) {
     const base = indent(lines[i]), ordered = /^\d/.test(lines[i].trim()), items = [];
     const next = (k) => { let n = k; while (n < lines.length && blank(lines[n])) n += 1; return n; };
+    function nextStep(k, number) {
+      let n = next(k);
+      const fence = n < lines.length && FENCE.exec(lines[n].trim());
+      if (fence) {
+        for (n += 1; n < lines.length && lines[n].trim() !== fence[1];) n += 1;
+        n = next(n + 1);
+      }
+      const m = n < lines.length && indent(lines[n]) >= base && indent(lines[n]) < base + 2 && MARKER.exec(lines[n].trim());
+      return m && /^\d/.test(m[1]) && parseInt(m[1], 10) > number ? n : 0;
+    }
     while (i < lines.length && !blank(lines[i]) && indent(lines[i]) < base + 2) {
       const m = MARKER.exec(lines[i].trim());
       if (!m || /^\d/.test(m[1]) !== ordered) break;
@@ -118,7 +130,11 @@
       for (i += 1; i < lines.length; i += 1) {
         if (blank(lines[i])) {
           const n = next(i);
-          if (n === lines.length || indent(lines[n]) < base + 2) break;  // the blank line ends the list
+          if (n === lines.length || indent(lines[n]) < base + 2) {
+            const step = ordered ? nextStep(i, parseInt(m[1], 10)) : 0;
+            if (step) { inner.push(...lines.slice(i, step)); i = step; }
+            break;
+          }
         } else if (indent(lines[i]) < base + 2) break;
         else if (!cut) cut = Math.min(indent(lines[i]), base + offset);
         inner.push(outdent(lines[i], cut || base + offset));

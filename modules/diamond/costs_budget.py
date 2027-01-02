@@ -12,7 +12,7 @@ budget(settings, nre, lines, hours) -> the figures of the page, all in the curre
 import csv
 import io
 
-from core.files import RawFile
+from core.files import RawFile, csv_cell
 
 from . import costs as C
 from . import functions as F
@@ -65,6 +65,10 @@ def budget(s, nre, lines, hours):
     if missing_prod:
         checks.append("Prix de production manquant pour {} ligne(s) ({}{}) : compté au prix de prototype, donc probablement trop haut.".format(
             len(missing_prod), ", ".join(missing_prod[:6]), " …" if len(missing_prod) > 6 else ""))
+    unpriced = ["NRE-{} {}".format(r["number"], r["title"]) for r in nre if not r["amount"]]
+    if unpriced:
+        checks.append("Montant manquant pour {} NRE ({}{}) : à chiffrer, le total des NRE est trop bas.".format(
+            len(unpriced), ", ".join(unpriced[:6]), " …" if len(unpriced) > 6 else ""))
     if not nre:
         checks.append("Aucun NRE : pensez à l'outillage, aux moules, aux essais, à la certification, aux gabarits.")
     elif nre_total and all(r["basis"] == "estimation" for r in nre):
@@ -82,7 +86,8 @@ def budget(s, nre, lines, hours):
             "nre_committed": _money(committed), "nre_paid": _money(paid), "proto_qty": s["proto_qty"], "prototypes": _money(prototypes),
             "hours": round(hours, 1), "labour_rate": s["labour_rate"], "labour": _money(labour), "subtotal": _money(subtotal),
             "contingency_pct": s["contingency"], "contingency": _money(contingency), "total": _money(subtotal + contingency),
-            "volumes": volumes, "checks": checks}
+            "volumes": volumes, "checks": checks,
+            "missing": {"proto": len(missing_proto), "prod": len(missing_prod), "nre": len(unpriced)}}
 
 
 def csv_text(conn, pid):
@@ -105,13 +110,13 @@ def csv_text(conn, pid):
     w.writerow([])
     w.writerow(["NRE", "Intitulé", "Catégorie", "Phase", "Montant", "Base", "Fournisseur", "Notes"])
     for r in data["nre"]:
-        w.writerow(["NRE-{}".format(r["number"]), r["title"], L["categories"].get(r["category"], r["category"]), r["phase"],
-                    r["amount"], L["bases"].get(r["basis"], r["basis"]), r["supplier"], r["notes"]])
+        w.writerow(csv_cell(v) for v in ["NRE-{}".format(r["number"]), r["title"], L["categories"].get(r["category"], r["category"]), r["phase"],
+                    r["amount"] or "", L["bases"].get(r["basis"], r["basis"]), r["supplier"], r["notes"]])
     w.writerow([])
     vols = s["volumes"]
     w.writerow(["Pièce", "Désignation", "Quantité", "Prix prototype"] + ["Prix à {}".format(v) for v in vols] + ["Fournisseur", "Base", "Notes"])
     for ln in data["lines"]:
-        w.writerow([ln["code"], ln["name"], ln["qty"], ln["proto_unit"], ln["prod_1"], ln["prod_2"], ln["prod_3"], ln["supplier"],
+        w.writerow(csv_cell(v) for v in [ln["code"], ln["name"], ln["qty"], ln["proto_unit"], ln["prod_1"], ln["prod_2"], ln["prod_3"], ln["supplier"],
                     L["bases"].get(ln["basis"], ln["basis"]), ln["notes"]])
     return out.getvalue()
 

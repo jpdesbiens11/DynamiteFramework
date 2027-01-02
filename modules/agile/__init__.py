@@ -21,10 +21,10 @@ on_restore = pugh.on_restore  # core lot v0.10 hook
 
 def on_startup(ctx):
     """Core hook (lot v0.7), D-B-085: the former French default names of statuses, transitions, issue types and
-    workflows become English (idempotent; names an admin customised are left alone)."""
+    workflows become English (the names an admin chose are left alone), and every type is shown in its own tab."""
     from . import vocab
-    for statement in vocab.migration_sql().split("\n"):
-        ctx.conn.execute(statement)
+    vocab.apply(ctx.conn)
+    workflow.place_types(ctx.conn)
 
 
 def on_project_created(ctx, project_id):

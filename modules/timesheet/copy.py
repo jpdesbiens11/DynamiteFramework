@@ -6,7 +6,8 @@
 Copies land in an editable week only (Brouillon / Renvoyée) and keep the
 project, task, hours and description, to be fine-tuned afterwards. Nothing is
 written if one target day would exceed 24 h (the message names the days);
-ranges on a project no longer open to the person are skipped and reported.
+ranges on a project no longer open to the person are skipped and reported. A
+week where nothing at all can be copied is refused before anything is removed.
 """
 import datetime as dt
 
@@ -54,7 +55,7 @@ def api_copy_days(ctx):
         "SELECT e.*, w.user_id, w.status, w.week_start FROM timesheet_entries e JOIN timesheet_weeks w ON w.id = e.week_id "
         "WHERE e.id IN ({}) ORDER BY e.work_date, e.id".format(marks), ids).fetchall())
     if len(rows) != len(set(ids)) or any(r["user_id"] != ctx.user["id"] for r in rows) or len({r["week_id"] for r in rows}) != 1:
-        raise ApiError(404, "Plages introuvables (elles doivent être à vous et dans la même semaine).")
+        raise ApiError(404, "Plages introuvables. Correctif : rechargez la page, puis choisissez des plages à vous, dans la même semaine.")
     week = rows[0]
     weeks._editable_week(week)
     start = dt.date.fromisoformat(week["week_start"])
@@ -106,6 +107,10 @@ def api_copy_week(ctx):
     shift = target - source
     open_ids = _open_projects(ctx)
     usable = [r for r in rows if r["project_id"] in open_ids]
+    if not usable:
+        raise ApiError(400, "Rien à copier de la semaine du {} : ses plages sont sur des Spaces qui ne vous sont plus ouverts ({}). Votre "
+                            "semaine n'a pas changé. Correctif : choisissez une autre semaine.".format(
+                                source.isoformat(), ", ".join(sorted({r["project_key"] for r in rows}))))
     additions = {}
     for r in usable:
         day = (dt.date.fromisoformat(r["work_date"]) + shift).isoformat()

@@ -43,7 +43,7 @@
       } catch (err) { toast(err.message, "error"); go.disabled = false; }
     });
     close = modal("Deuxième confirmation", el("div", { class: "form" },
-      el("p", null, el("strong", null, "Suppression définitive de " + what + ". "), "Aucune autre sauvegarde ne la remplace : "
+      el("p", null, el("strong", null, "Suppression définitive " + ("de " + what).replace(/^de le /, "du ") + ". "), "Aucune autre sauvegarde ne la remplace : "
         + "il restera une chance de moins de revenir en arrière. L'opération est inscrite au journal d'audit."),
       field("Tapez SUPPRIMER pour confirmer", word),
       el("div", { class: "form-actions" }, el("button", { type: "button", class: "btn", onclick: () => close() }, "Annuler"), go)));
@@ -55,7 +55,7 @@
       el("td", { class: "code" }, "v" + c.version), el("td", { class: "nowrap" }, c.saved_at),
       el("td", null, c.replaced_by ? "par la v" + c.replaced_by + (c.by ? " (" + c.by + ")" : "") : "—"),
       el("td", null, el("div", { class: "rp-actions" },
-        el("button", { type: "button", class: "btn btn-small", onclick: () => rollback(c) }, "Revenir à la v" + c.version),
+        el("button", { type: "button", class: "btn btn-small", onclick: (ev) => rollback(c, ev.currentTarget) }, "Revenir à la v" + c.version),
         el("button", { type: "button", class: "btn btn-small btn-danger", "data-new": "0.60.79-backup-delete",
           onclick: () => erase("la copie du code v" + c.version + " (gardée le " + c.saved_at + ")",
             "/api/admin/code-backups/" + c.backup + "/delete", c.backup, reload) }, "Supprimer…")))));
@@ -68,14 +68,17 @@
           + "(volet Framework)."));
   }
 
-  async function rollback(c) {
+  async function rollback(c, button) {
     if (!confirm("Revenir au code de la version " + c.version + " ? Les données restent telles qu'elles sont ; un point de "
       + "restauration est créé d'abord. Le site redémarre (environ 10 secondes).")) return;
+    button.disabled = true;  // until the page comes back: a second click would copy the code just put in place
+    let done = null;
     try {
-      const done = await api.post("/api/update/rollback", { backup: c.backup });
+      done = await api.post("/api/update/rollback", { backup: c.backup });
       toast("Code de la " + done.version + " restauré" + DA.adminUpdate.restart(done), "success");
       if (done.restarting) setTimeout(() => location.reload(), 8000);
     } catch (err) { toast(err.message, "error"); }
+    button.disabled = Boolean(done && done.restarting);
   }
 
   function points(data, reload) {

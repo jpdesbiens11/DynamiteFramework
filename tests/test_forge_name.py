@@ -31,7 +31,7 @@ class OneNameTest(unittest.TestCase):
     def test_the_module_says_its_name(self):
         entry = next(m for m in modules.MODULE_MANIFEST if m["key"] == "headframe")
         self.assertEqual((entry["label"], address.address_of("headframe"), address.key_of("forge"), address.key_of("agile")), ("Forge", "forge", "headframe", "agile"))
-        english = {k: v for n in range(1, 8) for k, v in json.loads((BASE_DIR / "static/i18n/en_{}.json".format(n)).read_text("utf-8")).items()}
+        english = {k: v for n in range(1, 9) for k, v in json.loads((BASE_DIR / "static/i18n/en_{}.json".format(n)).read_text("utf-8")).items()}
         self.assertEqual([k for k in english if "Forge" in k and "Forge" not in english[k]], [])  # the name is the same in both languages
 
     def test_a_text_as_it_was_written_before(self):

@@ -77,7 +77,7 @@ def summary(data):
             "inputs": sum(1 for p in data["structure"]["ports"] if p["side"] == "in"),
             "outputs": sum(1 for p in data["structure"]["ports"] if p["side"] == "out"),
             "flows": len(data["structure"]["flows"]), "parts": len(data["parts"]), "scenes": len(data["story"]),
-            "risks": len(data["risks"]), "risks_high": sum(1 for r in data["risks"] if r["level"]["key"] in ("critique", "eleve")),
+            "risks": len(data["risks"]), "risks_high": sum(1 for r in data["risks"] if r["level"]["key"] in ("critique", "eleve") and r["status"] != "closed"),
             "dfmea": len(rows), "ap": {k: sum(1 for r in rows if r["ap"] == k) for k in ("H", "M", "L")},
             "dfmea_unrated": sum(1 for r in rows if not r["ap"]), "dfmea_tested": sum(1 for r in rows if r["test_id"]),
             "classes": {k: sum(1 for r in rows if r["class_status"] == "confirmed" and r["class_code"] == k) for k in CL.CLASSES},

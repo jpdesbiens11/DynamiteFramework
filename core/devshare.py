@@ -43,7 +43,7 @@ def parse_allow(values):
         try:
             out.append(ipaddress.ip_network(str(value).strip(), strict=False))
         except ValueError:
-            raise ValueError("adresse « {} » invalide (ex. 192.168.1.40 ou 192.168.1.0/24)".format(value))
+            raise ValueError("adresse « {} » invalide. Correctif : par exemple 192.168.1.40 ou 192.168.1.0/24".format(value))
     return out
 
 

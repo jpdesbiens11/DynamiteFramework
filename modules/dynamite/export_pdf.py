@@ -75,6 +75,13 @@ MAX_PIXELS = 3_000_000  # one image
 PIXEL_BUDGET = 12_000_000  # 0.60.82 (D-O-088): all the PNG of one PDF (decoded in Python: ~1.5 s per million pixels)
 
 
+def _on_white(values, alpha):
+    """One channel of a picture seen over white, from its transparency (0 = nothing, 255 = opaque)."""
+    if alpha.count(255) == len(alpha):
+        return values
+    return bytes([(v * a + 255 * (255 - a) + 127) // 255 for v, a in zip(values, alpha)])
+
+
 def png_to_rgb(data, budget=None):
     """(width, height, colors, raw 8-bit pixels) of a non-interlaced 8-bit PNG, or None.
     0.60.82 (D-O-088): never more bytes than the header announces (a 400 KB file could unpack to 400 MB), and never
@@ -82,13 +89,15 @@ def png_to_rgb(data, budget=None):
     if not data.startswith(b"\x89PNG"):
         return None
     pos, idat, head = 8, [], None
-    while pos < len(data):
+    while pos + 8 <= len(data):
         length, kind = struct.unpack(">I4s", data[pos:pos + 8])
         chunk = data[pos + 8:pos + 8 + length]
         if kind == b"IHDR":
             head = struct.unpack(">IIBBBBB", chunk)
         elif kind == b"IDAT":
             idat.append(chunk)
+        elif kind == b"IEND":  # what a tool added after it is not the picture
+            break
         pos += 12 + length
     if not head:
         return None
@@ -133,12 +142,12 @@ def png_to_rgb(data, budget=None):
                 cur[i] = (cur[i] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
         out[y * stride:(y + 1) * stride] = cur
         prev = cur
-    if channels == 4:  # drop alpha
-        rgb = bytearray(w * h * 3)
-        rgb[0::3], rgb[1::3], rgb[2::3] = out[0::4], out[1::4], out[2::4]
-        return w, h, 3, bytes(rgb)
-    if channels == 2:
-        return w, h, 1, bytes(out[0::2])
+    if channels in (2, 4):  # no transparency in this PDF: the picture is laid on white paper
+        alpha, colors = out[channels - 1::channels], channels - 1
+        flat = bytearray(w * h * colors)
+        for k in range(colors):
+            flat[k::colors] = _on_white(out[k::channels], alpha)
+        return w, h, colors, bytes(flat)
     return w, h, channels, bytes(out)
 
 

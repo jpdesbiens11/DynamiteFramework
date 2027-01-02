@@ -80,18 +80,20 @@ TRANSITIONS = [
 VERIFIED = "Verified"
 
 
-def verification_guard(conn, issue_id, target_status_name):
+def verification_guard(conn, issue_id, target_status_name, reason=""):
     """A requirement may only become "Verified" once the test (or other
     evidence) that verifies it is named. Returns (message, fix) or None.
-    0.60.07 (D-O-019): nor « Accepted » while the standard an AI assistant named is still « À vérifier »."""
-    from .goldmine_review import review_guard
+    0.60.07 (D-O-019): nor « Accepted » while the standard an AI assistant named is still « À vérifier ».
+    A test it cites that is « Failed » in Testing asks for a written reason."""
+    from .goldmine_review import failed_guard, review_guard
     blocked = review_guard(conn, issue_id, target_status_name)
     if blocked or target_status_name != VERIFIED:
         return blocked
     fields = fields_of(conn, issue_id)
     missing = [FIELD_LABELS[f] for f in ("verification_method", "verification_ref") if not fields[f]]
     if not missing:
-        return None
+        project_id = conn.execute("SELECT project_id FROM agile_issues WHERE id = ?", (issue_id,)).fetchone()[0]
+        return None if reason else failed_guard(conn, project_id, fields["test_ref"])
     return ("Passage à « Verified » impossible : {} manquant(e)(s).".format(", ".join(missing)),
             "Renseignez la méthode (I/A/D/T) et la référence du test ou du rapport de vérification "
             "dans la fiche requirement, puis refaites la transition.")
@@ -113,8 +115,8 @@ def enable(ctx, project_id):
     conn = ctx.conn
     existing = requirement_type(conn, project_id)
     if existing:
-        raise ApiError(409, "Goldmine est déjà activé ici (type « {} »). Pour changer son "
-                            "workflow : Agile → Paramètres → Types.".format(existing["name"]))
+        raise ApiError(409, "Goldmine est déjà activé ici (type « {} »). Correctif : pour changer son "
+                            "workflow, allez dans Agile → Paramètres → Types.".format(existing["name"]))
     if conn.execute("SELECT 1 FROM agile_workflows WHERE project_id = ? AND name = ?",
                     (project_id, WORKFLOW_NAME)).fetchone():
         raise ApiError(409, "Un workflow « {} » existe déjà. Correctif : renommez-le dans "
@@ -152,43 +154,43 @@ def _clean(body, current):
         value = body[field]
         value = "" if value is None else value
         if not isinstance(value, str):
-            raise ApiError(400, "Champ « {} » : texte attendu.".format(FIELD_LABELS[field]))
+            raise ApiError(400, "Champ « {} » : texte attendu. Correctif : écrivez un texte, ou laissez le champ vide.".format(FIELD_LABELS[field]))
         value = value.strip()
         limit = TEXT_LIMITS.get(field) or goldmine_need.TEXT_LIMITS.get(field)
         if limit and len(value) > limit:
-            raise ApiError(400, "Champ « {} » : {} caractères au maximum ({} reçus).".format(
+            raise ApiError(400, "Champ « {} » : {} caractères au maximum ({} reçus). Correctif : raccourcissez le texte.".format(
                 FIELD_LABELS[field], limit, len(value)))
         if field == "source" and value not in SOURCES:
-            raise ApiError(400, "Source « {} » inconnue. Valeurs acceptées : {}.".format(
-                value, ", ".join(SOURCES.values())))
+            raise ApiError(400, "Source « {} » inconnue. Correctif : choisissez parmi {}.".format(
+                value[:60], ", ".join(SOURCES.values())))
         if field == "category" and value not in CATEGORIES:
-            raise ApiError(400, "Category « {} » inconnue. Valeurs acceptées : {}.".format(
-                value, ", ".join(CATEGORIES.values())))
+            raise ApiError(400, "Category « {} » inconnue. Correctif : choisissez parmi {}.".format(
+                value[:60], ", ".join(CATEGORIES.values())))
         if field == "kind" and value not in KINDS:
-            raise ApiError(400, "Nature « {} » inconnue : Requirement (requirement) ou Need (need).".format(value))
+            raise ApiError(400, "Nature « {} » inconnue. Correctif : choisissez Requirement ou Need.".format(value[:60]))
         if field == "stakeholder" and value and value not in STAKEHOLDERS:
-            raise ApiError(400, "Stakeholder « {} » inconnue. Valeurs acceptées : {}, ou vide.".format(
-                value, ", ".join(STAKEHOLDERS.values())))
+            raise ApiError(400, "Stakeholder « {} » inconnue. Correctif : choisissez parmi {}, ou laissez vide.".format(
+                value[:60], ", ".join(STAKEHOLDERS.values())))
         if field in ("derived_from", "test_ref", "functions"):
             value = ", ".join(dict.fromkeys(x for x in re.split(r"[\s,;]+", value.upper()) if x))
         if field == "lifecycle" and value and value not in LIFECYCLE:
-            raise ApiError(400, "Life-Cycle Phase « {} » inconnue. Valeurs acceptées : {}, ou vide.".format(
-                value, ", ".join(LIFECYCLE.values())))
+            raise ApiError(400, "Life-Cycle Phase « {} » inconnue. Correctif : choisissez parmi {}, ou laissez vide.".format(
+                value[:60], ", ".join(LIFECYCLE.values())))
         if field == "criticality" and value.upper() not in CRITICALITY:
-            raise ApiError(400, "Criticité « {} » inconnue. Valeurs acceptées : A, B, C, D, E "
-                                "(A = la plus haute), ou vide.".format(value))
+            raise ApiError(400, "Criticité « {} » inconnue. Correctif : choisissez A, B, C, D ou E "
+                                "(A = la plus haute), ou laissez vide.".format(value[:60]))
         if field == "criticality":
             value = value.upper()
         if field == "verification_method":
             letters = re.sub(r"[\s,;+/]", "", value.upper())
             bad = [ch for ch in letters if ch not in METHODS]
             if bad:
-                raise ApiError(400, "Verification Method « {} » inconnue. Utilisez une ou "
+                raise ApiError(400, "Verification Method « {} » inconnue. Correctif : utilisez une ou "
                                     "plusieurs lettres IADT : I = Inspection, A = Analysis, "
-                                    "D = Demonstration, T = Test (ex. « TA »).".format("".join(bad)))
+                                    "D = Demonstration, T = Test (ex. « TA »).".format("".join(bad)[:60]))
             value = "".join(ch for ch in "IADT" if ch in letters)
         if field == "received_at" and value and not c.is_real_date(value):
-            raise ApiError(400, "Date de réception « {} » invalide : format aaaa-mm-jj.".format(value))
+            raise ApiError(400, "Date de réception « {} » invalide. Correctif : format aaaa-mm-jj.".format(value[:60]))
         if field == "received_at" and not value:
             value = None
         if field in goldmine_need.FIELDS:

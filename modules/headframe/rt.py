@@ -12,17 +12,17 @@ The team works as on a blackboard with post-its -- the AI is the blackboard -- a
              remove    a known code absent from a section that came back: the item leaves the Space (archived when the page
                        archives, deleted otherwise) -- only the sections present in the answer are compared;
              refused   what cannot hold (an unknown code, a link to nothing, a value out of its list), with its reason.
-  apply    the preview's ticked lines, in one transaction: a full backup of the Space first (⚙ Admin → Spaces → Sauvegardes),
+  apply    the preview's ticked lines, in one transaction: a full backup of the Space first (⚙ Admin → Update et sauvegardes → Données),
            then the sections in the order of their links (processes before their steps, steps before their activities), the removals last.
            Every write goes through the page's own route (its checks, its numbering, its journal): nothing is written here
            that the page itself would refuse.
 
-A section is declared in rt_sections.py (Section, Field); this file is the engine, rt_api.py the routes. No duplicate of an AI
-(rt_dup.py): an item given back without its code takes it back, a repeat starts unticked. A section may be read only here
-(Section.writes). The engine also carries the whole package of a Space (core/aipack*.py).
+Sections: rt_sections.py (Section, Field; Section.writes: read only here); routes: rt_api.py; no duplicate of an AI: rt_dup.py (an item given
+back without its code takes it back, a repeat starts unticked). The engine also carries the whole package of a Space (core/aipack*.py).
 """
 import copy
 import json
+import math
 import re
 import sqlite3
 from collections import Counter
@@ -41,12 +41,15 @@ TRUNCATED = 0.5  # an answer that keeps less than half of a section's items: its
 class Field:
     """key: the JSON key of the document; src: the key of the page's list (default key); api: the body field of the page's routes
     (default src); kind: text | int | num | bool | enum | ref | refs; ref: the section a ref / refs points to; values: the allowed
-    values of an enum; ro: shown to the AI, never written; setter(rt, item_id, value): a field written by its own route."""
+    values of an enum; ro: shown to the AI, never written; setter(rt, item_id, value): a field written by its own route;
+    long: its lines count (a page, a lesson), when a short one is kept on one line; person: why it is ro -- a person decides it on the
+    screen --, and an answer that fills it is told so."""
 
     def __init__(self, key, src=None, api=None, kind="text", ref=None, values=None, ro=False, setter=None, note="",
-                 out=None, check=None, to_api=None, create_only=False):
+                 out=None, check=None, to_api=None, create_only=False, long=False, person=False):
         self.key, self.src, self.kind, self.ref, self.values, self.ro, self.setter, self.note = key, src or key, kind, ref, values, ro, setter, note
         self.api = api or self.src
+        self.long, self.person = long, person
         self.create_only = create_only  # given when the item is created, never changed after (a sheet's brick, a row's plan)
         self.out, self.check, self.to_api = out, check, to_api  # hooks of a field that is none of the kinds: out(rt, rec),
         # check(rt, value, temps) -> (value, reason), to_api(rt, value)
@@ -111,7 +114,7 @@ class RoundTrip:
                 child.body, child.params = body or {}, m.groupdict()
                 child.query = {k: v[-1] for k, v in parse_qs(qs).items()}
                 return route[2](child)
-        raise ApiError(500, "Route interne introuvable : {} {}".format(method, path))
+        raise ApiError(500, "Route interne introuvable : {} {}. Correctif : prévenez un administrateur.".format(method, path))
 
     def records(self, key):
         if key not in self._records:
@@ -187,6 +190,15 @@ def _norm(value):
     return " ".join(_cell(value).split())
 
 
+def _same(f, before, value):
+    """The text of a long field is compared line by line: an indent, a list under a list or a new paragraph is a change, a blank at the
+    end of a line is not."""
+    if not f.long:
+        return _norm(before) == _norm(value)
+    return [re.sub(r"\s", " ", line).rstrip() for line in _cell(before).splitlines()] == [
+        re.sub(r"\s", " ", line).rstrip() for line in _cell(value).splitlines()]
+
+
 def _check(rt, f, value, temps):
     """(clean value, reason) of a field of the document; reason non-empty: refused."""
     if f.check:
@@ -196,18 +208,29 @@ def _check(rt, f, value, temps):
         known = set(rt.codes(f.ref)) | temps.get(f.ref, set())
         bad = [str(v) for v in vals if str(v).strip() not in known]
         if bad:
-            return None, "{} : « {} » n'existe pas dans {}.".format(f.key, ", ".join(bad), rt.sections[f.ref].label)
+            return None, "{} : « {} » n'existe pas dans {}. Correctif : prenez un code de cette section, ou laissez vide.".format(
+                f.key, ", ".join(bad)[:60], rt.sections[f.ref].label)
         vals = [str(v).strip() for v in vals]
         return (vals if f.kind == "refs" else (vals[0] if vals else "")), ""
     if f.kind == "enum" and value not in (None, "") and f.values and str(value) not in f.values:
-        return None, "{} : « {} » n'est pas une valeur permise ({}).".format(f.key, value, ", ".join(f.values))
+        return None, "{} : « {} » n'est pas une valeur permise. Correctif : choisissez parmi {}.".format(
+            f.key, str(value)[:60], ", ".join(v for v in f.values if v))
     if f.kind in ("int", "num") and value not in (None, ""):
         try:
-            value = int(value) if f.kind == "int" else float(value)
-        except (TypeError, ValueError):
-            return None, "{} : « {} » n'est pas un nombre.".format(f.key, value)
+            number = float(value)
+        except (TypeError, ValueError, OverflowError):
+            number = math.nan
+        if not math.isfinite(number):
+            return None, "{} : « {} » n'est pas un nombre. Correctif : donnez un nombre, ou laissez le champ vide.".format(f.key, str(value)[:40])
+        if f.kind == "int" and not number.is_integer():
+            return None, "{} : « {} » n'est pas un nombre entier. Correctif : donnez un nombre entier, ou laissez le champ vide.".format(f.key, str(value)[:40])
+        value = int(number) if f.kind == "int" else number
     if f.kind == "bool":
         value = value if isinstance(value, bool) else str(value).strip().lower() in ("1", "true", "oui", "yes", "x")
+    if f.kind in ("text", "long") and value is not None and not isinstance(value, str):
+        if isinstance(value, (list, dict, bool)):
+            return None, "{} : un texte est attendu. Correctif : écrivez-le entre guillemets.".format(f.key)
+        value = str(value)
     return value, ""
 
 
@@ -229,7 +252,7 @@ def plan(rt, doc, removals=True, updates=True, foreign=False):
     keys = [k for k in rt.sections if k in doc]
     unknown = [k for k in doc if k not in rt.sections and not k.startswith("_")]
     if unknown:
-        warnings.append("Sections ignorées (inconnues) : " + ", ".join(unknown) + ".")
+        warnings.append("Sections ignorées (inconnues) : {}. Correctif : gardez les noms de sections de l'export.".format(", ".join(unknown[:12])[:200]))
     temps = {}
     for key in keys:  # the temporary codes first: a new item may point to another one, in any section
         items = doc[key] if isinstance(doc[key], list) else []
@@ -244,11 +267,18 @@ def plan(rt, doc, removals=True, updates=True, foreign=False):
             warnings.append("{} : section laissée de côté, rien n'y est écrit par « ↔ IA ». {}".format(sec.label, sec.writes))
             continue
         if not isinstance(items, list):
-            warnings.append("{} : une liste d'objets est attendue ; section ignorée.".format(sec.label))
+            warnings.append("{} : une liste d'objets est attendue ; section ignorée. Correctif : écrivez-la entre [ et ].".format(sec.label))
             continue
         current = {sec.code(r): r for r in rt.records(key)}
-        seen = set()
+        seen, decided = set(), []
         by_key = {f.key: f for f in sec.fields}
+        ignored = {k for item in items if isinstance(item, dict) for k in item if k != "code" and k not in by_key and not str(k).startswith("_")}
+        if ignored:
+            warnings.append("{} : champ(s) inconnu(s), ignoré(s) : {}. Correctif : les noms des champs sont dans la consigne.".format(
+                sec.label, ", ".join(sorted(str(k)[:40] for k in ignored)[:8])))
+        odd = sum(not isinstance(item, dict) for item in items)
+        if odd:
+            warnings.append("{} : {} élément(s) laissé(s) de côté. Correctif : chaque élément est un objet {{\"champ\": valeur}}.".format(sec.label, odd))
         guard = rt_dup.Guard(sec, {} if foreign else current, items, lambda name, rec: _out_value(rt, by_key[name], rec))
         for n, item in enumerate(items, start=1):
             if not isinstance(item, dict):
@@ -261,7 +291,7 @@ def plan(rt, doc, removals=True, updates=True, foreign=False):
                                       "pour créer l'élément, ou « +… » pour un nouveau que d'autres pointent."))
                 continue
             if code and code in seen:
-                entries.append(_entry(base, "refused", _label(sec, item), reason="Code présent deux fois dans la réponse."))
+                entries.append(_entry(base, "refused", _label(sec, item), reason="Code présent deux fois dans la réponse. Correctif : gardez une seule ligne par code."))
                 continue
             back, twin, temp = None, "", None
             if not code or code.startswith("+"):  # 0.60.135 (D-O-148): an item of the Space given back without its code
@@ -275,6 +305,8 @@ def plan(rt, doc, removals=True, updates=True, foreign=False):
             rec = current.get(code)
             values, changes, reasons = {}, [], []
             for f in sec.fields:
+                if f.person and f.key in item and not _same(f, _out_value(rt, f, rec) if rec else f.values[0], item[f.key] or f.values[0]):
+                    decided.append("{} (« {} »)".format(code or _label(sec, item) or "nouveau", _show(item[f.key])[:40]))
                 if f.ro or f.key not in item:
                     continue
                 value, why = _check(rt, f, item[f.key], temps)
@@ -282,27 +314,30 @@ def plan(rt, doc, removals=True, updates=True, foreign=False):
                     reasons.append(why)
                     continue
                 before = _out_value(rt, f, rec) if rec else None
-                if rec is not None and f.create_only and _norm(before) != _norm(value):
+                if rec is not None and f.create_only and not _same(f, before, value):
                     reasons.append("{} ne change pas après la création (« {} » → « {} »). Correctif : gardez la valeur, ou retirez l'élément "
                                    "et créez-en un nouveau.".format(f.key, _show(before), _show(value)))
                     continue
-                if rec is None or _norm(before) != _norm(value):
+                if rec is None or not _same(f, before, value):
                     values[f.key] = value
                     changes.append([f.key, _show(before), _show(value)])
             label = _label(sec, item, rec)
             if reasons:
-                entries.append(_entry(base, "refused", label, reason=" ".join(reasons)))
+                entries.append(_entry(base, "refused", label, reason="\n".join(reasons)))  # the screen translates line by line
             elif rec is None:
                 entries.append(_entry(base, "new", label, changes=changes, values=values, default=not twin, note=twin))
             else:
                 entries.append(_entry(base, "update" if values else "same", label, changes=changes, values=values, item_id=rec["id"],
                                       note=guard.note(back, temp) if back else "", temp=temp, default=updates))
+        if decided:
+            warnings.append("{} : l'avancement et la décision se donnent à l'écran, par une personne ; laissé de côté : {}.".format(sec.label, ", ".join(decided[:12])))
         gone = [c for c in current if c not in seen and (sec.removable is None or sec.removable(current[c]))]
         if gone and sec.remove and removals:
-            short = len(seen) < TRUNCATED * len(current)
+            kept = len(seen & set(current))  # what the answer adds says nothing of what it forgot
+            short = kept < TRUNCATED * len(current)
             if short:
-                warnings.append("{} : la réponse garde {} élément(s) sur {} ; les retraits sont décochés (réponse peut-être tronquée)."
-                                .format(sec.label, len(seen), len(current)))
+                warnings.append("{} : la réponse garde {} élément(s) sur {} ; les retraits sont décochés (réponse peut-être tronquée). Correctif : "
+                                "redemandez la section complète, ou cochez les retraits voulus.".format(sec.label, kept, len(current)))
             for i, c in enumerate(gone, start=1):
                 rec = current[c]
                 entries.append(_entry(dict(section=key, n=len(items) + i, id="{}:-{}".format(key, c), code=c), "remove", _label(sec, None, rec),
@@ -435,8 +470,8 @@ def _why(err):
     if isinstance(err, ApiError):
         return err.message
     if isinstance(err, KeyError):
-        return "il pointe un élément refusé ou décoché ({}).".format(str(err).strip("'"))
-    return "la page ne peut pas l'enregistrer ({}).".format(type(err).__name__)
+        return "il pointe un élément refusé ou décoché ({}). Correctif : corrigez ou cochez d'abord cet élément.".format(str(err).strip("'"))
+    return "la page ne peut pas l'enregistrer ({}). Correctif : vérifiez les valeurs de cette ligne.".format(type(err).__name__)
 
 
 def _refuse(e, err):

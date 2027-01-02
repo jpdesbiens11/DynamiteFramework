@@ -110,7 +110,7 @@ def _copy(ctx, page, source_pid, target_pid, parent_id, with_children):
     conn = ctx.conn
     key = conn.execute("SELECT key FROM projects WHERE id = ?", (source_pid,)).fetchone()["key"]
     now = db.utc_now()
-    made = []
+    copies = {}  # id of a page -> id of its copy
 
     def copy_one(src, new_parent, top):
         body = _current(conn, src)
@@ -127,14 +127,14 @@ def _copy(ctx, page, source_pid, target_pid, parent_id, with_children):
         conn.execute("INSERT INTO dynamite_versions (page_id, version, title, body, author_id, created_at, note) "
                      "VALUES (?, 1, ?, ?, ?, ?, ?)", (new_id, title, text, ctx.user["id"], now,
                                                       "Copie de {} · {} (v{})".format(key, src["title"], src["current_version"])[:200]))
-        made.append(new_id)
-        if with_children:
-            for child in conn.execute("SELECT * FROM dynamite_pages WHERE parent_id = ? ORDER BY position, id", (src["id"],)).fetchall():
-                copy_one(child, new_id, False)
-        return new_id
+        copies[src["id"]] = new_id
 
-    first = copy_one(page, parent_id, True)
-    return {"copied": len(made), "page_id": first}
+    # the whole branch is read before the first copy: a copy put under the page itself is not one of the pages to copy
+    below = [_page(conn, source_pid, pid) for pid in _branch(conn, page["id"])[1:]] if with_children else []
+    copy_one(page, parent_id, True)
+    for child in below:  # parents first
+        copy_one(child, copies[child["parent_id"]], False)
+    return {"copied": len(copies), "page_id": copies[page["id"]]}
 
 
 def api_transfer(ctx):
@@ -147,7 +147,7 @@ def api_transfer(ctx):
     target_pid = int(ctx.body.get("target_pid") or source_pid)
     target = ctx.conn.execute("SELECT id, key FROM projects WHERE id = ? AND is_archived = 0", (target_pid,)).fetchone()
     if target is None:
-        raise ApiError(404, "Space cible introuvable ou archivé.")
+        raise ApiError(404, "Space cible introuvable ou archivé. Correctif : choisissez-le dans la liste.")
     permissions.require_project_role(ctx.conn, ctx.user, target_pid, "editor")
     parent_id = _parent(ctx.conn, target_pid, ctx.body.get("parent_id"), own_id=page["id"] if mode == "move" else None)
     if mode == "move":

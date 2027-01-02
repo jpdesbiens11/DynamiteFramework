@@ -27,6 +27,10 @@ def api_place(ctx):
     wave = crud.row(ctx.conn, pid, T["waves"], int(wave_id)) if str(wave_id or "").isdigit() else None
     if wave and wave["status"] == "done":
         raise ApiError(409, "La vague {} est terminée. Correctif : placez l'étape dans une vague planifiée ou en cours.".format(crud.code("waves", wave["number"])))
+    now = ctx.conn.execute("SELECT number, status FROM headframe_waves WHERE id = ? AND archived = 0", (step["wave_id"],)).fetchone()
+    if now and now["status"] == "done":  # nothing could put it back
+        raise ApiError(409, "{} fait partie de la vague {}, terminée : elle y reste. Correctif : pour la changer encore, ajoutez une nouvelle étape dans une autre vague.".format(
+            crud.code("steps", step["number"]), crud.code("waves", now["number"])))
     place(ctx, step, wave)
     return answer(ctx, pid)
 
@@ -74,7 +78,7 @@ def api_suggest(ctx):
     area = str(ctx.body.get("area") or "") or (data["areas"][0]["area"] if data["areas"] else "")
     steps = compute.next_wave([e for e in free if e["area"] == area], data["settings"]["wave_limit"])
     if not steps:
-        raise ApiError(409, "Aucune étape à proposer{}. Correctif : donnez l'effort (1 à 5) des étapes qui ne sont pas encore dans une vague.".format(
+        raise ApiError(409, "Aucune étape à proposer{}. Correctif : donnez l'effort (1 à 5), et les heures ou l'argent, des étapes qui ne sont pas encore dans une vague.".format(
             " pour « {} »".format(area) if area else ""))
     number = ctx.conn.execute("SELECT COALESCE(MAX(number), 0) + 1 FROM headframe_waves WHERE project_id = ?", (pid,)).fetchone()[0]
     wave_id = crud.insert(ctx.conn, ctx.user["id"], pid, T["waves"], {"name": "Vague {} · {}".format(number, area)[:120]}, ctx.ip)

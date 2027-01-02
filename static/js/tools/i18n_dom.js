@@ -7,7 +7,7 @@
    inside [data-no-i18n]. A label not in the dictionary stays in French until the dictionary learns it. */
 (function () {
   "use strict";
-  const FILES = 7;  // en_1 to en_6: the kernel; en_7: Dynamite Framework's own screens
+  const FILES = 8;  // en_1 to en_6: the kernel; en_7: Dynamite Framework's own screens; en_8: the messages of the server
   const ATTRS = ["placeholder", "title", "aria-label", "alt", "data-tip"];
   /* 0.60.67: the content shown in reading (wiki pages, tickets, processes…) is translated too when the dictionary knows it
      exactly; what is being edited (contenteditable) never is. */
@@ -15,7 +15,7 @@
   const SKIP_ATTR = "[contenteditable], [data-no-i18n]";  // a field's placeholder is a label
   const guest = () => !!(DA.session && DA.session.user && DA.session.user.is_guest);
   const norm = (s) => s.replace(/\s+/g, " ").trim();
-  let dict = null, heads = [], loading = null, observer = null, on = false;
+  let dict = null, heads = [], phrases = null, loading = null, observer = null, on = false;
   const done = new Map();  // text node -> [French original, English shown]
   const doneAttr = [];     // [element, attribute, French original]
   const french = new WeakMap();  // 0.7.4: element -> { attribute: French original }, for a script that finds a field by its label
@@ -35,6 +35,7 @@
         /* a label followed by a value in the same text node (« Semaine du 2 novembre ») is matched by its head */
         heads = Array.from(dict.keys()).filter((k) => k.length >= 4 && /[:—·]$|\s(du|de|des|le|la|les|au|à|pour|par|sur)$/i.test(k))
           .sort((a, b) => b.length - a.length);
+        phrases = phraseBook(dict);
         return dict;
       });
     }
@@ -52,6 +53,38 @@
       const nums = key.match(many === NUM ? NUM : new RegExp(LIST.source + "|" + NUM.source, "g"));
       const tpl = dict.get(many === NUM ? key.replace(NUM, "#") : key.replace(new RegExp(LIST.source + "|" + NUM.source, "g"), "#"));
       if (tpl && tpl.includes("#")) { let i = 0; return norm(tpl).replace(/#/g, () => nums[i++] || "#"); }
+    }
+    return null;
+  }
+
+  /* 0.7.6: a message that names values, « {1} « {2} » : un nombre est attendu. »: {n} stands for any text. A value between « » is
+     what somebody typed and stays as it is; outside, it may be the label of a field, which has its own English. */
+  const SLOT = /\{(\d)\}/g;
+  function phraseBook(words) {
+    const book = new Map();  // by last character: a screen is full of texts that are no message
+    words.forEach((english, french) => {
+      const literal = french.split(/\{\d\}/);
+      if (literal.length < 2 || literal.join("").trim().length < 8) return;
+      const order = Array.from(french.matchAll(SLOT), (m) => m[1]);
+      const quoted = order.filter((n, i) => /«\s*$/.test(literal[i]));
+      const end = literal[literal.length - 1].slice(-1);
+      if (!book.has(end)) book.set(end, []);
+      book.get(end).push({ size: literal.join("").length, longest: literal.slice().sort((a, b) => b.length - a.length)[0], order, quoted,
+        english: norm(english), shape: new RegExp("^" + literal.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("([^]*?)") + "$") });
+    });
+    book.forEach((list) => list.sort((a, b) => b.size - a.size));  // the most precise first
+    return book;
+  }
+  function phrase(key) {
+    for (const end of [key.slice(-1), ""]) {
+      for (const p of (phrases && phrases.get(end)) || []) {
+        const m = key.includes(p.longest) && key.match(p.shape);
+        if (!m) continue;
+        const value = {};
+        const said = (v) => norm(known(v) || phrase(norm(v)) || v);  // a value may itself be a list of messages
+        p.order.forEach((n, i) => { value[n] = p.quoted.includes(n) ? m[i + 1] : m[i + 1].split(" | ").map(said).join(" | "); });
+        return p.english.replace(SLOT, (slot, n) => (n in value ? value[n] : slot));
+      }
     }
     return null;
   }
@@ -80,10 +113,12 @@
     const lead = text.match(/^\s*/)[0], trail = text.match(/\s*$/)[0];
     const hit = dict.get(key);
     if (hit) return lead + norm(hit) + trail;
+    const said = phrase(key);
+    if (said) return lead + said + trail;
     /* « ▤ Tous les Spaces », « Exporter ▾ », « ⇩ Exporter… »: a symbol before, an ellipsis or arrow after */
     const parts = key.match(/^([^A-Za-zÀ-ÿ0-9«“]*)(.+?)(\s*[▾›»:…]*)$/);
     if (parts && (parts[1] || parts[3])) {
-      const core = dict.get(norm(parts[2])) || dict.get(norm(parts[2] + parts[3]));
+      const core = dict.get(norm(parts[2])) || dict.get(norm(parts[2] + parts[3])) || phrase(norm(parts[2] + parts[3]));
       if (core) return lead + parts[1] + norm(core) + (dict.get(norm(parts[2])) ? parts[3] : "") + trail;
     }
     const filled = template(key);
@@ -207,6 +242,17 @@
     const add = () => Object.keys(pairs).forEach((fr) => { if (pairs[fr] && norm(fr)) dict.set(norm(fr), pairs[fr]); });
     if (dict) add(); else load().then(add);  // at once: the observer may already be due for the lines drawn next
   };
+  /* 0.7.6: the browser's own questions and messages (confirm, alert, prompt) are no part of the page: translated before they open,
+     line by line, then sentence by sentence when the whole line is unknown */
+  function spoken(text) {
+    if (!dict || !on || typeof text !== "string") return text;
+    return translate(text) || text.split("\n").map((line) => translate(line)
+      || line.split(/(?<=[.?!]) (?=[A-ZÀ-Ý«])/).map((said) => translate(said) || said).join(" ")).join("\n");
+  }
+  ["confirm", "alert", "prompt"].forEach((name) => {
+    const open = window[name];
+    if (open) window[name] = (text, ...rest) => open.call(window, spoken(text), ...rest);
+  });
   DA.translateText = (text) => (dict && on ? translate(text) || text : text);  // for a script that builds text itself
   /* 0.60.144 (D-O-157): the French a text node had before this script translated it (the links [[CODE]] rebuild from it) */
   DA.originalText = (node) => { const seen = done.get(node); return seen && seen[1] === node.nodeValue ? seen[0] : node.nodeValue; };

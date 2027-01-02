@@ -26,10 +26,37 @@ screens of Diamond, read from the module so they never drift apart: the general 
 detail view the tertiary ones (no technique function), a flow goes from an input or a function to a function or an
 output. Every item arrives as an AI draft (« Brouillon IA » in its notes). parse() checks, apply() creates.
 """
+import re
+
 from .errors import ApiError
 
 LIMITS = {"functions": 120, "ports": 40, "flows": 200, "parts": 80, "risks": 60, "dfmea": 120, "story": 40, "concepts": 60}
 NOTE = {"fr": "Brouillon IA : à relire par l'équipe.", "en": "AI draft: to be reviewed by the team."}
+
+TAG = re.compile(r"</?[a-z][a-z0-9-]*(\s[^<>]*=[^<>]*)?\s*/?>", re.I)  # a real tag: « > 2 bars et < 5 bars » is not one
+CODES = {"functions": ("parent",), "flows": ("src", "dst", "view"), "parts": ("functions",), "risks": ("function", "owner"),
+         "dfmea": ("function", "test", "owner"), "concepts": ("functions", "owner")}
+
+
+class SpaceTree(list):
+    """The functions that are already in the Space, in the form of the file: read to link the file to them, never checked as if the
+    file held them (the screens accept more of them, and longer)."""
+
+
+def check_codes(raw):
+    """What names another element (a parent, a function, a person) is a text, or a list of texts: anything else is refused by its name."""
+    for name, fields in CODES.items():
+        rows = raw.get(name)
+        if rows is not None and not isinstance(rows, list):
+            _bad(name, "liste attendue.", "écrivez […] à cet endroit, même vide.")
+        for i, row in enumerate(rows or []):
+            for field in fields if isinstance(row, dict) else ():
+                value, path = row.get(field), "{}[{}].{}".format(name, i, field)
+                if field == "functions":
+                    if value and not (isinstance(value, list) and all(isinstance(x, str) for x in value)):
+                        _bad(path, "liste de codes attendue.", "écrivez [\"F1\", \"F2\"], des refs entre guillemets.")
+                elif value is not None and not isinstance(value, str) and (value or field in ("parent", "src", "dst")):
+                    _bad(path, "texte attendu.", "écrivez un seul code entre guillemets, par exemple \"F1\".")
 
 
 def _vocab():
@@ -43,13 +70,18 @@ def _bad(path, message, fix):
     raise ApiError(400, "Fichier Diamond refusé (diamond.{}) : {} Correctif : {}".format(path, message, fix))
 
 
+def _in(ref, known):
+    """A reference is a text: a list or an object written in its place is unknown, like any other word that names nothing."""
+    return isinstance(ref, str) and ref in known
+
+
 def _list(raw, name):
     value = raw.get(name)
     if value is None:
         return []
     if not isinstance(value, list):
         _bad(name, "liste attendue.", "écrivez […] à cet endroit, même vide.")
-    if len(value) > LIMITS[name]:
+    if len(value) > LIMITS[name] and not isinstance(value, SpaceTree):
         _bad(name, "{} éléments (au plus {}).".format(len(value), LIMITS[name]), "gardez l'essentiel ; l'équipe complétera dans Diamond.")
     for i, item in enumerate(value):
         if not isinstance(item, dict):
@@ -57,7 +89,8 @@ def _list(raw, name):
     return value
 
 
-def _text(obj, name, path, limit, required=False):
+def _text(obj, name, path, limit, required=False, ours=False):
+    """ours: a text of the Space itself, already accepted by its screen."""
     value = obj.get(name, "")
     if value is None:
         value = ""
@@ -66,9 +99,11 @@ def _text(obj, name, path, limit, required=False):
     value = " ".join(str(value).split())
     if required and not value:
         _bad(path + "." + name, "champ obligatoire vide.", "écrivez quelques mots.")
+    if ours:
+        return value
     if len(value) > limit:
         _bad(path + "." + name, "{} caractères (au plus {}).".format(len(value), limit), "raccourcissez.")
-    if "<" in value and ">" in value:
+    if TAG.search(value):
         _bad(path + "." + name, "balise HTML.", "du texte seulement.")
     return value
 
@@ -100,14 +135,14 @@ def _ref(obj, path, seen):
 
 
 def _functions(raw, v):
-    out, seen, level, primary = [], set(), {}, None
+    out, seen, level, primary, ours = [], set(), {}, None, isinstance(raw.get("functions"), SpaceTree)
     for i, f in enumerate(_list(raw, "functions")):
         path = "functions[{}]".format(i)
         ref = _ref(f, path, seen)
         parent = f.get("parent")
         if parent in ("", None):
             parent = None
-        elif parent not in level:
+        elif not _in(parent, level):
             _bad(path + ".parent", "fonction « {} » introuvable plus haut.".format(parent), "déclarez la fonction parente avant ses enfants, ou null.")
         ftype = _choice(f, "type", path, v["type"], "usage")
         if parent is None:
@@ -124,9 +159,9 @@ def _functions(raw, v):
                  "placez-la plus haut, ou donnez-lui le type technique.")
         in_tree = ref == primary or (parent is not None and level[parent][1])
         level[ref] = (depth, in_tree)
-        out.append({"ref": ref, "text": _text(f, "text", path, 160, required=True), "ftype": ftype, "parent": parent,
+        out.append({"ref": ref, "text": _text(f, "text", path, 160, True, ours), "ftype": ftype, "parent": parent,
                     "kano": _choice(f, "kano", path, v["kano"]), "importance": _choice(f, "importance", path, v["importance"]),
-                    "critical": 1 if f.get("critical") is True else 0, "notes": _text(f, "notes", path, 1500),
+                    "critical": 1 if f.get("critical") is True else 0, "notes": _text(f, "notes", path, 1500, False, ours),
                     "primary": ref == primary, "level": depth, "in_tree": in_tree})
     if out and not primary:
         _bad("functions", "aucune fonction primaire.", "la première fonction sans parent est la fonction primaire.")
@@ -145,7 +180,7 @@ def _views(functions):
 def _owner(obj, path, usernames):
     """0.60.38 (D-O-047): who carries the action (a username of the team) and by when."""
     who = obj.get("owner") or None
-    if who is not None and who not in usernames:
+    if who is not None and not _in(who, usernames):
         _bad(path + ".owner", "« {} » n'est pas dans l'équipe.".format(str(who)[:40]), "le username d'une personne de la liste team, ou retirez la clé.")
     when = str(obj.get("due") or "").strip()
     if when:
@@ -162,6 +197,7 @@ def parse(raw, language="fr", test_refs=(), usernames=()):
     raw = raw.get("diamond") or {}
     if not isinstance(raw, dict):
         _bad("", "objet attendu.", "écrivez \"diamond\": {…}, ou retirez la clé.")
+    check_codes(raw)
     v = _vocab()
     functions = _functions(raw, v)
     if not functions and any(raw.get(k) for k in ("ports", "flows", "parts", "dfmea")):
@@ -181,11 +217,11 @@ def parse(raw, language="fr", test_refs=(), usernames=()):
         ends = []
         for end in ("src", "dst"):
             ref = fl.get(end)
-            if ref in side:
+            if _in(ref, side):
                 if (end == "src") != (side[ref] == "in"):
                     _bad(path + "." + end, "« {} » est une {}.".format(ref, "entrée" if side[ref] == "in" else "sortie"),
                          "un flux part d'une entrée (ou d'une fonction) et arrive à une sortie (ou à une fonction).")
-            elif ref not in views[view]:
+            elif not _in(ref, views[view]):
                 _bad(path + "." + end, "« {} » n'est pas une fonction de la vue {}.".format(ref, view),
                      "vue general : les fonctions secondaires ; vue detail : les fonctions tertiaires (sans les techniques).")
             ends.append(ref)
@@ -208,7 +244,7 @@ def parse(raw, language="fr", test_refs=(), usernames=()):
     for i, r in enumerate(_list(raw, "risks")):
         path = "risks[{}]".format(i)
         fn = r.get("function") or None
-        if fn is not None and fn not in refs:
+        if fn is not None and not _in(fn, refs):
             _bad(path + ".function", "fonction « {} » introuvable.".format(fn), "la ref d'une fonction de l'arbre, ou retirez la clé.")
         risks.append({"title": _text(r, "title", path, 200, required=True), "cause": _text(r, "cause", path, 400),
                       "consequence": _text(r, "consequence", path, 400), "category": _choice(r, "category", path, v["category"], "technique"),
@@ -219,7 +255,7 @@ def parse(raw, language="fr", test_refs=(), usernames=()):
     for i, d in enumerate(_list(raw, "dfmea")):
         path = "dfmea[{}]".format(i)
         fn = d.get("function") or None
-        if fn is not None and fn not in refs:
+        if fn is not None and not _in(fn, refs):
             _bad(path + ".function", "fonction « {} » introuvable.".format(fn), "la ref d'une fonction de l'arbre, ou retirez la clé.")
         row = {name: _text(d, name, path, limit) for name, (_label, limit) in v["dfmea_texts"].items()}
         from modules.diamond import dfmea_practices as GP
@@ -248,7 +284,7 @@ def _concepts(raw, refs, usernames=()):
     for i, c in enumerate(_list(raw, "concepts")):
         path = "concepts[{}]".format(i)
         fns = c.get("functions") or []
-        if not isinstance(fns, list) or any(f not in refs for f in fns):
+        if not isinstance(fns, list) or any(not _in(f, refs) for f in fns):
             _bad(path + ".functions", "fonction introuvable.", "des refs de fonctions de l'arbre (functions[].ref).")
         twice = used & set(fns)
         if twice:

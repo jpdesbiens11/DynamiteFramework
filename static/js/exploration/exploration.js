@@ -52,7 +52,16 @@
         el("h2", null, p.name), el("p", { class: "muted" }, p.description || "Aucune description.")))));
   }
 
-  async function render(main, parts) {
+  /* After a change, the page is rebuilt: the person stays at the same line of the plan, and in full screen. */
+  let held = null;  // one snapshot for two changes in a row: the second one starts while the page is empty
+  async function again(main, parts) {
+    const at = location.hash, s = held = held || DA.holdScroll();
+    await render(main, parts, !!main.querySelector(".ex-page.ex-full"));
+    held = null;
+    if (location.hash === at) DA.releaseScroll(s); else s.main.style.minHeight = "";
+  }
+
+  async function render(main, parts, full) {
     clear(main);
     main.classList.add("ag-main");
     const key = (parts[0] || "").toUpperCase();
@@ -64,12 +73,16 @@
     }
     const ctx = { key, pid: project.id, project, view: parts[1] || "plan" };
     const page = layout(main, ctx, ["transfer", "people"].includes(ctx.view) ? ctx.view : "plan");
+    if (full) page.classList.add("ex-full");
+    const reload = () => again(main, parts);
     try {
-      if (ctx.view === "people") { await EX.peopleView(page, ctx, () => render(main, parts)); return; }
+      if (ctx.view === "people") { await EX.peopleView(page, ctx, reload); return; }
       ctx.data = await api.get(base(ctx) + "/plan");
-      if (ctx.view === "transfer") EX.transferView(page, ctx, () => render(main, parts));
-      else planView(page, ctx, () => render(main, parts), ctx.view === "full");  // « full »: the Gantt window
+      if (ctx.view === "transfer") EX.transferView(page, ctx, reload);
+      else planView(page, ctx, reload, ctx.view === "full");  // « full »: the Gantt window
     } catch (err) {
+      page.classList.remove("ex-full");  // no Gantt, no button to leave the full screen
+      document.documentElement.classList.remove("ex-full-doc");
       page.append(el("div", { class: "empty" }, el("p", null, err.message)));
     }
   }

@@ -96,18 +96,41 @@
 
   let viewAs = "";  // D-B-046: administrators look at an employee's dashboard, read-only
   let showAll = false;  // 0.60.42 (D-O-051): the default Space alone, or every Space
+  let owner = null;     // these two choices belong to one account: the next person to sign in starts without them
+  let shown = "";       // whose Dashboard is on the screen
+  let turn = 0;         // the last choice wins over a slower answer
+
+  /* The answer did not come: said in the page, with the way to ask again. What was on the screen stays. */
+  function failed(main, err, asked, first) {
+    viewAs = shown;
+    const retry = err.status === 403 || err.status === 404 ? "" : asked;
+    const box = el("div", { class: "empty db-failed", role: "alert" }, el("p", { class: "form-error" }, err.message),
+      el("button", { type: "button", class: "btn", "data-new": "F0.7.6-dash-retry",
+        onclick: () => { viewAs = retry; render(main); } }, "Recommencer"));
+    if (first) clear(main);
+    main.querySelectorAll(".db-failed").forEach((n) => n.remove());
+    const picker = main.querySelector("select.db-viewas");
+    if (picker) picker.value = shown;
+    main.prepend(box);
+    window.scrollTo(0, 0);
+  }
 
   async function render(main) {
-    const y = window.scrollY;
-    const first = !main.querySelector(".db-grid");
+    const y = window.scrollY, mine = ++turn, me = DA.session.user && DA.session.user.id;
+    if (me !== owner) { owner = me; viewAs = ""; showAll = false; }
+    const first = !main.querySelector(".db-grid"), asked = viewAs;
+    if (first) shown = "";
     if (first) { clear(main); main.append(el("p", { class: "loading" }, "…")); }
     let data;
     const q = [viewAs ? "user=" + viewAs : "", showAll ? "all=1" : ""].filter(Boolean).join("&");
-    try { data = await api.get("/api/dashboard" + (q ? "?" + q : "")); } catch (err) { toast(err.message, "error"); viewAs = ""; return; }
+    try { data = await api.get("/api/dashboard" + (q ? "?" + q : "")); } catch (err) { if (mine === turn) failed(main, err, asked, first); return; }
+    if (mine !== turn) return;
     const reload = () => render(main);
     DA.refreshView = reload;
     /* D-A-046: « Messages » (@mentions) at the top left -- personal, so never in the read-only « voir comme » mode */
     const messages = !data.viewing && DA.messagesPanel ? await DA.messagesPanel() : null;
+    if (mine !== turn) return;
+    shown = asked;
     DA.unsaved.renew(main);  // 0.7.4: an answer being written in « Messages » stays
     let picker = null;
     if (data.people) {

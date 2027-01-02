@@ -67,6 +67,10 @@ class AnswerTest(unittest.TestCase):
     def send(self, data, query=""):
         return self.admin.upload("/api/aipack/AAA/import" + query, data, "application/zip", "reponse.zip")
 
+    def say(self, doc):
+        """The preview of an answer pasted as text."""
+        return self.admin.upload("/api/aipack/AAA/import", ("```json\n" + json.dumps(doc) + "\n```").encode(), "text/plain", "reponse.txt")
+
     def exported(self):
         z = zipfile.ZipFile(io.BytesIO(self.admin.raw_get("/api/aipack/AAA/export.zip?sections=pages")[2]))
         return {n: z.read(n) for n in z.namelist()}
@@ -109,6 +113,31 @@ class AnswerTest(unittest.TestCase):
         self.assertTrue(any(path in w for w in out["warnings"]), out["warnings"])
         self.send(pack(files), "?mode=apply&confirm=" + line["id"])
         self.assertEqual([GREEN], self.page("Schéma")[2])
+
+    def test_the_lines_of_a_page_are_a_change(self):
+        pages = {"Code": [{"type": "code", "lang": "python", "text": "if a:\n    go()\n    stop()"}],
+                 "Idée": [{"type": "paragraph", "content": [{"type": "text", "text": "Première idée. Deuxième idée."}]}]}
+        for title, blocks in pages.items():
+            self.admin.post(self.pages, {"title": title, "body": {"type": "doc", "content": blocks}})
+        files = self.exported()
+        self.assertEqual({"same"}, {e["kind"] for e in self.send(pack(files))["entries"]})
+        for path, old, new in (("Code", "    stop()", "stop()"), ("Idée", "idée. Deuxième", "idée.\n\nDeuxième")):
+            path = next(p for p in files if path in p)
+            self.assertIn(old, files[path].decode())
+            files[path] = files[path].decode().replace(old, new).encode()
+        lines = [e for e in self.send(pack(files))["entries"] if e["kind"] != "same"]
+        self.assertEqual({("Code", "update"), ("Idée", "update")}, {(e["label"], e["kind"]) for e in lines})
+        self.send(pack(files), "?mode=apply&confirm=" + ",".join(e["id"] for e in lines))
+        self.assertEqual("if a:\n    go()\nstop()", self.page("Code")[1][0]["text"])
+        self.assertEqual(2, len(self.page("Idée")[1]))
+
+    def test_what_is_not_text_is_a_refused_line(self):
+        for title in (["a"], {"a": 1}, True):
+            line = self.say({"pages": [{"code": "+P1", "title": title, "body": "x"}]})["entries"][0]
+            self.assertEqual("refused", line["kind"])
+            self.assertIn("Correctif", line["reason"])
+        deep = self.say({"pages": [{"code": "+P1", "title": "A", "body": "> " * 3000 + "x"}]})
+        self.assertIn("Correctif", deep["entries"][0]["reason"])
 
     def test_a_page_that_speaks_of_a_concept_sheet_stays_a_page(self):
         text = [{"type": "paragraph", "content": [{"type": "text", "text": "Nous comparons."}]},

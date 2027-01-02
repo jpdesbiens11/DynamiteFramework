@@ -15,7 +15,7 @@ import sqlite3
 
 from core import audit, db, edits, permissions, validate
 from core.errors import ApiError
-from core.files import RawFile
+from core.files import RawFile, csv_cell
 
 from . import catalog
 
@@ -114,7 +114,7 @@ def load(conn, project_id):
 def _one(conn, project_id, ref_id):
     row = conn.execute(SELECT + "WHERE r.id = ? AND r.project_id = ?", (ref_id, project_id)).fetchone()
     if row is None:
-        raise ApiError(404, "Référence introuvable dans ce projet.")
+        raise ApiError(404, "Référence introuvable dans ce projet. Correctif : rechargez la page.")
     return _decorate(row)
 
 
@@ -227,7 +227,7 @@ def api_export_csv(ctx):
     writer = csv.writer(out, lineterminator="\r\n")
     writer.writerow(CSV_COLUMNS)
     for r in load(ctx.conn, project_id):
-        writer.writerow([r["reference"], r["revision"], r["doc_type"], r["type_name"], r["pdp_step"],
+        writer.writerow(csv_cell(v) for v in [r["reference"], r["revision"], r["doc_type"], r["type_name"], r["pdp_step"],
                          r["pdp_sub"], r["system_code"], r["title"], r["file_name"], r["svn_path"],
                          r["status_label"], r["void_reason"], r["created_by_name"] or "", r["created_at"],
                          r["updated_at"]])

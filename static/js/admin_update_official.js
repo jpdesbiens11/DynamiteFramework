@@ -23,7 +23,8 @@
           + "reste disponible (« Revenir à la … »).")),
       page ? el("a", { class: "btn btn-primary", href: page, target: "_blank", rel: "noopener" }, "Ouvrir le dépôt ↗") : null,
       r.git ? el("p", { class: "muted up-git" }, "Ce portail a été installé avec git : prenez plutôt « Mise à jour en ligne » "
-        + "ou « git pull ». Un zip appliqué ici change les fichiers sans le dire à git, et le prochain « git pull » refuserait d'avancer.") : null);
+        + "ou « git pull ». Un zip appliqué ici change les fichiers sans le dire à git, et le prochain « git pull » refuserait d'avancer "
+        + "(« git stash -u » d'abord le débloque).") : null);
   }
 
   /* lines added to the technical report of a checked zip */

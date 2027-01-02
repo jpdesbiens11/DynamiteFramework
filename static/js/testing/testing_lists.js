@@ -1,5 +1,5 @@
 /* « Testing » -- central lists (D-B-082), #/testing/lists: test equipment, test locations, product functions (F-XX).
-   Everyone reads them; only an Admin du Space TESTING or an administrator adds, renames or deactivates an entry
+   Everyone reads them; only an Admin of the reference Space or an administrator adds, renames or deactivates an entry
    (a used entry is never deleted: deactivated, it stays where it is used and is no longer offered). The product
    functions are published in the « Base de connaissances (BDC) » (Dynamite page regenerated from this list).
    D-A-037: acronyms and definitions of the platform, same rules; published as the BDC pages Definitions, Acronyms and
@@ -73,10 +73,10 @@
     const reload = () => { clear(main); T.listsView(main); };
     const pages = Object.entries(data.glossary_pages || {}).map(([title, href]) => el("a", { class: "btn btn-small", href }, title));
     main.append(el("nav", { class: "tg-crumbs" }, el("a", { href: T.href("") }, "Testing"), " › Listes centrales"),
-      T.head("Listes centrales", "Equipment, test locations et fonctions du produit : les tests et les requirements les choisissent "
+      T.head("Listes centrales", ["Equipment, test locations et fonctions du produit : les tests et les requirements les choisissent "
         + "dans ces listes, jamais en texte libre. Acronyms et definitions : publiés dans la BDC et insérés automatiquement "
-        + "dans les exports Word de Goldmine et Testing." + (data.can_manage ? "" : " Modification réservée aux Admin du Space "
-        + "de référence (DEMO) et aux administrateurs."), [data.bdc_href ? el("a", { class: "btn btn-small", href: data.bdc_href },
+        + "dans les exports Word de Goldmine et Testing."].concat(data.can_manage ? []
+        : [" Modification réservée aux administrateurs et aux Admin du Space ", el("strong", null, T.ref()), "."]), [data.bdc_href ? el("a", { class: "btn btn-small", href: data.bdc_href },
         "Page BDC des fonctions") : null].concat(pages)));
     Object.entries(data.kinds).forEach(([kind, label]) => {
       const items = data.items.filter((x) => x.kind === kind);

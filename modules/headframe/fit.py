@@ -31,17 +31,18 @@ def ground(step):
 
 
 def advantages(steps):
-    """Adds to each step {ground, relative, advantage}: relative = value against the best step (0-100)."""
-    best = max([s["value"] for s in steps] or [0])
+    """Adds to each step {ground, relative, advantage}: relative = value against the best step (0-100), None while its value is unknown."""
+    best = max([s["value"] or 0 for s in steps] or [0])
     for s in steps:
         s["ground"] = ground(s)
-        s["relative"] = round(100 * s["value"] / best) if best else 0
-        s["advantage"] = round(s["relative"] * s["ground"]["score"] / 100) if s["ground"]["score"] is not None and s["ground"]["verdict"] != "blocked" else None
+        s["relative"] = None if s["value"] is None else round(100 * s["value"] / best) if best else 0
+        s["advantage"] = round(s["relative"] * s["ground"]["score"] / 100) if None not in (s["ground"]["score"], s["relative"]) and s["ground"]["verdict"] != "blocked" else None
 
 
 def functions(steps, runs, limit):
     """The functions of the company, the most advantageous first. runs: {step id: times a year} for the hours spent today; limit: the steps
-    of a wave -- a function with fewer has less to give, the missing ones count for nothing."""
+    of a wave -- a function with fewer has less to give, the missing ones count for nothing. Its advantage is None when none of its steps rated has a
+    known value."""
     groups = {}
     for s in steps:
         g = groups.setdefault(s["area"], {"area": s["area"], "steps": [], "rated": 0, "good": 0, "blocked": 0, "hours": None, "_best": [], "_ground": []})
@@ -55,9 +56,10 @@ def functions(steps, runs, limit):
         g["good"] += s["ground"]["verdict"] == "good"
         g["blocked"] += s["ground"]["verdict"] == "blocked"
         g["_ground"].append(s["ground"]["score"])
-        g["_best"].append(s["advantage"] or 0)
+        if s["relative"] is not None:
+            g["_best"].append(s["advantage"] or 0)
     out = []
     for g in groups.values():
         marks, best = g.pop("_ground"), sorted(g.pop("_best"), reverse=True)[:limit]
-        out.append(dict(g, ground=round(sum(marks) / len(marks)) if marks else None, advantage=round(sum(best) / limit)))
-    return sorted(out, key=lambda g: (g["rated"] == 0, -g["advantage"], g["area"]))
+        out.append(dict(g, ground=round(sum(marks) / len(marks)) if marks else None, advantage=round(sum(best) / limit) if best or not g["rated"] else None))
+    return sorted(out, key=lambda g: (g["rated"] == 0, g["advantage"] is None, -(g["advantage"] or 0), g["area"]))

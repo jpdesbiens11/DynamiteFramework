@@ -4,7 +4,7 @@
 Within a level, the lines stand in the order of the building site (labels.SITE, 0.4.0, D-F-033): survey, plans, budget, safety, sample room,
 works, handover. A line belongs to the phase of its page, unless it says another one: the satisfaction « before » is part of the survey.
 """
-from . import advice_ai, labels as L
+from . import advice_ai, labels as L, reality
 
 FEW_ANSWERS = 5  # below, a person may be recognised in the mean (home choice)
 
@@ -68,12 +68,16 @@ def build(d, today):
         say("do", "compare", "{} : heures d'aujourd'hui ou de la cible à donner.".format(_codes(unknown)), unknown[0]["code"])
     if s["hourly_rate"] is None and any(p["hourly_rate"] is None for p in d["processes"]):
         say("do", "gains", "Donnez le taux horaire moyen pour traduire les heures en argent. L'outil n'en invente pas.", phase="budget")
-    unchecked = [a for a in d["activities"] if a["actor_after"] in ("both", "ai") and not a["checkpoint"]]
+    unchecked = [a for a in d["activities"] if a["ai_acts"] and not a["checkpoint"]]
     if unchecked:
         say("stop", "compare", "{} : une IA y participe, mais personne ne vérifie. Écrivez le contrôle humain.".format(_codes(unchecked)), unchecked[0]["code"])
     toolless = [a for a in d["activities"] if a["actor_after"] in ("both", "ai", "auto") and not a["tools_after"]]
     if toolless:
         say("do", "compare", "{} : avec quel outil ou quel agent ? Choisissez-le dans la cible.".format(_codes(toolless)), toolless[0]["code"])
+    given_up = {t["id"] for t in d["tools"] if t["status"] == "dropped"}
+    orphans = [a for a in d["activities"] if given_up & set(a["tools_after"])]
+    if orphans:
+        say("do", "compare", "{} : compte sur un outil abandonné. Choisissez-en un autre, ou revoyez les heures de la cible.".format(_codes(orphans)), orphans[0]["code"], phase="budget")
     ruleless = [t for t in d["tools"] if t["kind"] in L.AI_KINDS and t["status"] != "dropped" and not t["data_rule"]]
     if ruleless:
         say("stop", "tools", "{} : quelles données peut-on lui donner ? Écrivez la règle avant de l'utiliser.".format(_codes(ruleless)), ruleless[0]["code"])
@@ -98,12 +102,17 @@ def build(d, today):
     if unranked:
         say("do", "priorities", "{} : effort à estimer (1 à 5) pour {} dans l'ordre.".format(
             _codes(unranked), _many(unranked, "classer l'étape", "classer ces étapes")), unranked[0]["code"])
+    silent = [e for e in d["steps"] if e["open"] and e["effort"] and e["value"] is None]
+    if silent:
+        say("do", "priorities", "{} : valeur inconnue, donc sans rang. Donnez ses heures, son argent, ou son effet sur les gens.".format(_codes(silent)), silent[0]["code"])
     if d["areas"] and not any(w["status"] != "done" and w["steps"] for w in d["waves"]):  # a wave holds steps already: the choice is made
         if len(d["areas"]) > 1:
             say("do", "priorities", "Commencez par la fonction qui rapporte le plus pour l'effort demandé · {}".format(d["areas"][0]["area"]))
         else:
             best = max((e for e in d["steps"] if e["open"] and e["priority"] is not None), key=lambda e: (e["priority"], -e["number"]))
             say("do", "priorities", "{} : commencez par cette étape. C'est elle qui rapporte le plus pour l'effort demandé.".format(best["code"]), best["code"])
+    runs = {p["id"] for p in d["processes"] if reality.closed(p["proof"])}
+    proven = {e["id"] for e in d["steps"] if reality.closed(e["proof"]) or e["process_id"] in runs}  # timed as a whole: its activities need no time of their own
     for w in active:
         if w["open_risks"]:
             say("stop", "risks", "{} : sans essai réussi, la vague {} ne peut pas se terminer.".format(", ".join(w["open_risks"][:6]), w["code"]), w["open_risks"][0])
@@ -114,7 +123,7 @@ def build(d, today):
         crowd = len(w["steps"]) - s["wave_limit"]
         if crowd > 0:
             say("tip", "priorities", "{} porte {} étapes, {} de plus que votre limite. Gardez les meilleures.".format(w["code"], len(w["steps"]), crowd), w["code"])
-        blind = [a for a in d["activities"] if a["step_id"] in w["steps"] and a["actor_after"] != "none" and a["hours_measured"] is None]
+        blind = [a for a in d["activities"] if a["step_id"] in w["steps"] and a["actor_after"] != "none" and a["real"] is None and a["step_id"] not in proven]
         if blind:
             say("tip", "compare", "{} est en cours : notez les heures réelles de {}, pour remplacer l'estimation par une mesure.".format(w["code"], _codes(blind, 3)), blind[0]["code"], phase="works")
 
@@ -177,9 +186,13 @@ def build(d, today):
     blank = [g for g in d["gains"] if g["amount"] is None and g["real"] is None]
     if blank:
         say("tip", "gains", "{} : montant à chiffrer, même en ordre de grandeur. Sans lui, le gain ne compte pas.".format(_codes(blank)), blank[0]["code"], phase="budget")
-    unproved = [g for g in d["gains"] if g["amount"] and not g["evidence"] and g["measured"] is None]
+    unproved = [g for g in d["gains"] if g["amount"] and not g["evidence"] and g["real"] is None]
     if unproved:
         say("tip", "gains", "{} : sur quoi s'appuie ce montant ? Écrivez-le, même en une phrase.".format(_codes(unproved)), unproved[0]["code"], phase="budget")
+    halted = {p["id"] for p in d["pilots"] if p["decision"] == "stop"}
+    hoped = [g for g in d["gains"] if g["pilot_id"] in halted and g["sign"] and g["value"] and g["real"] is None]
+    if hoped:
+        say("do", "gains", "{} : relié à un projet pilote arrêté, et toujours compté dans le solde. Reliez-le à autre chose, ou archivez-le.".format(_codes(hoped)), hoped[0]["code"], phase="budget")
     advice_ai.build(d, say)  # 0.2.0: the AI itself -- where it helps, its cost, the lessons, the proof, the strategy
     if not any(a["level"] in ("stop", "do") for a in out):
         say("ok", "overview", "Rien ne bloque. Relisez les conseils après la prochaine mesure.")

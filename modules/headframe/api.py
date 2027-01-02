@@ -86,7 +86,7 @@ def _tools(ctx, pid, activity_id, body):
         wanted = body[name] if isinstance(body[name], list) else []
         try:
             wanted = list(dict.fromkeys(int(x) for x in wanted))
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):
             wanted = [-1]
         if set(wanted) - known:
             raise ApiError(400, "Outil introuvable dans ce Space. Correctif : créez-le d'abord dans « Outils et agents ».")
@@ -95,12 +95,33 @@ def _tools(ctx, pid, activity_id, body):
                              [(pid, activity_id, t, state) for t in wanted])
 
 
+def _listed(conn, key, item_id):
+    """{name of a list: the codes it holds} of an activity or of a challenge."""
+    if key == "activities":
+        rows = conn.execute("SELECT 'tools_' || l.state, t.number FROM headframe_activity_tools l JOIN headframe_tools t ON t.id = l.tool_id "
+                            "WHERE l.activity_id = ? ORDER BY t.number", (item_id,)).fetchall()
+        return {name: [crud.code("tools", r[1]) for r in rows if r[0] == name] for name in ("tools_before", "tools_after")}
+    return {name: [crud.code(name, r[0]) for r in conn.execute("SELECT t.number FROM headframe_answers l JOIN headframe_{} t ON t.id = l.{} "
+                                                               "WHERE l.challenge_id = ? ORDER BY t.number".format(name, column), (item_id,))]
+            for name, column in challenges.ANSWERS}
+
+
 def _links(ctx, pid, table, item_id):
-    """The lists of an item, kept in a table of links: the tools of an activity, the answers of a challenge."""
+    """The lists of an item, kept in a table of links: the tools of an activity, the answers of a challenge. A list that changes leaves its
+    own line in the journal."""
+    names = {"activities": ("tools_before", "tools_after"), "challenges": [name for name, _column in challenges.ANSWERS]}.get(table.key, ())
+    if not any(name in ctx.body for name in names):
+        return
+    before = _listed(ctx.conn, table.key, item_id)
     if table.key == "activities":
         _tools(ctx, pid, item_id, ctx.body)
-    elif table.key == "challenges":
+    else:
         challenges.answer(ctx.conn, pid, item_id, ctx.body)
+    after = _listed(ctx.conn, table.key, item_id)
+    changes = {name: [before[name], after[name]] for name in names if before[name] != after[name]}
+    if changes:
+        number = crud.row(ctx.conn, pid, table, item_id)["number"]
+        audit.log_action(ctx.conn, ctx.user["id"], table.name + "_update", table.name, item_id, {"code": crud.code(table.key, number), "changes": changes}, ctx.ip)
 
 
 def _coherent(table, values):
@@ -149,8 +170,13 @@ def api_restore(ctx):
     pid = crud.access(ctx, "editor")
     table = table_of(ctx)
     item_id = validate.int_param(ctx.params, "id")
-    if not ctx.conn.execute("SELECT 1 FROM {} WHERE id = ? AND project_id = ? AND archived = 1".format(table.name), (item_id, pid)).fetchone():
+    kept = ctx.conn.execute("SELECT * FROM {} WHERE id = ? AND project_id = ? AND archived = 1".format(table.name), (item_id, pid)).fetchone()
+    if kept is None:
         raise ApiError(404, "{} archivé introuvable dans ce Space. Correctif : rechargez la page.".format(table.one))
+    above = crud.archived_above(ctx.conn, table.key, kept)
+    if above:
+        raise ApiError(409, "{} ne s'afficherait nulle part : {} est archivé. Correctif : restaurez d'abord {}.".format(
+            crud.code(table.key, kept["number"]), above[0], above[0]))
     crud.restore(ctx.conn, ctx.user["id"], table, item_id, ctx.ip)
     return answer(ctx, pid)
 
@@ -172,7 +198,7 @@ def api_move(ctx):
     parent = TREE.get(table.key)
     where, args = (" AND {} = ?".format(parent), [current[parent]]) if parent else ("", [])
     ids = [r[0] for r in ctx.conn.execute("SELECT id FROM {} WHERE project_id = ? AND archived = 0{} ORDER BY position, number".format(table.name, where), [pid] + args)]
-    crud.move(ctx.conn, table, ids, current["id"], -1 if ctx.body.get("direction") == "up" else 1)
+    crud.move(ctx.conn, ctx.user["id"], table, ids, current, -1 if ctx.body.get("direction") == "up" else 1, ctx.ip)
     return answer(ctx, pid)
 
 

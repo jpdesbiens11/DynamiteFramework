@@ -14,11 +14,12 @@ import csv
 import hashlib
 import io
 import re
+import threading
 from pathlib import Path
 
 from . import audit, db, permissions, uploads, validate
 from .errors import ApiError
-from .files import RawFile
+from .files import RawFile, csv_cell
 
 MIGRATIONS = [
     (3, """
@@ -57,7 +58,7 @@ MAX_IMAGE = 10 * 1024 * 1024
 
 def _choice(body, name, options, default):
     value = body.get(name, default)
-    if value not in options:
+    if not validate.known(value, options):
         raise ApiError(400, "Valeur « {} » invalide pour {}. Correctif : {}.".format(
             value, name, ", ".join(options)))
     return value
@@ -70,7 +71,7 @@ def _row(conn, item_id):
         "LEFT JOIN users v ON v.id = a.updated_by LEFT JOIN users w ON w.id = a.assignee_id WHERE a.id = ?",
         (item_id,)).fetchone()
     if row is None:
-        raise ApiError(404, "Observation introuvable.")
+        raise ApiError(404, "Observation introuvable. Correctif : rechargez la page.")
     item = dict(row)
     item.update(kind_label=KINDS.get(item["kind"], item["kind"]),
                 priority_label=PRIORITIES.get(item["priority"], item["priority"]),
@@ -136,7 +137,7 @@ def api_image(ctx):
     item_id = validate.int_param(ctx.params, "aid")
     item = _row(ctx.conn, item_id)
     if item["created_by"] != ctx.user["id"] and not ctx.user["is_admin"]:
-        raise ApiError(403, "Seul l'auteur ou un administrateur joint la capture.")
+        raise ApiError(403, "Seul l'auteur ou un administrateur joint la capture. Correctif : demandez à l'un d'eux.")
     data = ctx.upload.data if ctx.upload else b""
     if not data:
         raise ApiError(400, "Aucune image reçue. Correctif : capturez ou collez (Ctrl+V) une image.")
@@ -150,7 +151,7 @@ def api_image(ctx):
     path = _path(ctx.data_dir, sha, mime)
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_suffix(path.suffix + ".part")
+        tmp = path.with_suffix("{}.{}.part".format(path.suffix, threading.get_ident()))  # the same image may arrive twice at once
         tmp.write_bytes(data)
         tmp.replace(path)
     ctx.conn.execute("UPDATE ui_audits SET image_sha = ?, image_mime = ? WHERE id = ?", (sha, mime, item_id))
@@ -160,11 +161,11 @@ def api_image(ctx):
 
 def api_get_image(ctx):
     if permissions.is_guest(ctx.user):
-        raise ApiError(404, "Pas de capture pour cette observation.")
+        raise ApiError(404, "Pas de capture pour cette observation. Correctif : rechargez la page.")
     row = ctx.conn.execute("SELECT image_sha, image_mime FROM ui_audits WHERE id = ?",
                            (validate.int_param(ctx.params, "aid"),)).fetchone()
     if row is None or not row["image_sha"]:
-        raise ApiError(404, "Pas de capture pour cette observation.")
+        raise ApiError(404, "Pas de capture pour cette observation. Correctif : rechargez la page.")
     try:
         data = _path(ctx.data_dir, row["image_sha"], row["image_mime"]).read_bytes()
     except OSError:
@@ -249,7 +250,7 @@ def api_export(ctx):
     writer = csv.writer(out, lineterminator="\r\n")
     writer.writerow(CSV_COLUMNS)
     for i in api_list(ctx)["items"]:
-        writer.writerow([i["id"], i["status_label"], i["kind_label"], i["priority_label"], i["target_release"],
+        writer.writerow(csv_cell(v) for v in [i["id"], i["status_label"], i["kind_label"], i["priority_label"], i["target_release"],
                          i["assignee_name"] or "", i["module"], i["page_url"], i["description"], i["admin_note"],
                          i["created_by_name"] or "", i["created_at"], i["updated_at"], "oui" if i["has_image"] else "non"])
     return RawFile.csv(out.getvalue(), "audit_interface_{}.csv".format(db.utc_now()[:10]))

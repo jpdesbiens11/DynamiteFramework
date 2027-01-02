@@ -116,18 +116,20 @@
     try { data = await api.get("/api/me/email"); } catch (err) { toast(err.message, "error"); return; }
     const input = el("input", { type: "text", inputmode: "email", spellcheck: "false", maxlength: 254, value: data.email || "", autocomplete: "email",
       placeholder: "prenom@exemple.ca" });
+    const password = el("input", { type: "password", autocomplete: "current-password", maxlength: 256, "data-new": "F0.7.6-email-password" });
     let close = null;
     const form = el("form", {
       onsubmit: async (ev) => {
         ev.preventDefault();
         try {
-          await api.put("/api/me/email", { email: input.value.trim() });
+          await api.put("/api/me/email", { email: input.value.trim(), password: password.value });
           toast(input.value.trim() ? "Courriel enregistré." : "Courriel retiré.", "success");
           close();
         } catch (err) { toast(err.message, "error"); }
       },
     },
       field("Courriel de récupération", input, "Si vous oubliez votre mot de passe, « Mot de passe oublié ? » envoie un lien à cette adresse."),
+      field("Mot de passe actuel", DA.passwordToggle(password), "Demandé pour changer l'adresse : elle suffit pour choisir un nouveau mot de passe."),
       data.reset_ready ? null : el("p", { class: "muted" }, "La récupération par courriel n'est pas encore activée par l'administrateur "
         + "(Admin → Courriel) : votre adresse servira dès qu'elle le sera."),
       el("div", { class: "form-actions" }, el("button", { type: "submit", class: "btn btn-primary" }, "Enregistrer")));

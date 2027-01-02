@@ -108,11 +108,14 @@ def _field(body, key, limit, required, lang, label, one_line=True):
     value = body.get(key, "")
     value = value.strip() if isinstance(value, str) else ""
     if required and not value:
-        raise ApiError(400, ("Champ requis : " if lang == "fr" else "Required field: ") + label)
+        raise ApiError(400, ("Champ requis : {}. Correctif : remplissez-le." if lang == "fr"
+                             else "Required field: {}. Fix: fill it in.").format(label))
     if len(value) > limit:
-        raise ApiError(400, ("Trop long : " if lang == "fr" else "Too long: ") + label)
+        raise ApiError(400, ("Trop long : {}. Correctif : {} caractères au maximum." if lang == "fr"
+                             else "Too long: {}. Fix: {} characters at most.").format(label, limit))
     if one_line and any(c in value for c in "\r\n\x0b\x0c\x1c\x1d\x1e\x85\u2028\u2029"):
-        raise ApiError(400, ("Une seule ligne : " if lang == "fr" else "One line only: ") + label)
+        raise ApiError(400, ("Une seule ligne : {}. Correctif : retirez les retours à la ligne." if lang == "fr"
+                             else "One line only: {}. Fix: remove the line breaks.").format(label))
     return value
 
 
@@ -120,7 +123,8 @@ def api_contact(ctx):
     body = ctx.body
     lang = "en" if body.get("lang") == "en" else "fr"
     if not allowed_origin(ctx.data_dir, ctx.origin):
-        raise ApiError(403, "Formulaire de contact fermé." if lang == "fr" else "Contact form closed.")
+        raise ApiError(403, "Formulaire de contact fermé. Correctif : réessayez plus tard." if lang == "fr"
+                       else "Contact form closed. Fix: try again later.")
     if body.get("website"):  # the hidden field: a robot filled it; it is told « sent » and nothing leaves
         return {"ok": True, "message": THANKS[lang]}
     _rate(ctx.ip, lang)
@@ -129,14 +133,15 @@ def api_contact(ctx):
     try:
         email = mail.clean_email(body.get("email"), required=True)
     except ApiError:
-        raise ApiError(400, "Courriel invalide : une adresse comme prenom@exemple.ca est attendue." if fr
-                       else "Invalid e-mail: an address like firstname@example.com is expected.")
+        raise ApiError(400, "Courriel invalide. Correctif : une adresse comme prenom@exemple.ca." if fr
+                       else "Invalid e-mail. Fix: an address like firstname@example.com.")
     org = _field(body, "organization", 160, False, lang, "organisation" if fr else "organization")
     topic = body.get("topic") if body.get("topic") in TOPICS else "other"
     text = _field(body, "message", 5000, True, lang, "message", one_line=False)
     cfg = mail.load(ctx.data_dir)
     if not cfg.get("contact_to"):
-        raise ApiError(503, "Formulaire de contact non configuré." if fr else "Contact form not configured.")
+        raise ApiError(503, "Formulaire de contact non configuré. Correctif : prévenez l'administrateur du site." if fr
+                       else "Contact form not configured. Fix: tell the administrator of the website.")
     subject = "[DynamiteFramework] {} — {}".format(TOPICS[topic][0], name)[:200]
     lines = ["Demande reçue par le formulaire du site / Request from the website form", "",
              "Nom / Name : " + name, "Courriel / E-mail : " + email, "Organisation : " + (org or "—"),

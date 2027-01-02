@@ -77,6 +77,7 @@
       if (document.hidden || state.busy) return;
       try {
         const data = await api.get(base(state.ctx) + "/" + state.data.session.id);
+        if (state.busy) return;  // a card was taken while the answer was on its way: next tick
         const sig = signature(data);
         if (sig !== last) { last = sig; state.data = data; state.redraw(); }
       } catch (err) { /* offline for a moment: next tick */ }
@@ -182,7 +183,6 @@
 
   /* Add form: kept between redraws so nothing typed is lost */
   I.addForm = function (state, extra) {
-    const s = state.data.session;
     const text = el("textarea", { rows: 2, maxlength: 1000, placeholder: "Une idée par carte" });
     const tags = state.data.tags;
     const tag = tags.length
@@ -206,7 +206,7 @@
       clear(rebound);
       if (state.parent) rebound.append("Rebond sur : « " + state.parent.text.slice(0, 90) + " » ",
         el("button", { type: "button", class: "link-btn", onclick: () => { state.parent = null; box.refresh(); } }, "annuler"));
-      box.hidden = s.status === "closed" || !A.canEdit(state.ctx);
+      box.hidden = state.data.session.status === "closed" || !A.canEdit(state.ctx);
     };
     state.focus = () => text.focus();
     return box;
@@ -215,7 +215,7 @@
   I.toPugh = function (state) {
     const ctx = state.ctx;
     const byId = new Map(state.data.ideas.map((i) => [i.id, i]));
-    const concepts = Array.from(state.selected).map((id) => byId.get(id)).filter(Boolean).map((i) => i.text.slice(0, 80));
+    const concepts = Array.from(state.selected).map((id) => byId.get(id)).filter(Boolean).map((i) => Array.from(i.text).slice(0, 80).join(""));
     const title = el("input", { type: "text", maxlength: 200, value: state.data.session.title });
     let close = null;
     const form = el("form", { class: "ag-form", onsubmit: async (ev) => {

@@ -1,14 +1,17 @@
 """Paquet IA (0.60.144, D-O-157): a wiki page handed back as a Word document (.docx), read with the standard library.
 
-read(data, key, folder) -> (title, markdown, images {path: (bytes, mime)})
+read(data, key, folder, lost=None) -> (title, markdown, images {path: (bytes, mime)}); lost: a dict that receives « named » (the
+title in the « Title » style) and « said » (what was left aside, in words)
 
 What a page of Dynamite can hold is kept: headings (Title, Heading 1-9 by the name of their style, so « Titre 1 » of a French Word
 too), paragraphs, bold / italic / underline / strike, superscripts and subscripts (written 10⁶, CO₂, T_max), links to the web or to the platform, bullet and numbered lists with their
 levels (numbering.xml), tables (first row = header; merged cells left empty), quotes (« Quote » styles), code (« Code » styles),
 page breaks and rules, and the pictures (word/media, PNG, JPEG, GIF, WebP) where they stand. A [[CODE]] typed in the text is a link.
-Comments, footnotes, headers and footers, tracked deletions and text boxes are left out; a macro document is refused.
+Comments, headers and footers and tracked deletions are left out; an equation, a footnote, a text box or a picture in another format
+too, and they are counted (« said »). A macro document is refused.
 """
 import io
+import posixpath
 import re
 import zipfile
 import zlib
@@ -22,6 +25,8 @@ W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 R = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
 A = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
 V = "{urn:schemas-microsoft-com:vml}"
+M = "{http://schemas.openxmlformats.org/officeDocument/2006/math}"
+MC = "{http://schemas.openxmlformats.org/markup-compatibility/2006}"
 REL = "{http://schemas.openxmlformats.org/package/2006/relationships}"
 DC = "{http://purl.org/dc/elements/1.1/}"
 MAX_XML = 40 * 1048576
@@ -35,7 +40,8 @@ def _xml(z, name):
     except KeyError:
         return None
     if info.file_size > MAX_XML:
-        raise ApiError(413, "Document Word trop gros ({} : plus de {} Mo de texte).".format(name, MAX_XML // 1048576))
+        raise ApiError(413, "Document Word trop gros ({} : plus de {} Mo de texte). Correctif : coupez-le en deux documents.".format(
+            name, MAX_XML // 1048576))
     try:
         return ET.fromstring(z.read(info))
     except ET.ParseError:
@@ -46,6 +52,39 @@ def _on(el, tag):
     """A Word toggle (w:b, w:i…): present and not switched off."""
     node = el.find(W + tag) if el is not None else None
     return node is not None and node.get(W + "val", "true").lower() not in ("0", "false", "off", "none")
+
+
+# « Insertion, Symbole »: the character codes of the fonts Symbol and Wingdings (0xF0xx), in Unicode
+SYMBOL = dict(zip(range(0x41, 0x5B), "ΑΒΧΔΕΦΓΗΙϑΚΛΜΝΟΠΘΡΣΤΥςΩΞΨΖ"))
+SYMBOL.update(zip(range(0x61, 0x7B), "αβχδεφγηιϕκλμνοπθρστυϖωξψζ"))
+SYMBOL.update(zip(range(0xA3, 0xC0), "≤⁄∞ƒ♣♦♥♠↔←↑→↓°±″≥×∝∂•÷≠≡≈…⏐⎯↵"))
+SYMBOL.update({0x22: "∀", 0x24: "∃", 0x27: "∋", 0x2D: "−", 0x40: "≅", 0x5C: "∴", 0x5E: "⊥", 0x7E: "∼", 0xC6: "∅", 0xC7: "∩", 0xC8: "∪", 0xCE: "∈", 0xCF: "∉",
+               0xD0: "∠", 0xD1: "∇", 0xD5: "∏", 0xD6: "√", 0xD7: "⋅", 0xD8: "¬", 0xD9: "∧", 0xDA: "∨", 0xDB: "⇔", 0xDC: "⇐", 0xDE: "⇒", 0xE5: "∑", 0xF2: "∫"})
+WINGDINGS = {0x6C: "●", 0x6E: "■", 0x6F: "□", 0xA7: "▪", 0xA8: "☐", 0xDF: "←", 0xE0: "→", 0xE1: "↑", 0xE2: "↓", 0xFB: "✗", 0xFC: "✓", 0xFD: "☒", 0xFE: "☑"}
+
+
+def _symbol(el):
+    """The sign of a w:sym, or None when its font is not known here."""
+    try:
+        code = int(el.get(W + "char") or "", 16)
+    except ValueError:
+        return None
+    low = code - 0xF000 if 0xF000 <= code <= 0xF0FF else code
+    table = {"symbol": SYMBOL, "wingdings": WINGDINGS}.get((el.get(W + "font") or "").lower())
+    if table is not None:
+        return table.get(low) or (chr(low) if table is SYMBOL and 0x20 <= low < 0x40 else None)
+    return None if 0xE000 <= code <= 0xF8FF or not 0x20 <= code <= 0x10FFFF or 0xD800 <= code <= 0xDFFF else chr(code)
+
+
+def _inside(parent, tag):
+    """The children `tag` of parent, those held by a content control too."""
+    for el in parent:
+        if el.tag == tag:
+            yield el
+        elif el.tag == W + "sdt":
+            content = el.find(W + "sdtContent")
+            if content is not None:
+                yield from _inside(content, tag)
 
 
 class _Doc:
@@ -109,6 +148,7 @@ class _Doc:
         head = HEADING.match(style)
         outline = ppr.find(W + "outlineLvl") if ppr is not None else None
         if style in ("title", "titre"):
+            self.tree.named = self.tree.named or "".join(n["text"] for n in self.tree.inline).strip()
             self.tree.paragraph("heading", 1)
         elif head or (outline is not None and outline.get(W + "val", "9").isdigit() and int(outline.get(W + "val")) < 3):
             self.tree.paragraph("heading", int(head.group(1)) if head else int(outline.get(W + "val")) + 1)
@@ -138,12 +178,16 @@ class _Doc:
                 target, mode = self.rels.get(el.get(R + "id"), ("", ""))
                 link = target if mode == "External" or target.startswith(("http://", "https://", "#/")) else None
                 self.runs(el, link or href)
-            elif tag in (W + "ins", W + "smartTag", W + "fldSimple", W + "customXml"):
+            elif tag in (W + "ins", W + "moveTo", W + "smartTag", W + "fldSimple", W + "customXml"):
                 self.runs(el, href)
             elif tag == W + "sdt":
                 content = el.find(W + "sdtContent")
                 if content is not None:
                     self.runs(content, href)
+            elif tag in (M + "oMath", M + "oMathPara"):
+                count = max(1, len(el.findall(M + "oMath"))) if tag == M + "oMathPara" else 1
+                self.tree.lost["équation(s)"] += count
+                self.tree.text(" (équation non reprise) ")
 
     def run(self, r, href):
         rpr = r.find(W + "rPr")
@@ -164,6 +208,15 @@ class _Doc:
                 self.tree.text(el.text or "", marks, href)
             elif el.tag == W + "noBreakHyphen":  # the minus of « -40 °C » that Word keeps on one line
                 self.tree.text("-", marks, href)
+            elif el.tag == W + "sym":
+                sign = _symbol(el)
+                if sign is None:
+                    self.tree.lost["symbole(s) d'une police que la page n'a pas"] += 1
+                self.tree.text(sign or "�", marks, href)
+            elif el.tag in (W + "footnoteReference", W + "endnoteReference"):
+                self.tree.lost["note(s) de bas de page"] += 1
+            elif el.tag == MC + "AlternateContent" and next(el.iter(W + "txbxContent"), None) is not None:
+                self.tree.lost["zone(s) de texte"] += 1
             elif el.tag in (W + "tab", W + "br", W + "cr"):
                 if el.tag == W + "br" and el.get(W + "type") == "page":
                     continue
@@ -180,11 +233,11 @@ class _Doc:
         ids = [b.get(R + "embed") for b in el.iter(A + "blip")] + [b.get(R + "id") for b in el.iter(V + "imagedata")]
         for rid in [i for i in ids if i][:1]:
             target = self.rels.get(rid, ("", ""))[0]
-            name = "word/" + target.lstrip("/") if not target.startswith("word/") else target
-            name = re.sub(r"[^/]+/\.\./", "", name)
+            name = posixpath.normpath(target.lstrip("/") if target.startswith(("/", "word/")) else "word/" + target)
             try:
                 info = self.z.getinfo(name)
             except KeyError:
+                self.tree.lost["image(s) absente(s) du fichier Word"] += 1
                 continue
             if info.file_size > MAX_IMAGE or self.image_bytes + info.file_size > MAX_IMAGES:
                 self.tree.text(" ({} : image trop grosse, laissée de côté) ".format(alt or name.rsplit("/", 1)[-1]))
@@ -193,7 +246,9 @@ class _Doc:
             self.image_bytes += len(data)
             mime = uploads.sniff_image(data)
             if not mime:
-                continue  # EMF / WMF / SVG: not a picture a page shows
+                self.tree.lost["image(s) EMF, WMF ou d'un autre format"] += 1  # not a picture a page shows
+                self.tree.text(" ({} : image non reprise) ".format(alt or name.rsplit("/", 1)[-1]))
+                continue
             if self.in_table:  # a table cell of a page holds text only
                 self.tree.text(" ({}) ".format(alt or "image"))
                 continue
@@ -210,9 +265,9 @@ class _Doc:
 
     def _table(self, tbl):
         rows = []
-        for tr in tbl.findall(W + "tr"):
+        for tr in _inside(tbl, W + "tr"):
             cells = []
-            for tc in tr.findall(W + "tc"):
+            for tc in _inside(tr, W + "tc"):
                 merge = tc.find(W + "tcPr/" + W + "vMerge")
                 keep = self.tree.inline
                 self.tree.inline = []
@@ -229,14 +284,14 @@ class _Doc:
         self.tree.table(rows)
 
 
-def read(data, key, folder):
+def read(data, key, folder, lost=None):
     try:
-        return _read(data, key, folder)
+        return _read(data, key, folder, lost if lost is not None else {})
     except (zipfile.BadZipFile, zlib.error, EOFError, OSError, RuntimeError, NotImplementedError, ValueError, KeyError, MemoryError):
         raise ApiError(415, "Document Word illisible. Correctif : enregistrez-le en .docx (Word 2007 et plus), ou en .md.")
 
 
-def _read(data, key, folder):
+def _read(data, key, folder, lost):
     z = zipfile.ZipFile(io.BytesIO(data))
     names = z.namelist()
     if any(n.lower().endswith("vbaproject.bin") for n in names):
@@ -251,4 +306,5 @@ def _read(data, key, folder):
     if core is not None and core.find(DC + "title") is not None:
         title = (core.find(DC + "title").text or "").strip()
     md = doc.tree.markdown()
+    lost.update(named=doc.tree.named[:200], said=doc.tree.said())
     return (title or doc.tree.title)[:200], md, doc.images

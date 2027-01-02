@@ -123,24 +123,35 @@ def _entry(number, action, detail="", ok=True):
     return {"line": number, "action": action, "detail": detail, "ok": ok}
 
 
-def _apply_user(conn, ctx, number, fields, created, dry):
-    from .admin import USERNAME_RE  # local import: admin imports this module
+def _new_passwords(conn, lines):
+    """{username: (temporary password, its hash)} of the accounts to create. Slow on purpose, so done before the first write: the others
+    keep saving their work meanwhile."""
+    from .admin import USERNAME_RE
+    names = {fields[0].lower() for _n, word, fields in lines if word == "utilisateur" and len(fields) > 1 and USERNAME_RE.match(fields[0].lower())}
+    names = sorted(names - {r["username"].lower() for r in conn.execute("SELECT username FROM users")} - {permissions.GUEST_USERNAME})
+    return auth.hashed_temp_passwords(names)
+
+
+def _apply_user(conn, ctx, number, fields, created, dry, passwords):
+    from .admin import GUEST_RESERVED, USERNAME_RE  # local import: admin imports this module
     if len(fields) < 2:
-        return _entry(number, "refusée", "Il faut au moins « identifiant | nom affiché ».", False)
+        return _entry(number, "refusée", "Ligne trop courte. Correctif : au moins « identifiant | nom affiché ».", False)
     username = fields[0].lower()
     if not USERNAME_RE.match(username):
-        return _entry(number, "refusée", "Identifiant « {} » invalide : 2 à 32 minuscules, chiffres, point, tiret, "
-                                         "soulignement.".format(fields[0]), False)
+        return _entry(number, "refusée", "Identifiant « {} » invalide. Correctif : 2 à 32 caractères parmi minuscules, chiffres, point, tiret et "
+                                         "soulignement.".format(fields[0][:60]), False)
     name = fields[1][:80]
     is_admin = len(fields) > 2 and _norm(fields[2]) == "admin"
     active = not (len(fields) > 3 and _norm(fields[3]) == "inactif")
     row = conn.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
+    if row is None and username == permissions.GUEST_USERNAME:
+        return _entry(number, "ignorée", GUEST_RESERVED, False)
     if row is None:
-        temp = auth.generate_temp_password()
+        temp, hashed = passwords.get(username, ("", ""))
         if not dry:
             uid = conn.execute("INSERT INTO users (username, display_name, password_hash, is_admin, is_active, "
                                "must_change_password, created_at) VALUES (?, ?, ?, ?, ?, 1, ?)",
-                               (username, name, auth.hash_password(temp), int(is_admin), int(active),
+                               (username, name, hashed, int(is_admin), int(active),
                                 db.utc_now())).lastrowid
             from . import prefs
             prefs.ensure_initials(conn, uid)  # 0.60.19 (D-O-030)
@@ -161,7 +172,7 @@ def _apply_user(conn, ctx, number, fields, created, dry):
                                          "gardez « admin | actif » sur votre ligne.", False)
     if losing and conn.execute("SELECT COUNT(*) FROM users WHERE is_admin = 1 AND is_active = 1 AND id <> ?",
                                (row["id"],)).fetchone()[0] == 0:
-        return _entry(number, "refusée", "Il doit rester au moins un administrateur actif.", False)
+        return _entry(number, "refusée", "Il doit rester au moins un administrateur actif. Correctif : nommez-en d'abord un autre.", False)
     if not changes:
         return _entry(number, "inchangé", username)
     if not dry:
@@ -186,7 +197,7 @@ def _user_id(conn, username, created, number):
 def _apply_field(conn, ctx, number, word, fields, created, dry):
     column, limit = TEXT_FIELDS[word]
     if len(fields) < 2:
-        return _entry(number, "refusée", "Format : {} identifiant | texte.".format(word), False)
+        return _entry(number, "refusée", "Ligne trop courte. Correctif : {} identifiant | texte.".format(word), False)
     uid, error = _user_id(conn, fields[0], created, number)
     if error:
         return error
@@ -200,14 +211,14 @@ def _apply_field(conn, ctx, number, word, fields, created, dry):
 
 def _apply_right(conn, ctx, number, fields, created, dry):
     if len(fields) < 3:
-        return _entry(number, "refusée", "Format : droit identifiant | CLÉ PROJET | lecteur, editeur, admin-projet ou aucun.", False)
+        return _entry(number, "refusée", "Ligne trop courte. Correctif : droit identifiant | CLÉ PROJET | lecteur, editeur, admin-projet ou aucun.", False)
     uid, error = _user_id(conn, fields[0], created, number)
     if error:
         return error
     project = conn.execute("SELECT id, key FROM projects WHERE key = ?", (fields[1].upper(),)).fetchone()
     if project is None:
-        return _entry(number, "ignorée", "Projet « {} » inexistant ici : créez-le d'abord (Administration → Projets), "
-                                         "puis réimportez.".format(fields[1]), False)
+        return _entry(number, "ignorée", "Projet « {} » inexistant ici. Correctif : créez-le d'abord (⚙ Admin → Spaces), "
+                                         "puis réimportez.".format(fields[1][:60]), False)
     word = _norm(fields[2])
     if word not in ROLE_WORDS:
         return _entry(number, "refusée", "Droit « {} » inconnu. Correctif : lecteur, editeur, admin-projet ou aucun.".format(fields[2]), False)
@@ -230,10 +241,11 @@ def _apply_right(conn, ctx, number, fields, created, dry):
 
 def import_text(ctx, text, dry=False):
     conn = ctx.conn
-    report, created = [], {}
-    for number, word, fields in _parse(text):
+    report, created, lines = [], {}, _parse(text)
+    passwords = {} if dry else _new_passwords(conn, lines)
+    for number, word, fields in lines:
         if word == "utilisateur":
-            report.append(_apply_user(conn, ctx, number, fields, created, dry))
+            report.append(_apply_user(conn, ctx, number, fields, created, dry, passwords))
         elif word in TEXT_FIELDS:
             report.append(_apply_field(conn, ctx, number, word, fields, created, dry))
         elif word == "droit":
@@ -264,7 +276,8 @@ def api_default(ctx):
     try:
         return {"text": DEFAULT_FILE.read_text(encoding="utf-8")}
     except OSError:
-        raise ApiError(404, "Fichier deploy/utilisateurs_exemple.txt absent de cette installation.")
+        raise ApiError(404, "Fichier deploy/utilisateurs_exemple.txt absent de cette installation. Correctif : écrivez vos lignes, "
+                            "ou « Ouvrir un fichier… ».")
 
 
 def api_directory(ctx):

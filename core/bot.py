@@ -100,7 +100,7 @@ def authenticate(conn, header):
     with _lock:
         recent = [t for t in _calls.get(row["id"], []) if now - t < 60]
         if len(recent) >= RATE:
-            raise ApiError(429, "Trop d'appels : {} par minute au plus pour une clé d'agent.".format(RATE))
+            raise ApiError(429, "Trop d'appels : {} par minute au plus pour une clé d'agent. Correctif : attendez une minute.".format(RATE))
         _calls[row["id"]] = recent + [now]
     conn.execute("UPDATE bot_tokens SET uses = uses + 1, last_used_at = ? WHERE id = ?", (db.utc_now(), row["id"]))
     return dict(row)
@@ -178,7 +178,7 @@ def api_search(ctx):
     from .search import MAX_QUERY, Query
     raw = str(ctx.query.get("q", "")).strip()
     if not raw or len(raw) > MAX_QUERY:
-        raise ApiError(400, "Recherche vide ou trop longue ({} caractères au plus).".format(MAX_QUERY))
+        raise ApiError(400, "Recherche vide ou trop longue ({} caractères au plus). Correctif : cherchez quelques mots.".format(MAX_QUERY))
     projects = _projects(ctx)
     if ctx.query.get("space"):
         pid, key = _space(ctx)

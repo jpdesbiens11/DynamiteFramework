@@ -109,7 +109,8 @@ def _log(ctx, action, sid, details=None):
 
 def join(ctx, row):
     if clock(row)["phase"] == "review":
-        raise ApiError(409, "La séance est en revue : il n'est plus possible de la rejoindre.")
+        raise ApiError(409, "La séance est en revue : il n'est plus possible de la rejoindre. Correctif : lisez et étoilez les idées, "
+                            "ou créez une nouvelle séance.")
     pos = ctx.conn.execute("SELECT COALESCE(MAX(position), 0) + 1 FROM tools_ideation_people WHERE session_id = ?",
                            (row["id"],)).fetchone()[0]
     ctx.conn.execute("INSERT OR IGNORE INTO tools_ideation_people (session_id, user_id, position, joined_at) "
@@ -120,24 +121,24 @@ def join(ctx, row):
 def control(ctx, row, pid, action):
     """start / next / finish, by the facilitator."""
     if not is_facilitator(ctx.conn, ctx.user, row, pid):
-        raise ApiError(403, "Seul l'animateur (créateur de la séance) ou un admin du Space pilote les tours.")
+        raise ApiError(403, "Seul l'animateur (créateur de la séance) ou un admin du Space pilote les tours. Correctif : demandez-le à l'un d'eux.")
     c = clock(row)
     now = datetime.now(timezone.utc)
     if action == "start":
         if c["phase"] != "setup":
-            raise ApiError(409, "La séance est déjà démarrée.")
+            raise ApiError(409, "La séance est déjà démarrée. Correctif : rechargez-la pour voir le tour en cours.")
         if not ctx.conn.execute("SELECT 1 FROM tools_ideation_people WHERE session_id = ?", (row["id"],)).fetchone():
             raise ApiError(409, "Aucun participant. Correctif : chacun clique « Rejoindre » avant le départ.")
         ctx.conn.execute("UPDATE tools_ideation SET phase = 'running', started_at = ? WHERE id = ?",
                          (now.isoformat(timespec="seconds"), row["id"]))
     elif action == "next":
         if c["phase"] != "running":
-            raise ApiError(409, "Aucun tour en cours.")
+            raise ApiError(409, "Aucun tour en cours. Correctif : « Démarrer (tour 1) » ; en revue, les tours sont finis.")
         ends = _parse(c["ends_at"])
         started = _parse(row["started_at"]) - (ends - now)
         ctx.conn.execute("UPDATE tools_ideation SET started_at = ? WHERE id = ?", (started.isoformat(timespec="seconds"), row["id"]))
     elif action == "finish":
         ctx.conn.execute("UPDATE tools_ideation SET phase = 'review' WHERE id = ?", (row["id"],))
     else:
-        raise ApiError(400, "Action inconnue (start, next, finish).")
+        raise ApiError(400, "Action « {} » inconnue (start, next, finish). Correctif : rechargez la page, puis recommencez.".format(str(action)[:20]))
     _log(ctx, "ideation_" + action, row["id"], {"round": c["round"]})

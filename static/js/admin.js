@@ -224,12 +224,16 @@
           DA.adminExtra ? DA.adminExtra.userActions(user, data.users, refresh) : null,
           el("button", {
             type: "button", class: "btn btn-small", disabled: self, title: selfTitle,
-            onclick: () => run(() => api.patch("/api/admin/users/" + user.id, { is_admin: !user.is_admin }),
-              "Droits mis à jour.", refresh),
+            onclick: () => {
+              if (!confirm(user.is_admin ? "Retirer les droits d'administrateur de " + user.username + " ?"
+                : "Rendre " + user.username + " administrateur de toute la plateforme ?")) return;
+              run(() => api.patch("/api/admin/users/" + user.id, { is_admin: !user.is_admin }), "Droits mis à jour.", refresh);
+            },
           }, user.is_admin ? "Retirer admin" : "Rendre admin"),
           el("button", {
             type: "button", class: "btn btn-small", disabled: self, title: selfTitle,
             onclick: async () => {
+              if (!confirm("Donner un nouveau mot de passe à " + user.username + " ? L'ancien ne marchera plus et ses sessions seront fermées.")) return;
               const text = await run(() => api.post("/api/admin/users/" + user.id + "/reset-password"), null, refresh);
               if (text) showTempPassword(user.username, text.temp_password);
             },
@@ -305,8 +309,11 @@
         el("button", { type: "button", class: "btn btn-small", onclick: () => editProject(project, refresh) }, "Modifier"),
         el("button", {
           type: "button", class: "btn btn-small",
-          onclick: () => run(() => api.patch("/api/admin/projects/" + project.id, { is_archived: !project.is_archived }),
-            project.is_archived ? "Space réactivé." : "Space archivé.", refresh),
+          onclick: () => {
+            if (!project.is_archived && !confirm("Archiver le Space " + project.key + " ? Il disparaît des listes ; rien n'est effacé.")) return;
+            run(() => api.patch("/api/admin/projects/" + project.id, { is_archived: !project.is_archived }),
+              project.is_archived ? "Space réactivé." : "Space archivé.", refresh);
+          },
         }, project.is_archived ? "Désarchiver" : "Archiver"),
         demo && project.key === demo.key ? el("button", {  // 0.60.49 (D-O-058): hidden for everyone, pages still reachable by link
           type: "button", class: "btn btn-small", "data-new": "0.60.49-demo-hide",

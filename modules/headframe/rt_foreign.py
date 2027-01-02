@@ -2,13 +2,15 @@
 company, comes into this one as new artefacts. Its codes (P-1, E-4…) mean nothing here: they become temporary codes (« +P-1 »), the
 links follow, and the round trip creates everything with the numbers of this Space. What was MEASURED elsewhere stays there: a
 framework is a way of working, not somebody else's results."""
+from core import space_ids
+
 from .rt_dup import norm
 
 MEASURED = ("hours_measured", "lead_measured", "measured", "quality", "trained")
 THEIRS = {"trainings": ("status", "date"), "challenges": ("force", "notes")}  # how far another team is, how strong the wind blows there: here it is judged again
 # FGB-5: in a file stamped by another Space, what that team did and decided, and its rates
 DECIDED = {"pilots": ("stage", "decision", "learned", "start_date", "end_date"), "tools": ("status",), "processes": ("hourly_rate",)}
-LEFT_OUT = {"pulses": "Satisfaction : les mesures d'une autre équipe ne sont pas reprises. Prenez votre mesure de départ."}
+LEFT_OUT = {"pulses": "Satisfaction : les mesures d'une autre équipe ne sont pas reprises. Correctif : prenez votre mesure de départ."}
 
 
 def _fact(item):
@@ -19,17 +21,26 @@ def _fact(item):
     return {k: v for k, v in item.items() if k not in ("text", "source", "url", "seen_on", "level")} if norm(item.get("question")) else None
 
 
-def stamp(conn, pid):
-    return {"format": "dynamite-framework", "space": conn.execute("SELECT key FROM projects WHERE id = ?", (pid,)).fetchone()[0]}
+def stamp(ctx, pid):
+    """Where a file or a prompt comes from: the Space, and the installation -- another company may have a Space of the same name."""
+    out = {"format": "dynamite-framework", "space": ctx.conn.execute("SELECT key FROM projects WHERE id = ?", (pid,)).fetchone()[0]}
+    site = space_ids.installation(ctx)
+    return dict(out, site=site) if site else out
 
 
 def is_foreign(rt, doc):
-    """A file stamped by another Space, or any document with codes in a Space whose Forge is still empty."""
+    """A file stamped by another Space or another installation, or any document with codes in a Space whose Forge is still empty (its
+    settings are always there)."""
     mark = doc.get("_framework")
-    here = stamp(rt.ctx.conn, rt.pid)["space"]
     if isinstance(mark, dict) and mark.get("space"):
-        return mark["space"] != here
-    return not any(rt.records(k) for k in rt.sections)
+        here = stamp(rt.ctx, rt.pid)
+        return mark["space"] != here["space"] or bool(mark.get("site") and here.get("site")) and mark["site"] != here["site"]
+    lists = [k for k, sec in rt.sections.items() if not sec.single]
+    return _coded(doc, lists) and not any(rt.records(k) for k in lists)
+
+
+def _coded(doc, keys):
+    return any(isinstance(i, dict) and str(i.get("code") or "+").strip()[:1] != "+" for k in keys if isinstance(doc.get(k), list) for i in doc[k])
 
 
 def adopt(rt, doc):
@@ -107,7 +118,7 @@ def _settings(rt, items, warnings):
     new = {k: v for k, v in theirs.items() if k not in ("code", "hourly_rate", "currency") and mine.get(k) in (None, "") and v not in (None, "")}
     if theirs.get("currency") and theirs["currency"] != mine["currency"]:
         if any(rt.records(k) for k in ("processes", "tools", "gains", "options")):
-            warnings.append("Le cadre compte en {}, ce Space en {} : convertissez ses montants.".format(theirs["currency"], mine["currency"]))
+            warnings.append("Le cadre compte en {}, ce Space en {}. Correctif : convertissez ses montants.".format(theirs["currency"], mine["currency"]))
         else:
             new["currency"] = theirs["currency"]
     return [dict(new, code=mine["code"])] if new else []
@@ -120,6 +131,6 @@ def same_names(rt, doc):
         here = {norm(r["name"]): rt.sections[key].code(r) for r in rt.records(key)}
         twins = [(here[norm(i.get("name"))], str(i.get("name"))[:60]) for i in doc.get(key, []) if norm(i.get("name")) in here]
         if twins:
-            out.append("{} déjà ici sous le même nom : {}. Le cadre en ajoute un deuxième ; décochez la ligne si vous n'en voulez pas.".format(
-                rt.sections[key].label, ", ".join("{} « {} »".format(*t) for t in twins[:8])))
+            out.append("{} déjà ici sous le même nom : {}. Le cadre en ajoute un deuxième. Correctif : décochez la ligne si vous n'en "
+                       "voulez pas.".format(rt.sections[key].label, ", ".join("{} « {} »".format(*t) for t in twins[:8])))
     return out

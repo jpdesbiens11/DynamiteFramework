@@ -98,7 +98,7 @@ def api_put(ctx):
     reg = registry()
     body = ctx.body.get("features")
     if not isinstance(body, dict):
-        raise ApiError(400, "« features » attendu : {clé: true | false}.")
+        raise ApiError(400, "« features » attendu. Correctif : un objet {clé: true | false}.")
     unknown = [k for k in body if k not in reg]
     if unknown:
         raise ApiError(400, "Fonction inconnue : {}. Correctif : {}.".format(", ".join(unknown), ", ".join(reg)))

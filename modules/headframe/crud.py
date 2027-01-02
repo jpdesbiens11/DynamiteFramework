@@ -60,7 +60,7 @@ def members(conn, pid):
 def _text(col, value):
     value = "" if value is None else value
     if not isinstance(value, (str, int, float)) or isinstance(value, bool):
-        raise ApiError(400, "{} : un texte est attendu.".format(col.label))
+        raise ApiError(400, "{} : un texte est attendu. Correctif : écrivez quelques mots.".format(col.label))
     value = str(value).strip() if col.kind == "long" else " ".join(str(value).split())
     if col.required and not value:
         raise ApiError(400, "{} obligatoire. Correctif : {}".format(col.label, col.hint or "quelques mots suffisent."))
@@ -78,13 +78,13 @@ def _number(col, value):
         number = float(value.replace("\u202f", "").replace("\u00a0", "").replace(" ", "").replace(",", ".")) if isinstance(value, str) else float(value)
         if isinstance(value, bool) or not math.isfinite(number):
             raise ValueError
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         like = 3 if col.kind == "int" else 12.5  # an example that the field accepts
         like = like if (col.lo is None or like >= col.lo) and (col.hi is None or like <= col.hi) else col.lo
         raise ApiError(400, "{} « {} » : un nombre est attendu. Correctif : ex. {}.".format(col.label, str(value)[:40], fmt(like)))
     if col.kind == "int":
         if not number.is_integer():
-            raise ApiError(400, "{} « {} » : un nombre entier est attendu.".format(col.label, fmt(number)))
+            raise ApiError(400, "{} « {} » : un nombre entier est attendu. Correctif : enlevez les décimales.".format(col.label, fmt(number)))
         number = int(number)
     lo, hi = col.lo, col.hi
     if (lo is not None and number < lo) or (hi is not None and number > hi):
@@ -126,7 +126,8 @@ def _one(conn, pid, col, value):
         return None
     try:
         value = int(value)
-    except (TypeError, ValueError):
+        value = value if 0 < value < 2 ** 63 else -1
+    except (TypeError, ValueError, OverflowError):
         value = -1
     if col.kind == "user":
         if value not in {m["id"] for m in members(conn, pid)}:
@@ -190,13 +191,29 @@ def archive(conn, user_id, table, current, ip=None):
                      {"code": code(table.key, current["number"]), "title": table.called(current)}, ip)
 
 
+PARENTS = {"steps": ("processes", "process_id"), "activities": ("steps", "step_id"), "fmea": ("activities", "activity_id"),
+           "criteria": ("pilots", "pilot_id"), "facts": ("challenges", "challenge_id")}
+
+
+def archived_above(conn, key, values):
+    """Codes of what holds this item and is archived, the highest first: the pages show nothing of what is under it."""
+    out = []
+    while key in PARENTS:
+        key, column = PARENTS[key]
+        values = conn.execute("SELECT * FROM headframe_{} WHERE id = ?".format(key), (values[column],)).fetchone()
+        if values["archived"]:
+            out.insert(0, code(key, values["number"]))
+    return out
+
+
 def restore(conn, user_id, table, item_id, ip=None):
     conn.execute("UPDATE {} SET archived = 0, updated_by = ?, updated_at = ? WHERE id = ?".format(table.name), (user_id, db.utc_now(), item_id))
     audit.log_action(conn, user_id, table.name + "_restore", table.name, item_id, None, ip)
 
 
-def move(conn, table, siblings, item_id, direction):
+def move(conn, user_id, table, siblings, current, direction, ip=None):
     """Swap a row with its neighbour among `siblings` (ids in order); direction -1 or 1."""
+    item_id = current["id"]
     at = siblings.index(item_id)
     to = at + direction
     if not 0 <= to < len(siblings):
@@ -204,3 +221,5 @@ def move(conn, table, siblings, item_id, direction):
     siblings[at], siblings[to] = siblings[to], siblings[at]
     for n, sid in enumerate(siblings, start=1):
         conn.execute("UPDATE {} SET position = ? WHERE id = ?".format(table.name), (n * 10, sid))
+    audit.log_action(conn, user_id, table.name + "_order", table.name, item_id,
+                     {"code": code(table.key, current["number"]), "changes": {"position": [at + 1, to + 1]}}, ip)

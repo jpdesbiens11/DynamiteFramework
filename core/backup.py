@@ -7,7 +7,7 @@ first, and a backup is restored as a NEW project (never over an existing one).
 Backup file (.zip): manifest.json (format, versions, project, row counts,
 SHA-256 of data.json), data.json (every row tied to the project, found by
 following the foreign keys from projects(id) -- modules need no code for it),
-attachments/ (the project's files). Restore re-numbers every row, keeps links
+attachments/ (the project's files), qa_archives/ (its Q&A workbooks). Restore re-numbers every row, keeps links
 to accounts that still exist, and lets modules fix ids stored inside content
 (hook on_restore(conn, maps, old_key, new_key)).
 Backups written by the server live in data/backups/ (kept until deleted).
@@ -22,7 +22,7 @@ import sqlite3
 import zipfile
 from pathlib import Path
 
-from . import APP_VERSION, audit, backup_links, db, modules, personal_rows, space_ids, uploads, validate
+from . import APP_VERSION, audit, backup_links, db, modules, personal_rows, space_files, space_ids, uploads, validate
 from .errors import ApiError
 from .files import RawFile
 
@@ -42,7 +42,7 @@ FORMAT = "dynamite-project-backup"
 FORMAT_VERSION = 1
 SKIP = {"users", "sessions", "audit_log", "schema_migrations", "meta", "ui_audits", "user_prefs", "app_settings",
         "timesheet_weeks", "change_seen", "change_acks"}  # 0.60.120: the read state of « Changements » is personal
-NAME_RE = re.compile(r"^[A-Z0-9]{2,10}_\d{8}-\d{6}(_[a-z-]+)?\.zip$")
+NAME_RE = re.compile(r"^[A-Z0-9]{2,10}_\d{8}-\d{6}(-\d+)?(_[a-z-]+)?\.zip$")
 KEEP_IMPORTS = 5  # « avant-import » backups kept for each Space (DAT-12); the others are never removed on their own
 
 
@@ -128,6 +128,8 @@ def build(ctx, project_id, reason=""):
             path = uploads.file_path(ctx.data_dir, project_id, att["sha256"], att["mime"])
             if path.exists():
                 z.write(path, "attachments/{}".format(path.name))
+        for path in space_files.of_space(ctx.data_dir, project["key"]):
+            z.write(path, space_files.MEMBER + path.name)
     name = "{}_{}{}.zip".format(project["key"], stamp, "_" + reason if reason else "")
     return name, buf.getvalue(), manifest
 
@@ -138,12 +140,39 @@ def _backup_dir(ctx):
     return path
 
 
+def _moment(name):
+    """(day, time, rank in that second) of a backup, from its name: « EQP_20270102-120000-1_avant-import.zip »."""
+    day, hour, *rank = name.split("_")[1].split(".")[0].split("-")
+    return day, hour, int(rank[0]) if rank else 0
+
+
+def _keep(ctx, name, data):
+    """Write a backup under its name, or « …-1… » when another one of the same second came before; returns the name."""
+    folder = _backup_dir(ctx)
+    start = re.match(r"[^_]+_\d+-\d+", name).group()
+    while True:
+        same = [_moment(p.name)[2] for p in folder.glob(start + "*.zip")]
+        final = name if not same else "{}-{}{}".format(start, max(same) + 1, name[len(start):])
+        try:
+            with open(folder / final, "xb") as out:
+                out.write(data)
+            return final
+        except FileExistsError:
+            continue  # another backup took the name meanwhile
+
+
+def fix_counter(conn, project_id):
+    """The next ticket number is above every ticket: a backup taken while tickets were created may hold a counter that is late."""
+    conn.execute("UPDATE projects SET next_ticket_number = MAX(next_ticket_number, 1 + COALESCE((SELECT MAX(number) FROM agile_issues "
+                 "WHERE project_id = projects.id), 0)) WHERE id = ?", (project_id,))
+
+
 def before_import(ctx, pid):
-    """A full backup of the Space taken before an import writes in it, kept on the server (⚙ Admin → Spaces → Sauvegardes);
+    """A full backup of the Space taken before an import writes in it, kept on the server (⚙ Admin → Update et sauvegardes → Données);
     returns its file name."""
     name, data, _manifest = build(ctx, pid, reason="avant-import")
-    (_backup_dir(ctx) / name).write_bytes(data)
-    older = sorted(_backup_dir(ctx).glob(name.split("_")[0] + "_*_avant-import.zip"), key=lambda p: p.name, reverse=True)
+    name = _keep(ctx, name, data)
+    older = sorted(_backup_dir(ctx).glob(name.split("_")[0] + "_*_avant-import.zip"), key=lambda p: _moment(p.name), reverse=True)
     for path in older[KEEP_IMPORTS:]:
         path.unlink(missing_ok=True)
     return name
@@ -152,7 +181,7 @@ def before_import(ctx, pid):
 def _project_id(ctx):
     project_id = validate.int_param(ctx.params, "pid")
     if not ctx.conn.execute("SELECT 1 FROM projects WHERE id = ?", (project_id,)).fetchone():
-        raise ApiError(404, "Projet introuvable.")
+        raise ApiError(404, "Projet introuvable. Correctif : rechargez la page.")
     return project_id
 
 
@@ -160,7 +189,7 @@ def api_backup(ctx):
     """Download a backup now; a copy is also kept on the server."""
     project_id = _project_id(ctx)
     name, data, manifest = build(ctx, project_id)
-    (_backup_dir(ctx) / name).write_bytes(data)
+    name = _keep(ctx, name, data)
     audit.log_action(ctx.conn, ctx.user["id"], "project_backup", "project", project_id,
                      {"file": name, "rows": sum(manifest["counts"].values())}, ctx.ip)
     return RawFile(data, name, "application/zip")
@@ -202,7 +231,7 @@ def api_delete(ctx):
     if str(ctx.body.get("confirm_key", "")).strip().upper() != project["key"]:
         raise ApiError(400, "Clé de confirmation incorrecte. Correctif : tapez exactement {} pour confirmer.".format(project["key"]))
     name, data, manifest = build(ctx, project_id, "avant-suppression")
-    (_backup_dir(ctx) / name).write_bytes(data)
+    name = _keep(ctx, name, data)
     order = _order(info, [t for t in rows if t != "projects"])
     for t in order:  # break self references, then delete children first
         for col, parent, _pc in info[t]["fks"]:
@@ -221,6 +250,7 @@ def api_delete(ctx):
     folder = Path(ctx.data_dir) / "attachments" / str(project_id)
     if folder.exists():
         shutil.rmtree(folder, ignore_errors=True)
+    space_files.forget(ctx.data_dir, project["key"])  # the backup just made holds them
     audit.log_action(ctx.conn, ctx.user["id"], "project_deleted", "project", project_id,
                      {"key": project["key"], "backup": name, "rows": sum(manifest["counts"].values())}, ctx.ip)
     return {"ok": True, "backup": name}
@@ -238,7 +268,8 @@ def _read(data):
         raise ApiError(400, "Ce fichier n'est pas une sauvegarde de projet. Correctif : choisissez un .zip produit par "
                             "« Sauvegarder » (Administration → Projets).")
     if manifest.get("format") != FORMAT or manifest.get("format_version", 0) > FORMAT_VERSION:
-        raise ApiError(400, "Format de sauvegarde inconnu ou plus récent que cette version de la plateforme.")
+        raise ApiError(400, "Format de sauvegarde inconnu ou plus récent que cette version de la plateforme. Correctif : mettez d'abord le "
+                            "Framework à jour, puis restaurez.")
     if hashlib.sha256(raw).hexdigest() != manifest.get("sha256"):
         raise ApiError(400, "Sauvegarde corrompue (empreinte SHA-256 différente). Correctif : utilisez une autre copie.")
     return z, manifest, json.loads(raw)
@@ -350,11 +381,13 @@ def restore(ctx, data, key=None, name=None, skip_conflicts=False):
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(z.read(member))
             files += 1
+    archives = space_files.put_back(ctx.data_dir, key, z)
     for _key, hook in modules.restore_hooks():
         hook(ctx.conn, maps, old["key"], key)
+    fix_counter(ctx.conn, new_pid)
     audit.log_action(ctx.conn, ctx.user["id"], "project_restored", "project", new_pid,
                      {"from": old["key"], "key": key, "backup_of": manifest.get("created_at"), "rows": counts}, ctx.ip)
-    return {"project": {"id": new_pid, "key": key}, "counts": counts, "skipped": skipped, "files": files}
+    return {"project": {"id": new_pid, "key": key}, "counts": counts, "skipped": skipped, "files": files, "archives": archives}
 
 
 @uploads.binary_body
@@ -371,10 +404,10 @@ api_restore_upload.transfer = True  # DAT-11: a Space with its evidence files is
 def _stored(ctx):
     name = ctx.params.get("name", "")
     if not NAME_RE.match(name):
-        raise ApiError(400, "Nom de sauvegarde invalide.")
+        raise ApiError(400, "Nom de sauvegarde « {} » invalide. Correctif : choisissez la sauvegarde dans la liste.".format(name[:60]))
     path = _backup_dir(ctx) / name
     if not path.exists():
-        raise ApiError(404, "Sauvegarde introuvable.")
+        raise ApiError(404, "Sauvegarde « {} » introuvable. Correctif : rechargez la page, puis choisissez-la dans la liste.".format(name))
     return path
 
 
