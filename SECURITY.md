@@ -25,5 +25,7 @@ Only the latest published version gets fixes: update through ⚙ Admin → Updat
 
 ## Hors du périmètre · Out of scope
 
-- Le mode développement (`dev_mode: true`, `admin` / `admin`) : il n'écoute que sur ce poste et ne sert qu'aux essais.
-- Development mode: it listens on this computer only and is meant for trials.
+- Le mode développement (`dev_mode: true`, `admin` / `admin`) : il ne sert qu'aux essais. Il n'écoute que
+  sur ce poste au départ ; ouvert au réseau (`--lan`, `--host`), il n'accepte `admin` / `admin` que depuis ce poste.
+- Development mode: it is meant for trials. It listens on this computer only by default; opened to the network
+  (`--lan`, `--host`), it takes `admin` / `admin` from this computer only.

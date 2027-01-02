@@ -8,7 +8,7 @@ to another machine without breaking any path.
 Examples:
     python app_dynamite_framework.py
     python app_dynamite_framework.py --port 9000
-    python app_dynamite_framework.py --host 0.0.0.0          (server only)
+    python app_dynamite_framework.py --prod --host 0.0.0.0   (server, with its certificate: deploy/TLS.md)
     python app_dynamite_framework.py --reset-password nina
     python app_dynamite_framework.py --lan                    (development: share with a colleague, D-B-091)
     python lancer_dev.py [local|reseau]                   (the same, from Spyder F5 or Lancer_dev_*.bat)
@@ -51,7 +51,8 @@ def parse_args(argv=None):
     parser.add_argument(
         "--host",
         help="Network interface to listen on (config default: 127.0.0.1). "
-             "Use 0.0.0.0 on the server to accept VPN clients.",
+             "Use 0.0.0.0 with --prod on the server to accept VPN clients; "
+             "in development, --lan shares with a colleague.",
     )
     parser.add_argument("--port", type=int, help="TCP port (config default: 8090).")
     parser.add_argument(
@@ -312,9 +313,11 @@ def main(argv=None):
         log.info("TLS: minimum %s, mTLS %s.", "1.2" if str(cfg.get("tls_min_version")) == "1.2" else "1.3", server.tls_mode)
 
     scheme = "https" if server.use_tls else "http"
-    shown_host = "127.0.0.1" if cfg["host"] in ("0.0.0.0", "") else cfg["host"]
-    log.info("Listening on %s://%s:%s  (Ctrl+C or close this window to stop)",
-             scheme, shown_host, cfg["port"])
+    log.info("Listening on %s  (Ctrl+C or close this window to stop)",
+             ", ".join("{}://{}:{}".format(scheme, host, cfg["port"]) for host in devshare.shown_addresses(cfg["host"])))
+    if dev and lan is None and not tls.is_loopback(str(cfg["host"])):
+        log.warning("Development server open to the network: admin/admin answers on this computer only. Share with --lan (HTTPS, private "
+                    "networks), or use --prod on a server.")
     if lan is not None:
         print(devshare.banner(cfg, scheme, server.server_address[1], lan, data_dir / "tls" / "ca.crt"), flush=True)
     update_auto.start(server)
