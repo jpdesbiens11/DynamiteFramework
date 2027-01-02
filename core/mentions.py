@@ -169,7 +169,7 @@ def _mine(ctx):
     row = ctx.conn.execute("SELECT m.*, u.username AS author_username FROM mentions m LEFT JOIN users u ON u.id = m.author_id "
                            "WHERE m.id = ? AND m.user_id = ?", (validate.int_param(ctx.params, "mid"), ctx.user["id"])).fetchone()
     if row is None:
-        raise ApiError(404, "Message introuvable dans vos Messages.")
+        raise ApiError(404, "Message introuvable dans vos Messages. Correctif : rechargez la page.")
     return row
 
 
@@ -185,7 +185,7 @@ def api_reply(ctx):
     key = m.group(2) or m.group(4)
     project = ctx.conn.execute("SELECT id FROM projects WHERE key = ?", (key,)).fetchone()
     if project is None:
-        raise ApiError(404, "Le Space {} n'existe plus.".format(key))
+        raise ApiError(404, "Le Space {} n'existe plus. Correctif : écrivez à la personne dans un autre Space.".format(key))
     body = text.rstrip() + " @" + msg["author_username"]
     if m.group(1):
         path = "/api/agile/p/{}/issues/{}/comments".format(project["id"], m.group(3))

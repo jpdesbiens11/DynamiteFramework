@@ -142,7 +142,7 @@ def api_update(ctx):
     if start and end and end <= start:
         raise ApiError(400, "Fin du stage ({}) avant son début ({}). Correctif : vérifiez les deux dates.".format(end, start))
     if not changes:
-        raise ApiError(400, "Aucune modification demandée.")
+        raise ApiError(400, "Aucune modification demandée. Correctif : changez au moins un champ, puis enregistrez.")
     now = db.utc_now()
     ctx.conn.execute("INSERT INTO user_profiles (user_id, updated_by, updated_at) VALUES (?, ?, ?) ON CONFLICT(user_id) DO NOTHING",
                      (target, ctx.user["id"], now))
@@ -172,7 +172,7 @@ def _own_entry(ctx):
     eid = validate.int_param(ctx.params, "eid")
     row = ctx.conn.execute("SELECT * FROM profile_entries WHERE id = ?", (eid,)).fetchone()
     if row is None:
-        raise ApiError(404, "Élément de parcours introuvable.")
+        raise ApiError(404, "Élément de parcours introuvable. Correctif : rechargez la page.")
     if relation(ctx.conn, ctx.user, row["user_id"]) != "self":
         raise ApiError(403, "Le parcours est rempli par l'employé lui-même. Correctif : commentez-le dans l'évaluation.")
     return row
@@ -195,7 +195,7 @@ def api_update_entry(ctx):
     row = _own_entry(ctx)
     values = _entry_values(ctx.body, partial=True)
     if not values:
-        raise ApiError(400, "Aucune modification demandée.")
+        raise ApiError(400, "Aucune modification demandée. Correctif : changez au moins un champ, puis enregistrez.")
     ctx.conn.execute("UPDATE profile_entries SET {}, updated_at = ? WHERE id = ?".format(", ".join(k + " = ?" for k in values)),
                      list(values.values()) + [db.utc_now(), row["id"]])
     _log(ctx, "profile_entry_updated", row["user_id"], {"fields": sorted(values)})

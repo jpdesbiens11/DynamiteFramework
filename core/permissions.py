@@ -11,7 +11,7 @@ VALID_ROLES = ("reader", "editor", "manager")
 
 def require_admin(user):
     if not user["is_admin"]:
-        raise ApiError(403, "Réservé aux administrateurs.")
+        raise ApiError(403, "Réservé aux administrateurs. Correctif : demandez à un administrateur.")
 
 
 def project_role(conn, user, project_id):
@@ -46,9 +46,9 @@ def require_project_role(conn, user, project_id, minimum="reader"):
     """
     role = project_role(conn, user, project_id)
     if role is None:
-        raise ApiError(404, "Projet introuvable.")
+        raise ApiError(404, "Projet introuvable. Correctif : choisissez un Space de votre liste, ou demandez l'accès à un administrateur.")
     if ROLE_LEVEL[role] < ROLE_LEVEL[minimum]:
-        raise ApiError(403, "Droits insuffisants sur ce projet.")
+        raise ApiError(403, "Droits insuffisants sur ce projet. Correctif : demandez à l'Admin du projet ou à un administrateur.")
     return role
 
 

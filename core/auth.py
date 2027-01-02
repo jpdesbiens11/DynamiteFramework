@@ -59,12 +59,12 @@ _DUMMY_HASH = hash_password(secrets.token_hex(16))
 
 def validate_new_password(password, username=""):
     if not isinstance(password, str) or len(password) < PASSWORD_MIN_LENGTH:
-        raise ApiError(400, "Le mot de passe doit contenir au moins {} caractères.".format(
+        raise ApiError(400, "Le mot de passe doit contenir au moins {} caractères. Correctif : allongez-le, par exemple avec plusieurs mots.".format(
             PASSWORD_MIN_LENGTH))
     if len(password) > PASSWORD_MAX_LENGTH:
-        raise ApiError(400, "Le mot de passe est trop long.")
+        raise ApiError(400, "Le mot de passe est trop long. Correctif : {} caractères au maximum.".format(PASSWORD_MAX_LENGTH))
     if username and username.lower() in password.lower():
-        raise ApiError(400, "Le mot de passe ne doit pas contenir l'identifiant.")
+        raise ApiError(400, "Le mot de passe ne doit pas contenir l'identifiant. Correctif : choisissez d'autres mots.")
 
 
 # D-A-040: in development mode (team tests) every temporary password is this value -- set at start-up by
@@ -112,7 +112,7 @@ def _begin(key, now, ip, username, cfg, known):
         with _fail_lock:
             entry = _failures.get(key)
             if entry and entry[1] > now:
-                raise ApiError(429, "Trop de tentatives. Réessayez dans quelques minutes.")
+                raise ApiError(429, "Trop de tentatives. Correctif : réessayez dans quelques minutes.")
             over = _over(ip, now, cfg, [])
             if not over and _over(ip, now, cfg, _checking.get(ip, [])) and time.monotonic() < wait_until:
                 _fail_lock.wait(1)
@@ -122,7 +122,7 @@ def _begin(key, now, ip, username, cfg, known):
                 _checking.setdefault(ip, []).append(username)
                 return
         if not known():
-            raise ApiError(429, "Trop de tentatives depuis cette adresse. Réessayez dans quelques minutes.")
+            raise ApiError(429, "Trop de tentatives depuis cette adresse. Correctif : réessayez dans quelques minutes.")
         known = None
 
 
@@ -187,9 +187,9 @@ def login(conn, username, password, ip, cfg):
     """Check credentials and open a session. Returns (token, csrf, user_row)."""
     if (not isinstance(username, str) or not isinstance(password, str)
             or not username.strip() or not password):
-        raise ApiError(400, "Identifiant et mot de passe requis.")
+        raise ApiError(400, "Identifiant et mot de passe requis. Correctif : remplissez les deux champs.")
     username = username.strip().lower()
-    invalid = ApiError(401, "Identifiant ou mot de passe invalide.")
+    invalid = ApiError(401, "Identifiant ou mot de passe invalide. Correctif : retapez les deux, ou demandez de l'aide à un administrateur.")
     if len(username) > 64 or len(password) > PASSWORD_MAX_LENGTH:
         raise invalid
 
@@ -286,11 +286,11 @@ def change_password(conn, user_id, old_password, new_password):
     row = conn.execute("SELECT username, password_hash FROM users WHERE id = ?",
                        (user_id,)).fetchone()
     if row is None:
-        raise ApiError(404, "Utilisateur introuvable.")
+        raise ApiError(404, "Utilisateur introuvable. Correctif : rechargez la page.")
     if not _is_current(user_id, old_password, row["password_hash"]):
         raise ApiError(400, "Mot de passe actuel incorrect. Correctif : retapez celui de votre dernière connexion.")
     if old_password == new_password:
-        raise ApiError(400, "Le nouveau mot de passe doit être différent de l'actuel.")
+        raise ApiError(400, "Le nouveau mot de passe doit être différent de l'actuel. Correctif : choisissez-en un autre.")
     validate_new_password(new_password, row["username"])
     conn.execute("UPDATE users SET password_hash = ?, must_change_password = 0 WHERE id = ?",
                  (hash_password(new_password), user_id))

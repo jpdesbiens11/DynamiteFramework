@@ -34,7 +34,7 @@ MIGRATIONS = [
 def _project(conn, project_id):
     row = conn.execute("SELECT id, key, name, is_archived FROM projects WHERE id = ?", (project_id,)).fetchone()
     if row is None:
-        raise ApiError(404, "Projet introuvable.")
+        raise ApiError(404, "Projet introuvable. Correctif : choisissez un Space de votre liste, ou demandez l'accès à un administrateur.")
     return dict(row)
 
 
@@ -49,7 +49,7 @@ def _require_manager(ctx, project_id):
 def _set(ctx, project_id, user_id, role):
     user = ctx.conn.execute("SELECT id, is_admin FROM users WHERE id = ?", (user_id,)).fetchone()
     if user is None:
-        raise ApiError(404, "Compte introuvable.")
+        raise ApiError(404, "Compte introuvable. Correctif : choisissez-le dans la liste.")
     if role is None:
         ctx.conn.execute("DELETE FROM memberships WHERE user_id = ? AND project_id = ?", (user_id, project_id))
         audit.log_action(ctx.conn, ctx.user["id"], "member_removed", "project", project_id, {"user_id": user_id}, ctx.ip)
@@ -150,7 +150,7 @@ def api_duplicate_user(ctx):
     source_id = validate.int_param(ctx.params, "user_id")
     source = ctx.conn.execute("SELECT * FROM users WHERE id = ?", (source_id,)).fetchone()
     if source is None:
-        raise ApiError(404, "Profil modèle introuvable.")
+        raise ApiError(404, "Profil modèle introuvable. Correctif : choisissez-le dans la liste.")
     original = ctx.body
     ctx.body = {"username": original.get("username"), "display_name": original.get("display_name"), "is_admin": False}
     try:

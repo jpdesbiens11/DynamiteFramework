@@ -18,7 +18,7 @@ class LocalApi:
                 self.ctx.params = match.groupdict()
                 self.ctx.query = query or {}
                 return handler(self.ctx)
-        raise ApiError(404, "Route locale introuvable : {} {}".format(method, path))
+        raise ApiError(404, "Route locale introuvable : {} {}. Correctif : une route de core/router.py.".format(method, path))
 
     def get(self, path, query=None):
         return self.call("GET", path, query=query)

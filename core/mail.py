@@ -55,10 +55,10 @@ def clean_email(value, required=False):
     value = (value or "").strip() if isinstance(value, str) else ""
     if not value:
         if required:
-            raise ApiError(400, "Courriel manquant.")
+            raise ApiError(400, "Courriel manquant. Correctif : une adresse comme prenom@exemple.ca.")
         return ""
     if len(value) > 254 or not EMAIL_RE.match(value):
-        raise ApiError(400, "Courriel invalide : une adresse comme prenom@exemple.ca est attendue.")
+        raise ApiError(400, "Courriel « {} » invalide. Correctif : une adresse comme prenom@exemple.ca.".format(value[:60]))
     return value.lower()
 
 
@@ -70,7 +70,7 @@ def email_taken(conn, email, user_id):
 def set_user_email(conn, user_id, raw):
     email = clean_email(raw)
     if email_taken(conn, email, user_id):
-        raise ApiError(409, "Ce courriel est déjà celui d'un autre compte.")
+        raise ApiError(409, "Ce courriel est déjà celui d'un autre compte. Correctif : donnez une autre adresse.")
     conn.execute("UPDATE users SET email = ? WHERE id = ?", (email, user_id))
     return email
 
@@ -113,7 +113,7 @@ def send(data_dir, to, subject, text, reply_to=None):
     """Send one plain-text message; raises ApiError(502) with the server's answer when it fails."""
     cfg = load(data_dir)
     if not (cfg["host"] and cfg["sender"]):
-        raise ApiError(400, "Courriel non configuré : Admin → Plateforme → Courriel.")
+        raise ApiError(400, "Courriel non configuré. Correctif : un administrateur le règle dans Admin → Plateforme → Courriel.")
     if cfg["username"] and not cfg["password"]:  # 0.60.81 (D-O-087): Gmail only cut the connection, without a word
         raise ApiError(400, "Aucun mot de passe SMTP enregistré pour le compte {}. Correctif : Admin → Plateforme → Courriel, "
                             "tapez le mot de passe (Gmail : un mot de passe d'application), puis Enregistrer. Il est effacé "
@@ -233,17 +233,17 @@ def api_admin_put(ctx):
         if key in body:
             cfg[key] = validate.text(body, key, limit, required=False)
     if cfg["host"] and not HOST_RE.match(cfg["host"]):
-        raise ApiError(400, "Hôte invalide : un nom comme smtp.gmail.com est attendu.")
+        raise ApiError(400, "Hôte « {} » invalide. Correctif : un nom comme smtp.gmail.com.".format(cfg["host"][:60]))
     if "sender" in body:
         cfg["sender"] = clean_email(body.get("sender"))
     if "port" in body:
         port = body.get("port")
         if not isinstance(port, int) or not 1 <= port <= 65535:
-            raise ApiError(400, "Port invalide (587 pour STARTTLS, 465 pour SSL).")
+            raise ApiError(400, "Port « {} » invalide. Correctif : 587 pour STARTTLS, 465 pour SSL.".format(str(port)[:20]))
         cfg["port"] = port
     if "security" in body:
         if body.get("security") not in ("starttls", "ssl", "none"):
-            raise ApiError(400, "Chiffrement invalide : starttls, ssl ou none.")
+            raise ApiError(400, "Chiffrement « {} » invalide. Correctif : starttls, ssl ou none.".format(str(body.get("security"))[:20]))
         cfg["security"] = body["security"]
     if body.get("password"):  # empty = keep the one already saved
         cfg["password"] = validate.text(body, "password", 256)
@@ -252,11 +252,12 @@ def api_admin_put(ctx):
     if "contact_origin" in body:
         cfg["contact_origin"] = validate.text(body, "contact_origin", 200, required=False).rstrip("/")
         if cfg["contact_origin"] and not re.match(r"^https://[A-Za-z0-9.-]+(:\d+)?$", cfg["contact_origin"]):
-            raise ApiError(400, "Adresse du site invalide : https://votre-site (sans chemin).")
+            raise ApiError(400, "Adresse du site « {} » invalide. Correctif : https://votre-site, sans chemin.".format(cfg["contact_origin"][:60]))
     if "contact_enabled" in body:
         cfg["contact_enabled"] = validate.boolean(body, "contact_enabled")
     if cfg["contact_enabled"] and not (cfg["contact_to"] and cfg["contact_origin"] and cfg["host"] and cfg["sender"]):
-        raise ApiError(400, "Pour ouvrir le formulaire du site : serveur SMTP, expéditeur, destinataire et adresse du site sont requis.")
+        raise ApiError(400, "Le formulaire du site ne peut pas encore s'ouvrir. Correctif : remplissez le serveur SMTP, l'expéditeur, "
+                            "le destinataire et l'adresse du site.")
     if body.get("clear_password"):
         cfg["password"] = ""
     # 0.60.76 (D-O-082): the saved password goes only to the server it was typed for -- a new host or account
@@ -265,13 +266,15 @@ def api_admin_put(ctx):
         cfg["password"] = ""
     cfg["public_url"] = cfg["public_url"].rstrip("/")
     if cfg["public_url"] and not re.match(r"^https://[A-Za-z0-9.-]+(:\d+)?$", cfg["public_url"]):
-        raise ApiError(400, "Adresse de l'outil invalide : https://votre-domaine (sans chemin), celle que voit l'équipe.")
+        raise ApiError(400, "Adresse de l'outil « {} » invalide. Correctif : https://votre-domaine, sans chemin, celle que voit l'équipe.".format(
+            cfg["public_url"][:60]))
     if "enabled" in body:
         cfg["enabled"] = validate.boolean(body, "enabled")
     if cfg["security"] == "none" and cfg["username"]:
-        raise ApiError(400, "Sans chiffrement, le mot de passe du compte SMTP passerait en clair : choisissez STARTTLS ou SSL.")
+        raise ApiError(400, "Sans chiffrement, le mot de passe du compte SMTP passerait en clair. Correctif : choisissez STARTTLS ou SSL.")
     if cfg["enabled"] and not (cfg["host"] and cfg["sender"] and cfg["public_url"]):
-        raise ApiError(400, "Pour activer : hôte SMTP, expéditeur et adresse de l'outil sont requis.")
+        raise ApiError(400, "Il manque des réglages pour activer l'envoi. Correctif : remplissez l'hôte SMTP, l'expéditeur "
+                            "et l'adresse de l'outil.")
     _save(ctx.data_dir, cfg)
     audit.log_action(ctx.conn, ctx.user["id"], "mail_settings_changed", "settings", None,
                      {k: v for k, v in cfg.items() if k != "password"}, ctx.ip)

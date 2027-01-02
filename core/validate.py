@@ -54,12 +54,12 @@ def text(body, name, max_len, required=True):
     if value is None:
         value = ""
     if not isinstance(value, str):
-        raise ApiError(400, "Champ invalide : {}.".format(name))
+        raise ApiError(400, "Champ invalide : {}. Correctif : un texte.".format(name))
     value = value.strip()
     if required and not value:
-        raise ApiError(400, "Champ requis : {}.".format(name))
+        raise ApiError(400, "Champ requis : {}. Correctif : remplissez-le.".format(name))
     if len(value) > max_len:
-        raise ApiError(400, "Champ trop long : {} (maximum {} caractères).".format(name, max_len))
+        raise ApiError(400, "Champ trop long : {} (maximum {} caractères). Correctif : raccourcissez-le.".format(name, max_len))
     return value
 
 
@@ -67,11 +67,11 @@ def boolean(body, name, default=None):
     """Return a JSON boolean field; `default` is used when it is absent."""
     if name not in body:
         if default is None:
-            raise ApiError(400, "Champ requis : {}.".format(name))
+            raise ApiError(400, "Champ requis : {}. Correctif : remplissez-le.".format(name))
         return default
     value = body[name]
     if not isinstance(value, bool):
-        raise ApiError(400, "Champ invalide : {} (vrai/faux attendu).".format(name))
+        raise ApiError(400, "Champ invalide : {} = « {} ». Correctif : true ou false.".format(name, str(value)[:40]))
     return value
 
 
@@ -94,7 +94,7 @@ def choice(body, name, options):
     """Return a string field that must be one of `options`."""
     value = body.get(name)
     if not known(value, options):
-        raise ApiError(400, "Valeur invalide pour {}.".format(name))
+        raise ApiError(400, "Valeur « {} » invalide pour {}. Correctif : {}.".format(str(value)[:60], name, ", ".join(options)))
     return value
 
 
@@ -103,7 +103,7 @@ def int_param(params, name):
     try:
         value = int(params[name])
     except (KeyError, TypeError, ValueError):
-        raise ApiError(400, "Paramètre invalide : {}.".format(name))
+        raise ApiError(400, "Paramètre invalide : {}. Correctif : rechargez la page.".format(name))
     if abs(value) > MAX_INT:
         raise ApiError(404, "Numéro « {}… » introuvable : aucun élément n'en a un si grand. Correctif : rechargez la page.".format(str(value)[:20]))
     return value

@@ -65,7 +65,7 @@ def api_change_password(ctx):
     audit.log_action(ctx.conn, user_id, "password_changed", "user", user_id, None, ctx.ip)
     fresh = auth.get_session(ctx.conn, ctx.token)
     if fresh is None:
-        raise ApiError(401, "Session expirée.")
+        raise ApiError(401, "Session expirée. Correctif : reconnectez-vous.")
     return _me_payload(ctx.conn, fresh, fresh["csrf_token"], ctx.ip)
 
 
