@@ -122,9 +122,11 @@ def build(conn, pid, today=None):
         for r in rows:
             if r["step_id"]:
                 r["process_id"] = steps[r["step_id"]]["process_id"]
-    for rows in (data["processes"], data["tools"], data["pilots"], data["risks"], data["fmea"], data["trainings"]):
-        for r in rows:
-            r["owner_name"] = names.get(r["owner_id"], "") if r["owner_id"] else ""
+    owned = [r for k in ("processes", "tools", "pilots", "risks", "fmea", "trainings") for r in data[k]]
+    gone = {r["owner_id"] for r in owned} - set(names) - {None}  # no longer a member, still named: nobody else has taken the work
+    names.update((r[0], r[1]) for r in conn.execute("SELECT id, display_name FROM users WHERE id IN ({})".format(",".join("?" * len(gone))), list(gone)))
+    for r in owned:
+        r["owner_name"] = names.get(r["owner_id"], "")
 
     # ---- activities, steps, processes
     for a in data["activities"]:

@@ -79,6 +79,7 @@
     question: "Une question ouverte attend sa réponse : laissez « Ce qu'on sait » vide.", text: "Un fait par ligne de la liste, avec son chiffre s'il y en a un.", level: "Dit ou mesuré chez vous, lu à la source, ou seulement supposé.",
     "facts.source": "Un titre, un organisme, un rôle ; pas le nom d'une personne sans son accord.", url: "Pour que quelqu'un d'autre puisse la relire.",
     tooling: "Logiciels, modèles d'IA, scripts : d'abord ceux que l'entreprise a déjà.", hardware: "Poste, serveur ou GPU : déjà là, à louer ou à acheter." };
+  const MARKS = { benefits: "F0.5.0-benefits", tooling: "F0.5.0-tooling", hardware: "F0.5.0-hardware" };  // the repère [new] of a field
   const SCALE = { employee_effect: "effects", customer_effect: "effects", effort: "efforts" };
   const FIT = /^fit_/;
   const WORDS = { probability: ["Rare", "Peu probable", "Possible", "Probable", "Presque certain"], impact: ["Négligeable", "Faible", "Modéré", "Grave", "Critique"] };
@@ -174,7 +175,14 @@
     return { node: box, get: () => v };
   }
 
-  function control(ui, table, key, value) {
+  /* the person in charge who is no longer a member stays named and chosen, until somebody takes the work: an unrelated change never wipes them out */
+  function person(members, value, known) {
+    const c = choose(members.map((u) => [u.id, u.display_name]), value, "Personne encore");
+    if (value && !members.some((u) => String(u.id) === String(value))) c.node.append(el("option", { value: String(value), selected: true }, known || "#" + value, " · ", "n'est plus membre"));
+    return c;
+  }
+
+  function control(ui, table, key, value, start) {
     const m = ui.m, f = m.fields[table][key];
     if (!f) return picker(ui, LISTS[key] ? key : "tools", value);
     if (/^q[1-5]$/.test(key)) return yesNo(value === undefined ? null : value);
@@ -187,7 +195,7 @@
       const bands = m.legend.scales[LEGEND[key]];
       return choose(Array.from({ length: 10 }, (_, i) => 10 - i).map((n) => [n, n + " · " + bands.find((b) => n >= b.range[0] && n <= b.range[1]).text]), value, "—");
     }
-    if (f.kind === "user") return choose(m.members.map((u) => [u.id, u.display_name]), value, "Personne encore");
+    if (f.kind === "user") return person(m.members, value, start.owner_name);
     if (f.kind === "ref") return choose(m[f.ref].map((r) => [r.id, r.code + " · " + name(r)]), value, f.required ? "— choisir —" : "—");
     if (f.kind === "bool") {
       const box = el("input", { type: "checkbox", checked: !!value });
@@ -233,7 +241,7 @@
     const gets = {};
     const label = (key) => (ui.m.fields[table][key] ? ui.m.fields[table][key].label : LISTS[key] ? LISTS[key][0] : "Avec quels outils");
     const row = (keys) => el("div", { class: "hf-fields" }, keys.map((key) => {
-      const c = control(ui, table, key, key in draft ? draft[key] : start[key]);
+      const c = control(ui, table, key, key in draft ? draft[key] : start[key], start);
       gets[key] = c.get;
       if (c.node.matches("select")) c.node.dataset.key = key;
       c.node.addEventListener(c.node.matches("select, input[type=checkbox]") ? "change" : "input", () => { draft[key] = c.get(); });
@@ -241,6 +249,7 @@
       const text = q ? ui.m.labels.questions[Number(q[1]) - 1] : FIT.test(key) ? ui.m.labels.fit.find((f) => f[0] === key)[2] : label(key);
       if (c.inline) return el("label", { class: "check" }, c.node, " ", el("span", null, text));
       if (c.node.tagName === "DIV") return el("div", { class: "field", role: "group", "aria-label": text }, el("span", { class: "field-label" }, text), c.node);
+      if (MARKS[key]) c.node.dataset.new = MARKS[key];
       return DA.field(text, c.node, HINTS[table + "." + key] || HINTS[key] || null);
     }));
     const groups = LAYOUT[table].map(([legend, rows, closed], i) => {
