@@ -129,5 +129,11 @@ class DiamondPdfTest(unittest.TestCase):
         self.assertIn("D.pdfBuilders.nuggets", (BASE_DIR / "static" / "js" / "diamond" / "nuggets.js").read_text("utf-8"))
 
 
+class SheetBulletTest(unittest.TestCase):
+    def test_the_bullet_goes_the_sign_of_a_number_stays(self):
+        from modules.diamond import concept_sheet_render as R
+        self.assertEqual(R._items("- cher\n−40 °C à +85 °C\n+ léger\n+0,5 mm\n•\n"), ["cher", "−40 °C à +85 °C", "léger", "+0,5 mm"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -12,11 +12,13 @@ The drawing is the sheet's figure (a PNG or JPEG attached to it); without one, t
 the drawing area, as on a sheet that has not been sketched yet.
 """
 import base64
+import re
 import zlib
 from xml.sax.saxutils import escape
 
 from modules.dynamite.export_pdf import jpeg_info, pdf_string, png_to_rgb, width
 
+BULLET = re.compile(r"^[+−\-–?•*]+(?=\s|[^\d\s.,+−\-–?•*]|$)")  # « - cher » loses its dash, « −40 °C » keeps its sign
 W, H = 1123, 794  # A4 landscape, px at 96 dpi
 PAPER, RULE, MARGIN_RED, INK = "#f9f7f1", "#dfe3ea", "#f0a5a5", "#1f2430"
 GREEN, RED, BLUE, GRAY, HIGHLIGHT = "#2e8b3a", "#c9302c", "#2f5fd0", "#8a8f99", "#f5d55b"
@@ -44,7 +46,7 @@ def _items(text):
     """The lines of a list field (« + … », one per line); the leading sign is dropped, the template draws its own."""
     out = []
     for line in str(text or "").splitlines():
-        line = line.strip().lstrip("+−-–?•*").strip()
+        line = BULLET.sub("", line.strip()).strip()
         if line:
             out.append(line)
     return out
