@@ -64,7 +64,8 @@ minutes, et GitHub compte cela comme de l'activité.
 ## Vos données
 
 - Elles restent dans la machine, dossier `data/`. Elles ne vont jamais dans le dépôt, qui est public.
-- Une copie à garder chez vous : ⚙ Admin → Update et sauvegardes → Données.
+- Une copie à garder chez vous : ⚙ Admin → Update et sauvegardes → **Site complet**. Elle emporte tout, heures, formations et listes comprises,
+  et se remet dans une installation neuve. « Données » sert à passer des Spaces à un autre site : elle ne prend pas tout.
 - Un Codespace est une machine chez GitHub. N'y mettez ni les données d'un client, ni ce que votre entreprise garde pour elle, sans
   l'accord de la direction.
 
@@ -85,6 +86,7 @@ Le premier terminal suit la plateforme : tapez dans un autre, avec le bouton **+
 | Revoir l'adresse et le mot de passe | `python3 lancer_codespace.py` |
 | Remplacer un mot de passe oublié | `python3 app_dynamite_framework.py --reset-password admin` |
 | Prendre la dernière version | `git pull`, puis `python3 lancer_codespace.py` |
+| Mettre à jour quand `git pull` refuse, après un zip appliqué à l'écran | `git stash -u`, puis la ligne d'avant |
 | Arrêter la plateforme | `python3 lancer_codespace.py arreter` |
 
 ## Limites
