@@ -188,6 +188,29 @@ class GoldmineQaTest(unittest.TestCase):
         self.assertIn("Vert", lines[(colour["ref"], "answer")])
         self.assertIn("Gris RAL 7016", lines[(colour["ref"], "answer")])
 
+    def test_02c2_the_same_file_twice_changes_nothing_even_after_the_team_answered(self):
+        q = self.admin.post(self.base + "/issues/2/qa", {"direction": "cust", "question": "Quelle peinture ?", "external_name": "Ana"})
+        mine = self._ask("Masse du capot ?")
+        say = lambda x, text: self.admin.post(self.base + "/qa/{}/answer".format(x["id"]), {"answer": text})  # noqa: E731
+        now = lambda x: next(i for i in self.admin.get(self.base + "/qa")["items"] if i["id"] == x["id"])  # noqa: E731
+        say(q, "Époxy")
+        change = lambda raw: self._edited(raw, {q["ref"]: {"Réponse": "Polyuréthane"},  # noqa: E731
+                                                mine["ref"]: {"Réponse": "2 kg", "Commentaire / suivi": "À peser"}})
+        raw = change(self.admin.raw_get(self.base + "/qa/client.xlsx")[2])
+        self.assertEqual(set(self._import(raw, 0)["summary"]) - {"unchanged"}, {"comment", "answer"})
+        self.assertEqual(now(q)["status"], "open")
+        for x, text in ((q, "Époxy, exigée par la norme"), (mine, "2,4 kg après pesée")):
+            say(x, text)
+            self.admin.post(self.base + "/qa/{}/close".format(x["id"]), {})
+        before = (now(q), now(mine))
+        twice = self._import(raw, 0)
+        self.assertEqual(set(twice["summary"]), {"unchanged"}, twice["lines"])
+        self.assertEqual((now(q), now(mine)), before)
+        # the client insists, in a file exported since: that is a new objection
+        fresh = self._import(change(self.admin.raw_get(self.base + "/qa/client.xlsx")[2]), 0)
+        self.assertIn("comment", fresh["summary"])
+        self.assertEqual((now(q)["status"], now(mine)["answer"]), ("open", "2 kg"))
+
     def test_02d_a_file_exported_before_is_still_read_with_a_warning(self):
         q = self._ask("Masse à vide ?")
         raw = self._edited(self.admin.raw_get(self.base + "/qa/client.xlsx")[2], {q["ref"]: {"Réponse": "12 kg"}}, keep=16)

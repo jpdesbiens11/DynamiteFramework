@@ -136,6 +136,13 @@ def api_delete_transition(ctx):
 # --------------------------------------------------------------------------
 # Issue types and labels
 # --------------------------------------------------------------------------
+def place_types(conn, type_id=None):
+    """The tab where the tickets of a type show follows « Requirement »: ticked, Goldmine; unticked, Change Management for
+    its own types and Agile for the others. Never in neither of them, never in both."""
+    conn.execute("UPDATE agile_issue_types SET bucket = CASE WHEN is_requirement = 1 THEN 'goldmine' WHEN change_role != '' THEN 'change' "
+                 "ELSE 'agile' END WHERE (is_requirement = 1) != (bucket = 'goldmine') AND id = COALESCE(?, id)", (type_id,))
+
+
 def api_create_type(ctx):
     project_id, _ = c.access(ctx, "admin")
     body = ctx.body
@@ -158,6 +165,7 @@ def api_create_type(ctx):
              position)).lastrowid
     except db.sqlite3.IntegrityError:
         raise ApiError(409, "Un type porte déjà ce nom.")
+    place_types(ctx.conn, tid)
     c.log(ctx, "agile_type_create", "agile_issue_type", tid, {"name": name})
     return {"id": tid}
 
@@ -187,6 +195,7 @@ def api_update_type(ctx):
                          (name, icon, wf_id, int(is_requirement), itype["id"]))
     except db.sqlite3.IntegrityError:
         raise ApiError(409, "Un type porte déjà ce nom.")
+    place_types(ctx.conn, itype["id"])
     c.log(ctx, "agile_type_update", "agile_issue_type", itype["id"], {"name": name})
     return {"ok": True}
 

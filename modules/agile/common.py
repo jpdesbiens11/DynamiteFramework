@@ -71,7 +71,7 @@ def hide_foreign(conn, user, project_id, links):
     return links
 
 
-KEY_RE = re.compile(r"^([A-Z][A-Z0-9]{1,9})-(\d+)$")
+KEY_RE = re.compile(r"^([A-Z][A-Z0-9]{1,9})-(\d{1,15})$")  # longer, it is no number the database can hold
 
 
 def find_by_key(conn, user, key):

@@ -1,9 +1,11 @@
 """Planning: sprints, board, backlog ordering and target versions."""
+import datetime as dt
+
 from core import db, validate
 from core.errors import ApiError
 
 from . import common as c
-from .issues import list_issues
+from .issues import listed
 
 
 def api_board(ctx):
@@ -14,11 +16,11 @@ def api_board(ctx):
     sprint = conn.execute("SELECT * FROM agile_sprints WHERE project_id = ? AND state = 'active'",
                           (project_id,)).fetchone()
     if sprint:
-        issues = list_issues(conn, project_id, "AND t.bucket = 'agile' AND i.sprint_id = ? ", (sprint["id"],))
+        found = listed(conn, project_id, "AND t.bucket = 'agile' AND i.sprint_id = ? ", (sprint["id"],))
     else:  # requirements and PR / bugs / ECN stay out of the board (D-B-010/011)
-        issues = list_issues(conn, project_id, "AND t.bucket = 'agile' "
-                             "AND (s.category != 'done' OR i.resolved_at >= datetime('now', '-14 days')) ")
-    return {"sprint": dict(sprint) if sprint else None, "issues": issues}
+        found = listed(conn, project_id, "AND t.bucket = 'agile' "
+                       "AND (s.category != 'done' OR i.resolved_at >= datetime('now', '-14 days')) ")
+    return dict(found, sprint=dict(sprint) if sprint else None)
 
 
 def api_dependencies(ctx):
@@ -97,7 +99,7 @@ def api_start_sprint(ctx):
     if ctx.conn.execute("SELECT 1 FROM agile_sprints WHERE project_id = ? AND state = 'active'",
                         (project_id,)).fetchone():
         raise ApiError(409, "Un sprint est déjà actif : clôturez-le d'abord.")
-    start = c.opt_date(ctx.body, "start_date") or db.utc_now()[:10]
+    start = c.opt_date(ctx.body, "start_date") or dt.date.today().isoformat()
     end = c.opt_date(ctx.body, "end_date")
     if end and end < start:
         raise ApiError(400, "La date de fin précède la date de début.")
@@ -118,7 +120,7 @@ def api_close_sprint(ctx):
         "(SELECT id FROM agile_statuses WHERE category != 'done')",
         (db.utc_now(), sprint["id"])).rowcount
     ctx.conn.execute("UPDATE agile_sprints SET state = 'closed', end_date = COALESCE(end_date, ?) "
-                     "WHERE id = ?", (db.utc_now()[:10], sprint["id"]))
+                     "WHERE id = ?", (dt.date.today().isoformat(), sprint["id"]))
     c.log(ctx, "agile_sprint_close", "agile_sprint", sprint["id"], {"returned_to_backlog": moved})
     return {"ok": True, "returned_to_backlog": moved}
 

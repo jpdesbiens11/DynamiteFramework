@@ -154,6 +154,10 @@
     return true;
   }
 
+  /* the lists are cut by the server: never without a word */
+  const cutNote = (data) => (data.cut_at ? el("p", { class: "ag-import-advice ag-import-advice-bad", role: "status", "data-new": "F0.7.6-tickets-cut" },
+    "Seuls les " + data.cut_at + " premiers tickets, dans l'ordre du Backlog, sont affichés. Les autres se trouvent dans la liste « Tickets », par la recherche.") : "");
+
   /* ---------- Board ---------- */
   function card(ctx, issue) {
     const node = el("a", { class: "ag-card", href: "#/agile/" + ctx.key + "/issue/" + issue.number,
@@ -195,7 +199,7 @@
     const byNumber = new Map(data.issues.map((i) => [i.number, i]));
     const grid = el("div", { class: "ag-board" });
     const { bar, state } = filterBar(ctx, draw);
-    page.append(bar, grid);
+    page.append(cutNote(data), bar, grid);
 
     function draw() {
       clear(grid);
@@ -241,7 +245,7 @@
         issue.sprint_id || "", "Backlog"));
     move.addEventListener("change", async () => {
       try { await api.patch(base(ctx) + "/issues/" + issue.number, { sprint_id: move.value || null }); reload(); }
-      catch (err) { toast(err.message, "error"); }
+      catch (err) { move.value = issue.sprint_id || ""; toast(err.message, "error"); }
     });
     async function rank(after) {
       try { await api.patch(base(ctx) + "/backlog/rank", { number: issue.number, after_number: after }); reload(); }
@@ -263,7 +267,7 @@
   }
 
   function sprintDialog(ctx, sprint, reload) {
-    const start = el("input", { type: "date", value: new Date().toISOString().slice(0, 10) });
+    const start = el("input", { type: "date", value: DA.localDay() });
     const end = el("input", { type: "date" });
     const goal = el("input", { type: "text", maxlength: 500, value: sprint.goal || "" });
     let close = null;
@@ -279,20 +283,23 @@
     el("div", { class: "form-actions" }, el("button", { type: "submit", class: "btn btn-primary" }, "Démarrer le sprint"))));
   }
 
-  async function backlogView(page, ctx) {
+  async function backlogView(page, ctx, turn) {
+    const turns = turn || { last: 0 }, mine = ++turns.last;
     const [data, meta, deps] = await Promise.all([
       api.get(base(ctx) + "/issues?category=open&sort=rank"),
       api.get(base(ctx) + "/meta"),
       api.get(base(ctx) + "/dependencies"),
     ]);
+    if (mine !== turns.last) return;  // another change was made meanwhile: its answer is the one to show
+    if (turn) clear(page);
     ctx.meta = meta;
-    const reload = () => { clear(page); backlogView(page, ctx); };
+    const reload = () => backlogView(page, ctx, turns).catch((err) => toast(err.message, "error"));
     const issues = data.issues.slice().sort((a, b) => a.rank - b.rank);
     const editable = A.canEdit(ctx);
     page.append(A.pageHead(ctx, [el("span", { class: "ag-crumb-icon" }, A.roadmapIcon(), "Backlog")],
       editable ? el("button", { type: "button", class: "btn", onclick: async () => {
         try { await api.post(base(ctx) + "/sprints", {}); reload(); } catch (err) { toast(err.message, "error"); }
-      } }, "Créer un sprint") : null));
+      } }, "Créer un sprint") : null), cutNote(data));
 
     // H21 (option A, warning only): a ticket ranked before its blocker.
     const rankByNumber = new Map(issues.map((i) => [i.number, i.rank]));
@@ -358,8 +365,9 @@
     if (DA.myItems && DA.myItems()) assignee.value = String(DA.session.user.id);  // D-B-033
     page.append((DA.mineBanner && DA.mineBanner()) || "", el("div", { class: "ag-filters" }, q, status, type, assignee, label, sort), result);
 
-    let timer = null;
+    let timer = null, asked = 0;
     async function load() {
+      const mine = ++asked;
       const params = new URLSearchParams();
       if (q.value.trim()) params.set("q", q.value.trim());
       if (status.value.startsWith("cat:")) params.set("category", status.value.slice(4));
@@ -370,6 +378,7 @@
       if (sort.value) params.set("sort", sort.value);
       try {
         const data = await api.get(base(ctx) + "/issues?" + params.toString());
+        if (mine !== asked) return;  // the filters changed while this answer was on its way
         clear(result);
         result.append(DA.table(["Type", "Key", "Title", "Status", "Priority", "Assignee", "Labels", "Modifié"],
           data.issues.map((i) => el("tr", null,
@@ -381,8 +390,8 @@
             el("td", null, i.assignee_name || el("span", { class: "muted" }, "—")),
             el("td", null, el("span", { class: "ag-chips" }, i.labels.map(A.labelChip))),
             el("td", { class: "nowrap muted" }, A.relativeDate(i.updated_at))))),
-        el("p", { class: "muted ag-sub" }, data.issues.length + " ticket(s)" + (data.issues.length === 500 ? " (limite atteinte, affinez)" : "")));
-      } catch (err) { toast(err.message, "error"); }
+        el("p", { class: "muted ag-sub" }, data.issues.length + " ticket(s)" + (data.cut_at ? " (limite atteinte, affinez)" : "")));
+      } catch (err) { if (mine === asked) toast(err.message, "error"); }
     }
     q.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(load, 250); });
     [status, type, assignee, label, sort].forEach((c) => c.addEventListener("change", load));

@@ -26,6 +26,15 @@ def _shape(row, key):
     return item
 
 
+MAX_LISTED = 500
+
+
+def listed(conn, project_id, where="", params=(), order="i.rank, i.number"):
+    """What a screen receives: the first tickets in this order, and the limit when there are more (the screen says so)."""
+    found = list_issues(conn, project_id, where, params, order, MAX_LISTED + 1)
+    return {"issues": found[:MAX_LISTED], "cut_at": MAX_LISTED if len(found) > MAX_LISTED else None}
+
+
 def list_issues(conn, project_id, where="", params=(), order="i.rank, i.number", limit=500):
     key = c.project_key(conn, project_id)
     sql = ISSUE_SELECT + "WHERE i.project_id = ? " + where + " ORDER BY " + order + " LIMIT ?"
@@ -75,10 +84,10 @@ def api_list(ctx):
             where.append("i.id IN (SELECT rowid FROM agile_issues_fts WHERE agile_issues_fts MATCH ?)")
             params.append(match)
     clause = "".join("AND " + w + " " for w in where)
-    order = {"updated": "i.updated_at DESC", "priority":
+    order = {"rank": "i.rank, i.number", "updated": "i.updated_at DESC", "priority":
              "CASE i.priority WHEN 'blocker' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 "
              "WHEN 'low' THEN 3 ELSE 4 END, i.number"}.get(q.get("sort"), "i.number DESC")
-    return {"issues": list_issues(ctx.conn, project_id, clause, params, order)}
+    return listed(ctx.conn, project_id, clause, params, order)
 
 
 def _check_type(conn, project_id, type_id):
