@@ -325,8 +325,9 @@ def api_import_tickets(ctx):
             entry = {"row": label, "status": "refusée", "reason": exc.message, "fix": exc.fix,
                      "warning": "", "problems": [{"message": m, "fix": f} for m, f in exc.problems]}
         except ApiError as exc:
-            entry = {"row": label, "status": "refusée", "reason": exc.message,
-                     "fix": "Corrigez la ligne puis réimportez-la.", "warning": ""}
+            reason, _, fix = exc.message.partition(" Correctif : ")
+            entry = {"row": label, "status": "refusée", "reason": reason,
+                     "fix": fix or "Corrigez la ligne puis réimportez-la.", "warning": ""}
         entry["line"] = line
         report.append(entry)
     refused = sum(1 for r in report if r["status"] == "refusée")
@@ -393,7 +394,7 @@ def api_import_questions(ctx):
             issue = c.find_by_key(conn, ctx.user, issue_key)
             permissions.require_project_role(conn, ctx.user, issue["project_id"], "editor")
         except ApiError as exc:
-            report.append({"row": issue_key, "status": "refusée", "reason": exc.message,
+            report.append({"row": issue_key, "status": "refusée", "reason": exc.message.partition(" Correctif : ")[0],
                            "fix": "Vérifiez la clé du ticket et vos droits d'éditeur sur son projet."})
             continue
         parent_id = None
@@ -403,7 +404,7 @@ def api_import_questions(ctx):
                                   (parent_raw, issue["id"])).fetchone()
             if parent is None:
                 report.append({"row": issue_key, "status": "refusée",
-                               "reason": "Commentaire parent {} introuvable sur ce ticket.".format(parent_raw),
+                               "reason": "Commentaire parent {} introuvable sur ce ticket.".format(parent_raw[:60]),
                                "fix": "Reprenez le comment_id de la question dans un export récent, "
                                       "ou videz parent_comment_id."})
                 continue

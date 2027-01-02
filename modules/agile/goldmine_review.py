@@ -62,7 +62,7 @@ def api_standard_check(ctx):
     current = ctx.conn.execute("SELECT standard_review, source_doc FROM agile_requirements WHERE issue_id = ?",
                                (row["id"],)).fetchone()
     if current is None or current["standard_review"] != TO_VERIFY:
-        raise ApiError(409, "Rien à confirmer : la norme de ce requirement n'est pas « À vérifier ».")
+        raise ApiError(409, "Rien à confirmer : la norme de ce requirement n'est pas « À vérifier ». Correctif : rechargez la page.")
     edition = validate.text(ctx.body, "edition", 80)
     clause = validate.text(ctx.body, "clause", 80, required=False)
     checked = " · ".join(x for x in (db.utc_now()[:10], ctx.user["username"], edition, clause) if x)

@@ -78,7 +78,7 @@ def api_archive_file(ctx):
     key = c.project_key(ctx.conn, project_id)
     path = _dir(ctx, key) / name
     if not NAME_RE.match(name) or not name.startswith(key + "_") or not path.is_file():
-        raise ApiError(404, "Archive introuvable.")
+        raise ApiError(404, "Archive introuvable. Correctif : choisissez-la dans la liste des archives.")
     return RawFile(path.read_bytes(), name, XLSX_MIME, export=False)
 
 

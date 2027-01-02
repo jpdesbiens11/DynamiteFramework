@@ -71,7 +71,7 @@ def _matrix(ctx, project_id, minimum="reader"):
     row = ctx.conn.execute("SELECT * FROM goldmine_pugh WHERE id = ? AND project_id = ?",
                            (validate.int_param(ctx.params, "mid"), project_id)).fetchone()
     if row is None:
-        raise ApiError(404, "Pugh Matrix introuvable dans ce Space.")
+        raise ApiError(404, "Pugh Matrix introuvable dans ce Space. Correctif : choisissez-la dans la liste des matrices.")
     return row
 
 
@@ -160,16 +160,17 @@ def api_get(ctx):
 def _text(body, name, label, limit, required=False):
     value = str(body.get(name) or "").strip()
     if required and not value:
-        raise ApiError(400, "{} obligatoire.".format(label))
+        raise ApiError(400, "{} obligatoire. Correctif : remplissez ce champ.".format(label))
     if len(value) > limit:
-        raise ApiError(400, "{} : {} caractères au maximum.".format(label, limit))
+        raise ApiError(400, "{} : {} caractères au maximum (reçu {}). Correctif : raccourcissez le texte.".format(label, limit, len(value)))
     return value
 
 
 def api_create(ctx):
     project_id, _ = c.access(ctx, "editor")
     if goldmine.requirement_type(ctx.conn, project_id) is None:
-        raise ApiError(409, "Goldmine n'est pas activé sur ce Space : la matrice prend ses critères dans les requirements.")
+        raise ApiError(409, "Goldmine n'est pas activé sur ce Space : la matrice prend ses critères dans les requirements. Correctif : "
+                            "un administrateur clique sur « Activer Goldmine » dans l'onglet Goldmine.")
     now = db.utc_now()
     mid = ctx.conn.execute(
         "INSERT INTO goldmine_pugh (project_id, title, description, created_by, created_at, updated_by, updated_at) "
@@ -202,7 +203,7 @@ def api_update(ctx):
     if "datum_id" in body:
         value = body.get("datum_id")
         if value not in (None, "") and int(value) not in concept_ids:
-            raise ApiError(400, "La référence (datum) doit être un des concepts de la matrice.")
+            raise ApiError(400, "La référence (datum) doit être un des concepts de la matrice. Correctif : choisissez-la dans la liste.")
         changes["datum_id"] = int(value) if value not in (None, "") else None
         if changes["datum_id"] == row["datum_id"]:
             del changes["datum_id"]
@@ -214,7 +215,7 @@ def api_update(ctx):
         changes["decision_note"] = _text(body, "decision_note", "Rationale", 4000)
     if "status" in body:
         if body["status"] not in STATUS:
-            raise ApiError(400, "Status inconnu : En cours (draft) ou Décidée (decided).")
+            raise ApiError(400, "Status « {} » inconnu. Correctif : En cours (draft) ou Décidée (decided).".format(str(body["status"])[:60]))
         changes["status"] = body["status"]
         if body["status"] == "decided":
             chosen = body.get("decision_concept_id")
@@ -240,7 +241,7 @@ def api_delete(ctx):
 def _add_concept(ctx, mid, body, position=None):
     n = ctx.conn.execute("SELECT COUNT(*) FROM goldmine_pugh_concepts WHERE pugh_id = ?", (mid,)).fetchone()[0]
     if n >= MAX_CONCEPTS:
-        raise ApiError(409, "{} concepts au maximum par matrice.".format(MAX_CONCEPTS))
+        raise ApiError(409, "{} concepts au maximum par matrice. Correctif : retirez un concept, ou créez une autre matrice.".format(MAX_CONCEPTS))
     return ctx.conn.execute(
         "INSERT INTO goldmine_pugh_concepts (pugh_id, name, description, position) VALUES (?, ?, ?, ?)",
         (mid, _text(body, "name", "Nom du concept", 80, True), _text(body, "description", "Description", 1000),
@@ -292,7 +293,8 @@ def api_criteria_add(ctx):
         ids = [r[0] for r in ctx.conn.execute(base + " AND i.number IN ({}) ORDER BY i.number".format(
             ",".join("?" * len(numbers))), [project_id] + numbers)]
         if len(ids) != len(set(numbers)):
-            raise ApiError(400, "Seules les requirements Goldmine actives de ce Space peuvent servir de critères.")
+            raise ApiError(400, "Seules les requirements Goldmine actives de ce Space peuvent servir de critères. Correctif : choisissez-en "
+                                "qui ne sont ni « Rejected » ni « Obsolete ».")
     elif ctx.body.get("lifecycle"):
         ids = [r[0] for r in ctx.conn.execute(base + " AND r.lifecycle = ? ORDER BY i.number", (project_id, ctx.body["lifecycle"]))]
     elif ctx.body.get("kind") in goldmine.KINDS:  # D-B-064: every stakeholder need (or every requirement)
@@ -301,13 +303,13 @@ def api_criteria_add(ctx):
     elif ctx.body.get("category"):
         ids = [r[0] for r in ctx.conn.execute(base + " AND r.category = ? ORDER BY i.number", (project_id, ctx.body["category"]))]
     else:
-        raise ApiError(400, "Choisissez un requirement, une phase ou une category à ajouter.")
+        raise ApiError(400, "Aucun critère à ajouter. Correctif : choisissez un requirement, une phase ou une category.")
     position = ctx.conn.execute("SELECT COALESCE(MAX(position), -1) + 1 FROM goldmine_pugh_criteria WHERE pugh_id = ?",
                                 (row["id"],)).fetchone()[0]
     added = 0
     for issue_id in ids:
         if ctx.conn.execute("SELECT COUNT(*) FROM goldmine_pugh_criteria WHERE pugh_id = ?", (row["id"],)).fetchone()[0] >= MAX_CRITERIA:
-            raise ApiError(409, "{} critères au maximum par matrice.".format(MAX_CRITERIA))
+            raise ApiError(409, "{} critères au maximum par matrice. Correctif : retirez-en, ou créez une autre matrice.".format(MAX_CRITERIA))
         cur = ctx.conn.execute("INSERT OR IGNORE INTO goldmine_pugh_criteria (pugh_id, issue_id, position) VALUES (?, ?, ?)",
                                (row["id"], issue_id, position + added))
         added += cur.rowcount
@@ -337,15 +339,15 @@ def api_score(ctx):
     crit, concept = int(ctx.body.get("criterion_id") or 0), int(ctx.body.get("concept_id") or 0)
     if not ctx.conn.execute("SELECT 1 FROM goldmine_pugh_criteria WHERE id = ? AND pugh_id = ?", (crit, row["id"])).fetchone() \
             or not ctx.conn.execute("SELECT 1 FROM goldmine_pugh_concepts WHERE id = ? AND pugh_id = ?", (concept, row["id"])).fetchone():
-        raise ApiError(400, "Case introuvable dans cette matrice.")
+        raise ApiError(400, "Case introuvable dans cette matrice. Correctif : rechargez la page.")
     if concept == row["datum_id"]:
-        raise ApiError(400, "La colonne de référence (datum) vaut « S » par définition.")
+        raise ApiError(400, "La colonne de référence (datum) vaut « S » par définition. Correctif : notez les autres colonnes.")
     score = str(ctx.body.get("score") or "").strip().upper()
     note = _text(ctx.body, "note", "Note", 1000)
     if score == "":
         ctx.conn.execute("DELETE FROM goldmine_pugh_scores WHERE criterion_id = ? AND concept_id = ?", (crit, concept))
     elif score not in SCORES:
-        raise ApiError(400, "Note « {} » refusée : + (meilleur), S (pareil) ou - (moins bon) que la référence.".format(score))
+        raise ApiError(400, "Note « {} » refusée. Correctif : + (meilleur), S (pareil) ou - (moins bon) que la référence.".format(score[:60]))
     else:
         ctx.conn.execute("INSERT INTO goldmine_pugh_scores (criterion_id, concept_id, score, note) VALUES (?, ?, ?, ?) "
                          "ON CONFLICT(criterion_id, concept_id) DO UPDATE SET score = excluded.score, note = excluded.note",
@@ -363,7 +365,7 @@ def api_round(ctx):
     keep = {int(x) for x in (ctx.body.get("keep") or [r["id"] for r in concepts])}
     datum = int(ctx.body.get("datum_id") or 0)
     if datum not in keep:
-        raise ApiError(400, "La nouvelle référence doit être un des concepts gardés.")
+        raise ApiError(400, "La nouvelle référence doit être un des concepts gardés. Correctif : gardez ce concept, ou choisissez-en un autre.")
     now = db.utc_now()
     mid = ctx.conn.execute(
         "INSERT INTO goldmine_pugh (project_id, title, description, round, parent_id, created_by, created_at, updated_by, "

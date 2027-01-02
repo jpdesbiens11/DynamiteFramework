@@ -226,7 +226,7 @@ def _get(ctx, project_id):
     row = ctx.conn.execute("SELECT q.*, i.project_id FROM goldmine_qa q JOIN agile_issues i ON i.id = q.issue_id "
                            "WHERE q.id = ? AND i.project_id = ?", (qa_id, project_id)).fetchone()
     if row is None:
-        raise ApiError(404, "Question introuvable dans ce projet.")
+        raise ApiError(404, "Question introuvable dans ce projet. Correctif : rechargez la page.")
     return row
 
 
@@ -255,7 +255,7 @@ def api_create(ctx):
     issue = c.get_issue(ctx.conn, project_id, c.issue_number(ctx))
     direction = ctx.body.get("direction", "team")
     if direction not in DIRECTIONS:
-        raise ApiError(400, "Sens « {} » inconnu. Correctif : team (question au client) ou cust (question du client).".format(direction))
+        raise ApiError(400, "Sens « {} » inconnu. Correctif : team (question au client) ou cust (question du client).".format(str(direction)[:60]))
     question = _text(ctx.body, "question")
     name = str(ctx.body.get("external_name") or "").strip()[:80] if direction == "cust" else ""
     if direction == "cust" and not name:
@@ -297,9 +297,10 @@ def api_status(ctx):
     action = ctx.params.get("action")
     target = {"close": "closed", "reopen": "open", "cancel": "cancelled", "revert": "answered"}[action]
     if qa["status"] == target:
-        raise ApiError(409, "Question déjà {}.".format(STATUSES[target].lower()))
+        raise ApiError(409, "Question déjà {}. Correctif : rechargez la page.".format(STATUSES[target].lower()))
     if action == "revert" and (qa["status"] != "open" or not qa["answer"]):
-        raise ApiError(409, "Rien à annuler : seule une question rouverte qui a déjà une réponse revient à « Answered ».")
+        raise ApiError(409, "Rien à annuler : seule une question rouverte qui a déjà une réponse revient à « Answered ». "
+                            "Correctif : rechargez la page.")
     note = str(ctx.body.get("note") or "").strip()[:MAX_TEXT]
     set_status(ctx.conn, qa, target, ctx.user["id"], note=note)
     c.log(ctx, "goldmine_qa_" + action, "goldmine_qa", qa["id"], None)
@@ -317,7 +318,7 @@ def api_update(ctx):
     if "blocking" in ctx.body:
         changes["blocking"] = int(validate.boolean(ctx.body, "blocking"))
     if not changes:
-        raise ApiError(400, "Aucune modification demandée.")
+        raise ApiError(400, "Aucune modification demandée. Correctif : changez l'assignee, la Due Date ou « Blocking ».")
     ctx.conn.execute("UPDATE goldmine_qa SET {}, updated_at = ? WHERE id = ?".format(", ".join("{} = ?".format(k) for k in changes)),
                      list(changes.values()) + [db.utc_now(), qa["id"]])
     c.log(ctx, "goldmine_qa_update", "goldmine_qa", qa["id"], changes)

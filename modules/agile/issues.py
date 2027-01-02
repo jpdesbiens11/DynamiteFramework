@@ -92,7 +92,7 @@ def api_list(ctx):
 
 def _check_type(conn, project_id, type_id):
     if type_id is None:
-        raise ApiError(400, "Champ requis : type.")
+        raise ApiError(400, "Champ requis : type. Correctif : choisissez le type du ticket.")
     return c.owned(conn, "agile_issue_types", type_id, project_id, "Type")
 
 
@@ -101,7 +101,7 @@ def _check_parent(conn, project_id, parent_number, own_id=None):
         return None
     parent = c.get_issue(conn, project_id, parent_number)
     if own_id is not None and parent["id"] == own_id:
-        raise ApiError(400, "Un ticket ne peut pas être son propre parent.")
+        raise ApiError(400, "Un ticket ne peut pas être son propre parent. Correctif : choisissez un autre ticket, ou laissez vide.")
     return parent["id"]
 
 
@@ -129,12 +129,12 @@ def api_create(ctx):
     description = validate.text(body, "description", 20000, required=False)
     priority = body.get("priority") or "medium"
     if priority not in c.PRIORITIES:
-        raise ApiError(400, "Priority invalide.")
+        raise ApiError(400, "Priority « {} » invalide. Correctif : choisissez-la dans la liste.".format(str(priority)[:60]))
     initial = conn.execute("SELECT id, category FROM agile_statuses WHERE workflow_id = ? "
                            "ORDER BY is_initial DESC, position LIMIT 1",
                            (itype["workflow_id"],)).fetchone()
     if initial is None:
-        raise ApiError(409, "Le workflow de ce type n'a aucun status.")
+        raise ApiError(409, "Le workflow de ce type n'a aucun status. Correctif : ajoutez-en un dans Agile → Paramètres (admin).")
     values = {
         "parent_id": _check_parent(conn, project_id, c.opt_int(body, "parent_number")),
         "assignee_id": _initial_assignee(ctx, conn, project_id, role),
@@ -277,7 +277,7 @@ def api_update(ctx):
         changes["description"] = validate.text(body, "description", 20000, required=False)
     if "priority" in body:
         if body["priority"] not in c.PRIORITIES:
-            raise ApiError(400, "Priority invalide.")
+            raise ApiError(400, "Priority « {} » invalide. Correctif : choisissez-la dans la liste.".format(str(body["priority"])[:60]))
         changes["priority"] = body["priority"]
     if "assignee_id" in body:
         changes["assignee_id"] = c.check_member(conn, project_id, c.opt_int(body, "assignee_id"))
@@ -298,7 +298,8 @@ def api_update(ctx):
         old_type = conn.execute("SELECT workflow_id FROM agile_issue_types WHERE id = ?",
                                 (row["type_id"],)).fetchone()
         if new_type["workflow_id"] != old_type["workflow_id"]:
-            raise ApiError(409, "Ce type utilise un autre workflow : changement impossible en V1.")
+            raise ApiError(409, "Ce type utilise un autre workflow : changement impossible en V1. Correctif : créez un "
+                                "ticket de ce type, puis liez les deux.")
         changes["type_id"] = new_type["id"]
     changes = {k: v for k, v in changes.items() if row[k] != v}
     if not changes:
@@ -335,7 +336,7 @@ def api_transition(ctx):
     wanted = c.opt_int(ctx.body, "transition_id")
     allowed = {t["id"]: t for t in _available_transitions(conn, row, role)}
     if wanted not in allowed:
-        raise ApiError(409, "Transition non autorisée depuis le status actuel.")
+        raise ApiError(409, "Transition non autorisée depuis le status actuel. Correctif : rechargez la page, puis prenez une transition proposée.")
     t = allowed[wanted]
     from . import goldmine, goldmine_review  # local import: goldmine imports this module
     reason = validate.text(ctx.body, "reason", 1000, required=False)
@@ -365,12 +366,12 @@ def api_transition(ctx):
 def _set_labels(ctx, project_id, issue_id, names, record=True):
     conn = ctx.conn
     if len(names) > 20:
-        raise ApiError(400, "Vingt labels au maximum par ticket.")
+        raise ApiError(400, "Vingt labels au maximum par ticket. Correctif : retirez-en.")
     wanted = {}
     for name in names:
         if not isinstance(name, str) or not c.LABEL_RE.match(name.strip()):
-            raise ApiError(400, "Label invalide : lettres, chiffres, point, tiret ou soulignement, "
-                                "sans espace, 40 caractères au maximum.")
+            raise ApiError(400, "Label « {} » invalide. Correctif : lettres, chiffres, point, tiret ou soulignement, "
+                                "sans espace, 40 caractères au maximum.".format(str(name)[:60]))
         wanted[name.strip().lower()] = name.strip()
     ids = []
     for name in wanted.values():
@@ -397,7 +398,7 @@ def api_set_labels(ctx):
     c.require_edit(ctx, role, row)
     names = ctx.body.get("labels")
     if not isinstance(names, list):
-        raise ApiError(400, "Liste de labels attendue.")
+        raise ApiError(400, "Liste de labels attendue. Correctif : rechargez la page, puis refaites le changement.")
     labels = _set_labels(ctx, project_id, row["id"], names)
     c.log(ctx, "agile_issue_labels", "agile_issue", row["id"], {"labels": labels})
     return {"labels": labels}
@@ -415,7 +416,7 @@ def api_add_comment(ctx):
         parent = conn.execute("SELECT id FROM agile_comments WHERE id = ? AND issue_id = ?",
                               (parent_id, row["id"])).fetchone()
         if parent is None:
-            raise ApiError(400, "Commentaire parent introuvable sur ce ticket.")
+            raise ApiError(400, "Commentaire parent introuvable sur ce ticket. Correctif : rechargez la page ; il a peut-être été supprimé.")
     cid = conn.execute(
         "INSERT INTO agile_comments (issue_id, parent_comment_id, author_id, is_question, "
         "requirement_ref, body, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -438,11 +439,11 @@ def api_delete_comment(ctx):
     comment = ctx.conn.execute("SELECT * FROM agile_comments WHERE id = ? AND issue_id = ?",
                                (cid, row["id"])).fetchone()
     if comment is None:
-        raise ApiError(404, "Commentaire introuvable.")
+        raise ApiError(404, "Commentaire introuvable. Correctif : rechargez la page ; il a peut-être déjà été supprimé.")
     if comment["external_author"] and role != "admin":
-        raise ApiError(403, "Seul un administrateur peut supprimer une réponse importée.")
+        raise ApiError(403, "Seul un administrateur peut supprimer une réponse importée. Correctif : demandez-le à l'Admin du Space.")
     if comment["author_id"] != ctx.user["id"] and not comment["external_author"] and role != "admin":
-        raise ApiError(403, "Seul l'auteur ou un administrateur peut supprimer ce commentaire.")
+        raise ApiError(403, "Seul l'auteur ou un administrateur peut supprimer ce commentaire. Correctif : demandez-le à l'un d'eux.")
     replies = ctx.conn.execute(  # AGI-2: the database removes the whole thread under the comment
         "WITH RECURSIVE below(id) AS (SELECT id FROM agile_comments WHERE parent_comment_id = ? UNION "
         "SELECT x.id FROM agile_comments x JOIN below ON x.parent_comment_id = below.id) "
@@ -469,18 +470,18 @@ def api_add_link(ctx):
         # Same-project shorthand, kept for the existing "n° du ticket" field.
         target = c.get_issue(conn, project_id, c.opt_int(ctx.body, "target_number") or 0)
     if target["id"] == row["id"]:
-        raise ApiError(400, "Un ticket ne peut pas être lié à lui-même.")
+        raise ApiError(400, "Un ticket ne peut pas être lié à lui-même. Correctif : tapez la clé d'un autre ticket.")
     if link_type == "implements":
         target_type = conn.execute("SELECT is_requirement FROM agile_issue_types WHERE id = ?",
                                    (target["type_id"],)).fetchone()
         if not target_type or not target_type["is_requirement"]:
-            raise ApiError(400, "« Implémente » ne peut viser qu'un ticket de type requirement.")
+            raise ApiError(400, "« Implémente » ne peut viser qu'un ticket de type requirement. Correctif : tapez la clé d'un requirement.")
     try:
         lid = conn.execute("INSERT INTO agile_links (source_id, target_id, link_type, created_by, "
                            "created_at) VALUES (?, ?, ?, ?, ?)",
                            (row["id"], target["id"], link_type, ctx.user["id"], db.utc_now())).lastrowid
     except db.sqlite3.IntegrityError:
-        raise ApiError(409, "Ce lien existe déjà.")
+        raise ApiError(409, "Ce lien existe déjà. Correctif : rechargez la page pour le voir.")
     c.log(ctx, "agile_link_add", "agile_link", lid, {"from": row["id"], "to": target["id"], "type": link_type})
     return {"id": lid}
 
@@ -493,6 +494,6 @@ def api_delete_link(ctx):
     deleted = ctx.conn.execute("DELETE FROM agile_links WHERE id = ? AND (source_id = ? OR target_id = ?)",
                                (lid, row["id"], row["id"])).rowcount
     if not deleted:
-        raise ApiError(404, "Lien introuvable.")
+        raise ApiError(404, "Lien introuvable. Correctif : rechargez la page ; il a peut-être déjà été retiré.")
     c.log(ctx, "agile_link_delete", "agile_link", lid, {"issue": row["id"]})
     return {"ok": True}
