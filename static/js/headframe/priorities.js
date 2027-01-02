@@ -12,7 +12,7 @@
   /* ---------- by which function to go on ---------- */
   function areas(ui) {
     const m = ui.m, top = Math.max(...m.areas.map((a) => a.priority), 0) || 1, first = m.waves.some((w) => w.steps.length) ? "la suivante" : "à faire en premier";
-    if (!m.areas.length) return el("p", { class: "muted" }, "Donnez un effort (1 à 5) aux étapes : l'ordre des fonctions apparaîtra ici.");
+    if (!m.areas.length) return el("p", { class: "muted" }, "Donnez aux étapes un effort (1 à 5), et leurs heures ou leur argent : l'ordre des fonctions apparaîtra ici.");
     return el("ol", { class: "hf-podium hf-sheet" }, m.areas.map((a, i) => {
       const bar = el("span", { class: "hf-podium-bar" });
       const unpaid = H.unpaid([...new Set(m.steps.filter((e) => a.steps.includes(e.id)).flatMap((e) => e.tools_unpriced))]);
@@ -36,8 +36,8 @@
 
   function wavePicker(ui, e) {
     const m = ui.m;
-    if (!ui.editable) return H.wave(m, e) || "—";
-    const pick = el("select", { "aria-label": "Vague de " + e.code }, el("option", { value: "" }, "—"), m.waves.filter((w) => w.status !== "done" || w.id === e.wave_id).map((w) => el("option", { value: String(w.id), selected: w.id === e.wave_id }, w.code)));
+    if (!ui.editable || e.wave_status === "done") return H.wave(m, e) || "—";  // what a finished wave changed is history: it is read, no longer chosen
+    const pick = el("select", { "aria-label": "Vague de " + e.code }, el("option", { value: "" }, "—"), m.waves.filter((w) => w.status !== "done").map((w) => el("option", { value: String(w.id), selected: w.id === e.wave_id }, w.code)));
     pick.addEventListener("click", (ev) => ev.stopPropagation());
     pick.addEventListener("change", async () => {
       if (await ui.run("put", "/steps/" + e.id + "/wave", { wave_id: pick.value ? Number(pick.value) : null }) === null) pick.value = e.wave_id ? String(e.wave_id) : "";
@@ -51,7 +51,7 @@
     const heads = ["Rang", "Étape", "Valeur", "Effort", "Priorité", compact ? null : "Heures par an", compact ? null : "Argent par an", "Vague"].filter(Boolean);
     let rank = 0;
     const node = H.table(heads, few.map((e) => H.rowOpen(el("tr", { class: ui.sel && ui.sel.table === "steps" && ui.sel.id === e.id ? "hf-sel" : "" }, el("td", null, e.priority === null ? "—" : el("span", { class: "hf-rank-medal hf-rank-small" }, String(++rank))),
-      el("td", null, el("span", { class: "hf-step-of" }, H.mark(H.areaPicto(e.area), e.area), el("span", null, H.code(e), " ", e.name))), el("td", { class: "hf-value" }, parts(e), el("span", null, H.num(e.value, 0))),
+      el("td", null, el("span", { class: "hf-step-of" }, H.mark(H.areaPicto(e.area), e.area), el("span", null, H.code(e), " ", e.name))), el("td", { class: "hf-value" }, e.value === null ? el("span", { class: "hf-missing" }, "à chiffrer") : [parts(e), el("span", null, H.num(e.value, 0))]),
       el("td", null, e.effort ? H.dots(e.effort, 5, m.labels.efforts[e.effort]) : el("span", { class: "hf-missing" }, "à estimer")), el("td", { class: "hf-n" }, el("strong", null, H.num(e.priority))), compact ? null : el("td", { class: "hf-n" }, H.num(e.hours_year, 0)),
       compact ? null : el("td", { class: "hf-n" }, H.money(m, e.money_year)), el("td", null, wavePicker(ui, e))), () => ui.open("steps", e.id))));
     node.classList.add("hf-ranked");

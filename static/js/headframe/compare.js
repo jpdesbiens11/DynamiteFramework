@@ -29,7 +29,7 @@
   function side(ui, a, when) {
     const m = ui.m, who = a["actor_" + when], guard = when === "after" && ["both", "ai", "auto"].includes(who);
     return el("td", { class: "hf-side" }, el("div", { class: "hf-side-in" }, H.figure(m, who, "l"), el("div", null, el("strong", null, m.labels.actors[who]), who === "none" ? null : el("div", { class: "hf-with" }, H.toolChips(m, a["tools_" + when], ui)),
-      guard ? a.checkpoint ? el("div", { class: "hf-sign hf-check", "data-tip": "Contrôle humain" }, H.picto("verify"), el("span", null, a.checkpoint)) : H.sign("risk", "Contrôle humain à écrire", "s", "hf-missing") : null)));
+      !guard ? null : a.checkpoint ? el("div", { class: "hf-sign hf-check", "data-tip": "Contrôle humain" }, H.picto("verify"), el("span", null, a.checkpoint)) : a.ai_acts ? H.sign("risk", "Contrôle humain à écrire", "s", "hf-missing") : null)));
   }
 
   function hours(a) {
@@ -37,7 +37,7 @@
     if (before === null && after === null) return el("td", { class: "hf-time" }, el("span", { class: "hf-missing" }, "heures à noter"));
     return el("td", { class: "hf-time" }, before !== null && after !== null && before > 0 ? H.split(before, after) : null, el("span", { class: "nowrap" }, show(before) + " → " + show(after) + " h"), " ",
       before === null || after === null ? null : el("strong", { class: "nowrap" }, H.signed(after - before) + " h"),
-      a.real === null ? null : el("div", null, H.stamp(a.proof && a.proof.state === "closed" ? "proven" : "measured", el("b", null, H.num(a.real) + " h"))));
+      a.real === null ? null : el("div", null, H.stamp(a.proof && a.proof.state === "closed" && a.proof.proves ? "proven" : "measured", el("b", null, H.num(a.real) + " h"))));
   }
 
   function table(ui, steps) {
@@ -77,7 +77,7 @@
       const steps = m.steps.filter((e) => e.process_id === p.id), ids = steps.map((e) => e.id);
       const acts = m.activities.filter((a) => ids.includes(a.step_id));
       const wait = p.lead_before === null && p.lead_target === null ? null : H.tile("Délai, de la demande à la livraison", el("span", null, p.lead_before === null ? "?" : H.num(p.lead_before), " → ", p.lead_target === null ? "?" : H.num(p.lead_target), " jours"),
-        p.lead_measured === null ? "rien de mesuré encore" : el("span", null, "mesuré : ", H.num(p.lead_measured), " jours"), "", null, "delay");
+        p.lead_real === null ? "rien de mesuré encore" : el("span", null, p.lead_proof && p.lead_proof.state === "closed" && p.lead_proof.proves ? "prouvé : " : "mesuré : ", H.num(p.lead_real), " jours"), "", null, "delay");
       return [el("div", { class: "hf-toolbar" }, pick, el("a", { class: "btn btn-small", href: H.href(ui.ctx, "tree", p.code) }, "Modifier le processus")),
         el("div", { class: "hf-tiles" }, H.tile("Pour une fois", p.hours.known ? H.signed(-p.hours.saved) + " h" : "—", H.counted(p.hours.known, p.hours.total) || "toutes les activités sont chiffrées", "", null, "hours"),
           H.tile("Par an", p.hours_year === null ? "—" : H.num(p.hours_year, 0) + " h libérées", p.runs_per_year === null ? "nombre de fois par an à donner" : el("span", null, H.num(p.runs_per_year, 0), " fois par an"), "", null, "repeat"), wait),

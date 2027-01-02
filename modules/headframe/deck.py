@@ -10,74 +10,13 @@ and the decision asked for. A slide too full for its page gets smaller letters, 
 """
 import re
 
-from . import labels as L, scaffold
+from . import costs, labels as L, scaffold
+from .deck_parts import Numbers, _cell, _cut, _list, _more, _tile
 
 ROWS = 6     # rows of a table: what a room can read
 TOOLS = 3    # tools whose options are compared
 STAIRS = 5   # waves on the stair of « Deux voies »
 STATUS = {"none": "bad", "failed": "bad", "todo": "warn", "passed": "good"}
-SYMBOL = {"CAD": "$", "USD": "$", "EUR": "€", "CHF": "CHF", "GBP": "£"}
-
-
-class Numbers:
-    """12500.5 -> « 12 501 » in French, « 12,501 » in English."""
-
-    def __init__(self, lang, currency):
-        self.en, self.symbol = lang == "en", SYMBOL[currency]
-
-    def num(self, v, digits=1):
-        if v is None:
-            return "—"
-        text = "{:,.{}f}".format(abs(v), digits)
-        if digits:
-            text = text.rstrip("0").rstrip(".")
-        text = text if self.en else text.replace(",", "\u202f").replace(".", ",")
-        return ("−" if v < 0 and text.strip("0,. ") else "") + text
-
-    def hours(self, v):
-        return "—" if v is None else self.num(v, 0 if abs(v) >= 100 else 1) + "\u00a0h"
-
-    def money(self, v, digits=0):
-        if v is None:
-            return "—"
-        if self.en:
-            return ("−" if v < 0 else "") + self.symbol + ("\u00a0" if len(self.symbol) > 1 else "") + self.num(abs(v), digits)
-        return self.num(v, digits) + "\u00a0" + self.symbol
-
-    def percent(self, v):
-        return "—" if v is None else self.num(v, 0) + ("%" if self.en else "\u00a0%")
-
-
-# small words that announce the next one: a sentence cut after them reads as a mistake (« … un poste, ou une… »)
-HANGING = re.compile(r"(?:[ ,;:.(]+(?:à|au|aux|avec|ce|dans|de|des|du|en|et|la|le|les|leur|leurs|ne|ou|où|par|pour|que|qui|sa|sans|se|ses|son|sous|sur|un|une|"
-                     r"a|an|and|for|in|of|on|or|the|to|with))+$", re.I)
-
-
-def _cut(text, limit=110):
-    """The text on one line, cut between two words when it is too long, and never after a word that announces another."""
-    text = " ".join(str(text or "").split())
-    if len(text) <= limit:
-        return text
-    head = text[:limit - 1]
-    head = head[:head.rfind(" ")] if " " in head[limit // 2:] and text[limit - 1] != " " else head
-    return HANGING.sub("", head.rstrip(" ,;:.(")).rstrip(" ,;:.(") + "…"
-
-
-def _tile(label, value, sub="", tone=""):
-    return {"label": label, "value": value, "sub": sub, "tone": tone}
-
-
-def _cell(text, tone="", code="", num=False, sub=""):
-    return {"text": text, "tone": tone, "code": code, "num": num, "sub": sub}
-
-
-def _more(rows, shown):
-    """What a slide has no room for is counted, never left out in silence."""
-    return [{"type": "more", "count": len(rows) - shown}] if len(rows) > shown else []
-
-
-def _list(title, items, shown):
-    return [{"type": "list", "title": title, "items": items[:shown]}] + _more(items, shown) if items else []
 
 
 def _people(d, n):
@@ -85,8 +24,8 @@ def _people(d, n):
     for key, label in (("employees", "Satisfaction des employés"), ("customers", "Satisfaction des clients")):
         s = d["satisfaction"][key]
         change = s["change"]
-        out.append(_tile(label, "—" if s["last"] is None else n.num(s["last"]) + " / 10",
-                         "à mesurer avant de changer" if s["last"] is None else "point de départ" if change is None else "écart : " + ("+" if change > 0 else "") + n.num(change),
+        out.append(_tile(label, "—" if s["now"] is None else n.num(s["now"]) + " / 10", "à mesurer avant de changer" if s["now"] is None else
+                         ("point de départ" if list(s["phases"]) == ["before"] else "sans départ à comparer") if change is None else "écart : " + ("+" if change > 0 else "") + n.num(change),
                          "" if change is None else "bad" if change <= -1 else "good" if change > 0 else ""))
     return out
 
@@ -208,8 +147,8 @@ def where(d, n):
     blocked = [{"code": e["code"], "text": L.FIT_FIRST[e["ground"]["blocked"][0]]} for e in d["steps"] if e["ground"]["verdict"] == "blocked"]
     several = len(rated) > 1 or len(best) < 2  # with one function, its only bar would compare nothing: the steps do
     title, shown = ("Avantage de l'IA par fonction, sur 100", [(f["area"], f["advantage"]) for f in rated]) if several else ("Avantage de l'IA par étape, sur 100", [(e["name"], e["advantage"]) for e in best])
-    top = max(v for _, v in shown) or 1
-    blocks = [{"type": "bars", "title": title, "items": [{"label": _cut(label, 40), "value": round(100 * v / top), "text": n.num(v, 0)} for label, v in shown[:ROWS]]}] + _more(shown, ROWS)
+    top = max(v or 0 for _, v in shown) or 1
+    blocks = [{"type": "bars", "title": title, "items": [{"label": _cut(label, 40), "value": round(100 * (v or 0) / top), "text": "à chiffrer" if v is None else n.num(v, 0)} for label, v in shown[:ROWS]]}] + _more(shown, ROWS)
     if best:
         blocks.append({"type": "table", "head": ["Par où commencer"] + ["Fonction"] * several + ["Terrain", "Forme d'aide"], "wide": [4] + [3] * several + [1.4, 4],
                        "rows": [[_cell(_cut(e["name"], 70), code=e["code"])] + [_cell(e["area"])] * several + [
@@ -221,11 +160,11 @@ def where(d, n):
 
 
 def _who(d, n):
-    """Who does the work, before and after: in hours of people, over the activities where both are known, or in number of activities as long as nobody
-    has given the hours."""
+    """Who does the work, before and after: in hours a year once every process says how often it comes back, else in hours of one run of each, over the
+    activities where both are known; or in number of activities as long as nobody has given the hours."""
     t, acts = d["totals"], d["activities"]
     if all(sum(t[k].values()) for k in ("actors_before", "actors_after")):
-        title, show, sides = _said("Qui fait le travail, en heures de personnes", counted(t["activities_known"], t["activities"])), n.hours, (t["actors_before"], t["actors_after"])
+        title, show, sides = _said("Qui fait le travail, en heures par an" if t["actors_by_year"] else "Qui fait le travail, en heures pour une fois de chaque processus", counted(t["activities_known"], t["activities"])), n.hours, (t["actors_before"], t["actors_after"])
     else:
         title, show = "Qui fait le travail, en nombre d'activités", lambda v: "{} activité(s)".format(v)
         sides = [{k: sum(1 for a in acts if a[side] == k) for k in L.ACTORS if k != "none"} for side in ("actor_before", "actor_after")]
@@ -246,13 +185,13 @@ def change(d, n):
          if p["hours"]["known"] else _cell("à mesurer", num=True),
          _cell("{} → {}".format(n.num(p["lead_before"]), "à fixer" if p["lead_target"] is None else n.num(p["lead_target"])) if p["lead_before"] is not None else "à mesurer", num=True)]
         for p in rows[:ROWS]]}] + _more(rows, ROWS) + _who(d, n)
-    kept = [{"code": a["code"], "text": _cut(a["checkpoint"])} for a in d["activities"] if a["actor_after"] in ("both", "ai") and a["checkpoint"]]
-    alone = sum(1 for a in d["activities"] if a["actor_after"] in ("both", "ai") and not a["checkpoint"].strip())
+    kept = [{"code": a["code"], "text": _cut(a["checkpoint"])} for a in d["activities"] if a["ai_acts"] and a["checkpoint"]]
+    alone = sum(1 for a in d["activities"] if a["ai_acts"] and not a["checkpoint"].strip())
     told = ("D'aujourd'hui à la cible. Activités avec une IA, sans contrôle humain écrit : {}.".format(alone) if alone else
             "D'aujourd'hui à la cible, avec toujours une personne qui vérifie." if kept else "D'aujourd'hui à la cible.")
     blocks += _list("Ce qu'une personne vérifie", kept, max(2, ROWS - len(rows)))
     return {"key": "change", "title": "Ce qui change dans le travail", "lead": told, "blocks": blocks,
-            "note": "Heures d'une fois du processus : une estimation, tant que Testing ne les a pas prouvées." if any(p["hours"]["known"] for p in rows) else
+            "note": "Ces heures sont une estimation, tant que Testing ne les a pas prouvées." if any(p["hours"]["known"] for p in rows) else
                     "Les heures viendront de la première mesure."}
 
 
@@ -296,18 +235,37 @@ def _models(d, n, rows, tool):
         return "" if tool or tool_id is None else tools[tool_id]["name"]
     blocks = [{"type": "table", "head": ["Option", "Où ça tourne", "Par mois", "Au départ", "Sur 3 ans", "Les données"] + ["Bonnes réponses"] * ai, "wide": [4, 2.3, 1.5, 1.6, 1.6, 2.4] + [2.1] * ai,
                "marked": [i for i, o in enumerate(rows[:ROWS]) if o["status"] == "chosen"],
-               "rows": [[_cell(_cut(o["name"], 60), code=o["code"], sub=name(o["tool_id"])), _cell(L.PLACES[o["place"]]), _cell(n.money(_month(o)), num=True), _cell(n.money(_first(o)), num=True),
-                         _cell(n.money(o["cost"]["year3"]), num=True), _cell(L.DATA_PLACES[o["data_place"]], tone="bad" if o["data_ok"] == "no" else "")]
+               "rows": [[_cell(_cut(o["name"], 60), code=o["code"], sub=name(o["tool_id"])), _cell(L.PLACES[o["place"]])]
+                        + [_cell(n.money(v), num=True, sub=_work(o, months, start, n)) for v, months, start in ((_month(o), 1, 0), (_first(o), 0, 1), (o["cost"]["year3"], costs.MONTHS, 1))] + [_cell(L.DATA_PLACES[o["data_place"]], tone="bad" if o["data_ok"] == "no" else "")]
                         + [_cell(n.percent(o["real"]) if o["real"] is not None else "à mesurer", num=True)] * ai for o in rows[:ROWS]]}] + _more(rows, ROWS)
     mine = {o["tool_id"] for o in rows}
-    turns = [(name(g["tool_id"]), g["leaders"]["1"]) for g in d["compared"] if g["leaders"]["1"] and g["tool_id"] in mine]
+    blind = {o["tool_id"] for o in rows if costs.allowed(o) and not o["cost"]["people_counted"]}  # hours that nobody can price yet: which one is the cheapest is unknown
+    turns = [(name(g["tool_id"]), g["leaders"]["1"]) for g in d["compared"] if g["leaders"]["1"] and g["tool_id"] in mine - blind]
     if turns:
         blocks.append({"type": "list", "title": "La moins chère, de mois en mois", "items": [
             {"label": label, "code": ", ".join([step["code"]] + step["ties"]), "text": ("à partir du mois {}".format(step["start"]) if step["start"] else "du début") + (", à égalité" if step["ties"] else "")}
             for label, steps in turns[:TOOLS] for step in steps[:3]]})
-    dates = sorted(o["price_date"] for o in rows if o["price_date"])
-    note = "Prix vérifiés le {}. Leurs sources sont dans l'outil.".format(dates[0]) if dates else "Prix sans date de vérification."
+    people = "" if all(o["cost"]["people_counted"] for o in rows) else "Travail des gens non compté : aucun taux horaire"
+    note = _said(_prices(rows), people)
     return {"key": "models", "title": "Où et à quel prix · " + tool if tool else "Modèles et infrastructures", "lead": "Le même travail, dans plusieurs endroits et à plusieurs prix.", "blocks": blocks, "note": note}
+
+
+def _work(o, months, start, n):
+    """« + 40 h »: the work of people that the amount above leaves out, as long as no hourly rate is given."""
+    c = o["cost"]
+    hours = 0 if c["people_counted"] or c["month"] is None else months * (c["hours"]["admin"] or 0) + start * (c["hours"]["setup"] or 0)
+    return "+ " + n.hours(hours) if hours else ""
+
+
+def _prices(rows):
+    """How far the prices of the slide can be checked: a date and a source are said of all of them only when all have one."""
+    priced = [o for o in rows if any(o[f] is not None for f in costs.PRICES)]
+    dates, sources = sorted(o["price_date"] for o in priced if o["price_date"]), sum(1 for o in priced if o["source"])
+    if not priced:
+        return ""
+    if len(dates) == sources == len(priced):
+        return "Prix vérifiés le {}. Leurs sources sont dans l'outil.".format(dates[0])
+    return "Prix datés : {1} sur {0} · Sources notées : {2} sur {0}".format(len(priced), len(dates), sources)
 
 
 def _month(o):
@@ -329,7 +287,7 @@ def learn(d, n):
             "blocks": [{"type": "table", "head": ["Ce qu'on apprend", "Pour qui", "Personnes", "Heures par personne", "Avancement"], "wide": [4.6, 2.8, 1.5, 2.3, 1.8], "rows": [
                 [_cell(_cut(f["title"], 80), code=f["code"]), _cell(_cut(f["audience"], 60) or "—"), _cell(n.num(f["people"], 0), num=True), _cell(n.num(f["hours"]), num=True),
                  _cell(L.TRAINING_STATUSES[f["status"]], tone="good" if f["status"] == "done" else "")] for f in rows[:ROWS]]}] + _more(rows, ROWS)
-            + [{"type": "tiles", "items": [_tile("Heures de formation", n.hours(sum(total)) if total else "—", "pour tous")] + _people(d, n)}]}
+            + [{"type": "tiles", "items": [_tile("Heures de formation", n.hours(sum(total)) if total else "—", "pour tous" if len(total) == len(rows) else "{} formation(s) chiffrée(s) sur {}".format(len(total), len(rows)))] + _people(d, n)}]}
 
 
 def ideas(d, n):

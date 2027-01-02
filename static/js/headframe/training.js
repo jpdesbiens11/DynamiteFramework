@@ -11,11 +11,14 @@
 
   const sum = (list) => { const known = list.filter((v) => v !== null); return known.length ? known.reduce((a, b) => a + b, 0) : null; };
 
+  /* « 1 formation(s) chiffrée(s) sur 2 »: what a sum leaves out */
+  const counted = (all, key, word) => { const known = all.filter((f) => f[key] !== null).length; return known === all.length ? null : known + (word || " formation(s) chiffrée(s) sur ") + all.length; };
+
   function tiles(ui) {
     const m = ui.m, all = m.trainings, left = sum(all.map((f) => f.left)), hours = sum(all.map((f) => f.hours_total)), cost = sum(all.map((f) => f.cost));
     const written = all.filter((f) => f.topic).length;
-    return el("div", { class: "hf-tiles" }, H.tile("Places à combler", left === null ? "—" : H.num(left, 0), "une personne compte une fois par formation", "", null, "employee"), H.tile("Heures de formation", hours === null ? "—" : H.num(hours, 0) + " h", "pour tous", "", null, "hours"),
-      H.tile("Coût de ces heures", H.money(m, cost), cost === null ? "le taux horaire reste à donner" : "au taux horaire", "", null, "money"), H.tile("Leçons écrites", written + " / " + all.length, "à lire dans Training", written === all.length ? "good" : "", null, "lesson"));
+    return el("div", { class: "hf-tiles" }, H.tile("Places à combler", left === null ? "—" : H.num(left, 0), left === null ? "une personne compte une fois par formation" : el("span", null, "une personne compte une fois par formation", H.lacks(counted(all, "left", " formation(s) comptée(s) sur "))), "", null, "employee"), H.tile("Heures de formation", hours === null ? "—" : H.num(hours, 0) + " h", counted(all, "hours_total") || "pour tous", "", null, "hours"),
+      H.tile("Coût de ces heures", H.money(m, cost), cost === null ? m.settings.hourly_rate === null ? "le taux horaire reste à donner" : "heures à donner" : el("span", null, "au taux horaire", H.lacks(counted(all, "cost"))), "", null, "money"), H.tile("Leçons écrites", written + " / " + all.length, "à lire dans Training", written === all.length ? "good" : "", null, "lesson"));
   }
 
   function where(ui, f) {
@@ -26,7 +29,7 @@
   /* the people: in colour once they do the step alone; nobody counted yet is an empty place, never a zero */
   function people(f) {
     if (f.people === null) return el("div", { class: "hf-class" }, el("span", { class: "hf-crowd hf-crowd-off", "aria-hidden": "true" }, H.picto("employee"), H.picto("employee"), H.picto("employee")), el("span", { class: "muted" }, "à compter"));
-    return el("div", { class: "hf-class" }, H.crowd(f.trained, f.people), el("span", null, el("strong", null, (f.trained || 0) + " / " + f.people), " ", el("span", { class: "muted" }, "le font seules")));
+    return el("div", { class: "hf-class" }, H.crowd(f.trained, f.people), el("span", null, el("strong", null, (f.trained === null ? "—" : f.trained) + " / " + f.people), " ", el("span", { class: "muted" }, "le font seules")));
   }
 
   function lesson(f) {
@@ -69,7 +72,7 @@
       ui.editable ? el("div", { class: "hf-wave-actions" }, el("button", { type: "button", class: "btn btn-small btn-primary", onclick: save }, "Enregistrer la leçon"), el("button", { type: "button", class: "btn btn-small", onclick: check }, "Vérifier le test"),
         values.quiz_md ? null : el("button", { type: "button", class: "btn btn-small", onclick: () => { quiz.value = EXAMPLE; draft.quiz_md = EXAMPLE; check(); } }, "Partir d'un exemple")) : null,
       f.topic ? [el("div", { class: "hf-wave-actions" }, el("button", { type: "button", class: "btn btn-small", onclick: mine }, "Ajouter à mon plan"), el("a", { class: "btn btn-small", href: "#/training" }, "Ouvrir Training")),
-        el("p", { class: "muted" }, f.topic.started === null ? "Moins de trois personnes l'ont commencée : leur nombre reste caché." : el("span", null, f.topic.started + " l'ont commencée, " + f.topic.passed + " ont réussi."))] : null);
+        el("p", { class: "muted" }, f.topic.started === null ? "Moins de trois personnes l'ont commencée : leur nombre reste caché." : f.topic.passed === null ? el("span", null, f.topic.started + " l'ont commencée. Moins de trois ont réussi : leur nombre reste caché.") : el("span", null, f.topic.started + " l'ont commencée, " + f.topic.passed + " ont réussi."))] : null);
   };
 
   H.page("training", {

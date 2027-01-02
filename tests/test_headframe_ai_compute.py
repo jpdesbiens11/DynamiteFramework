@@ -38,6 +38,13 @@ class GroundTest(unittest.TestCase):
         fit.advantages(steps)
         self.assertEqual([(s["relative"], s["advantage"]) for s in steps], [(100, None), (50, 40), (75, None)])
 
+    def test_an_unknown_value_is_not_the_smallest_one(self):
+        step = lambda sid, area, value: dict(answers(2, 2, 2, 2, 2), id=sid, value=value, area=area, hours={"before": None})
+        steps = [step(1, "Essais", 20), step(2, "Achats", None), step(3, "Support", 0)]
+        fit.advantages(steps)
+        self.assertEqual([(s["relative"], s["advantage"]) for s in steps], [(100, 100), (None, None), (0, 0)])
+        self.assertEqual([(f["area"], f["advantage"]) for f in fit.functions(steps, {}, 1)], [("Essais", 100), ("Support", 0), ("Achats", None)])
+
     def test_functions_the_most_advantageous_first(self):
         steps = [dict(answers(2, 2, 2, 2, 2), id=1, value=10, area="Support", effort=1, hours={"before": 2}),
                  dict(answers(2, 2, 2, 2, 2), id=2, value=20, area="Essais", effort=2, hours={"before": 5}),
@@ -92,6 +99,11 @@ class KeepsTest(unittest.TestCase):
         self.assertEqual(self.leak("client", [("idea", "inside")], actor="ai"), ([], ""))  # inside, with what belongs to the client: the experts keep nothing there
         self.assertEqual(self.leak("pieces", out, actor="ai"), (["O-1"], ""))
 
+    def test_an_ai_that_runs_by_itself_is_an_ai(self):
+        """« Automatisé » with an agent as its tool: the same checks as « IA ». With a script, none."""
+        inside = [("idea", "inside")]
+        self.assertEqual([self.leak("nothing", inside, actor="auto", kind=kind)[1] for kind in ("agent", "assistant", "automation", "software")], ["alone", "alone", "", ""])
+
 
 FIELDS = ("seats seat_month requests_month tokens_in tokens_out price_in price_out fixed_month hour_price hours_month purchase life_years power_w power_price "
           "setup_hours admin_hours fx memory_gb memory_need price_date").split()
@@ -113,6 +125,18 @@ class CostTest(unittest.TestCase):
     def test_a_seat_in_another_currency(self):
         c = costs.cost(option("web", seats=5, seat_month=20, fx=1.4), None)
         self.assertEqual((c["month"], c["first"], c["year1"], c["year3"], c["per_request"]), (140, 0, 1680, 5040, None))
+
+    def test_a_graphics_card_by_the_hour(self):
+        c = costs.cost(option("gpu_rent", hour_price=2, hours_month=100), None)
+        self.assertEqual((c["month"], c["first"], c["year1"], c["year3"], c["curves"]["1"]), (200, 0, 2400, 7200, [[0, 0], [36, 7200]]))
+
+    def test_a_machine_in_another_currency_its_electricity_bought_here(self):
+        c = costs.cost(option("gpu_local", purchase=3000, life_years=3, fx=1.4, power_w=1000, hours_month=100, power_price=0.1), None)
+        self.assertEqual((c["first"], c["month"], c["year1"], c["year3"]), (4200, 10, 4320, 4560))
+
+    def test_the_work_of_people_over_three_years(self):
+        c = costs.cost(option("vps", fixed_month=10, setup_hours=10, admin_hours=2), 100)
+        self.assertEqual((c["year1"], c["year3"], c["curves"]["1"]), (1000 + 12 * 210, 1000 + 36 * 210, [[0, 1000], [36, 8560]]))
 
     def test_tokens(self):
         c = costs.cost(option("api", requests_month=1000, tokens_in=10000, tokens_out=1000, price_in=2, price_out=10), None)
@@ -193,6 +217,11 @@ class SlideNumbersTest(unittest.TestCase):
         self.assertEqual([fr.num(1610.4, 0), fr.money(-13484), fr.hours(65.6), fr.percent(90)], ["1\u202f610", "−13\u202f484\u00a0$", "65,6\u00a0h", "90\u00a0%"])
         self.assertEqual([en.num(1610.4, 0), en.money(-13484), en.hours(65.6), en.percent(90)], ["1,610", "−$13,484", "65.6\u00a0h", "90%"])
         self.assertEqual([fr.num(None), fr.money(None), fr.hours(None)], ["—"] * 3)
+
+    def test_a_half_goes_up_as_on_the_screen(self):
+        fr, en = deck.Numbers("fr", "CAD"), deck.Numbers("en", "CAD")
+        self.assertEqual([fr.num(0.5, 0), fr.num(2.5, 0), fr.num(3.25), fr.num(2.25), fr.num(1.005, 2), fr.num(-2.25), fr.num(7)], ["1", "3", "3,3", "2,3", "1,01", "−2,3", "7"])
+        self.assertEqual([fr.num(-0.04), fr.money(-0.3), en.money(-0.3), en.money(-0.5)], ["0", "0\u00a0$", "$0", "−$1"])
 
     def test_a_long_text_is_cut_between_two_words(self):
         self.assertEqual(deck._cut("un cas pour chaque erreur que rien ne voit", 24), "un cas pour chaque…")

@@ -7,7 +7,7 @@ JP: « les étapes de l'espace/module doivent être chronologique comme les éta
 Nothing is typed here. A phase holds a few checks, each one reads what the other pages already say and names the page that settles it. A
 phase is done when all of them are; until then it speaks with the first one that is left, a blocked one before the others.
 """
-from . import labels as L
+from . import labels as L, reality
 
 
 def _codes(rows, limit=3):
@@ -61,7 +61,7 @@ def _target(e, acts):
     if not acts:
         return _undescribed(e)
     for state, text, rows in (
-            ("stop", "{} : personne ne vérifie l'IA", [a for a in acts if a["actor_after"] in ("both", "ai") and not a["checkpoint"]]),
+            ("stop", "{} : personne ne vérifie l'IA", [a for a in acts if a["ai_acts"] and not a["checkpoint"]]),
             ("todo", "{} : heures de la cible à donner", [a for a in acts if a["actor_after"] != "none" and a["hours_after"] is None]),
             ("todo", "{} : avec quel outil\u00a0?", [a for a in acts if a["actor_after"] in ("both", "ai", "auto") and not a["tools_after"]])):
         if rows:
@@ -70,8 +70,12 @@ def _target(e, acts):
 
 
 # ---------- 3. the budget and the schedule ----------
-def _tool(tools, options):
-    """New tools of the target. A tool is settled when it is in use, or when one option was kept for it."""
+def _tool(tools, options, lost, acts):
+    """New tools of the target. A tool is settled when it is in use, or when one option was kept for it. lost: the tools of the target given up since:
+    its hours still count on them."""
+    if lost:
+        user = next(a for a in acts if lost[0]["id"] in a["tools_after"])
+        return _check("todo", "{} : abandonné, à remplacer dans la cible".format(_codes(lost)), "compare", user["code"])
     if not tools:
         return _check("skip", "aucun nouvel outil", "tools")
     chosen = {o["tool_id"] for o in options if o["status"] == "chosen"}
@@ -149,14 +153,15 @@ def _wave(e, waves):
 
 
 # ---------- 7. the handover ----------
-def _gain(e, process, activities):
-    proofs = [x["proof"] for x in [e, process] + activities if x["proof"]]
-    done = [m for m in proofs if m["state"] == "closed"]
+def _gain(proofs, e):
+    done = [m for m in proofs if reality.settles(m)]
     if done:
         failed = [m for m in done if m["verdict"] == "failed"]
         return _check("stop" if failed else "ok", "{} : {}".format((failed or done)[0]["code"], "sous la promesse" if failed else "prouvé"), "measures", (failed or done)[0]["code"])
     if proofs:
-        return _check("doing", "{} : {} avant, {} après".format(proofs[0]["code"], *proofs[0]["runs"]), "measures", proofs[0]["code"])
+        m = proofs[0]
+        said = "{} avant, {} après".format(*m["runs"]) if m["compare"] else "{} valeur(s) après le changement".format(m["runs"][1]) if m["proves"] else "rien n'est prouvé sans l'avant"
+        return _check("doing", "{} : {}".format(m["code"], said), "measures", m["code"])
     return _check("todo", "Rien n'est mesuré dans Testing", "tree", e["code"])  # « Mesurer dans Testing » is on the panel of the step
 
 
@@ -180,17 +185,18 @@ def build(data):
     for e in data["steps"]:
         acts = [a for a in data["activities"] if a["step_id"] == e["id"]]
         used = {t for a in acts for t in a["tools_before"]}
-        new = [tools[t] for t in dict.fromkeys(t for a in acts for t in a["tools_after"]) if t not in used]
-        uses_ai = any(a["actor_after"] in ("both", "ai") for a in acts)
+        target = [tools[t] for t in dict.fromkeys(t for a in acts for t in a["tools_after"])]
+        new, lost = [t for t in target if t["id"] not in used], [t for t in target if t["status"] == "dropped"]
+        uses_ai = any(a["ai_acts"] for a in acts)
         changed = any(a["actor_after"] != a["actor_before"] or set(a["tools_after"]) - set(a["tools_before"]) for a in acts)
         process = procs[e["process_id"]]
         checks = {"survey": {"today": _today(e, process, acts)},
                   "plans": {"fit": _fit(e), "leaves": _leaves(e), "target": _target(e, acts)},
-                  "budget": {"tool": _known(e, acts, _tool(new, data["options"])), "placed": _placed(e, waves)},
+                  "budget": {"tool": _known(e, acts, _tool(new, data["options"], lost, acts)), "placed": _placed(e, waves)},
                   "safety": {"risk": _risk(_of(e, data["risks"] + data["fmea"]))},
                   "sample": {"pilot": _known(e, acts, _pilot(_of(e, data["pilots"]), uses_ai))},
                   "works": {"people": _known(e, acts, _people(_of(e, data["trainings"]), changed)), "wave": _wave(e, waves)},
-                  "handover": {"gain": _gain(e, process, acts)}}
+                  "handover": {"gain": _gain(reality.about(data, e), e)}}
         phases = {key: _phase(list(checks[key].values())) for key, *_ in L.SITE}
         for key, phase in phases.items():
             counts[key][phase["state"]] += 1

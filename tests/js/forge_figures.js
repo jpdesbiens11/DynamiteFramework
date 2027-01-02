@@ -21,5 +21,13 @@ check("tools without a price", [H.unpaid([]), H.unpaid(["O-2", "O-3"]), H.unpaid
 check("nothing is said of nothing", H.lacks(null, "", undefined).length, 0);
 check("one line each", H.lacks("a", null, "b").map((n) => n.kids[0]), ["a", "b"]);
 
+/* a number that rounds to nothing has no sign */
+Object.assign(sandbox.DA, { agile: {}, registerModule: () => {}, mark: () => "" });
+vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "..", "static", "js", "headframe", "headframe.js"), "utf8"), sandbox);
+const F = sandbox.DA.headframe, cad = { settings: { currency: "CAD" } }, plain = (text) => text.replace(/[\u00a0\u202f]/g, " ").replace("\u2212", "-");
+check("no « -0 »", [-0, 0, -0.04, 0.04, -0.05, 0.05, -10, 2.5].map((v) => plain(F.signed(v))), ["0", "0", "0", "0", "-0,1", "+0,1", "-10", "+2,5"]);
+check("nor in a plain number or an amount", [F.num(-0), F.num(-0.4, 0), F.num(-0.6, 0), F.money(cad, -0.3), F.money(cad, -1)].map(plain), ["0", "0", "-1", "0 $", "-1 $"]);
+check("unknown stays unknown", [F.num(null), F.signed(null), F.money(cad, undefined)], ["—", "—", "—"]);
+
 console.log(failures.length ? "FAILED\n" + failures.join("\n") : "forge_figures OK");
 process.exit(failures.length ? 1 : 0);

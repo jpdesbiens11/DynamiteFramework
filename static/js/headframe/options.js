@@ -104,11 +104,15 @@
       el("p", { class: "muted" }, "Déplacez le curseur sur le graphique, ou servez-vous des flèches du clavier."));
   }
 
+  /* an option of the comparison has hours that no rate can price yet: its amount is too low, and naming the cheapest would be a guess */
+  const unpriced = (rows) => rows.some((o) => o.status !== "dropped" && o.cost.month !== null && o.data_ok !== "no" && o.cost.fits !== false && !o.cost.people_counted);
+
   function verdict(ui, rows, leaders) {
     const ready = rows.filter((o) => o.cost.month !== null && o.status !== "dropped");
     if (!leaders.length) {
       return el("p", { class: "muted" }, ready.length > 1 ? "Moins de deux options sont permises : regardez les données et la mémoire." : "Pour comparer, il faut deux options dont le prix est complet.");
     }
+    if (unpriced(rows)) return el("p", { class: "muted" }, "La moins chère reste inconnue : il manque le taux horaire pour compter le travail des gens.");
     const name = (code) => { const o = rows.find((r) => r.code === code); return [H.code(o), " ", el("strong", null, o.name)]; };
     /* options that cost the same are named together: two free ones are both the cheapest */
     const names = (l) => [...name(l.code), ...l.ties.flatMap((code, i) => [el("span", null, i === l.ties.length - 1 ? " et " : ", "), ...name(code)]), l.ties.length ? el("span", null, ", à égalité") : null];
@@ -133,7 +137,7 @@
     const all = rows.map((x) => total(ui, x)).filter((v) => v !== null), v = total(ui, o), bar = el("span");
     if (v === null) return el("td", { class: "hf-n" }, o.cost.month === null ? "—" : H.money(ui.m, at(o.cost.curves[factorOf(ui)], MONTHS)));
     bar.style.width = (100 * v / Math.max(...all, 1)).toFixed(1) + "%";
-    return el("td", { class: all.length > 1 && v === Math.min(...all) ? "hf-cost-low" : "" }, el("span", { class: "hf-cost-bar", "aria-hidden": "true" }, bar), el("strong", null, H.money(ui.m, v)));
+    return el("td", { class: all.length > 1 && !unpriced(rows) && v === Math.min(...all) ? "hf-cost-low" : "" }, el("span", { class: "hf-cost-bar", "aria-hidden": "true" }, bar), el("strong", null, H.money(ui.m, v)));
   }
 
   function row(ui, rows, o, compact, ai) {

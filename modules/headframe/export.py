@@ -30,7 +30,7 @@ def compare(d):
         for a in (a for a in d["activities"] if a["step_id"] == e["id"]):
             rows.append([_one(d["processes"], e["process_id"], "name"), "{} {}".format(e["code"], e["name"]), a["code"], a["name"], L.ACTORS[a["actor_before"]],
                          _names(d["tools"], a["tools_before"]), a["hours_before"], L.ACTORS[a["actor_after"]], _names(d["tools"], a["tools_after"]),
-                         a["hours_after"], a["hours_measured"], a["checkpoint"]])
+                         a["hours_after"], a["real"], a["checkpoint"]])
     return head, rows
 
 
@@ -79,7 +79,7 @@ def branches(d):  # 0.6.0 (D-F-037)
 
 def gains(d):
     head = ["Code", "Gain", "Nature", "Client", "Montant par an", "Confiance (%)", "Compté", "Mesuré", "Prouvé dans Testing", "Mesure dans Testing", "Étape", "Pilote", "S'appuie sur"]
-    return head, [[g["code"], g["title"], L.GAIN_KINDS[g["kind"]], g["customer"], g["amount"], g["confidence"], None if g["value"] is None else round(g["value"], 2), g["measured"],
+    return head, [[g["code"], g["title"], L.GAIN_KINDS[g["kind"]], g["customer"], g["amount"], g["confidence"], None if g["value"] is None else round(g["value"], 2), g["real"],
                    g["proof"]["after"] if reality.closed(g["proof"]) else None, g["proof"]["code"] if g["proof"] else "",
                    _one(d["steps"], g["step_id"]), _one(d["pilots"], g["pilot_id"]), g["evidence"]] for g in d["gains"]]
 

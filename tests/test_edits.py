@@ -95,8 +95,8 @@ class EditsCase(ServerCase):
                   {"goal": 12}, {"notes": "Le matin"}, {"goal": 20})
 
     def test_a_promised_change_stays_positive_when_only_the_kind_changes(self):
-        process = self.anne("POST", "/api/headframe/p/%d/processes" % self.pid, {"name": "Ventes"})[1]["created"]
-        code = self.anne("POST", "/api/testing/measures?space=EDI", {"kind": "process", "target": process})[1]["code"]
+        gain = self.anne("POST", "/api/headframe/p/%d/gains" % self.pid, {"title": "Ventes", "kind": "client_kept"})[1]["created"]
+        code = self.anne("POST", "/api/testing/measures?space=EDI", {"kind": "gain", "target": gain})[1]["code"]  # hours never take « one side »
         url = "/api/testing/measures/%s?space=EDI" % code
         self.assertEqual(self.anne("PATCH", url, {"compare": 0, "goal": -5})[0], 200)
         self.assertEqual(self.anne("PATCH", url, {"compare": 1, "was": {"compare": 0}})[0], 400)

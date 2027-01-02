@@ -48,10 +48,11 @@
 
   /* ---------- numbers, as a person reads them ---------- */
   const locale = () => (DA.lang && DA.lang() === "en" ? "en-CA" : "fr-CA");
-  H.num = (v, digits) => (v === null || v === undefined ? "—" : Number(v).toLocaleString(locale(), { maximumFractionDigits: digits === undefined ? 1 : digits }));
-  H.money = (m, v, digits) => (v === null || v === undefined ? "—" : Number(v).toLocaleString(locale(), { style: "currency", currency: m.settings.currency,
+  const settled = (v, digits) => (Math.abs(v) * Math.pow(10, digits) < 0.5 ? 0 : Number(v));  // what rounds to nothing has no sign: never « -0 »
+  H.num = (v, digits) => (v === null || v === undefined ? "—" : settled(v, digits === undefined ? 1 : digits).toLocaleString(locale(), { maximumFractionDigits: digits === undefined ? 1 : digits }));
+  H.money = (m, v, digits) => (v === null || v === undefined ? "—" : settled(v, digits || 0).toLocaleString(locale(), { style: "currency", currency: m.settings.currency,
     currencyDisplay: "narrowSymbol", minimumFractionDigits: 0, maximumFractionDigits: digits || 0 }));
-  H.signed = (v, digits) => (v > 0 ? "+" : "") + H.num(v, digits);
+  H.signed = (v, digits) => (v > 0 && settled(v, digits === undefined ? 1 : digits) ? "+" : "") + H.num(v, digits);
   H.date = (iso) => iso || "—";
 
   /* ---------- one page ---------- */

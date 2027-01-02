@@ -109,7 +109,7 @@ class NextThingToDoTest(HeadframeCase):
         self.call("PATCH", "/steps/{}".format(s), {"customer_effect": 2})
         self.assertIn("E-1 : commencez par cette étape. C'est elle qui rapporte le plus pour l'effort demandé.", self.advice("priorities"))
         q = self.add("processes", name="Livrer une version", area="Développement de software")
-        self.add("steps", process_id=q, name="Compiler", effort=5)
+        self.add("steps", process_id=q, name="Compiler", effort=5, customer_effect=1)
         self.assertIn("Commencez par la fonction qui rapporte le plus pour l'effort demandé · Validation et essais", self.advice("priorities"))
         self.call("PUT", "/steps/{}/wave".format(s), {"wave_id": self.add("waves", name="Vague 1")})
         self.assertFalse([t for t in self.advice("priorities") if "ommencez par" in t])
@@ -143,6 +143,19 @@ class WaveTest(HeadframeCase):
         self.call("PUT", "/waves/{}/status".format(second), {"status": "active"})
         self.assertIn("terminée", self.call("PUT", "/steps/{}/wave".format(s2), {"wave_id": first}, expect=409)["error"])
 
+    def test_a_step_stays_in_its_finished_wave(self):
+        """It left in one click, and nothing could put it back."""
+        _p, s, _a = self.tree()
+        first, second = self.add("waves", name="Vague 1"), self.add("waves", name="Vague 2")
+        place = lambda wave, expect=200: self.call("PUT", "/steps/{}/wave".format(s), {"wave_id": wave}, expect=expect)
+        place(first), place(None), place(first)  # planned: it comes and goes
+        for status in ("active", "done"):
+            self.call("PUT", "/waves/{}/status".format(first), {"status": status})
+        for wave in (None, second):
+            self.assertIn("Correctif", place(wave, 409)["error"])
+        m = self.model()
+        self.assertEqual((m["steps"][0]["wave_id"], m["rollout"]["steps"][0]["checks"]["wave"]["state"]), (first, "ok"))
+
     def test_a_wave_waits_for_the_proof_or_a_written_reason(self):
         p, s, _a = self.tree()
         self.high_risk(s, p)
@@ -169,8 +182,8 @@ class WaveTest(HeadframeCase):
         """0.2.1: a function stayed « first » for steps that a planned wave held already, and the button then took the others."""
         p, _s, _a = self.tree(effort=1)
         other = self.add("processes", name="Répondre à un client", area="Livraison et support client", runs_per_year=1)
-        self.add("steps", process_id=other, name="Écrire la réponse", effort=3, benefit_customers=2)
-        self.add("steps", process_id=p, name="Écrire l'annexe", effort=5, benefit_customers=1)
+        self.add("steps", process_id=other, name="Écrire la réponse", effort=3, customer_effect=2)
+        self.add("steps", process_id=p, name="Écrire l'annexe", effort=5, customer_effect=1)
         order = lambda: [(a["area"], len(a["steps"])) for a in self.model()["areas"]]
         self.assertEqual(order(), [("Validation et essais", 2), ("Livraison et support client", 1)])
         self.assertEqual(self.call("POST", "/waves/suggest", {"area": "Validation et essais"})["placed"], ["E-1", "E-3"])
