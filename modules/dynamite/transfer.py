@@ -147,7 +147,7 @@ def api_transfer(ctx):
     target_pid = int(ctx.body.get("target_pid") or source_pid)
     target = ctx.conn.execute("SELECT id, key FROM projects WHERE id = ? AND is_archived = 0", (target_pid,)).fetchone()
     if target is None:
-        raise ApiError(404, "Space cible introuvable ou archivé.")
+        raise ApiError(404, "Space cible introuvable ou archivé. Correctif : choisissez-le dans la liste.")
     permissions.require_project_role(ctx.conn, ctx.user, target_pid, "editor")
     parent_id = _parent(ctx.conn, target_pid, ctx.body.get("parent_id"), own_id=page["id"] if mode == "move" else None)
     if mode == "move":

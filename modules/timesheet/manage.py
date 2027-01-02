@@ -45,7 +45,7 @@ def api_save_project(ctx):
     _admin(ctx)
     project_id = validate.int_param(ctx.params, "pid")
     if not ctx.conn.execute("SELECT 1 FROM projects WHERE id = ?", (project_id,)).fetchone():
-        raise ApiError(404, "Projet introuvable.")
+        raise ApiError(404, "Projet introuvable. Correctif : rechargez la page.")
     body = ctx.body
     values = {}
     if "organism" in body:
@@ -124,16 +124,17 @@ def api_decide(ctx):
     db.begin_write(ctx.conn)  # the sheet read here is the one decided
     week = ctx.conn.execute("SELECT * FROM timesheet_weeks WHERE id = ?", (week_id,)).fetchone()
     if week is None:
-        raise ApiError(404, "Feuille de temps introuvable.")
+        raise ApiError(404, "Feuille de temps introuvable. Correctif : rechargez la page.")
     if not leave.can_approve(ctx.conn, ctx.user, week["user_id"]):
-        raise ApiError(403, "Seul le gestionnaire de cette personne ou un administrateur décide de sa feuille de temps.")
+        raise ApiError(403, "Seul le gestionnaire de cette personne ou un administrateur décide de sa feuille de temps. Correctif : "
+                            "demandez-le à l'un d'eux.")
     if week["user_id"] == ctx.user["id"] and not ctx.user["is_admin"]:
-        raise ApiError(403, "Vous ne pouvez pas approuver votre propre feuille de temps.")
+        raise ApiError(403, "Vous ne pouvez pas approuver votre propre feuille de temps. Correctif : demandez-le à votre gestionnaire.")
     action = validate.choice(ctx.body, "action", ("approve", "return", "reopen"))
     note = validate.text(ctx.body, "note", 500, required=action == "return")
     allowed = {"approve": ("submitted",), "return": ("submitted", "approved"), "reopen": ("approved", "submitted")}
     if week["status"] not in allowed[action]:
-        raise ApiError(409, "Action impossible sur une feuille « {} ».".format(catalog.STATUSES[week["status"]]))
+        raise ApiError(409, "Action impossible sur une feuille « {} ». Correctif : rechargez la page.".format(catalog.STATUSES[week["status"]]))
     if ctx.body.get("submitted_at") not in (None, week["submitted_at"]):  # CON-6: what the manager has on screen
         raise ApiError(409, "Cette feuille a été modifiée et soumise de nouveau depuis que vous l'avez ouverte : rien n'est décidé. Correctif : "
                             "rechargez la page et relisez-la.")

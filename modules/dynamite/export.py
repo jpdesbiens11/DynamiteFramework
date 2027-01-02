@@ -138,7 +138,7 @@ def check(ctx):
         raise ApiError(403, "Export non autorisé pour votre compte. Correctif : demandez à un administrateur d'activer "
                             "« Export PDF / Word » pour vous (Admin → Droits).")
     if not ctx.user["is_admin"] and prefs.policy(ctx.conn).get("block_print"):
-        raise ApiError(403, "Export suspendu : l'administrateur a activé le blocage de l'impression.")
+        raise ApiError(403, "Export suspendu : l'administrateur a activé le blocage de l'impression. Correctif : demandez-lui de le lever.")
     return project_id, _page(ctx.conn, project_id, validate.int_param(ctx.params, "page"))
 
 

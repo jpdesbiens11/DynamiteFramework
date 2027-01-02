@@ -35,7 +35,7 @@ def _date(ctx, name, default):
     try:
         return dt.date.fromisoformat(str(value)[:10])
     except ValueError:
-        raise ApiError(400, "Date « {} » invalide pour {}. Correctif : format AAAA-MM-JJ.".format(value, name))
+        raise ApiError(400, "Date « {} » invalide pour {}. Correctif : format AAAA-MM-JJ.".format(str(value)[:60], name))
 
 
 def _codes(ctx, name, pattern):
@@ -47,7 +47,7 @@ def _codes(ctx, name, pattern):
     bad = [v for v in values if not re.fullmatch(pattern, v)]
     if bad:
         raise ApiError(400, "Valeur(s) « {} » refusée(s) pour {}. Correctif : codes séparés par des virgules.".format(
-            ", ".join(bad[:5]), name))
+            ", ".join(bad[:5])[:60], name))
     return values
 
 
