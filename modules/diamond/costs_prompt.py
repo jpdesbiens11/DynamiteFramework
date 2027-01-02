@@ -103,7 +103,7 @@ def _risks(conn, pid):
 def _tests(conn, pid):
     try:
         rows = conn.execute("SELECT DISTINCT t.test_id AS code, t.title FROM diamond_dfmea d JOIN testing_tests t ON t.id = d.test_id "
-                            "WHERE d.project_id = ? ORDER BY t.code", (pid,)).fetchall()
+                            "WHERE d.project_id = ? ORDER BY t.test_id", (pid,)).fetchall()
     except Exception:  # Testing absent from this installation
         rows = []
     return "\n".join("- {} {}".format(r["code"], r["title"]) for r in rows) or "(aucun essai relié au DFMEA)"

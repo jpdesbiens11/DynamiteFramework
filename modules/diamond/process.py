@@ -174,7 +174,7 @@ def api_op_update(ctx):
 def api_op_delete(ctx):
     pid = access(ctx, "editor")
     o = _row(ctx, pid, "diamond_operations", "oid")
-    used = ctx.conn.execute("SELECT 1 FROM diamond_pfmea WHERE operation_id = ? LIMIT 1", (o["id"],)).fetchone() if _has(ctx.conn, "diamond_pfmea") else None
+    used = ctx.conn.execute("SELECT 1 FROM diamond_pfmea WHERE operation_id = ? AND state != 'rejected' LIMIT 1", (o["id"],)).fetchone() if _has(ctx.conn, "diamond_pfmea") else None
     if used:
         raise ApiError(409, "OP{} a des lignes de PFMEA. Correctif : déplacez-les ou retirez-les d'abord.".format(o["op"]))
     ctx.conn.execute("DELETE FROM diamond_operations WHERE id = ?", (o["id"],))

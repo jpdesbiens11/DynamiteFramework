@@ -140,7 +140,7 @@ def tree_page(data, title="Arbre fonctionnel"):
                 place(c)
             ypos[f["id"]] = (ypos[children[0]["id"]] + ypos[children[-1]["id"]]) / 2
     roots = [f for f in kids.get(None, []) if f["in_tree"]]
-    outside = [f for f in data["tree"] if not f["in_tree"] and f["parent_id"] is None]
+    outside = [f for f in data["tree"] if not f["in_tree"]]  # with their sub-functions, as on the screen
     for r in roots:
         place(r)
     for f in data["tree"]:

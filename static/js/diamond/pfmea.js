@@ -40,7 +40,7 @@
       holder.append(DA.spaces.startHere("Décrivez d'abord la ligne", "Le PFMEA suit les opérations de Diamond → Procédés.", [["Ouvrir Procédés", A.href(ctx, "process"), true]]));
       return;
     }
-    const rows = d.rows.filter((r) => r.line_number === line.number);
+    const rows = d.rows.filter((r) => r.line_number === line.number || r.line_number == null);  // a row without an operation (« OP? ») shows on every line
     const n = (st) => rows.filter((r) => r.state === st).length;
     const pick = el("select", { "aria-label": "Configuration de ligne" }, d.lines.map((l) => el("option", { value: l.number, selected: l.number === line.number }, l.code + " · " + l.name)));
     pick.addEventListener("change", () => { location.hash = A.href(ctx, "pfmea") + "/" + pick.value; });
