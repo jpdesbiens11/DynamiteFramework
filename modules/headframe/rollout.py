@@ -7,7 +7,7 @@ JP: « les étapes de l'espace/module doivent être chronologique comme les éta
 Nothing is typed here. A phase holds a few checks, each one reads what the other pages already say and names the page that settles it. A
 phase is done when all of them are; until then it speaks with the first one that is left, a blocked one before the others.
 """
-from . import labels as L
+from . import labels as L, reality
 
 
 def _codes(rows, limit=3):
@@ -149,14 +149,15 @@ def _wave(e, waves):
 
 
 # ---------- 7. the handover ----------
-def _gain(e, process, activities):
-    proofs = [x["proof"] for x in [e, process] + activities if x["proof"]]
-    done = [m for m in proofs if m["state"] == "closed"]
+def _gain(proofs, e):
+    done = [m for m in proofs if reality.settles(m)]
     if done:
         failed = [m for m in done if m["verdict"] == "failed"]
         return _check("stop" if failed else "ok", "{} : {}".format((failed or done)[0]["code"], "sous la promesse" if failed else "prouvé"), "measures", (failed or done)[0]["code"])
     if proofs:
-        return _check("doing", "{} : {} avant, {} après".format(proofs[0]["code"], *proofs[0]["runs"]), "measures", proofs[0]["code"])
+        m = proofs[0]
+        said = "{} avant, {} après".format(*m["runs"]) if m["compare"] else "{} valeur(s) après le changement".format(m["runs"][1]) if m["proves"] else "rien n'est prouvé sans l'avant"
+        return _check("doing", "{} : {}".format(m["code"], said), "measures", m["code"])
     return _check("todo", "Rien n'est mesuré dans Testing", "tree", e["code"])  # « Mesurer dans Testing » is on the panel of the step
 
 
@@ -190,7 +191,7 @@ def build(data):
                   "safety": {"risk": _risk(_of(e, data["risks"] + data["fmea"]))},
                   "sample": {"pilot": _known(e, acts, _pilot(_of(e, data["pilots"]), uses_ai))},
                   "works": {"people": _known(e, acts, _people(_of(e, data["trainings"]), changed)), "wave": _wave(e, waves)},
-                  "handover": {"gain": _gain(e, process, acts)}}
+                  "handover": {"gain": _gain(reality.about(data, e), e)}}
         phases = {key: _phase(list(checks[key].values())) for key, *_ in L.SITE}
         for key, phase in phases.items():
             counts[key][phase["state"]] += 1

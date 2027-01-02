@@ -317,7 +317,7 @@
     const to = (code) => "#/testing/" + ui.ctx.key + "/measures/" + code;
     if (p) {
       const closed = p.state === "closed", unit = p.unit ? " " + p.unit : "";
-      return el("p", { class: "hf-proof" }, el("a", { class: "hf-code", href: to(p.code) }, p.code), " ", DA.badge(closed ? (p.verdict === "passed" ? "Prouvé" : "Sous la promesse") : "Mesure en cours", closed ? (p.verdict === "passed" ? "ok" : "danger") : "warn"), " ",
+      return el("p", { class: "hf-proof" }, el("a", { class: "hf-code", href: to(p.code) }, p.code), " ", DA.badge(closed && !p.proves ? "Sans avant" : closed ? (p.verdict === "passed" ? "Prouvé" : "Sous la promesse") : "Mesure en cours", closed && p.proves ? (p.verdict === "passed" ? "ok" : "danger") : "warn"), " ",
         closed ? el("span", null, p.compare ? H.num(p.before) + " → " : "", H.num(p.after) + unit) : el("span", { class: "muted" }, p.compare ? el("span", null, String(p.runs[0]), " fois avant, ", String(p.runs[1]), " après") : el("span", null, String(p.runs[1]), " fois")));
     }
     return H.guarded(ui, el("button", { type: "button", class: "btn btn-small", "data-new": "F0.2.0-measure", onclick: async () => {

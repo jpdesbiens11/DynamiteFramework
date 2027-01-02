@@ -7,9 +7,13 @@ a change, run by run, and a person who concludes. Forge reads the result: a gain
   goal    before / after: the CHANGE that was promised (the estimate of Forge); one side only: the value to reach (the amount of a
           gain is already a change, so it is measured on one side);
   figures plain means and ranges. « Passed » when the change reaches `share` % of the promise, or simply goes the right way when
-          nothing was promised. Ranges that overlap are said: a few runs do not make a certainty;
+          nothing was promised. Ranges that overlap are said: a few runs do not make a certainty. Hours and delays are always measured on both
+          sides: without the « before », nothing is proven;
   close   the verdict counts (Verification, Forge) once a person has concluded; reopening takes it back.
 """
+import datetime as dt
+import math
+
 from core import audit, db, edits, permissions
 from core.errors import ApiError
 
@@ -26,6 +30,8 @@ KINDS = {"process": ("processes", "process_id", "Heures d'un processus", "h", "d
          "option": ("options", "option_id", "Bonnes réponses d'un modèle", "%", "up", "TST-PRO-01", 1, 0, 100)}
 SIDES = {"before": "Avant", "after": "Après"}
 MAX_SAMPLES = 400
+TIMED = ("h", "jours")  # the units of Forge: « before » is never optional there, and no run takes less than nothing
+SMALLEST = 0.000001  # a promise below this is a slip of the keyboard, and dividing by it says nothing
 
 MIGRATION = """
     -- 0.2.0 (D-F-019): the real gain, run by run. One column per kind of artefact of Forge, so that backups follow the links.
@@ -78,6 +84,14 @@ def _side(values):
             "high": max(values) if values else None}
 
 
+def _reach(value, goal, up=False):
+    """% of the promise, rounded to the side of « not yet »: 69.6 % is not 70 %. None without a promise one can divide by."""
+    if not goal or abs(goal) < SMALLEST:
+        return None
+    share = round(100 * value / goal, 6)
+    return math.ceil(share) if up else math.floor(share)
+
+
 def figures(m, samples):
     """{before, after, ready, change, percent, reach, overlap, verdict}: verdict todo | passed | failed. A change is positive when
     things get better, whatever the direction."""
@@ -91,7 +105,7 @@ def figures(m, samples):
     if not m["compare"]:
         if m["goal"] is None:
             return out
-        out["reach"] = round(100 * a["mean"] / m["goal"]) if m["goal"] else None
+        out["reach"] = _reach(a["mean"], m["goal"], up=down)
         if ready:  # a cost must stay under its value; a gain may miss it by what `share` allows
             out["verdict"] = "passed" if (a["mean"] <= m["goal"] if down else a["mean"] >= m["goal"] * m["share"] / 100.0) else "failed"
         return out
@@ -99,15 +113,24 @@ def figures(m, samples):
     change = sign * (b["mean"] - a["mean"])
     out.update(change=round(change, 4), percent=round(100 * change / abs(b["mean"]), 1) if b["mean"] else None,
                overlap=a["high"] >= b["low"] if down else a["low"] <= b["high"])
-    if m["goal"]:
-        out["reach"] = round(100 * change / m["goal"])
+    out["reach"] = _reach(change, m["goal"])
     if ready:
         enough = out["reach"] >= m["share"] if out["reach"] is not None else change > 0
         out["verdict"] = "passed" if enough else "failed"
     return out
 
 
+def backwards(m, samples):
+    """A run « after » dated before a run « before »: a date, or a side, is probably wrong."""
+    before, after = ([s["date"] for s in samples if s["side"] == side] for side in SIDES)
+    return bool(m["compare"] and before and after and min(after) < max(before))
+
+
 # ---------------------------------------------------------------- reading
+def _timed(kind):
+    return KINDS.get(kind, ("",) * 4)[3] in TIMED
+
+
 def code(m):
     return "ME-{}".format(m["number"])
 
@@ -123,6 +146,8 @@ def rows(conn, pid):
         m["code"] = code(m)
         m["samples"] = samples.get(m["id"], [])
         m["figures"] = figures(m, m["samples"])
+        m["backwards"] = backwards(m, m["samples"])
+        m["timed"] = _timed(m["kind"])
         m["target_id"] = m[KINDS[m["kind"]][1]] if m["kind"] in KINDS else None
         m["state"] = "closed" if m["closed_at"] else "open"
     return out
@@ -133,11 +158,11 @@ def by_target(conn, pid):
     out = {}
     for m in rows(conn, pid):
         key = (m["kind"], m["target_id"])
-        if KINDS.get(m["kind"], ("",) * 4)[3] in ("h", "jours") and m["unit"] != KINDS[m["kind"]][3]:
+        if _timed(m["kind"]) and m["unit"] != KINDS[m["kind"]][3]:
             continue  # FGA-13: minutes are not read as hours; such a measure dates from before the unit was fixed
         if m["target_id"] and (key not in out or m["state"] == "closed" or out[key]["state"] == "open"):
             f = m["figures"]
-            out[key] = {"code": m["code"], "state": m["state"], "verdict": m["verdict"] or f["verdict"], "before": f["before"]["mean"], "after": f["after"]["mean"],
+            out[key] = {"code": m["code"], "proves": bool(m["compare"] or not m["timed"]), "state": m["state"], "verdict": m["verdict"] or f["verdict"], "before": f["before"]["mean"], "after": f["after"]["mean"],
                         "runs": [f["before"]["n"], f["after"]["n"]], "need": m["need"], "compare": m["compare"], "change": f["change"], "unit": m["unit"],
                         "test_id": m["test_id"], "at": m["closed_at"]}
     return out
@@ -219,7 +244,7 @@ def _number(value, label, whole=False, lo=None, hi=None, empty=True):
 def _fields(ctx, pid, body, current=None):
     out = {}
     fixed = KINDS.get((current or {}).get("kind"), ("",) * 4)[3]
-    if fixed in ("h", "jours") and "unit" in body and str(body["unit"] or "").strip() not in (fixed, current["unit"]):
+    if fixed in TIMED and "unit" in body and str(body["unit"] or "").strip() not in (fixed, current["unit"]):
         raise ApiError(400, "Unité « {} » refusée : Forge lit cette mesure en {}. Correctif : gardez « {} » et convertissez vos valeurs (30 min = 0,5 h).".format(
             str(body["unit"])[:20], "heures" if fixed == "h" else "jours", fixed))
     for name, limit in (("title", 200), ("unit", 30), ("notes", 2000)):
@@ -236,12 +261,17 @@ def _fields(ctx, pid, body, current=None):
         out["direction"] = body["direction"]
     if "compare" in body:
         out["compare"] = 1 if body["compare"] in (True, 1, "1") else 0
+        if fixed in TIMED and not out["compare"] and (current or {}).get("compare", 1):
+            raise ApiError(400, "« Une seule valeur » refusée pour des {} : sans l'avant, rien n'est prouvé. Correctif : gardez « Avant et après », et refaites d'anciens cas si le travail a déjà changé.".format(
+                "heures" if fixed == "h" else "délais"))
     if "need" in body:
         out["need"] = _number(body["need"], "Mesures de chaque côté", True, 1, 100, False)
     if "share" in body:
         out["share"] = _number(body["share"], "Part du gain attendu (%)", True, 1, 100, False)
     if "goal" in body:
         out["goal"] = _number(body["goal"], "Changement promis" if out.get("compare", (current or {}).get("compare", 1)) else "Valeur à atteindre")
+        if out["goal"] and abs(out["goal"]) < SMALLEST:
+            raise ApiError(400, "Promesse {} : trop petite pour être mesurée. Correctif : au moins 0,000001, ou laissez le champ vide.".format(str(body["goal"])[:20]))
     if "test_id" in body:
         test = str(body["test_id"] or "").strip().upper()
         if test and test not in catalog.known_tests(ctx.conn, pid):
@@ -303,7 +333,7 @@ def api_create(ctx):
     known = catalog.known_tests(ctx.conn, pid)
     values = {"title": title[:200], "unit": unit, "direction": way, "goal": goal, "need": KINDS[kind][6], "compare": KINDS[kind][7], "share": KINDS[kind][8],
               "test_id": KINDS[kind][5] if KINDS[kind][5] in known else "", "notes": ""}
-    values.update(_fields(ctx, pid, {k: v for k, v in ctx.body.items() if k not in ("kind", "target")}, values))
+    values.update(_fields(ctx, pid, {k: v for k, v in ctx.body.items() if k not in ("kind", "target")}, dict(values, kind=kind)))
     number = ctx.conn.execute("SELECT COALESCE(MAX(number), 0) + 1 FROM testing_measures WHERE project_id = ?", (pid,)).fetchone()[0]
     now = db.utc_now()
     values.update({"project_id": pid, "number": number, "kind": kind, KINDS[kind][1]: target_id, "created_by": ctx.user["id"], "created_at": now, "updated_at": now})
@@ -328,6 +358,13 @@ def api_update(ctx):
     return {"ok": True}
 
 
+def _bounds(m):
+    """(lowest, highest) value a run can have: no work takes less than nothing, and right answers stop at 100 %."""
+    if _timed(m["kind"]):
+        return 0, None
+    return (0, 100) if m["kind"] == "option" and m["unit"] == "%" else (None, None)
+
+
 def api_sample(ctx):
     """POST /measures/ME-n/samples {side, date, value, label}"""
     from modules.headframe.crud import Col, _date
@@ -337,8 +374,10 @@ def api_sample(ctx):
     side = str(ctx.body.get("side") or "")
     if side not in SIDES or (side == "before" and not m["compare"]):
         raise ApiError(400, "Côté « {} » inconnu. Correctif : before (avant) ou after (après).".format(side[:20]))
-    value = _number(ctx.body.get("value"), "Valeur mesurée", False, None, None, False)
+    value = _number(ctx.body.get("value"), "Valeur mesurée", False, *_bounds(m), False)
     date = _date(Col("Date", "date", required=True), ctx.body.get("date"))
+    if date > (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=14)).date().isoformat():  # today, wherever the person is
+        raise ApiError(400, "Date {} : elle est dans le futur. Correctif : donnez le jour où la valeur a été mesurée.".format(date))
     label = " ".join(str(ctx.body.get("label") or "").split())[:200]
     if len(m["samples"]) >= MAX_SAMPLES:
         raise ApiError(409, "{} : {} mesures au maximum. Correctif : concluez, puis ouvrez une nouvelle mesure.".format(m["code"], MAX_SAMPLES))
@@ -370,6 +409,8 @@ def api_state(ctx):
         return {"ok": True}
     _open(m)
     f = m["figures"]
+    if m["timed"] and not m["compare"]:  # opened before both sides were asked for
+        raise ApiError(409, "{} n'a qu'un côté : sans l'avant, rien n'est prouvé. Correctif : dans « Réglages de la mesure », choisissez « Avant et après » et revoyez le changement promis.".format(m["code"]))
     if f["verdict"] == "todo":
         raise ApiError(409, "{} n'est pas prête : {}. Correctif : ajoutez les mesures qui manquent.".format(m["code"], lacking(m)))
     conclusion = str(ctx.body.get("conclusion") or "").strip()[:1000]

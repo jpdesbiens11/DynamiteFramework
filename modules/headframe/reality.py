@@ -29,6 +29,20 @@ def closed(proof):
     return bool(proof) and proof["state"] == "closed"
 
 
+def about(data, e):
+    """Every measure of Testing that says something of a step: its hours, those of its process and of its activities, the delay of its process, the money of
+    its gains."""
+    process = next(p for p in data["processes"] if p["id"] == e["process_id"])
+    acts = [a for a in data["activities"] if a["step_id"] == e["id"]]
+    found = [r["proof"] for r in [e, process] + acts] + [process["lead_proof"]] + [g["proof"] for g in data["gains"] if g["step_id"] == e["id"]]
+    return [m for m in found if m]
+
+
+def settles(proof):
+    """Concluded, and it proves something: hours and delays need their « before »; an amount of money is already a change."""
+    return closed(proof) and proof["proves"]
+
+
 def change(item):
     """What its concluded measure found, before less after; None while nobody concluded, or when only one side was measured."""
     return item["proof"]["change"] if closed(item["proof"]) else None

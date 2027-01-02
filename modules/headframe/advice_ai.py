@@ -1,6 +1,6 @@
 """« Conseils » about the AI itself (0.2.0): where it helps, what it costs, who learns, what is proven, what is shown to the management.
 Same lines as advice.py (which calls build() with its own `say`), same rule: what is missing, and one click to the place."""
-from . import costs, keeps, labels as L
+from . import costs, keeps, labels as L, reality
 
 
 def _codes(rows, limit=5):
@@ -98,24 +98,19 @@ def _trainings(d, say, waves):
         say("tip", "training", "{} : terminée, mais tout le monde ne fait pas encore l'étape sans aide.".format(_codes(short)), short[0]["code"])
 
 
-def _measured(d, e):
-    """The measures of Testing that say something of this step: its own, its process's, its activities'."""
-    process = next(p for p in d["processes"] if p["id"] == e["process_id"])
-    return [r["proof"] for r in [e, process] + [a for a in d["activities"] if a["step_id"] == e["id"]] if r["proof"]]
-
-
 def _proof(d, say, waves):
     steps, late = {e["id"]: e for e in d["steps"]}, []
     for w in d["waves"]:
         mine = [steps[i] for i in w["steps"]]
         if w["status"] == "done":
-            blind = [e for e in mine if not any(p["state"] == "closed" for p in _measured(d, e))]
+            blind = [e for e in mine if not any(map(reality.settles, reality.about(d, e)))]
             if blind:
                 say("do", "rollout", "{} : la vague est terminée, mais aucun gain n'est prouvé. Concluez la mesure dans Testing.".format(_codes(blind)), blind[0]["code"], phase="handover")
             continue
-        late += [e for e in mine if not any(p["runs"][0] or p["state"] == "closed" for p in _measured(d, e))]
+        late += [e for e in mine if not any(m["runs"][0] or reality.settles(m) for m in reality.about(d, e))]
     if late:
         say("do", "rollout", "{} : chronométrez avant de changer. Après, il sera trop tard.".format(_codes(late)), late[0]["code"], phase="survey")
-    below = [r["proof"]["code"] for table in ("processes", "steps", "activities", "gains") for r in d[table] if r["proof"] and r["proof"]["state"] == "closed" and r["proof"]["verdict"] == "failed"]
+    found = [r["proof"] for table in ("processes", "steps", "activities", "gains") for r in d[table]] + [p["lead_proof"] for p in d["processes"]]
+    below = [m["code"] for m in found if reality.closed(m) and m["verdict"] == "failed"]
     if below:
         say("stop", "gains", "{} : le gain mesuré reste sous la promesse. Corrigez l'étape ou l'estimation avant d'étendre.".format(", ".join(below[:5])))

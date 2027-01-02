@@ -37,7 +37,7 @@
     if (before === null && after === null) return el("td", { class: "hf-time" }, el("span", { class: "hf-missing" }, "heures à noter"));
     return el("td", { class: "hf-time" }, before !== null && after !== null && before > 0 ? H.split(before, after) : null, el("span", { class: "nowrap" }, show(before) + " → " + show(after) + " h"), " ",
       before === null || after === null ? null : el("strong", { class: "nowrap" }, H.signed(after - before) + " h"),
-      a.real === null ? null : el("div", null, H.stamp(a.proof && a.proof.state === "closed" ? "proven" : "measured", el("b", null, H.num(a.real) + " h"))));
+      a.real === null ? null : el("div", null, H.stamp(a.proof && a.proof.state === "closed" && a.proof.proves ? "proven" : "measured", el("b", null, H.num(a.real) + " h"))));
   }
 
   function table(ui, steps) {
