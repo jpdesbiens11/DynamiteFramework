@@ -111,6 +111,27 @@ class AnswerTest(unittest.TestCase):
         self.send(pack(files), "?mode=apply&confirm=" + line["id"])
         self.assertEqual([GREEN], self.page("Schéma")[2])
 
+    def test_a_page_that_speaks_of_a_concept_sheet_stays_a_page(self):
+        text = [{"type": "paragraph", "content": [{"type": "text", "text": "Nous comparons."}]},
+                {"type": "heading", "level": 2, "content": [{"type": "text", "text": "CB-1.1 — Cartouche céramique"}]}]
+        self.admin.post(self.pages, {"title": "Comparaison", "body": {"type": "doc", "content": text}})
+        files = self.exported()
+        out = self.send(pack(files))
+        self.assertEqual([], out["sheets"])
+        self.assertIn(("Comparaison", "same"), {(e["label"], e["kind"]) for e in out["entries"]})
+        path = next(p for p in files if "Comparaison" in p)
+        files[path] += "\nConclusion ajoutée.\n".encode()
+        line = next(e for e in self.send(pack(files))["entries"] if e["label"] == "Comparaison")
+        self.assertEqual("update", line["kind"])
+        self.send(pack(files), "?mode=apply&confirm=" + line["id"])
+        version, blocks, _images = self.page("Comparaison")
+        self.assertEqual(2, version)
+        self.assertIn("Conclusion ajoutée.", json.dumps(blocks, ensure_ascii=False))
+
+    def test_the_cards_of_an_assistant_are_still_read(self):
+        out = self.send(pack({"feuilles.md": "## CB-1.1 — Cartouche céramique\n\nPrincipe.\n"}))
+        self.assertEqual(["CB-1.1"], [s["code"] for s in out["sheets"]])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -7,7 +7,8 @@ The answer may be a .zip with any mix of
   - data/<section>.json (lists), or one JSON object {"tests": [...], "pages": [...], "sheets": [...], "traductions": {...}};
   - wiki pages: pages/*.md (Markdown with its header), *.docx (Word: headings, lists, tables, pictures) or *.html, at any depth:
     a sub-folder holds the sub-pages of the page whose code (or name) it bears; data/pages.json may give their parent / title;
-  - concept sheets: data/sheets.json, cards in .md (« ## CB-3.2 — … »), and pictures / PDF named by their code (CB-3.2_croquis.png);
+  - concept sheets: data/sheets.json, cards in .md outside pages/, without header (« ## CB-3.2 — … »), and pictures / PDF
+    named by their code (CB-3.2_croquis.png);
   - the pictures and PDF (PNG, JPEG, GIF, WebP, PDF) the pages and sheets use;
   - the English of the texts (traductions_EN.json: {"texte français": "English text"}) for the FR | EN switch;
   - a .txt / .md holding the JSON block of the answer.
@@ -178,7 +179,8 @@ def read_zip(data, key):
                 _merge(pack, got, path)
         elif ext in PAGE_TEXT:
             text = body.decode("utf-8-sig", "replace")
-            if CARD.search(text):  # concept cards (« ## CB-3.2 — … »), not a page
+            if CARD.search(text) and not FRONT.match(text) and not path.lower().startswith("pages/"):
+                # concept cards (« ## CB-3.2 — … »); a page of the wiki may have such a title too: it has its header, or is in pages/
                 pack["cards"] += parse_cards(text)
             elif "/" not in path and _answer_in(text, pack):
                 continue
