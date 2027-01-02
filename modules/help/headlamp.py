@@ -216,18 +216,20 @@ def api_status(ctx):
     role = permissions.project_role(ctx.conn, ctx.user, pid)
     rows = ctx.conn.execute(
         "SELECT i.number, i.title, s.name AS status FROM agile_issues i JOIN agile_statuses s ON s.id = i.status_id "
-        "WHERE i.project_id = ? AND i.title LIKE 'Étape %' ORDER BY i.number", (pid,)).fetchall()
+        "WHERE i.project_id = ? ORDER BY i.number", (pid,)).fetchall()
     from .tour import step_tickets
     by_chapter = {chapter: {"key": t["key"], "number": t["number"]} for chapter, t in step_tickets(ctx.conn, pid).items()}
     steps = {}
     for r in rows:
+        if not r["title"].startswith("Étape "):
+            continue
         try:
             n = int(r["title"].split(" ")[1])
         except (IndexError, ValueError):
             continue
         steps[n] = {"key": "{}-{}".format(KEY, r["number"]), "number": r["number"], "status": r["status"]}
     for chapter, t in by_chapter.items():  # 0.47.0: the Help screen finds the exercise by chapter, whatever its number
-        t["status"] = next((s["status"] for s in steps.values() if s["number"] == t["number"]), "")
+        t["status"] = next((r["status"] for r in rows if r["number"] == t["number"]), "")
     from . import module_docs_pages  # 0.60.45 (D-O-054): the module documentation pages, for the Help screen
     return {"project": {"id": pid, "key": KEY, "name": NAME}, "role": role, "member": role is not None, "steps": steps,
             "by_chapter": by_chapter, "docs": module_docs_pages.ids(ctx.conn)}
