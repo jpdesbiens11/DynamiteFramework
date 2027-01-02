@@ -55,6 +55,11 @@ def judged(criterion, today):
     return {"criterion": criterion, "criterion_changed": None not in (criterion, today) and criterion != today}
 
 
+def unsupported(r, filed):
+    """Whether a result that needs an evidence has none among the files of its plan (`filed`: their ids)."""
+    return r["result"] in NEEDS_EVIDENCE and not (set(json.loads(r["evidence"] or "[]")) & filed)
+
+
 def public(conn, row, config=None):
     """Bundles (with their results) and evidence of a plan, for the plan screen."""
     from . import evidence
@@ -88,7 +93,7 @@ def close_blockers(conn, row):
                 continue
             if r["result"] in NEEDS_NOTE and not r["note"].strip():
                 out.append("Bundle {}, {} : « {} » demande une justification.".format(b["proto"], t, RESULTS[r["result"]]))
-            if r["result"] in NEEDS_EVIDENCE and not (set(json.loads(r["evidence"] or "[]")) & known):
+            if unsupported(r, known):
                 out.append("Bundle {}, {} : aucune preuve liée.".format(b["proto"], t))
     return out
 

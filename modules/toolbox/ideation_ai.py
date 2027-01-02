@@ -21,6 +21,8 @@ from core import audit, db, permissions, validate
 from core.errors import ApiError
 from core.terms import RULE_FR
 
+from . import ideation_bw
+
 MAX_TEXT = 300_000
 MAX_NEW = 12
 KINDS = {"move": "Change de groupe", "same": "Déjà dans ce groupe", "new": "Nouveau post-it (IA)", "refused": "Refusé"}
@@ -42,11 +44,24 @@ def _ideas(conn, sid):
         "FROM tools_ideas i WHERE i.session_id = ? ORDER BY i.id", (sid,))]
 
 
+def _in_rounds(row):
+    """A brainwriting whose rounds run: each person writes without reading the others, so no text gathers the ideas yet."""
+    return row["method"] == "brainwriting" and ideation_bw.clock(row)["phase"] == "running"
+
+
+def _readable(row):
+    if _in_rounds(row):
+        raise ApiError(409, "Séance « {} » : les tours sont en cours, les idées de chacun restent cachées. Correctif : attendez la fin "
+                            "des tours, ou demandez à l'animateur de passer à la revue.".format(row["title"]))
+
+
 def board(conn, pid, sid):
     """{title, text} of a session's post-its, by group -- read by the « ↔ IA » prompts of Forge and Diamond; None when it is not in this Space."""
     row = conn.execute("SELECT * FROM tools_ideation WHERE id = ? AND project_id = ?", (sid, pid)).fetchone()
     if row is None:
         return None
+    if _in_rounds(row):
+        return {"title": row["title"], "text": "(tours en cours : les post-it se lisent à la revue)"}
     groups = {}
     for i in _ideas(conn, sid):
         groups.setdefault(i["tag"] or "Sans groupe", []).append(i)
@@ -59,6 +74,7 @@ def board(conn, pid, sid):
 
 def api_prompt(ctx):
     pid, row = _session(ctx, "reader")
+    _readable(row)
     ideas = _ideas(ctx.conn, row["id"])
     if not ideas:
         raise ApiError(409, "Aucun post-it sur le tableau. Correctif : écrivez ou dictez d'abord les idées de l'équipe.")
@@ -144,6 +160,7 @@ def api_import(ctx):
     pid, row = _session(ctx, "editor")
     if row["status"] == "closed":
         raise ApiError(409, "Séance close : lecture seule. Correctif : « Rouvrir » la séance.")
+    _readable(row)  # the preview shows the text of each post-it
     entries, left = plan(ctx.conn, row["id"], _read(ctx.body.get("file")))
     public = [{k: v for k, v in e.items() if not k.startswith("_")} for e in entries]
     counts = {k: sum(1 for e in entries if e["kind"] == k) for k in KINDS}

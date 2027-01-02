@@ -108,11 +108,11 @@ def _row(conn, pid, test_id):
     return row
 
 
-def _visible_requirements(conn, user, pid=None):
+def _visible_requirements(conn, user, pid=None, own=False):
     """{test_id: [{key, title, status, external_id}]} for the requirements of the Space (D-B-097: its own base), or
-    of every Space the user sees for the reference catalogue."""
+    of every Space the user sees for the reference catalogue (`own`: of that Space only, also there)."""
     projects = {p["id"]: p["key"] for p in permissions.visible_projects(conn, user)}
-    if pid is not None and pid != catalog.project_id(conn):
+    if pid is not None and (own or pid != catalog.project_id(conn)):
         projects = {k: v for k, v in projects.items() if k == pid}
     out = {}
     if not projects:

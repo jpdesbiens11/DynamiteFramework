@@ -20,6 +20,11 @@ BULLET_NUM = "190"  # bullet list of the template (numbering.xml)
 _BAD = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f]")
 
 LIMITS = {"title": 160, "docno": 40, "rev": 10, "subject": 80, "doctype": 60, "prepared": 80}
+LABELS = {"title": "Titre", "docno": "Numéro", "rev": "Révision", "subject": "Sujet", "doctype": "Type", "prepared": "Auteur"}
+
+
+class Xml(str):
+    """WordprocessingML built by this module; any other string is a text, to be escaped, even one that starts with « <w:p »."""
 
 
 def _x(text):
@@ -49,7 +54,7 @@ def para(content, style=None, keep_next=False, align=None, bullet=False, space_a
         ppr += '<w:spacing w:after="{}"/>'.format(space_after)
     if align:
         ppr += '<w:jc w:val="{}"/>'.format(align)
-    return "<w:p>{}{}</w:p>".format("<w:pPr>{}</w:pPr>".format(ppr) if ppr else "", "".join(runs))
+    return Xml("<w:p>{}{}</w:p>".format("<w:pPr>{}</w:pPr>".format(ppr) if ppr else "", "".join(runs)))
 
 
 def heading(level, text):
@@ -57,14 +62,14 @@ def heading(level, text):
 
 
 def bullets(items, style="Paragraphedeliste"):
-    return "".join(para(i if isinstance(i, list) else [run(i)], style=style, bullet=True) for i in items)
+    return Xml("".join(para(i if isinstance(i, list) else [run(i)], style=style, bullet=True) for i in items))
 
 
 def _cell(content, width, fill=None, bold=False, borders=True):
     paras = content if isinstance(content, list) else [content]
     xml = []
     for p in paras:
-        if isinstance(p, str) and p.startswith("<w:p"):
+        if isinstance(p, Xml):
             xml.append(p)
         else:
             xml.append(para([run(p, bold=bold)], space_after=0, align="left"))
@@ -106,7 +111,7 @@ def cb_item(item_id, kind, title, attributes, description, rationale=(), upstrea
                    sum(widths), "".join('<w:gridCol w:w="{}"/>'.format(w) for w in widths), cells))
     out.append(para("", style="CBdescription"))
     for block in description:
-        out.append(block if block.startswith("<w:") else para([run(block)], style="CBdescription"))
+        out.append(block if isinstance(block, Xml) else para([run(block)], style="CBdescription"))
     if rationale:
         out.append(para("", style="CBdescription"))
         out += [para([run(r)], style="CBRationale") for r in rationale if r]
@@ -129,11 +134,17 @@ def revision_table(rev, reason, name, date):
 
 
 def meta_from_query(query, defaults):
+    """The fields of the cover. What the person typed (query) is refused when it is too long; what the tool fills in by itself
+    (defaults: the name of a Space, the title of a plan...) is cut with « … », so that the document always comes out."""
     meta = {}
     for key, limit in LIMITS.items():
-        value = str(query.get(key) or defaults.get(key, "")).strip()
+        value = str(query.get(key) or "").strip()
         if len(value) > limit:
-            raise ApiError(400, "Champ « {} » du document : {} caractères au maximum.".format(key, limit))
+            raise ApiError(400, "{} du document « {}… » : {} caractères. Correctif : {} au maximum.".format(
+                LABELS[key], value[:30], len(value), limit))
+        value = value or str(defaults.get(key) or "").strip()
+        if len(value) > limit:
+            value = value[:limit - 1].rstrip() + "…"
         meta[key] = value
     meta["lang"] = "en" if query.get("lang", defaults.get("lang", "en")) == "en" else "fr"
     return meta

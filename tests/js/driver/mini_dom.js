@@ -48,6 +48,7 @@ class N extends Target {
   }
   remove() { if (this.parentNode) this.parentNode.removeChild(this); }
   append(...list) { list.forEach((n) => { const node = n instanceof N ? n : new Text(String(n)); node.remove(); node.parentNode = this; this.childNodes.push(node); }); moved(); }
+  prepend(node) { node.remove(); node.parentNode = this; this.childNodes.unshift(node); moved(); }
   replaceChildren(...list) { while (this.firstChild) this.removeChild(this.firstChild); this.append(...list); }
   get textContent() { return this.nodeType === 3 ? this.nodeValue : this.childNodes.map((n) => n.textContent).join(""); }
   set textContent(v) { this.replaceChildren(...(v === "" ? [] : [v])); }
@@ -82,7 +83,7 @@ class Element extends N {
   set value(v) { this.typed = this.tagName === "SELECT" && !this.options.some((o) => o.getAttribute("value") === v) ? "" : String(v); }
   matches(what) {
     return what.split(",").map((s) => s.trim()).some((s) => {
-      const m = s.match(/^([a-z]*)((?:\.[\w-]+)*)((?:\[[^\]]+\])*)((?:\.[\w-]+)*)$/);
+      const m = s.match(/^([a-z]*[1-6]?)((?:\.[\w-]+)*)((?:\[[^\]]+\])*)((?:\.[\w-]+)*)$/);
       if (!m) throw new Error("mini_dom: selector not read: " + s);
       return (!m[1] || this.tagName === m[1].toUpperCase()) && (m[2] + m[4]).split(".").filter(Boolean).every((c) => this.classList.contains(c))
         && (m[3].match(/\[[^\]]+\]/g) || []).every((a) => { const [k, v] = a.slice(1, -1).split("="); return this.hasAttribute(k) && (v === undefined || this.getAttribute(k) === v.replace(/"/g, "")); });
@@ -106,6 +107,7 @@ const document = new N(9), window = new Target();
 const page = { document, window, console, setTimeout, clearTimeout, setInterval, clearInterval, Node: N, Event: Ev, CustomEvent: Ev, NodeFilter: { SHOW_TEXT: 4 },
   MutationObserver: class { constructor(run) { this.run = run; } observe() { watchers.add(this); } disconnect() { watchers.delete(this); } } };
 document.createElement = (tag) => new Element(tag);
+document.createElementNS = (_ns, tag) => new Element(tag);
 document.createRange = () => new Range();
 document.createTreeWalker = (root) => { const list = root.all().filter((n) => n.nodeType === 3); return { nextNode: () => list.shift() || null }; };
 document.documentElement = new Element("html"); document.body = new Element("body"); document.activeElement = document.body;

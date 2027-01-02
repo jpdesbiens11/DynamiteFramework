@@ -98,13 +98,22 @@
     const keep = () => Object.assign(state, { kind: kind.value, priority: priority.value, description: description.value });
 
     let close = null;
+    const send = el("button", { type: "submit", class: "btn btn-primary" }, "Envoyer");
+    /* created already (state.made), its picture refused: the next try sends the picture alone, never a second observation */
+    const lock = () => { kind.disabled = priority.disabled = description.disabled = !!state.made; };
+    lock();
     async function submit(ev) {
       ev.preventDefault();
+      if (send.disabled) return;
       keep();
       if (!state.description.trim()) { toast("Décrivez l'observation avant d'envoyer.", "error"); description.focus(); return; }
+      send.disabled = true;
       try {
-        const made = (await api.post("/api/ui-audit", { kind: state.kind, priority: state.priority, module: state.tool,
-          page_url: state.url, page_title: state.title, description: state.description })).item;
+        if (!state.made) {
+          state.made = (await api.post("/api/ui-audit", { kind: state.kind, priority: state.priority, module: state.tool,
+            page_url: state.url, page_title: state.title, description: state.description })).item;
+        }
+        const made = state.made;
         if (state.shot) {
           const blob = state.shot.blob;
           const file = blob instanceof File ? blob : new File([blob], "capture.png", { type: blob.type || "image/png" });
@@ -115,7 +124,11 @@
         toast("Observation #" + made.id + " enregistrée. Merci !", "success");
         if (DA.audit.refreshCount) DA.audit.refreshCount();
         if (location.hash.startsWith("#/audit")) window.dispatchEvent(new HashChangeEvent("hashchange"));
-      } catch (err) { toast(err.message, "error"); }
+      } catch (err) {
+        toast((state.made ? "Observation #" + state.made.id + " enregistrée, sans sa capture : " : "") + err.message, "error");
+        lock();
+        send.disabled = false;
+      }
     }
 
     const body = el("form", { class: "form au-form", onsubmit: submit },
@@ -131,7 +144,7 @@
         el("a", { href: "#/audit", onclick: () => close() }, "Voir toutes les observations"),
         el("span", { class: "au-spacer" }),
         el("button", { type: "button", class: "btn", onclick: () => close() }, "Annuler"),
-        el("button", { type: "submit", class: "btn btn-primary" }, "Envoyer")));
+        send));
     close = modal("Audit de l'interface", body);
     const dialog = body.closest(".modal");
     if (dialog) dialog.classList.add("au-modal");

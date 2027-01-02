@@ -262,12 +262,10 @@
       menuItem("Training", () => { location.hash = "#/training"; }),  // D-A-045
       reviewsOn() && session.team && session.team.size ? menuItem(DA.teamLabel(session.team), () => { location.hash = "#/team"; }) : null,  // D-B-112
       manages ? menuItem(t("menu.members"), () => { location.hash = "#/members"; }) : null,
-      el("hr"),
       el("hr"),  // 0.60.48 (D-O-057): the themes are in Paramètres only
       guest ? null : menuItem(t("menu.password"), openPasswordDialog),
       guest || !DA.accountMail ? null : menuItem(t("menu.email"), DA.accountMail.open),  // 0.60.73 (D-O-079)
       menuItem(t("menu.about"), showAbout),
-      menuItem("Découvrir la plateforme (vitrine)", () => { window.open("/apps/vitrine/index.html", "_blank", "noopener"); }),  // D-B-087
       el("hr"),
       menuItem(t("menu.logout"), logout));
     const trigger = el("button", {
@@ -426,20 +424,25 @@
 
   async function logout() {
     if (!DA.unsaved.ask()) return;
-    try { await api.post("/api/logout"); } catch (err) { /* already logged out */ }
+    try { await api.post("/api/logout"); } catch (err) {  // 401: already signed out; anything else may leave the session open here
+      if (err.status !== 401) { toast("Déconnexion non confirmée : votre session est peut-être encore ouverte sur ce poste. "
+        + "Correctif : cliquez de nouveau « Se déconnecter » avant de partir.", "error"); return; }
+    }
+    turn += 1;  // a page still on its way is not drawn over the sign-in form
     session.user = null; DA.setCsrf(null); DA.applyPolicy({}, null); showLogin();
   }
 
   /* ---------------- Router ---------------- */
+  let turn = 0;  // the last click wins: an answer that comes back after a newer click draws nothing
   async function route() {  // 0.60.23: same tab and Space (#/module/KEY): the page stays where it was (scrollkeep.js)
     const moved = DA.movedAddress(location.hash);
     if (moved) { location.replace(moved); return; }  // 0.5.0 (D-F-034): the new address calls the router again
-    const hold = DA.placeHold(location.hash);
-    try { await routeTo(); } finally {
-      DA.releaseScroll(hold);
+    const hold = DA.placeHold(location.hash), mine = ++turn, late = () => mine !== turn;
+    try { await routeTo(late); } finally {
+      if (!late()) DA.releaseScroll(hold);
       if (session.user && session.modules) DA.prefetchModuleAssets(session.modules);  // D-O-107: the other tabs, when idle
     } }
-  async function routeTo() {
+  async function routeTo(late) {
     closeMenus();
     if (!session.user) { if (!DA.over.on()) showLogin(); return; }
     if (session.user.must_change_password) { showForcedPasswordChange(); return; }
@@ -454,9 +457,10 @@
       return;
     }
     try {
-      applyMe(await api.get("/api/me"));
+      const me = await api.get("/api/me"); if (late()) return;
+      applyMe(me);
     } catch (err) {
-      if (err.status === 401) return;  // onUnauthorized already showed the login
+      if (late() || err.status === 401) return;  // onUnauthorized already showed the login
       toast(err.message, "error");
     }
     session.projects = visibleProjects(parts[0]);
@@ -465,6 +469,7 @@
       return;
     }
     await DA.loadModuleAssets(session.modules, parts[0]);  // 0.60.100 (D-O-107): this module and what it requires
+    if (late()) return;
     const mod = session.modules.find((m) => m.key === parts[0] && m.available);
     if (mod && DA.views[mod.key]) {
       await DA.views[mod.key](renderShell(mod.placement === "tools" ? "tools" : mod.key), parts.slice(1));  // D-B-065

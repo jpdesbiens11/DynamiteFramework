@@ -161,7 +161,7 @@
       + "dans « Test Procedure » ; chaque sujet a sa procédure (wiki de référence, DEMO).", [
       hub ? el("a", { class: "btn btn-small", href: T.pageHref(hub) }, "Procedures (wiki)") : null,
       data.can_edit ? el("button", { type: "button", class: "btn btn-small btn-primary", onclick: () => openCreate(data, subject) }, "Nouveau Test") : null,
-      exportBtn, wordBtn, planBtn, data.can_edit ? importButton(reload) : null,
+      exportBtn, wordBtn, data.can_edit ? planBtn : null, data.can_edit ? importButton(reload) : null,
       el("a", { class: "btn btn-small", href: T.href("lists") }, "Listes (équipements, lieux, fonctions)")]));
 
     const opt = (pairs, empty) => [el("option", { value: "" }, empty)].concat(pairs.map(([v, l]) => el("option", { value: v }, l)));

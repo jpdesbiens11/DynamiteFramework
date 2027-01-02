@@ -60,7 +60,7 @@
       el("p", { class: "muted" }, "Les personnes qui portent les tasks du plan, avec ou sans compte sur la plateforme. Le pays donne le "
         + "drapeau d'une task qui n'en a pas ; le compte lié suit la task (status, avancement, note). Un nom de la colonne Owner d'un "
         + "import Excel qui n'est pas un compte s'ajoute ici tout seul.")),
-    add,
+    add || "",  // append() writes a null as the word « null »
     data.people.length ? el("div", { class: "table-wrap" }, el("table", { class: "data ex-people" },
       el("thead", null, el("tr", null, ["Nom", "Pays", "Compte lié", "Tasks", ""].map((h) => el("th", null, h)))),
       el("tbody", null, data.people.map(row)))) : el("div", { class: "empty" }, el("p", null, "Aucun assignee pour l'instant.")),

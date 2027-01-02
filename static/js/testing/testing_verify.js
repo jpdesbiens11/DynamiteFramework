@@ -16,12 +16,15 @@
       : r.criterion ? el("span", { class: "tb-criterion" }, r.criterion) : el("span", { class: "muted" }, "aucun critère dans la fiche"),
     r.criterion_changed ? el("span", { class: "badge badge-warn", "data-new": "F0.7.5-criterion" }, CHANGED) : null];
 
+  const BARE = "sans preuve";  // a verdict that somebody recorded, with no file behind it yet
+  const bare = (r) => (r.no_evidence ? el("span", { class: "badge badge-warn" }, BARE) : null);
+
   T.executions = function (data) {
     return el("section", { "data-new": "0.60.91-test-executions" }, el("h2", null, "Exécutions (" + data.executions.length + ")"),
       el("p", null, "Verdict : ", badge(data.verdict, data.verdict_label)),
       data.executions.length ? DA.table(["Plan ou mesure", "Proto", "Résultat", "Critère appliqué", "Justification", "Date"], data.executions.map((r) => el("tr", null,
         el("td", null, el("a", { class: "ag-key", href: T.href((/^ME-/.test(r.plan) ? "measures/" : "plans/") + r.plan) }, r.plan)), el("td", null, r.proto + (r.serial ? " · " + r.serial : "")),
-        el("td", null, badge(r.result, r.result_label)), el("td", null, T.criterion(r)), el("td", null, r.note || "—"), el("td", null, DA.formatDate(r.at)))))
+        el("td", null, badge(r.result, r.result_label), " ", bare(r)), el("td", null, T.criterion(r)), el("td", null, r.note || "—"), el("td", null, DA.formatDate(r.at)))))
         : el("p", { class: "muted" }, "Pas encore exécuté : un résultat vient des bundles d'un plan de test envoyé, ou d'une mesure conclue."));
   };
 
@@ -29,8 +32,9 @@
     const data = await api.get(T.api("/api/testing/verification"));
     const summary = Object.entries(data.labels).map(([k, v]) => el("span", { class: "tv-count" }, badge(k, v), " " + data.counts[k]));
     main.append(el("div", { class: "page-head", "data-new": "0.60.91-verification" }, el("h1", null, "Vérification des requirements · " + data.space),
-      el("p", { class: "muted" }, "Une ligne par requirement qui cite des tests (« Test Procedure »). Le verdict d'un test vient du dernier résultat sur chaque "
-        + "prototype, dans les plans de test ; « Passed with derogation » reste visible ; « Abandoned » ne vérifie rien.")),
+      el("p", { class: "muted", "data-new": "F0.7.6-no-evidence" }, "Une ligne par requirement qui cite des tests (« Test Procedure »). Le verdict d'un test vient du dernier résultat sur chaque "
+        + "prototype, dans les plans de test ; « Passed with derogation » reste visible ; « Abandoned » ne vérifie rien ; « sans preuve » : "
+        + "aucun fichier n'appuie encore ce résultat.")),
       el("p", { class: "tv-summary" }, summary));
     if (!data.requirements.length) {
       main.append(el("div", { class: "empty" }, el("p", null, "Aucune requirement de ce Space ne cite encore de test.")));
@@ -40,6 +44,6 @@
       el("td", { class: "nowrap" }, el("a", { class: "ag-key", href: T.reqHref(r.key) }, r.key)), el("td", { class: "nowrap" }, r.external_id || "—"),
       el("td", null, r.title), el("td", null, badge(r.verdict, r.verdict_label)),
       el("td", null, r.tests.map((t) => el("a", { class: "tv-test", href: T.href("test/" + t.test_id), title: data.test_labels[t.verdict] },
-        badge(t.verdict, t.test_id), t.criterion_changed ? el("span", { class: "badge badge-warn" }, CHANGED) : null, " ")))))));
+        badge(t.verdict, t.test_id), t.criterion_changed ? el("span", { class: "badge badge-warn" }, CHANGED) : null, t.no_evidence ? [" ", bare(t)] : null, " ")))))));
   };
 })();
