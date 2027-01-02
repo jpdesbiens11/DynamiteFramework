@@ -125,6 +125,11 @@ def effort(task, settings):
     return float(task.get("duration_weeks") or 0) * settings["hours_per_week"]
 
 
+def borne_by(line, codes):
+    """Countries that pay a non-HR line, in equal shares: the one it names, otherwise those of its task."""
+    return [line["country"]] if line.get("country") else codes
+
+
 def _group(groups, code):
     return groups.setdefault(code, {"code": code, "tasks": 0, "hours": 0.0, "cost": 0.0, "non_hr": 0.0, "moved": 0.0, "tags": {}})
 
@@ -152,7 +157,7 @@ def summary(tasks, start, settings):
             cost += share * (rate or 0)
             unrated += share if rate is None else 0
         for x in t.get("costs") or []:  # 0.60.141 (D-O-154): non-HR per country, line by line
-            targets = [x["country"]] if x.get("country") else codes
+            targets = borne_by(x, codes)
             for code in targets:
                 g = _group(groups, code)
                 part = x["amount"] / len(targets)

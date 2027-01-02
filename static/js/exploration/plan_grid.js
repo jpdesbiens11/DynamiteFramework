@@ -103,11 +103,15 @@
     let hours = 0, cost = 0, other = 0, without = 0;
     list.forEach((t) => {
       if (!one) { hours += t.effort || 0; cost += t.cost || 0; other += t.non_hr || 0; without += t.unrated || 0; return; }
-      const n = Math.max(1, EX.list(t.country).length);
-      hours += (t.effort || 0) / n; cost += (t.effort || 0) / n * rate; other += (t.non_hr || 0) / n;
+      const codes = EX.list(t.country), n = Math.max(1, codes.length);
+      hours += (t.effort || 0) / n; cost += (t.effort || 0) / n * rate;
+      (t.costs || []).forEach((x) => {  // as the synthesis (critical.py, borne_by): the country a line names pays it alone
+        const payers = x.country ? [x.country] : codes;
+        if (payers.includes(one)) other += x.amount / payers.length;
+      });
     });
     // 0.60.140 (D-O-153): « Σ 120 h · RH 15 400 $ · non-RH 3 000 $ »
-    return el("span", { class: cls, title: one ? "Part de " + EX.countryName(data, one) + " (taux de ce pays ; non-RH partagé entre les pays de la task)"
+    return el("span", { class: cls, title: one ? "Part de " + EX.countryName(data, one) + " (taux de ce pays ; non-RH : le pays nommé sur la ligne, sinon partagé entre les pays de la task)"
       : "Effort, coût RH (taux de chaque pays) et coûts non-RH" },
     "Σ " + EX.num(hours, 0) + " h" + (cost ? " · RH " + EX.money(cost, s.currency) + (without ? " · " + EX.unrated({ unrated: without }) : "") : "") + (other ? " · non-RH " + EX.money(other, s.currency) : ""));
   }

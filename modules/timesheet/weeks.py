@@ -25,6 +25,8 @@ def monday(value=None):
             day = dt.date.fromisoformat(str(value)[:10])
         except ValueError:
             raise ApiError(400, "Date « {} » invalide. Correctif : format AAAA-MM-JJ.".format(value))
+        if not 1900 <= day.year <= 2200:  # a typing mistake: the days around the last date do not exist
+            raise ApiError(400, "Date « {} » refusée. Correctif : une année de 1900 à 2200.".format(value))
     return day - dt.timedelta(days=day.weekday())
 
 

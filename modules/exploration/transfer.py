@@ -269,12 +269,20 @@ def read_file(data, filename=""):
         for i, cell in enumerate(row[:len(mapping)]):
             key = mapping.get(i)
             if key and key not in values:
-                values[key] = str(cell or "").strip()
+                values[key] = _share(cell) if key == "progress" and isinstance(cell, xlsx.Percent) else str(cell or "").strip()
         if any(values.values()):
             rows.append((offset, values))
     if len(rows) > plan.MAX_TASKS:
         raise ApiError(413, "{} tasks au maximum ({} lues).".format(plan.MAX_TASKS, len(rows)))
     return rows, start, costs
+
+
+def _share(cell):
+    """A cell shown as a percentage: 0.25 is « 25 % », 1 is « 100 % »."""
+    try:
+        return "{:g} %".format(float(cell) * 100)
+    except ValueError:  # empty, or a text in a cell of that format
+        return str(cell).strip()
 
 
 def _progress(text):
@@ -283,7 +291,7 @@ def _progress(text):
         value = float(raw) if raw else 0.0
     except ValueError:
         return text
-    return value * 100 if 0 < value < 1 and "." in raw else value
+    return value * 100 if 0 < value < 1 and "." in raw and "%" not in str(text) else value
 
 
 def validate_rows(conn, project_id, rows):

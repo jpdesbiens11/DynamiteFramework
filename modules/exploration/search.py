@@ -32,6 +32,12 @@ def change_link(conn, entry, row, key):
         if pid is None:
             return None
         code, title = (task["code"], task["title"]) if task else (entry["_details"].get("code", ""), entry["_details"].get("title", ""))
+    elif "_person_" in entry["action"]:  # the object is a person of the plan, not a Space
+        person = conn.execute("SELECT project_id FROM exploration_people WHERE id = ?", (oid,)).fetchone()
+        pid = entry["project_id"] or (person["project_id"] if person else None)
+        if pid is None:
+            return None
+        code, title = "Plan", "Plan d'exploration"
     else:
         pid, code, title = oid, "Plan", "Plan d'exploration"
     k = key or (conn.execute("SELECT key FROM projects WHERE id = ?", (pid,)).fetchone() or {"key": ""})["key"]

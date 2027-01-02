@@ -24,6 +24,7 @@ STATUS_ALIASES = {"a faire": "todo", "todo": "todo", "to do": "todo", "planifie"
 CODE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,19}$")
 MAX_TASKS = 500
 MAX_WEEKS = 520
+YEARS = (1900, 2200)  # dates outside are typing mistakes, and the ends computed from them would not exist
 
 
 def norm(text):
@@ -40,6 +41,12 @@ def status_key(value):
 
 
 def parse_date(value):
+    """A date of the plan, or None when it is empty, malformed or outside YEARS."""
+    day = _read_date(value)
+    return day if day and YEARS[0] <= day.year <= YEARS[1] else None
+
+
+def _read_date(value):
     value = str(value or "").strip()[:10]
     if not value:
         return None
@@ -69,7 +76,7 @@ def access(ctx, minimum="reader"):
 
 
 def log(ctx, action, object_id, details=None):
-    audit.log_action(ctx.conn, ctx.user["id"], action, "exploration", object_id, details, ctx.ip)
+    audit.log_action(ctx.conn, ctx.user["id"], action, "exploration", object_id, details, ctx.ip, project_id=pid(ctx))
 
 
 def members(conn, project_id):
@@ -183,7 +190,8 @@ def api_set_start(ctx):
     project_id, _ = access(ctx, "admin")
     start = parse_date(ctx.body.get("start_date"))
     if start is None:
-        raise ApiError(400, "Date de début invalide. Correctif : AAAA-MM-JJ.")
+        raise ApiError(400, "Date de début « {} » refusée. Correctif : AAAA-MM-JJ, de {} à {}.".format(
+            str(ctx.body.get("start_date") or "")[:20], *YEARS))
     set_start(ctx.conn, project_id, start)
     log(ctx, "exploration_plan_start", project_id, {"start_date": start.isoformat()})
     return {"ok": True}
@@ -259,7 +267,7 @@ def clean(body, people, current=None, extra=None):
         raw = body.get("start_date")
         start = parse_date(raw)
         if raw not in (None, "") and start is None:
-            raise ApiError(400, "Début imposé invalide. Correctif : AAAA-MM-JJ ou vide.")
+            raise ApiError(400, "Début imposé « {} » refusé. Correctif : AAAA-MM-JJ, de {} à {}, ou vide.".format(str(raw)[:20], *YEARS))
         out["start_date"] = start.isoformat() if start else None
     if "predecessors" in body:
         raw = body.get("predecessors")
