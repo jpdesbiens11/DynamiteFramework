@@ -148,7 +148,7 @@
   }
 
   async function render(main, parts) {
-    clear(main);
+    DA.unsaved.renew(main);
     main.classList.add("dy-main");
     const key = (parts[0] || "").toUpperCase();
     const project = DA.session.projects.find((p) => p.key === key);

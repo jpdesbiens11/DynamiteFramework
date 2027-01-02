@@ -25,4 +25,20 @@
 
   DA.siteMap = (session) => el("nav", { class: "sm", "aria-label": "Carte du chantier", "data-new": "F0.7.0-site-map" },
     DA.picture("site", 1030, 600, "sm-ground"), Object.keys(AT).map((key) => plot(key, session)));
+
+  /* Who to ask (D-B-016): users with a job title in the access rules. Under the map of « Accueil » (out of app.js, 0.7.4). */
+  DA.directory = async function (main) {
+    let people = [];
+    try { people = (await DA.api.get("/api/directory")).people; } catch (err) { return; }
+    if (!people.length) return;
+    main.append(el("section", { class: "home-directory" },
+      el("h2", null, "Qui contacter ?"),
+      el("p", { class: "muted" }, "Quand une question dépasse une donnée déjà documentée (jugement, décision, "
+        + "arbitrage, contexte non écrit). Contact : en personne, sur site."),
+      el("div", { class: "directory" }, people.map((p) => el("article", { class: "directory-card" },
+        el("h3", null, p.display_name),
+        el("p", { class: "dir-title" }, p.title),
+        p.expertise ? el("p", null, el("strong", null, "Expertise : "), p.expertise) : null,
+        p.route_when ? el("p", null, el("strong", null, "S'adresser à lui quand : "), p.route_when) : null)))));
+  };
 })();

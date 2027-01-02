@@ -359,11 +359,12 @@
     const r = issue.requirement;
     const box = el("div", { class: "ag-block gm-block" });
     function show() {
+      open = null;
       clear(box);
       const row = (label, value) => el("div", { class: "gm-row" }, el("span", { class: "ag-field-label" }, label),
         el("span", null, value || el("span", { class: "muted" }, "—")));
       box.append(el("div", { class: "ag-block-head" }, el("h2", null, "Fiche requirement"),
-        editable ? el("button", { type: "button", class: "link-btn", onclick: edit }, "Modifier") : null),
+        editable ? el("button", { type: "button", class: "link-btn", onclick: () => edit() }, "Modifier") : null),
       DA.review.box({ state: r.standard_review, checked: r.standard_checked, standard: r.source_doc, editable, blocks: "Accepted",
         url: base(ctx) + "/issues/" + issue.number + "/standard-check", done: reload }) || "",  // native append: never « null »
       r.statement ? el("blockquote", { class: "gm-quote" }, r.statement) : el("p", { class: "gm-missing" }, "Statement manquant."),
@@ -383,22 +384,29 @@
       row("Acceptance Criteria", r.acceptance_criteria),
       row("Rationale", r.rationale));
     }
-    function edit() {
+    /* 0.7.4: what is typed or picked in the form comes back when the page is drawn again; « changed » still counts from the requirement */
+    const key = "requirement-" + issue.id;
+    let open = null;
+    DA.unsaved.hold(key, box, { whole: true, dirty: () => !!(open && open.changed()), get: () => open.values(), says: () => open.values().statement });
+    function edit(kept) {
       clear(box);
-      const c = controls(r);
-      const changed = DA.edits(c.values, r);
+      let c = controls(r);
+      const changed = DA.edits(() => c.values(), r);
+      if (kept) c = controls(Object.assign({}, r, kept));
+      open = { changed, values: c.values };
       const error = el("p", { class: "form-error", role: "alert" });
       box.append(el("h2", null, "Fiche requirement"), el("form", { class: "ag-form", onsubmit: async (ev) => {
         ev.preventDefault();
         const body = changed();
         if (!body) { show(); return; }
-        try { await api.put(base(ctx) + "/issues/" + issue.number + "/requirement", body); reload(); }
+        try { await api.put(base(ctx) + "/issues/" + issue.number + "/requirement", body); open = null; reload(); }
         catch (err) { error.textContent = err.message; }
       } }, c.layout(), error, el("div", { class: "form-actions" },
         el("button", { type: "button", class: "btn", onclick: show }, "Annuler"),
         el("button", { type: "submit", class: "btn btn-primary" }, "Enregistrer"))));
     }
-    show();
+    const kept = DA.unsaved.held(key);
+    if (editable && kept) edit(kept); else show();
     return box;
   }
 

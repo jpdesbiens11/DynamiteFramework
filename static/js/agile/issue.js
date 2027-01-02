@@ -118,14 +118,20 @@
   A.openCreate = openCreate;
 
   /* ---------- Ticket page ---------- */
-  async function issueView(page, ctx) {
+  const urlOf = (ctx) => base(ctx) + "/issues/" + Number(ctx.arg);
+  async function issueView(page, ctx) { draw(page, ctx, (await api.get(urlOf(ctx))).issue); }
+
+  function draw(page, ctx, issue) {
     const number = Number(ctx.arg);
-    const data = await api.get(base(ctx) + "/issues/" + number);
-    const issue = data.issue;
     // D-B-017: content is edited by the assignee (or an admin); members comment.
     const editable = issue.can_edit;
-    const url = base(ctx) + "/issues/" + number;
-    const reload = () => issueView(clearPage(page), ctx);
+    const url = urlOf(ctx);
+    /* 0.7.4: the ticket is read first, then the page is drawn in one go, and what is being typed elsewhere on it stays (unsaved.js) */
+    const reload = async () => {
+      let fresh;
+      try { fresh = (await api.get(url)).issue; } catch (err) { toast(err.message, "error"); return; }
+      DA.keepScroll(() => { DA.unsaved.renew(page); draw(page, ctx, fresh); });
+    };
 
     async function save(body) {  // false: refused or no connection; what was typed stays on screen (JSA-3)
       try { await api.patch(url, body); } catch (err) { toast(err.message, "error"); return false; }
@@ -158,8 +164,6 @@
       sideColumn(ctx, issue, editable, url, save, reload)));
   }
 
-  function clearPage(page) { clear(page); return page; }
-
   function ownerNotice(issue, url, reload) {
     const take = async () => {
       try {
@@ -180,21 +184,25 @@
   function editableTitle(issue, editable, save) {
     const heading = el("h1", { class: "ag-issue-title" }, issue.title);
     if (!editable) return heading;
+    const key = "title-" + issue.id;
     heading.tabIndex = 0;
     heading.title = "Cliquer pour modifier";
     const startEdit = () => {
-      const input = el("input", { type: "text", value: issue.title, maxlength: 255, class: "ag-title-input" });
+      const input = el("input", { type: "text", value: issue.title, maxlength: 255, class: "ag-title-input", "aria-label": "Title" });
       const done = () => { if (input.value.trim() && input.value !== issue.title) save({ title: input.value }); else input.replaceWith(heading); };
       input.addEventListener("keydown", (ev) => {
         if (ev.key === "Enter") done();
         if (ev.key === "Escape") input.replaceWith(heading);
       });
       input.addEventListener("blur", done);
+      DA.unsaved.hold(key, input, { get: () => true });
       heading.replaceWith(input);
       input.focus();
     };
     heading.addEventListener("click", startEdit);
     heading.addEventListener("keydown", (ev) => { if (ev.key === "Enter") startEdit(); });
+    if (!DA.unsaved.held(key)) return heading;
+    setTimeout(startEdit, 0);  // the title was being written when the page was drawn again
     return heading;
   }
 
@@ -208,7 +216,7 @@
     }
     function edit() {
       clear(box);
-      const area = el("textarea", { rows: 8, maxlength: 20000 });
+      const area = el("textarea", { rows: 8, maxlength: 20000, "aria-label": "Description" });
       area.value = issue.description || "";
       box.append(el("h2", null, "Description"), area, el("div", { class: "form-actions" },
         el("button", { type: "button", class: "btn", onclick: show }, "Annuler"),
@@ -216,7 +224,9 @@
           onclick: () => save({ description: area.value }) }, "Enregistrer")));
       area.focus();
     }
-    show();
+    const key = "description-" + issue.id;
+    DA.unsaved.hold(key, box, { get: () => true });
+    if (editable && DA.unsaved.held(key)) edit(); else show();
     return box;
   }
 
@@ -295,119 +305,6 @@
         : el("p", { class: "muted" }, "Aucun ticket ne l'implémente pour l'instant."));
   }
 
-  function activityBlock(ctx, issue, editable, url, reload) {
-    const commentable = A.canEdit(ctx);
-    const body = el("div");
-    const tabs = el("div", { class: "subtabs", role: "tablist" });
-    function tab(label, drawFn, active) {
-      const button = el("button", { type: "button", role: "tab", class: "subtab ag-tab" + (active ? " active" : ""),
-        "aria-selected": active ? "true" : "false", onclick: () => {
-          tabs.querySelectorAll(".ag-tab").forEach((b) => { b.classList.remove("active"); b.setAttribute("aria-selected", "false"); });
-          button.classList.add("active");
-          button.setAttribute("aria-selected", "true");
-          drawFn();
-        } }, label);
-      return button;
-    }
-    function commentNode(cm, depth) {
-      const canDelete = (!cm.external_author && cm.author_id === DA.session.user.id) || A.isAdmin(ctx);
-      const node = el("article", { class: "ag-comment" },
-        el("div", { class: "ag-comment-head" }, A.avatar(cm.author_name),
-          el("strong", null, cm.author_name || "Ancien compte"),
-          cm.is_question ? el("span", { class: "badge badge-warn" }, "Question") : null,
-          cm.external_author ? el("span", { class: "badge badge-neutral" }, "Externe") : null,
-          cm.requirement_ref ? el("span", { class: "ag-key" }, cm.requirement_ref) : null,
-          el("span", { class: "muted" }, A.relativeDate(cm.created_at)),
-          commentable ? el("button", { type: "button", class: "link-btn", onclick: () => reply(cm) }, "Répondre") : null,
-          editable && A.promoteComment ? el("button", { type: "button", class: "link-btn",
-            title: "Reprendre ce commentaire dans la synthèse client",
-            onclick: () => A.promoteComment(issue, cm, url, reload) }, "→ Synthèse") : null,
-          canDelete ? el("button", { type: "button", class: "link-btn", onclick: async () => {
-            const replies = issue.comments.some((x) => x.parent_comment_id === cm.id);
-            if (replies && !window.confirm("Supprimer ce commentaire et ses réponses ?")) return;
-            try { await api.del(url + "/comments/" + cm.id); reload(); } catch (err) { toast(err.message, "error"); }
-          } }, "Supprimer") : null),
-        A.richText(cm.body));
-      node.classList.add("ag-comment-depth-" + Math.min(depth, 3));
-      return node;
-    }
-    function reply(parent) {
-      const existing = document.getElementById("ag-reply-form");
-      if (existing) existing.remove();
-      const area = el("textarea", { rows: 2, maxlength: 10000, placeholder: "Répondre…", "aria-label": "Réponse" });
-      const form = el("form", { id: "ag-reply-form", class: "ag-comment-form ag-reply-form", onsubmit: async (ev) => {
-        ev.preventDefault();
-        if (!area.value.trim()) return;
-        try {
-          await api.post(url + "/comments", { body: area.value, parent_comment_id: parent.id });
-          reload();
-        } catch (err) { toast(err.message, "error"); }
-      } }, area, el("div", { class: "form-actions" },
-        el("button", { type: "submit", class: "btn btn-primary btn-small" }, "Répondre")));
-      form.classList.add("ag-comment-depth-1");
-      area.focus();
-      const parentNode = commentNodes.get(parent.id);
-      if (parentNode) parentNode.after(form);
-      else body.append(form);
-    }
-    let commentNodes;
-    function comments() {
-      clear(body);
-      commentNodes = new Map();
-      const byParent = new Map();
-      issue.comments.forEach((cm) => {
-        const key = cm.parent_comment_id || 0;
-        if (!byParent.has(key)) byParent.set(key, []);
-        byParent.get(key).push(cm);
-      });
-      (function walk(parentId, depth) {
-        (byParent.get(parentId) || []).forEach((cm) => {
-          const node = commentNode(cm, depth);
-          commentNodes.set(cm.id, node);
-          body.append(node);
-          walk(cm.id, depth + 1);
-        });
-      })(0, 0);
-      if (!issue.comments.length) body.append(el("p", { class: "muted" }, "Aucun commentaire."));
-      if (commentable) {
-        const area = el("textarea", { rows: 3, maxlength: 10000, placeholder: "Ajouter un commentaire…",
-          "aria-label": "Nouveau commentaire" });
-        const question = el("label", { class: "check" },
-          el("input", { type: "checkbox", id: "ag-new-question" }), "Question");
-        const ref = el("input", { type: "text", maxlength: 40, placeholder: "réf. requirement (optionnel)",
-          "aria-label": "Référence de requirement externe", class: "ag-small-input" });
-        body.append(el("form", { class: "ag-comment-form", onsubmit: async (ev) => {
-          ev.preventDefault();
-          if (!area.value.trim()) return;
-          try {
-            await api.post(url + "/comments", { body: area.value,
-              is_question: question.firstChild.checked, requirement_ref: ref.value.trim() });
-            reload();
-          } catch (err) { toast(err.message, "error"); }
-        } }, area, el("div", { class: "form-row" }, question, ref),
-        el("div", { class: "form-actions" },
-          el("button", { type: "submit", class: "btn btn-primary btn-small" }, "Commenter"))));
-      }
-    }
-    function history() {
-      clear(body);
-      body.append(el("ul", { class: "ag-history" }, issue.history.map((h) => el("li", null,
-        el("strong", null, h.user_name || "Système"), " ",
-        h.field === "created" ? "a créé le ticket" : ["a modifié ", el("em", null, fieldLabel(h.field)), " : ",
-          el("span", { class: "muted" }, h.old_value ?? "vide"), " → ", h.new_value ?? "vide"],
-        el("span", { class: "muted ag-history-date" }, " · " + A.relativeDate(h.ts))))));
-    }
-    tabs.append(tab("Commentaires (" + issue.comments.length + ")", comments, true), tab("History", history, false));
-    comments();
-    return el("div", { class: "ag-block" }, tabs, body);
-  }
-
-  const FIELD_LABELS = { title: "titre", description: "description", priority: "priority",
-    assignee_id: "assigné", parent_id: "parent", sprint_id: "sprint", version_id: "version",
-    story_points: "points", due_date: "échéance", type_id: "type", status: "status", labels: "labels",
-    client_summary: "synthèse client" };
-  function fieldLabel(name) { return FIELD_LABELS[name] || name; }
-
   function mainColumn(ctx, issue, editable, url, save, reload) {
     return el("div", { class: "ag-issue-main" },
       el("div", { class: "ag-issue-kicker" }, A.typeIcon(issue.icon_key, issue.type_name),
@@ -422,7 +319,7 @@
       implementedByBlock(ctx, issue),
       childrenBlock(ctx, issue, editable, reload),
       linksBlock(ctx, issue, editable, url, reload),
-      activityBlock(ctx, issue, editable, url, reload));
+      A.activityBlock(ctx, issue, editable, url, reload));
   }
 
   function sideColumn(ctx, issue, editable, url, save, reload) {

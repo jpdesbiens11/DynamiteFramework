@@ -14,6 +14,11 @@
     if (version === mine) return;
     told = true;
     DA.toast("Version " + version + " installée. Cette page la prendra au prochain changement de page.", "success");
-    window.addEventListener("hashchange", () => setTimeout(leave, 200), { once: true });
+    const next = () => {
+      if (DA.unsaved.any()) return;  // 0.7.4: the page was only drawn again, and text is waiting on it
+      window.removeEventListener("hashchange", next);
+      setTimeout(leave, 200);
+    };
+    window.addEventListener("hashchange", next);
   };
 })();

@@ -18,6 +18,7 @@
   let dict = null, heads = [], loading = null, observer = null, on = false;
   const done = new Map();  // text node -> [French original, English shown]
   const doneAttr = [];     // [element, attribute, French original]
+  const french = new WeakMap();  // 0.7.4: element -> { attribute: French original }, for a script that finds a field by its label
 
   function load() {
     if (dict) return Promise.resolve(dict);
@@ -135,6 +136,7 @@
       const english = translate(value);
       if (english === null || english === value) return;
       doneAttr.push([node, name, value]);
+      french.set(node, Object.assign(french.get(node) || {}, { [name]: value }));
       node.setAttribute("data-i18n-" + name, "");
       node.setAttribute(name, english);
     });
@@ -208,5 +210,6 @@
   DA.translateText = (text) => (dict && on ? translate(text) || text : text);  // for a script that builds text itself
   /* 0.60.144 (D-O-157): the French a text node had before this script translated it (the links [[CODE]] rebuild from it) */
   DA.originalText = (node) => { const seen = done.get(node); return seen && seen[1] === node.nodeValue ? seen[0] : node.nodeValue; };
+  DA.originalAttr = (node, name) => (node.hasAttribute("data-i18n-" + name) && french.has(node) ? french.get(node)[name] : node.getAttribute(name));
   function ready() { window.dispatchEvent(new CustomEvent("da:i18n-ready")); }
 })();

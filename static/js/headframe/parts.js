@@ -215,6 +215,15 @@
   const figure = (v) => { const text = String(v === null || v === undefined ? "" : v).replace(/\s/g, "").replace(",", "."); return text === "" || Number.isNaN(Number(text)) ? text : Number(text); };
   H.unchanged = (kind, typed, kept) => (kind === "num" || kind === "int" ? figure(typed) === figure(kept) : same(typed, kept));
 
+  /* 0.7.4: what the open card holds that the server does not have yet, in words */
+  H.typed = function (ui) {
+    if (!ui.sel || !ui.draft) return [];
+    const { table, id, preset } = ui.sel, known = (key) => ui.m.fields[table][key] || {};
+    const start = Object.assign({}, preset, table === "settings" ? ui.m.settings : id ? H.item(ui) : null);
+    return Object.entries(ui.draft.values).filter(([key, v]) => !H.unchanged(known(key).kind, v, start[key]))
+      .map(([key, v]) => (typeof v === "string" && v && !["enum", "ref", "user"].includes(known(key).kind) ? v : known(key).label || "Avec quels outils"));
+  };
+
   /* the form of an artefact: only what changed leaves for the server */
   H.form = function (ui, table, item, preset) {
     const start = Object.assign({}, preset, item || {});
@@ -281,10 +290,12 @@
           el("button", { type: "button", class: "btn btn-small", "aria-label": "Descendre", "data-tip": "Descendre", onclick: () => act("/move", null, { direction: "down" }) }, "↓"));
       }
       if (table === "processes") tools.push(el("button", { type: "button", class: "btn btn-small", "data-tip": "Copie ses étapes, ses activités et ses outils : un cadre de départ", onclick: async () => {
+        if (!ui.leave()) return;
         const res = await act("/duplicate", "Processus dupliqué.");
         if (res) ui.sel = { table, id: res.created, preset: {} };
       } }, "Dupliquer"));
       tools.push(el("button", { type: "button", class: "btn btn-small", onclick: async () => {
+        if (!ui.leave()) return;
         const code = item.code;
         const res = await act("/archive", () => code + " archivé. Il se restaure dans « Archives ».");
         if (res) ui.sel = null;
@@ -292,11 +303,11 @@
     }
     const panel = el("aside", { class: "hf-panel", "aria-label": "Fiche" },
       el("div", { class: "hf-panel-head" }, item && item.code ? H.code(item) : null, title ? el("strong", null, title) : null, el("span", { class: "hf-grow" }), tools,
-        el("button", { type: "button", class: "icon-btn", "aria-label": "Fermer la fiche", onclick: () => { ui.draft = null; ui.close(); } }, "×")),
+        el("button", { type: "button", class: "icon-btn", "aria-label": "Fermer la fiche", onclick: () => ui.close() }, "×")),
       origin(ui, item),
       H.form(ui, table, table === "settings" || id ? item : null, preset),
       id && H.EXTRA[table] ? H.EXTRA[table](ui, item) : null);
-    panel.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { ev.stopPropagation(); ui.draft = null; ui.close(); } });
+    panel.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { ev.stopPropagation(); ui.close(); } });
     return panel;
   };
 

@@ -1,6 +1,6 @@
 # État du projet
 
-**Version 0.7.3** — Diamond étudie la situation actuelle ; une de ses fonctions devient en un clic un processus de Forge, l'atelier où l'on
+**Version 0.7.4** — Diamond étudie la situation actuelle ; une de ses fonctions devient en un clic un processus de Forge, l'atelier où l'on
 refait les processus et les outils, du relevé de l'existant à la réception. Avant tout cela, une page dit quels défis l'entreprise affronte. S'ouvre aussi sur GitHub, derrière un mot de passe admin.
 Essayée sur un poste de développement ; pas encore utilisée par une équipe réelle.
 
@@ -12,7 +12,20 @@ Essayée sur un poste de développement ; pas encore utilisée par une équipe r
   et échéancier (modèles et coûts, comparaison des branches, priorités et vagues, stratégie), sécurité (analyse de risques, DFMEA), pièce témoin (projets pilotes),
   travaux (formation, déploiement), réception (gains, satisfaction). Avec l'échafaudage, le guide en direct, les exports CSV, « ↔ IA » et
   le cadre transporté d'un Space à l'autre.
-- **Nouveau en 0.7.3** : des correctifs, aucun écran nouveau. Un chiffre affiché dit maintenant ce qu'il compte (D-F-054).
+- **Nouveau en 0.7.4** : des correctifs, aucun écran nouveau. Le texte que l'on tape n'est plus perdu (D-F-055).
+  - **Partir demande d'abord**, et la question montre le texte : un lien, ←, l'onglet, × et Échap sur un dialogue ou une fiche de Forge ;
+  - **La page redessinée rend le texte** à son champ : un enregistrement à côté, FR | EN, une préférence. Si le champ n'existe plus, le texte
+    s'affiche à part, avec un bouton « Copier » ;
+  - **Session expirée** : la connexion se pose sur la page, et le travail en cours est encore là après ;
+  - **Feuille de temps** : un champ enregistré ne redessine plus la semaine, le curseur reste où il est. « Soumettre » attend la dernière ligne, et
+    s'arrête si une valeur a été refusée ;
+  - **Formation** : l'évaluation écrite part avec « Achieved » ;
+  - **Wiki, mode Source** : retours à la ligne, listes dans une liste, liens avec parenthèses et signes `*` ou `_` reviennent identiques. Ce qu'il ne
+    sait pas écrire est annoncé avant, avec le passage ;
+  - **Ctrl+Z dans l'éditeur** annule un collage, un tableau ou un panneau, et seulement cela ;
+  - **Après « @ »**, la liste des noms se ferme quand le curseur s'en va : Entrée redevient un retour à la ligne.
+  - Diamond reste identique à l'original : le quitter ne demande rien.
+- **Venu avec 0.7.3** : un chiffre affiché dit maintenant ce qu'il compte (D-F-054).
   - **Estimé, mesuré, prouvé** : trois montants faits de la même façon, avant le coût des outils. L'estimation garde son chiffre une fois le gain mesuré ;
   - **Aujourd'hui et la cible** se comparent sur les mêmes activités, celles dont les deux temps sont donnés. Le nombre est écrit à côté :
     « 2 activités chiffrées sur 4 », à l'écran et dans la présentation ;

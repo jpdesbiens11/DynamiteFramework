@@ -247,7 +247,7 @@
       const data = await api.get(T.api("/api/testing/measures"));
       const m = code ? data.measures.find((x) => x.code === code.toUpperCase()) : null;
       if (code && !m) throw new Error("Mesure « " + code + " » introuvable dans ce Space. Correctif : retournez à la liste des mesures.");
-      DA.keepScroll(() => { clear(box); if (m) one(box, data, m, reload); else list(box, data); });
+      DA.keepScroll(() => { DA.unsaved.renew(box); if (m) one(box, data, m, reload); else list(box, data); });
       const node = focus ? box.querySelector(focus) : null;
       if (node) node.focus({ preventScroll: true });
     };

@@ -44,7 +44,7 @@
       phase === "end" ? verdictSelect(review, verdictValue, open && mine, title + " : verdict", (s) => put(verdictName, () => s.value)) : null,
       textArea(comment, open && mine, placeholder, (t) => put(mine && self ? "employee_comment" : "manager_comment", () => t.value)));
     const fresh = !r.employee_comment && !r.manager_comment && !(phase === "end" && r.verdict);
-    return el("article", { class: "ob-card rv-item" + (fresh ? " rv-fresh" : "") },
+    return el("article", { class: "ob-card rv-item" + (fresh ? " rv-fresh" : ""), "data-keep": "review-" + key },
       el("div", { class: "ob-card-head" }, el("span", { class: "badge badge-" + (item.type === "objective" ? (item.group === "development" ? "warn" : "editor") : "info") },
         GROUPS[item.group] || item.group), el("strong", { class: "rv-item-title" }, item.title),
       el("span", { class: "qa-spacer" }), extra || null, item.status ? el("span", { class: "muted" }, item.status) : null),
@@ -88,7 +88,7 @@
       const note = el("input", { type: "text", maxlength: 2000, disabled: !open || self, placeholder: "Un exemple concret…" });
       note.value = cur.comment || "";
       note.addEventListener("change", () => save("/rating", () => ({ criterion: k, comment: note.value }))());
-      return el("tr", null, el("td", null, label), el("td", null, score), el("td", null, note));
+      return el("tr", { "data-keep": "rating-" + k }, el("td", null, label), el("td", null, score), el("td", null, note));
     });
     return el("section", { class: "panel rv-grid", "data-new": "0.50.5-intern-grid" }, el("h2", null, "Grille de compétences du stage"),
       el("p", { class: "muted" }, "Remplie par le gestionnaire (tuteur) à l'évaluation finale, de 1 (à améliorer) à 4 (excellent)."),

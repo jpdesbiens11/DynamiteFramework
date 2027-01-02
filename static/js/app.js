@@ -13,10 +13,11 @@
 
   DA.onUnauthorized = function () {
     if (!session.user) return;
+    const place = DA.over.open(session.user);  // 0.7.4 (D-F-055): over the page, which keeps what is being typed
     session.user = null;
     DA.setCsrf(null);
     DA.applyPolicy({}, null);
-    showLogin("Votre session a expiré. Reconnectez-vous.");
+    showLogin("Votre session a expiré. Reconnectez-vous.", place);
   };
 
   /* D-B-052: « hide the sandbox » setting -- the DEMO space disappears everywhere except in
@@ -63,8 +64,9 @@
   }
 
   /* ---------------- Login ---------------- */
-  function showLogin(message) {
-    clear(root);
+  const signedIn = (me) => { applyMe(me); if (!DA.over.close(session.user)) route(); };
+  function showLogin(message, place = root) {
+    clear(place);
     const username = el("input", { type: "text", autocomplete: "username", required: true, maxlength: 64 });
     const password = el("input", { type: "password", autocomplete: "current-password", required: true });
     const error = el("p", { class: "form-error", role: "alert" }, message || "");
@@ -77,10 +79,10 @@
         error.textContent = "";
         submit.disabled = true;
         try {
-          applyMe(await api.post("/api/login", { username: username.value.trim(), password: password.value }));
+          const me = await api.post("/api/login", { username: username.value.trim(), password: password.value });
           password.value = "";
-          if (DA.bootSequence) await DA.bootSequence(session);  // D-B-088: « Terminal R&D » boot log (skippable)
-          route();
+          if (DA.bootSequence && place === root) { applyMe(me); await DA.bootSequence(session); }  // D-B-088: « Terminal R&D » boot log (skippable)
+          signedIn(me);
         } catch (err) {
           error.textContent = err.message;
           password.value = "";
@@ -98,7 +100,7 @@
       error,
       submit,
       el("p", { class: "auth-note" }, "Atelier des processus de l'entreprise : étapes, outils, agents IA, gains et risques."));
-    const guestEntry = DA.guestEntry(session.about, async (me) => { applyMe(me); route(); });  // 0.60.63 (D-O-072)
+    const guestEntry = DA.guestEntry(session.about, async (me) => signedIn(me));  // 0.60.63 (D-O-072)
     if (guestEntry) submit.after(guestEntry);
     const forgot = DA.forgotLink && DA.forgotLink(session.about);  // 0.60.73 (D-O-079): « Mot de passe oublié ? »
     if (forgot) submit.after(forgot);
@@ -108,7 +110,7 @@
       el("p", { class: "sk-hero-title" }, "Transformer l'entreprise, ", el("mark", null, "un processus"), " à la fois."),
       el("p", { class: "sk-hero-sub" }, "Les processus sont l'échafaudage ; ce qui monte au milieu, c'est ce que vous construisez pour votre client."),
       DA.picture("hero", 360, 420));
-    root.append(el("main", { class: "auth-page sk-auth" }, hero, form));
+    place.append(el("main", { class: "auth-page sk-auth" }, hero, form));
     if (session.about.dev_mode && !session.about.prefill) {
       // D-B-091: development server shared on the local network, seen from another computer
       form.append(el("p", { class: "auth-note auth-dev", "data-new": "0.47.0-lan-share" }, "Serveur de développement partagé : "
@@ -276,7 +278,7 @@
       el("span", { class: "user-name" }, user.display_name),
       el("span", { "aria-hidden": "true" }, "▾"));
 
-    return el("header", { class: "topbar" },
+    return el("header", { class: "topbar", "data-active": active },
       el("a", { class: "brand-link", href: "#/dashboard", title: "Dynamite | Framework — " + t("dash.title") }, companyBrand(true)),
       el("nav", { class: "tabs", "aria-label": "Navigation principale" }, orderedTabs(active)),
       /* Core lot v0.7 (D-B-022): platform tools. D-B-087: by order of use -- search first, « Mes éléments », then Audit. */
@@ -361,8 +363,18 @@
     }); }
   }
 
+  /* 0.7.4: a window that crosses the width of a phone gets another top bar; the page below is not drawn again */
+  DA.refreshTopbar = function () {
+    const old = root.querySelector(":scope > header.topbar");
+    if (!old || !session.user) return;
+    const bar = topbar(old.dataset.active);
+    old.replaceWith(bar);
+    fitTabs(bar);
+    if (DA.refreshMentions) DA.refreshMentions();
+  };
+
   function renderShell(active) {
-    clear(root);
+    DA.unsaved.wipe(root);
     const main = el("main", { class: "content", id: "main" });
     if (DA.setModuleAccent) DA.setModuleAccent(active);  // D-B-087: highlighter colour of the tool
     const bar = topbar(active);
@@ -399,23 +411,7 @@
         el("div", { class: "project-top" }, el("span", { class: "key" }, project.key), roleBadge(project.is_manager ? "manager" : project.role)),
         el("h2", null, project.name),
         el("p", { class: "muted" }, project.description || "Aucune description.")))));
-    directory(main);
-  }
-
-  /* Who to ask (D-B-016): users with a job title in the access rules. */
-  async function directory(main) {
-    let people = [];
-    try { people = (await api.get("/api/directory")).people; } catch (err) { return; }
-    if (!people.length) return;
-    main.append(el("section", { class: "home-directory" },
-      el("h2", null, "Qui contacter ?"),
-      el("p", { class: "muted" }, "Quand une question dépasse une donnée déjà documentée (jugement, décision, "
-        + "arbitrage, contexte non écrit). Contact : en personne, sur site."),
-      el("div", { class: "directory" }, people.map((p) => el("article", { class: "directory-card" },
-        el("h3", null, p.display_name),
-        el("p", { class: "dir-title" }, p.title),
-        p.expertise ? el("p", null, el("strong", null, "Expertise : "), p.expertise) : null,
-        p.route_when ? el("p", null, el("strong", null, "S'adresser à lui quand : "), p.route_when) : null)))));
+    DA.directory(main);
   }
 
   /* ---------------- About / logout ---------------- */
@@ -429,6 +425,7 @@
   }
 
   async function logout() {
+    if (!DA.unsaved.ask()) return;
     try { await api.post("/api/logout"); } catch (err) { /* already logged out */ }
     session.user = null; DA.setCsrf(null); DA.applyPolicy({}, null); showLogin();
   }
@@ -444,7 +441,7 @@
     } }
   async function routeTo() {
     closeMenus();
-    if (!session.user) { showLogin(); return; }
+    if (!session.user) { if (!DA.over.on()) showLogin(); return; }
     if (session.user.must_change_password) { showForcedPasswordChange(); return; }
 
     const prefs = session.prefs || {};  // 0.60.08: « Débuter » until it is closed, then the chosen landing page (D-B-032)

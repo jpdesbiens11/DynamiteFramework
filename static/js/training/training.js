@@ -61,10 +61,11 @@
 
   function itemCard(it, data, self, reload) {
     const act = async (to) => {
-      try { await api.patch("/api/training/items/" + it.id, { status: to }); toast("« " + it.title + " » : " + data.statuses[to] + ".", "success"); reload(); }
+      // 0.7.4 (JSB-8): the evaluation written above leaves with the status; those of the other items stay in their boxes (unsaved.js)
+      try { await api.patch("/api/training/items/" + it.id, evalBox ? { status: to, manager_eval: evalBox.value } : { status: to }); toast("« " + it.title + " » : " + data.statuses[to] + ".", "success"); reload(); }
       catch (err) { toast(err.message, "error"); }
     };
-    const evalBox = !self ? el("textarea", { rows: 2, maxlength: 3000, placeholder: "Votre évaluation (obligatoire avant « Achieved »)" }) : null;
+    const evalBox = !self ? el("textarea", { rows: 2, maxlength: 3000, placeholder: "Votre évaluation (obligatoire avant « Achieved »)", "data-keep": "evaluation-" + it.id }) : null;
     if (evalBox) evalBox.value = it.manager_eval || "";
     const saveEval = evalBox ? el("button", { type: "button", class: "btn btn-small", onclick: async () => {
       try { await api.patch("/api/training/items/" + it.id, { manager_eval: evalBox.value }); toast("Évaluation enregistrée.", "success"); }

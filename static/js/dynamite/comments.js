@@ -62,17 +62,20 @@
       return article;
     }
 
+    const key = "dy-reply-" + pageId;
     function reply(cm, after) {
+      if (replyForm && !DA.unsaved.ask(replyForm)) return;
       if (replyForm) replyForm.remove();
       const { form, area } = composer(cm.id, "Répondre à " + (cm.author_name || "ce commentaire") + "…",
         () => { form.remove(); replyForm = null; });
       replyForm = form;
+      DA.unsaved.hold(key, form, { get: () => cm.id });
       after.after(form);
       area.focus();
     }
 
-    function draw() {
-      clear(section);
+    function draw() {  // 0.7.4: what is being typed here stays when a comment is added or removed
+      DA.unsaved.renew(section);
       replyForm = null;
       section.append(el("h2", { id: "dy-comments-title" }, "Commentaires (" + data.comments.length + ")"));
       const byParent = new Map();
@@ -86,6 +89,8 @@
       })(0, 0);
       if (!data.comments.length) section.append(el("p", { class: "muted" }, "Aucun commentaire pour l'instant."));
       section.append(composer(null, "Ajouter un commentaire sur cette page…").form);
+      const open = DA.unsaved.held(key), to = open && data.comments.find((cm) => cm.id === open);
+      if (to) reply(to, document.getElementById("dy-comment-" + to.id));
     }
 
     section.append(el("h2", { id: "dy-comments-title" }, "Commentaires"), el("p", { class: "muted" }, "Chargement…"));

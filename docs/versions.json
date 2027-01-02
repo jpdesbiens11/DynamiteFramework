@@ -1,4 +1,11 @@
 {"versions": [
+  {"version": "0.7.4", "date": "2027-01-02",
+   "summary": {"fr": "Le texte que vous tapez ne se perd plus.", "en": "The text you type is no longer lost."},
+   "changes": ["Changer de page, fermer une fiche ou un onglet avec du texte non enregistré demande d'abord. La question montre le texte.",
+               "Session expirée : on se reconnecte par-dessus la page, et tout ce qui était tapé est encore là.",
+               "FR | EN, un enregistrement à côté, la page d'un collègue : le texte en cours revient dans son champ.",
+               "Feuille de temps : la page ne se redessine plus à chaque champ, et « Soumettre » attend la dernière ligne.",
+               "Wiki : le mode Source rend la page telle quelle, et Ctrl+Z annule aussi un collage, un tableau ou un panneau."]},
   {"version": "0.7.3", "date": "2027-01-02",
    "summary": {"fr": "Des chiffres justes : ce qui n'est pas connu se voit.", "en": "Figures you can trust: what is not known shows."},
    "changes": ["Forge : l'estimé, le mesuré et le prouvé se comparent enfin, et un total dit ce qu'il ne compte pas (« 2 activités chiffrées sur 4 », « sans le coût de O-2 »).",

@@ -68,13 +68,16 @@
         reload();
       } catch (err) { toast(err.message, "error"); save.disabled = false; }
     } }, "Enregistrer la fiche");
-    return el("div", null, el("div", { class: "gm-grid" }, rows.filter(Boolean)), editable ? el("div", { class: "form-actions" }, save) : null);
+    return el("div", { "data-guard": "", "data-keep": "change" }, el("div", { class: "gm-grid" }, rows.filter(Boolean)), editable ? el("div", { class: "form-actions" }, save) : null);
   }
 
   function itemsEditor(ctx, issue, editable, reload) {
     const L = issue.change_labels;
-    let items = (issue.change_items || []).map((it) => Object.assign({}, it));
+    /* 0.7.4: the lines added here live in this list only: they come back when the page is drawn again, with the list they started from */
+    const key = "items-" + issue.id, kept = DA.unsaved.held(key), was = kept ? kept.was : issue.change_items || [];
+    let items = (kept ? kept.items : was).map((it) => Object.assign({}, it));
     const body = el("tbody");
+    let saved = false;
     const blank = () => ({ item_type: "piece", item_number: "", item_title: "", rev_from: "", rev_to: "", disposition: "na" });
     function draw() {
       clear(body);
@@ -109,12 +112,15 @@
       el("button", { type: "button", class: "btn btn-small", onclick: () => { items.push(blank()); draw(); } }, "+ Ajouter un article"),
       el("button", { type: "button", class: "btn btn-primary btn-small", onclick: async () => {
         try {
-          const res = await api.put(issueUrl(ctx, issue) + "/change/items", { items, was: { items: issue.change_items || [] } });
+          const res = await api.put(issueUrl(ctx, issue) + "/change/items", { items, was: { items: was } });
           toast(res.changed ? "Articles enregistrés." : "Aucun changement.", "success");
+          saved = true;
           reload();
         } catch (err) { toast(err.message, "error"); }
       } }, "Enregistrer les articles")) : null;
-    return el("div", { class: "gm-items-wrap" }, el("h3", null, "Articles touchés"), el("div", { class: "table-wrap" }, table), actions);
+    DA.unsaved.hold(key, table, { whole: true, get: () => ({ items, was }), dirty: () => !saved && JSON.stringify(items) !== JSON.stringify(was),
+      says: () => items.map((it) => [it.item_number, it.item_title, it.rev_from, it.rev_to].filter(Boolean).join(" · ") || "Articles touchés").join(", ") });
+    return el("div", { class: "gm-items-wrap", "data-keep": "items" }, el("h3", null, "Articles touchés"), el("div", { class: "table-wrap" }, table), actions);
   }
 
   function changeBlock(ctx, issue, editable, reload) {

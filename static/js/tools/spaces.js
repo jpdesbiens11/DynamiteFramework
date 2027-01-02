@@ -59,6 +59,7 @@
         "data-tip": mine ? "Votre Space par défaut : le site s'ouvre ici. Cliquez pour le retirer."
           : "Faire de ce Space votre Space par défaut : le site et chaque onglet s'ouvrent ici",
         onclick: async () => {
+          if (!DA.unsaved.mayRedraw()) return;
           try {
             await save(mine ? "" : key);
             toast(mine ? "Plus de Space par défaut." : key + " devient votre Space par défaut.", "success");
@@ -90,6 +91,7 @@
           "data-tip": wikiOnly ? "Wiki des outils, ouvert depuis Dynamite seulement : il ne peut pas être le Space par défaut"
             : "Space par défaut : chaque onglet s'ouvre directement sur ce Space" });
         box.addEventListener("change", async () => {
+          if (!DA.unsaved.mayRedraw()) { box.checked = !box.checked; return; }
           try {
             await save(box.checked ? p.key : "");
             toast(box.checked ? p.key + " devient votre Space par défaut." : "Plus de Space par défaut.", "success");
@@ -103,6 +105,7 @@
       return el("div", { class: "sp-panel", "data-new": "0.50.0-default-space" },
         el("div", { class: "sp-title" }, "Spaces", el("span", { class: "muted sp-hint" }, " · ☑ = par défaut")), list,
         el("button", { type: "button", class: "link-btn sp-reset", disabled: !def, onclick: async () => {
+          if (!DA.unsaved.mayRedraw()) return;
           try { await save(""); forget(); toast("Space par défaut réinitialisé : chaque onglet s'ouvre sur la liste des Spaces.", "success");
             if (location.hash === at(module) + "/spaces") rerender(); else location.replace(at(module) + "/spaces"); }
           catch (err) { toast(err.message, "error"); }

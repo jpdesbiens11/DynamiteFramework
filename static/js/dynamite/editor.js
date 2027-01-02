@@ -1,18 +1,21 @@
-/* Dynamite - editor (increment 1): a short syntax typed in a text area,
-   converted to the JSON page body (D-A-035) with a live preview. The
-   visual Confluence-style toolbar editor (increment 2) will produce the
-   same JSON, so pages written now stay valid. */
+/* Dynamite - editor of a page: the visual editor (visual.js) or « Source », the short syntax (syntax.js) typed in a text area with a live
+   preview. Both give the same JSON page body (D-A-035).
+   Nothing typed is lost without a word (0.7.4, D-F-055): leaving asks, a page drawn again opens the editor as it was, and « Source » says
+   when it cannot write a passage of the page as it is. */
 (function () {
   "use strict";
 
   const { api, el, clear, toast } = DA;
   const DY = DA.dynamite;
+  const { parse, serialize } = DY;
 
   const HELP = [
     ["# Titre / ## Sous-titre / ### Niveau 3", "Titres"],
     ["**gras**  *italique*  __souligné__  ~~barré~~  `code`", "Mise en forme"],
     ["[texte](https://…)", "Lien (s'ouvre dans un nouvel onglet)"],
-    ["- élément   ou   1. élément", "Listes"],
+    ["- élément   ou   1. élément", "Listes (deux espaces devant « - » : une liste dans la liste)"],
+    ["fin de ligne \\", "Retour à la ligne dans le même paragraphe (dans un tableau : <br>)"],
+    ["\\*   \\_   \\[   …", "Le signe tel quel, sans mise en forme"],
     ["> citation", "Citation"],
     ["```langage … ```", "Bloc de code"],
     ["```mermaid … ```", "Diagramme Mermaid dessiné (flowchart, sequenceDiagram, stateDiagram)"],
@@ -25,178 +28,6 @@
     ["[[toc]]   /   [[sous-pages]]", "Table des matières / liste des sous-pages"],
     ["---", "Séparateur"],
   ];
-
-  /* ---------- Text -> JSON ---------- */
-  const INLINE_RE = new RegExp([
-    "(`[^`]+`)",                                                   // 1 code
-    "(\\{\\{status:(gray|blue|green|yellow|red):([^}]{1,40})\\}\\})",     // 2 status, 3 colour, 4 text
-    "(\\{\\{(red|orange|green|blue|purple|gray):((?:(?!\\}\\}).)+)\\}\\})", // 5 colour, 6 name, 7 inner
-    "(\\*\\*((?:(?!\\*\\*).)+)\\*\\*)",                                  // 8 bold, 9 inner
-    "(__((?:(?!__).)+)__)",                                         // 10 underline, 11 inner
-    "(~~((?:(?!~~).)+)~~)",                                         // 12 strike, 13 inner
-    "(\\*([^*\\s][^*]*)\\*)",                                          // 14 italic, 15 inner
-    "(\\[([^\\]]+)\\]\\((https?:\\/\\/[^\\s)]+|#\\/[^\\s)]*)\\))",         // 16 link, 17 text, 18 href
-  ].join("|"), "g");
-
-  function withMark(nodes, mark) {
-    return nodes.map((n) => (n.type === "text" ? Object.assign({}, n, { marks: (n.marks || []).concat([mark]) }) : n));
-  }
-
-  function parseInline(text) {
-    const out = [];
-    let last = 0;
-    const re = new RegExp(INLINE_RE.source, "g");
-    let m;
-    while ((m = re.exec(text))) {
-      if (m.index > last) out.push({ type: "text", text: text.slice(last, m.index) });
-      if (m[1]) out.push({ type: "text", text: m[1].slice(1, -1), marks: ["code"] });
-      else if (m[2]) out.push({ type: "status", text: m[4].trim(), color: m[3] });
-      else if (m[5]) out.push(...withMark(parseInline(m[7]), { type: "color", color: m[6] }));
-      else if (m[8]) out.push(...withMark(parseInline(m[9]), "bold"));
-      else if (m[10]) out.push(...withMark(parseInline(m[11]), "underline"));
-      else if (m[12]) out.push(...withMark(parseInline(m[13]), "strike"));
-      else if (m[14]) out.push(...withMark(parseInline(m[15]), "italic"));
-      else if (m[16]) out.push(...withMark(parseInline(m[17]), { type: "link", href: m[18] }));
-      last = m.index + m[0].length;
-    }
-    if (last < text.length) out.push({ type: "text", text: text.slice(last) });
-    return out.map((n) => (n.marks && !n.marks.length ? { type: n.type, text: n.text } : n));
-  }
-
-  const TABLE_SEP = /^\|?(\s*:?-{3,}:?\s*\|)+\s*:?-{0,}:?\s*\|?$/;
-  function tableCells(line) {
-    let t = line.trim();
-    if (t.startsWith("|")) t = t.slice(1);
-    if (t.endsWith("|") && !t.endsWith("\\|")) t = t.slice(0, -1);
-    return t.split(/(?<!\\)\|/).map((c) => parseInline(c.trim().replace(/\\\|/g, "|")));
-  }
-
-  function parseBlocks(lines) {
-    const out = [];
-    let para = [];
-    const flush = () => {
-      if (para.length) out.push({ type: "paragraph", content: parseInline(para.join(" ")) });
-      para = [];
-    };
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i];
-      const t = line.trim();
-      let m;
-      if (!t) { flush(); continue; }
-      if ((m = t.match(/^```\s*([\w+#.-]{0,20})$/))) {
-        flush();
-        const code = [];
-        for (i++; i < lines.length && lines[i].trim() !== "```"; i++) code.push(lines[i]);
-        out.push({ type: "code", lang: m[1] || "", text: code.join("\n") });
-      } else if ((m = t.match(/^:::(info|note|warning|success)$/i))) {
-        flush();
-        const inner = [];
-        let depth = 1;
-        for (i++; i < lines.length; i++) {
-          const x = lines[i].trim();
-          if (/^:::(info|note|warning|success)$/i.test(x)) depth++;
-          if (x === ":::" && --depth === 0) break;
-          inner.push(lines[i]);
-        }
-        out.push({ type: "panel", kind: m[1].toLowerCase(), content: parseBlocks(inner) });
-      } else if ((m = t.match(/^\[\[([A-Za-z][A-Za-z0-9]{1,9}-\d+)\]\]$/))) {
-        flush();
-        out.push({ type: "ticket", key: m[1].toUpperCase() });
-      } else if (/^\[\[(toc|tdm|table des matières)\]\]$/i.test(t)) {
-        flush();
-        out.push({ type: "toc" });
-      } else if (/^\[\[(sous-pages|children)\]\]$/i.test(t)) {
-        flush();
-        out.push({ type: "children" });
-      } else if (t.startsWith("|")) {
-        flush();
-        const rows = [];
-        let header = false;
-        for (; i < lines.length && lines[i].trim().startsWith("|"); i++) {
-          if (rows.length === 1 && TABLE_SEP.test(lines[i].trim())) { header = true; continue; }
-          rows.push(tableCells(lines[i]));
-        }
-        i--;
-        out.push({ type: "table", header, rows });
-      } else if ((m = t.match(/^!\[([^\]]{0,300})\]\(image:(\d{1,12})\)$/))) {
-        flush();
-        out.push({ type: "image", id: Number(m[2]), alt: m[1].trim() });
-      } else if (/^(-{3,}|\*{3,})$/.test(t)) {
-        flush();
-        out.push({ type: "rule" });
-      } else if ((m = t.match(/^(#{1,3})\s+(.*)$/))) {
-        flush();
-        out.push({ type: "heading", level: m[1].length, content: parseInline(m[2]) });
-      } else if (/^>\s?/.test(t)) {
-        flush();
-        const inner = [];
-        for (; i < lines.length && /^>\s?/.test(lines[i].trim()); i++) inner.push(lines[i].trim().replace(/^>\s?/, ""));
-        i--;
-        out.push({ type: "quote", content: parseBlocks(inner) });
-      } else if (/^([-*]|\d+[.)])\s+/.test(t)) {
-        flush();
-        const ordered = /^\d/.test(t);
-        const items = [];
-        for (; i < lines.length && (ordered ? /^\d+[.)]\s+/ : /^[-*]\s+/).test(lines[i].trim()); i++) {
-          items.push([{ type: "paragraph", content: parseInline(lines[i].trim().replace(/^([-*]|\d+[.)])\s+/, "")) }]);
-        }
-        i--;
-        out.push({ type: ordered ? "ordered_list" : "bullet_list", items });
-      } else {
-        para.push(t);
-      }
-    }
-    flush();
-    return out;
-  }
-
-  function parse(text) { return { type: "doc", content: parseBlocks(String(text || "").split(/\r?\n/)) }; }
-
-  /* ---------- JSON -> text (to edit an existing page) ---------- */
-  function inlineText(nodes) {
-    return (nodes || []).map((n) => {
-      if (n.type === "status") return "{{status:" + n.color + ":" + n.text + "}}";
-      let s = n.text || "";
-      for (const mark of n.marks || []) {
-        if (mark === "bold") s = "**" + s + "**";
-        else if (mark === "italic") s = "*" + s + "*";
-        else if (mark === "underline") s = "__" + s + "__";
-        else if (mark === "strike") s = "~~" + s + "~~";
-        else if (mark === "code") s = "`" + s + "`";
-        else if (mark && mark.type === "link") s = "[" + s + "](" + mark.href + ")";
-        else if (mark && mark.type === "color") s = "{{" + mark.color + ":" + s + "}}";
-      }
-      return s;
-    }).join("");
-  }
-
-  function serializeBlocks(nodes) {
-    return (nodes || []).map((b) => {
-      switch (b.type) {
-        case "paragraph": return inlineText(b.content);
-        case "heading": return "#".repeat(b.level) + " " + inlineText(b.content);
-        case "bullet_list": return b.items.map((it) => "- " + serializeBlocks(it)).join("\n");
-        case "ordered_list": return b.items.map((it, i) => (i + 1) + ". " + serializeBlocks(it)).join("\n");
-        case "quote": return serializeBlocks(b.content).split("\n").map((l) => "> " + l).join("\n");
-        case "code": return "```" + (b.lang || "") + "\n" + b.text + "\n```";
-        case "rule": return "---";
-        case "panel": return ":::" + b.kind + "\n" + serializeBlocks(b.content) + "\n:::";
-        case "ticket": return "[[" + b.key + "]]";
-        case "image": return "![" + (b.alt || "") + "](image:" + b.id + ")";
-        case "toc": return "[[toc]]";
-        case "children": return "[[sous-pages]]";
-        case "table": {
-          const line = (row) => "| " + row.map((cell) => inlineText(cell).replace(/\|/g, "\\|").replace(/\n/g, " ")).join(" | ") + " |";
-          const out = b.rows.map(line);
-          if (b.header) out.splice(1, 0, "| " + b.rows[0].map(() => "---").join(" | ") + " |");
-          return out.join("\n");
-        }
-        default: return "";
-      }
-    }).join("\n\n");
-  }
-
-  function serialize(doc) { return serializeBlocks((doc || {}).content); }
 
   /* ---------- Editor screen ---------- */
   function wrap(area, before, after, placeholder) {
@@ -353,20 +184,28 @@
         return;
       }
     }
-    let visual = null;
+    const key = "page:" + ctx.key + ":" + (existing ? existing.id : "new");
+    const kept = DA.unsaved.held(key);  // what this page held before it was drawn again
+    let visual = null, open = true, saving = false;
+    const relock = () => { error.textContent = ""; if (existing) api.post(url + "/" + existing.id + "/lock").catch((err) => toast(err.message, "error")); };
     const stopLock = () => {
+      if (!open) return;
+      open = false;
+      window.removeEventListener("da:signed-in", relock);
+      window.removeEventListener("hashchange", leave);
       if (lockTimer) clearInterval(lockTimer);
       if (existing) api.del(url + "/" + existing.id + "/lock").catch(() => {});
       if (visual) visual.destroy();
     };
+    const leave = (ev) => { if (ev.oldURL) stopLock(); };  // without an address left behind, the same page is drawn again
 
     const title = el("input", { type: "text", class: "dy-title-input", maxlength: 200,
-      placeholder: "Titre de la page", value: existing ? existing.title : "" });
+      placeholder: "Titre de la page", value: kept ? kept.title : existing ? existing.title : "" });
     const area = el("textarea", { class: "dy-source", spellcheck: "true", "aria-label": "Contenu de la page (source)" });
-    const note = el("input", { type: "text", maxlength: 200, placeholder: "Note de version (optionnel)", class: "dy-note-input" });
+    const note = el("input", { type: "text", maxlength: 200, placeholder: "Note de version (optionnel)", class: "dy-note-input", value: kept ? kept.note : "" });
     const error = el("p", { class: "form-error", role: "alert" });
     const uploadStatus = el("span", { class: "dy-upload-status", role: "status" });
-    let mode = preferredMode();
+    let mode = kept ? kept.mode : preferredMode();
 
     const insertImage = (id, alt) => (mode === "visual" ? visual.insertImage(id, alt)
       : insertLine(area, "![" + alt + "](image:" + id + ")"));
@@ -375,14 +214,17 @@
       onchange: () => { uploadFiles(Array.from(picker.files)); picker.value = ""; } });
     const pickImage = () => picker.click();
 
-    const initial = existing ? existing.body : { type: "doc", content: [] };
-    area.value = serialize(initial);
+    const initial = kept ? kept.doc : existing ? existing.body : { type: "doc", content: [] };
+    /* what « Source » shows, and the page it comes from: left untouched, the text is that page, to the last detail */
+    let shown = { doc: initial, text: serialize(initial) };
+    area.value = kept && mode === "source" ? kept.text : shown.text;
+    const sourceDoc = () => (area.value === shown.text ? shown.doc : parse(area.value));
     const source = sourcePane(ctx, area, save, uploadFiles, pickImage);
     function aiImport() {
       DY.openAiImport({ ctx, pageTitle: title.value.trim(), onInsert: (doc, how) => {
         if (how.title) title.value = how.title;
         if (mode === "visual") {
-          if (how.replace) visual.setDoc(doc); else visual.insertDoc(doc);
+          if (how.replace) visual.setDoc(doc, { undo: true }); else visual.insertDoc(doc);
         } else {
           if (how.replace) area.value = serialize(doc); else insertLine(area, serialize(doc));
           source.refresh();
@@ -393,7 +235,17 @@
     visual.setDoc(initial);
     const visualBox = el("div", { class: "dy-visual-mode" }, visual.toolbar, visual.element);
 
-    const currentDoc = () => (mode === "visual" ? visual.getDoc() : parse(area.value));
+    const currentDoc = () => (mode === "visual" ? visual.getDoc() : sourceDoc());
+    const sourceNote = el("div", { class: "dy-source-note", role: "status", hidden: true });
+    function warnSource() {
+      const lost = mode === "source" ? DY.sourceLoses(shown.doc) : null;
+      clear(sourceNote);
+      sourceNote.hidden = lost === null;
+      if (lost === null) return;
+      sourceNote.append(el("p", null, el("strong", null, "Le mode Source ne sait pas écrire ce passage tel quel :")), el("blockquote", null, lost),
+        el("p", null, "Si vous modifiez la page ici, sa mise en forme changera. Correctif : restez en mode Visuel pour cette page."),
+        el("button", { type: "button", class: "btn btn-small", onclick: () => switchMode("visual") }, "Revenir au mode Visuel"));
+    }
     const modeBtn = (value, label) => el("button", { type: "button", class: "dy-mode-btn", "data-mode": value,
       onclick: () => switchMode(value) }, label);
     const modes = el("div", { class: "dy-modes", role: "group", "aria-label": "Mode d'édition" },
@@ -405,31 +257,48 @@
     }
     function switchMode(next) {
       if (next === mode) return;
-      if (next === "source") { area.value = serialize(visual.getDoc()); source.refresh(); }
-      else visual.setDoc(parse(area.value));
+      const changed = dirty();
+      if (next === "source") {
+        const doc = visual.getDoc();
+        shown = { doc, text: serialize(doc) };
+        area.value = shown.text;
+        source.refresh();
+      } else if (area.value !== shown.text) visual.setDoc(sourceDoc(), { undo: true });
       mode = next;
       rememberMode(mode);
       showMode();
+      warnSource();
+      if (!changed) start = state();
       if (mode === "visual") visual.focus(); else area.focus();
     }
 
+    /* what the editor holds, to know whether something would be lost */
+    let start = "";
+    const state = () => JSON.stringify([title.value, note.value, mode === "visual" ? visual.getDoc() : area.value]);
+    const dirty = () => open && state() !== start;
+    const says = () => [title.value.trim(), DY.pageWords(currentDoc())].filter(Boolean).join(" — ");
+
     async function save() {
+      if (saving) return;  // Ctrl+S twice is one page, not two
+      saving = true;
       error.textContent = "";
       const body = currentDoc();
       try {
         if (existing) {
           await api.put(url + "/" + existing.id, { title: title.value, body, note: note.value,
-            base_version: existing.version });
+            base_version: kept ? kept.version : existing.version });
+          DA.unsaved.forget(page);
           stopLock();
           toast("Page enregistrée (version " + (existing.version + 1) + ").", "success");
           location.replace("#/dynamite/" + ctx.key + "/page/" + existing.id);  // the editor leaves no history entry
         } else {
           const created = await api.post(url, { title: title.value, body, parent_id: ctx.parentId || null });
-          if (visual) visual.destroy();
+          DA.unsaved.forget(page);
+          stopLock();
           toast("Page créée.", "success");
           location.replace("#/dynamite/" + ctx.key + "/page/" + created.id);
         }
-      } catch (err) { error.textContent = err.message; }
+      } catch (err) { error.textContent = err.message; saving = false; }
     }
 
     page.append(
@@ -438,16 +307,22 @@
           el("button", { type: "button", class: "btn dy-ai-btn", title: "Coller la réponse d'un agent IA : texte, "
             + "tableaux, liens, images", onclick: aiImport }, "✨ Importer d'une IA"), modes, note,
           el("button", { type: "button", class: "btn", onclick: () => {
+            if (!DA.unsaved.ask(page)) return;
             stopLock();
             location.replace(existing ? "#/dynamite/" + ctx.key + "/page/" + existing.id : "#/dynamite/" + ctx.key);
           } }, "Annuler"),
           el("button", { type: "button", class: "btn btn-primary", onclick: save }, "Enregistrer (Ctrl+S)"))),
-      error, picker, uploadStatus, visualBox, source.element);
+      error, picker, uploadStatus, sourceNote, visualBox, source.element);
     showMode();
     source.refresh();
+    warnSource();
+    start = kept ? "" : state();
+    DA.unsaved.hold(key, page, { dirty, says, whole: true,
+      get: () => ({ title: title.value, note: note.value, mode, doc: currentDoc(), text: area.value, version: existing ? (kept || existing).version : 0 }) });
     if (!existing) title.focus(); else if (mode === "visual") visual.focus(); else area.focus();
-    window.addEventListener("hashchange", stopLock, { once: true });
+    window.addEventListener("hashchange", leave);
+    window.addEventListener("da:signed-in", relock);
   }
 
-  Object.assign(DY, { parse, serialize, openEditor });
+  Object.assign(DY, { openEditor });
 })();

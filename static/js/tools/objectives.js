@@ -42,7 +42,7 @@
     const level = el("select", { disabled: self || fixed, "aria-label": "Level visé" }, el("option", { value: "" }, "— à définir —"),
       Object.entries(data.levels).map(([k, v]) => el("option", { value: k, selected: String(o.target_level) === k }, v)));
     level.addEventListener("change", () => save("target_level")(level.value || null));
-    return el("article", { class: "ob-card ob-" + o.kind + " ob-st-" + o.status },
+    return el("article", { class: "ob-card ob-" + o.kind + " ob-st-" + o.status, "data-keep": "goal-" + o.id },
       el("div", { class: "ob-card-head" }, el("span", { class: "badge badge-" + (o.kind === "development" ? "warn" : "editor") }, data.kinds[o.kind]),
         o.carried_from ? el("span", { class: "muted ob-carried" }, "poursuivi depuis " + o.carried_year) : null,
         el("span", { class: "qa-spacer" }), state, status),
@@ -108,7 +108,7 @@
     const step = ["start", "mid", "end"].includes(parts[2]) ? parts[2] : (review.current === "done" ? "end" : review.current);
     const href = (p) => "#/objectives/" + who + "/" + data.year + "/" + p;
     const reload = () => render(main, [String(who), String(data.year), step]);
-    clear(main);
+    DA.unsaved.renew(main);  // 0.7.4: what is being typed here stays
     const personSel = el("select", { "aria-label": "Personne" }, people.people.map((p) =>
       el("option", { value: p.id, selected: p.id === who }, p.id === people.me ? ["Moi (", p.display_name + ")"] : p.display_name)));
     personSel.addEventListener("change", () => { location.hash = "#/objectives/" + personSel.value + "/" + data.year; });

@@ -52,6 +52,7 @@
   /* ---------- « Mes éléments »: only my tickets and tasks, everywhere ---------- */
   DA.myItems = () => !!current.my_items;
   DA.setMyItems = async function (value) {
+    if (!DA.unsaved.mayRedraw()) return;
     try {
       await save({ my_items: !!value });
       window.dispatchEvent(new Event("hashchange"));  // re-render the current screen with the filter

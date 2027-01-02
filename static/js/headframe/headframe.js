@@ -67,10 +67,13 @@
       const holder = el("div", { class: "hf-page" });
       page.append(holder);
       const ui = { ctx, view, spec, m: await api.get(H.base(ctx)), sel: null, memo: {}, editable: A.canEdit(ctx) };
+      /* 0.7.4 (D-F-055): what is typed in the open card. Closing it or opening another one asks first; a page drawn again opens it as it was */
+      ui.key = "forge:" + ctx.key + ":" + view;
+      ui.leave = () => { const card = holder.querySelector(".hf-panel"); if (card && !DA.unsaved.ask(card)) return false; ui.draft = ui.lesson = null; return true; };
       ui.redraw = () => setTimeout(() => DA.keepScroll(() => draw(holder, ui)), 0);
       /* open a panel: an item ({table, id}), or a new one ({table, id: null, preset}) */
-      ui.open = (table, id, preset) => { ui.sel = { table, id: id || null, preset: preset || {} }; ui.redraw(); };
-      ui.close = () => { ui.sel = null; drop(ctx, view); ui.redraw(); };
+      ui.open = (table, id, preset) => { if (!(ui.sel && ui.sel.table === table && ui.sel.id === (id || null)) && !ui.leave()) return; ui.sel = { table, id: id || null, preset: preset || {} }; ui.redraw(); };
+      ui.close = () => { if (!ui.leave()) return; ui.sel = null; drop(ctx, view); ui.redraw(); };
       ui.go = (code) => {  // to the page that shows this code
         const hit = find(ui.m, code);
         const to = hit ? H.PAGE[hit.table] : view;
@@ -88,6 +91,7 @@
       };
       const wanted = find(ui.m, ctx.arg);
       if (wanted && ((spec.tables || []).includes(wanted.table) || H.PAGE[wanted.table] === view)) ui.sel = { table: wanted.table, id: wanted.id, preset: {} };
+      Object.assign(ui, DA.unsaved.held(ui.key));
       draw(holder, ui);
       if (ui.sel) { const hot = holder.querySelector(".hf-sel"); if (hot) hot.scrollIntoView({ block: "center" }); }
       if (H.rtFromIdeation) H.rtFromIdeation(ctx);
@@ -100,7 +104,8 @@
 
   function draw(holder, ui) {
     const { spec, ctx, m } = ui;
-    clear(holder);
+    DA.unsaved.renew(holder);
+    DA.unsaved.held(ui.key);  // the card being drawn is already open
     const at = PAGES.find((p) => p.view === ui.view);
     holder.append(A.pageHead(ctx, [el("span", null, "Forge"), at.phase ? el("span", null, at.phase) : null, el("span", null, at.label)].filter(Boolean), spec.actions ? spec.actions(ui) : []),
       el("div", { class: "page-head hf-intro" }, H.picto(H.drawn("pages", ui.view), "xl"), el("div", null, el("h1", null, spec.title), el("p", { class: "muted" }, spec.lead))));
@@ -109,6 +114,7 @@
     const main = el("div", { class: "hf-main" }, spec.draw(ui));
     const panel = ui.sel ? H.panel(ui) : null;
     holder.append(panel ? el("div", { class: "hf-work" }, main, panel) : main);
+    if (panel) DA.unsaved.hold(ui.key, panel, { get: () => ({ sel: ui.sel, draft: ui.draft, memo: ui.memo }), dirty: () => H.typed(ui).length > 0, says: () => H.typed(ui)[0] });
     if (ui.view !== "overview") holder.append(walk(ctx, PAGES.indexOf(at)));
     if (panel && !ui.sel.id && !ui.sel.seen) { ui.sel.seen = true; const first = panel.querySelector("input, select, textarea"); if (first) first.focus(); }
   }

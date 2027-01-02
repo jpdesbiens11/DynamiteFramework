@@ -28,7 +28,15 @@
 
   async function request(method, url, body, file) {
     state.pending += 1;
-    try { return await ask(method, url, body, file); } finally { state.pending -= 1; }
+    const told = method !== "GET" && DA.unsaved ? DA.unsaved.sending(body) : null;  // 0.7.4: what is typed on the page and leaves with this write
+    try {
+      const data = await ask(method, url, body, file);
+      if (told) told(true);
+      return data;
+    } catch (err) {
+      if (told) told(false);
+      throw err;
+    } finally { state.pending -= 1; }
   }
 
   async function ask(method, url, body, file) {
@@ -165,17 +173,18 @@
     setTimeout(() => item.remove(), Math.max(4500, item.textContent.length * 65));  // the time to read it: 15 characters a second
   }
 
-  /* Opens a dialog and returns a function that closes it. */
+  /* Opens a dialog and returns a function that closes it. 0.7.4: ×, Escape and a click beside it ask first when something is typed in it */
   function modal(title, content) {
     const previous = document.activeElement;
-    const closeButton = el("button", { class: "icon-btn", type: "button", "aria-label": "Fermer", onclick: close }, "×");
+    const closeButton = el("button", { class: "icon-btn", type: "button", "aria-label": "Fermer", onclick: leave }, "×");
     const dialog = el("div", { class: "modal", role: "dialog", "aria-modal": "true", "aria-label": title },
       el("div", { class: "modal-head" }, el("h2", null, title), closeButton),
       el("div", { class: "modal-body" }, content));
     const backdrop = el("div", { class: "modal-backdrop" }, dialog);
-    backdrop.addEventListener("mousedown", (ev) => { if (ev.target === backdrop) close(); });
+    backdrop.addEventListener("mousedown", (ev) => { if (ev.target === backdrop) leave(); });
 
-    function onKey(ev) { if (ev.key === "Escape") close(); }
+    function onKey(ev) { if (ev.key === "Escape" && backdrop === [...document.querySelectorAll(".modal-backdrop")].pop()) leave(); }
+    function leave() { if (!DA.unsaved || DA.unsaved.ask(dialog)) close(); }
     function close() {
       document.removeEventListener("keydown", onKey);
       backdrop.remove();

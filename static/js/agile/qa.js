@@ -24,7 +24,7 @@
   const COUNT_KEY = { open: null, team: "team", client: "client", mine: "mine", blocking: "blocking", closed: "closed", cancelled: "cancelled", all: "all" };
 
   /* ---------- One card ---------- */
-  function card(ctx, q, data, onChange) {
+  function card(ctx, q, data, onChange, typed) {
     const editable = data.can_edit;
     const node = el("article", { class: "qa-card qa-" + q.direction + " qa-st-" + q.status + (q.blocking ? " qa-blocking" : ""),
       tabindex: "0", "data-id": q.id });
@@ -64,15 +64,19 @@
       const needsAnswer = q.status === "open";
       const box = el("textarea", { class: "qa-reply", rows: needsAnswer ? 2 : 1, maxlength: 4000,
         placeholder: q.direction === "team" ? "Réponse du client (reçue par courriel ou en réunion)…" : "Réponse de l'équipe au client…",
-        "aria-label": "Réponse à " + q.ref });
+        "aria-label": "Réponse à " + q.ref, "data-keep": "qa-answer-" + q.id });
       const clientName = q.direction === "team" ? el("input", { type: "text", class: "qa-client", maxlength: 80,
-        placeholder: "Client (nom ou initiales)", "aria-label": "Nom du client" }) : null;
+        placeholder: "Client (nom ou initiales)", "aria-label": "Nom du client", "data-keep": "qa-client-" + q.id }) : null;
+      const mine = typed[q.id] || {};
+      box.value = mine.answer || "";
+      if (clientName) clientName.value = mine.client || "";
+      [box, clientName].filter(Boolean).forEach((n) => n.addEventListener("input", () => { typed[q.id] = { answer: box.value, client: clientName ? clientName.value : "" }; }));
       const send = el("button", { type: "button", class: "btn btn-primary btn-small", onclick: () => submit() },
         q.answer ? "Remplacer la réponse" : "Enregistrer la réponse");
       const replyRow = el("div", { class: "qa-reply-row" }, box, clientName, send);
       box.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); submit(); } });
       if (!isDone(q)) {
-        if (!needsAnswer) replyRow.hidden = true;
+        if (!needsAnswer && !mine.answer) replyRow.hidden = true;
         actions.append(replyRow);
       }
       /* D-B-044: from any state, the useful next moves -- close, undo a reopening, reopen, cancel. */
@@ -101,6 +105,7 @@
         send.disabled = true;
         try {
           await api.post(base(ctx) + "/qa/" + q.id + "/answer", { answer: box.value, external_name: clientName ? clientName.value : "" });
+          delete typed[q.id];
           toast(q.ref + " : réponse enregistrée.", "success");
           onChange(q.id);
         } catch (err) { toast(err.message, "error"); send.disabled = false; }
@@ -126,6 +131,14 @@
     function reopen() { A.qaReopenDialog(q, (note) => action("reopen", note)); }
     function cancel() { A.qaReopenDialog(q, (note) => action("cancel", note), true); }
     return node;
+  }
+
+  /* 0.7.4: the answers being written, question by question: a filter, a change on another card or a new drawing of the page leaves them */
+  function drafts(key, list) {
+    const typed = DA.unsaved.held(key) || {};
+    const said = () => Object.values(typed).map((t) => t.answer || t.client).filter((t) => t && t.trim());
+    DA.unsaved.hold(key, list, { whole: true, get: () => typed, dirty: () => said().length > 0, says: () => said()[0] });
+    return typed;
   }
 
   /* Move between cards with J / K, reply with R. */
@@ -167,6 +180,7 @@
     const list = el("div", { class: "qa-list" });
     page.append(chips, el("div", { class: "ag-filters" }, search, dir), list);
     keyboard(list);
+    const typed = drafts("qa-" + ctx.key, list);
 
     async function reload(changedId, keepFocus) {
       data = await api.get(base(ctx) + "/qa");
@@ -185,13 +199,13 @@
       const items = data.items.filter((q) => test(q, data.me)
         && (!dir.value || q.direction === dir.value)
         && (!text || [q.full_ref, q.req_title, q.question, q.answer, q.asked_who, q.answered_who, q.owner_name].join(" ").toLowerCase().includes(text)));
-      clear(list);
+      DA.unsaved.renew(list);
       if (!items.length) {
         list.append(el("div", { class: "empty" }, el("p", null, filter === "team" ? "Rien à traiter côté équipe. Bravo."
           : "Aucune question dans ce filtre.")));
         return;
       }
-      items.forEach((q) => list.append(card(ctx, q, data, (id, soft) => reload(id, soft))));
+      items.forEach((q) => list.append(card(ctx, q, data, (id, soft) => reload(id, soft), typed)));
       const target = list.querySelector('[data-id="' + (changedId || focusId || "") + '"]');
       if (target && !keepFocus) { target.focus(); target.scrollIntoView({ block: "center" }); }
     }
@@ -204,10 +218,11 @@
   function qaPanel(ctx, issue) {
     if (!issue.is_requirement) return null;
     const box = el("section", { class: "ag-block qa-panel" });
+    const typed = drafts("qa-" + issue.id, box);
     async function load(changedId) {
       let data;
       try { data = await api.get(base(ctx) + "/qa?issue=" + issue.number); } catch (err) { return; }
-      clear(box);
+      DA.unsaved.renew(box);
       const open = data.items.filter((q) => !isDone(q)).length;
       box.append(el("div", { class: "ag-block-head" },
         el("h2", null, "Q&A client (" + data.items.length + (open ? ", " + open + " non close(s)" : "") + ")"),
@@ -215,7 +230,7 @@
           data.can_edit ? el("button", { type: "button", class: "btn btn-small", onclick: () => A.qaNewDialog(ctx, issue, () => load()) }, "+ Question") : null,
           " ", el("a", { href: "#/goldmine/" + ctx.key + "/qa" }, "Toutes les questions"))));
       if (!data.items.length) box.append(el("p", { class: "muted" }, "Aucune question sur ce requirement."));
-      data.items.forEach((q) => box.append(card(ctx, q, data, (id) => load(id))));
+      data.items.forEach((q) => box.append(card(ctx, q, data, (id) => load(id), typed)));
       if (changedId) { const t = box.querySelector('[data-id="' + changedId + '"]'); if (t) t.focus(); }
     }
     load();

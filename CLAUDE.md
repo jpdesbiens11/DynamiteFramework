@@ -53,6 +53,8 @@ faire se refont en co-intelligence. Les deux existent et se complètent.
 - Un message d'erreur nomme la valeur fautive **et** dit « Correctif : … ».
 - Tout nouveau texte d'écran a sa traduction dans `static/i18n/en_7.json` (`python3 tools/i18n_missing.py` liste ce qui manque) :
   une phrase connue par nœud de texte, un `#` pour chaque nombre.
+- **Le texte en cours n'est jamais perdu** (D-F-055) : un écran se vide avec `DA.unsaved.renew(zone)`, jamais avec `clear(zone)`, s'il peut porter un
+  champ. Plusieurs champs pareils portent un `data-keep`. Le reste est hérité ; la table est dans [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - Un champ ou un bouton nouveau porte `data-new="F<version>-<clé>"` (D-F-009).
 - Ne jamais écrire `innerHTML` avec une donnée du serveur : `DA.el(...)`.
 - Une écriture passe par une route qui vérifie le rôle (`permissions.require_project_role`) et laisse une ligne d'audit.

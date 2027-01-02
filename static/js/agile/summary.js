@@ -66,7 +66,9 @@
       area.focus();
     }
 
-    show();
+    const key = "summary-" + issue.id;  // 0.7.4: open again, with its text, when the page is drawn again
+    DA.unsaved.hold(key, box, { get: () => true });
+    if (editable && DA.unsaved.held(key)) edit(); else show();
     return box;
   }
 
