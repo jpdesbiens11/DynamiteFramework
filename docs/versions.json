@@ -1,4 +1,10 @@
 {"versions": [
+  {"version": "0.7.2", "date": "2027-01-02",
+   "summary": {"fr": "Les nouvelles versions s'installent toutes seules.", "en": "New versions install themselves."},
+   "changes": ["Une case à cocher une fois : la plateforme prend les versions publiées, les essaie sur une copie de vos données, puis redémarre seule.",
+               "Du code plus récent mis dans son dossier (git pull, fichiers copiés) est pris de la même façon, sans la redémarrer.",
+               "Une copie complète, Framework et données, peut se garder dans un autre dossier de l'ordinateur.",
+               "Dans Spyder, plus besoin du carré rouge et de F5 après une mise à jour."]},
   {"version": "0.7.1", "date": "2027-01-01",
    "summary": {"fr": "La plateforme se met à jour depuis la page Administration.", "en": "The platform updates itself from the Administration page."},
    "changes": ["« Vérifier maintenant » lit les versions dans le dépôt public, montre ce que chacune apporte, puis installe la dernière.",

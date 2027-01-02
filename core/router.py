@@ -15,7 +15,7 @@ from http import cookies
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from . import access_rules, admin, aipack, auth, changes_api, contact, features, guest, intake, mail, password_reset, backup, bot, bot_admin, update_online, proxy, static_cache, baseline_view, baselines, dashboard, datapack, db, devshare, members, mentions, modules, objectives, platform_config, prefs, profile, restorepoints, reviews, team, search, session_api, sitemove, space_i18n, spacecard, spacecopy, stamp, tls, ui_audit, update, xref
+from . import APP_VERSION, access_rules, admin, aipack, auth, changes_api, contact, features, guest, intake, mail, password_reset, backup, bot, bot_admin, update_online, proxy, static_cache, baseline_view, baselines, dashboard, datapack, db, devshare, members, mentions, modules, objectives, platform_config, prefs, profile, restorepoints, reviews, team, search, session_api, sitemove, space_i18n, spacecard, spacecopy, stamp, tls, ui_audit, update, xref
 from .errors import ApiError
 
 # D-B-058: no write without the person's 3-letter traceability key, except to set it (and privacy events).
@@ -83,6 +83,7 @@ APP_HEADERS = {
 LOG_SECRET = re.compile(r"(?i)\b(token|key|password|secret|code)=[^&\s\"]*")  # 0.60.76 (D-O-082)
 
 SECURITY_HEADERS = {
+    "X-Dynamite-Version": APP_VERSION,  # 0.7.2: a page opened before an update knows it (static/js/tools/newversion.js)
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "no-referrer",

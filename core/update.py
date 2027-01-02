@@ -36,6 +36,7 @@ TOP_FILES = re.compile(r"^[A-Za-z0-9_.-]+\.(py|md|txt|bat|sh|cfg|toml)$|^\.gitig
 SKIP = re.compile(r"(^|/)(__pycache__|\.git|data)(/|$)|\.(pyc|pyo|db|sqlite|db-wal|db-shm)$"
                   r"|^\.claude/settings\.local\.json$")  # personal Claude Code settings never travel
 MAX_ZIP_MB = 60
+RESTART = 75  # exit code read by lancer_dev.py
 DESTRUCTIVE = re.compile(r"\bDROP\s+(TABLE|COLUMN)\b|\bDELETE\s+FROM\s+(users|projects|memberships)\b", re.IGNORECASE)
 MIN_CLAUDE = "un modèle récent de Claude"
 
@@ -302,6 +303,8 @@ def _restart(ctx):
     if ctx.config.get("update_restart", True) is False or "ipykernel" in sys.modules:
         return False  # 0.7.1: started from Spyder (F5), this process is Spyder's console: replacing it would break the console
     def later():
+        if os.environ.get("DYNAMITE_SUPERVISED"):  # 0.7.2: lancer_dev.py starts it again, in Spyder too
+            os._exit(RESTART)
         os.execv(sys.executable, [sys.executable] + sys.argv)
     threading.Timer(1.5, later).start()
     return True

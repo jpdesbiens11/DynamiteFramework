@@ -70,18 +70,20 @@ def points(data_dir):
 
 
 def prune(data_dir, keep=KEEP):
-    removed = []
-    for meta in points(data_dir)[keep:]:
+    return _drop(data_dir, [meta["name"] for meta in points(data_dir)[keep:]])
+
+
+def _drop(data_dir, names):
+    for name in names:
         for suffix in (".sqlite", ".json"):
             try:
-                (folder(data_dir) / (meta["name"] + suffix)).unlink()
+                (folder(data_dir) / (name + suffix)).unlink()
             except OSError:
                 pass
-        removed.append(meta["name"])
-    return removed
+    return names
 
 
-def create(data_dir, reason, by="", label="", note="", keep=KEEP):
+def create(data_dir, reason, by="", label="", note="", keep=KEEP, auto=False):
     """Copy the live database into a new point; returns its description. keep=None: no pruning (done by the caller)."""
     if reason not in LABELS:
         raise ValueError("unknown restore point reason: " + reason)
@@ -106,7 +108,7 @@ def create(data_dir, reason, by="", label="", note="", keep=KEEP):
         raise
     meta = {"name": stem, "created_at": db.utc_now(), "ts": time.time(), "day": now.date().isoformat(), "local": now.strftime("%Y-%m-%d %H:%M"),
             "reason": reason, "label": label or LABELS[reason], "by": by or "automatique", "version": APP_VERSION,
-            "note": str(note or "")[:200], "spaces": spaces, "users": users, "audit_max_id": audit_max}
+            "auto": bool(auto), "note": str(note or "")[:200], "spaces": spaces, "users": users, "audit_max_id": audit_max}
     path.with_suffix(".json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), "utf-8")
     if keep:
         prune(data_dir, keep)
@@ -132,7 +134,12 @@ def _copy(path):
 
 def before(ctx, reason, label=""):
     """The point taken by an operation, journalled in its transaction."""
-    meta = create(ctx.data_dir, reason, by=ctx.user["display_name"], label=label)
+    auto = bool(ctx.user["auto"]) if "auto" in ctx.user.keys() else False
+    meta = create(ctx.data_dir, reason, by=ctx.user["display_name"], label=label, auto=auto, keep=None if auto else KEEP)
+    if auto:  # 0.7.2: several versions in a day keep one point in all, and the daily one stays
+        older = [p["name"] for p in points(ctx.data_dir) if p.get("auto") and p["name"] != meta["name"]]
+        _drop(ctx.data_dir, older)
+        prune(ctx.data_dir)
     audit.log_action(ctx.conn, ctx.user["id"], "restore_point_created", "restore_point", None,
                      {"name": meta["name"], "reason": reason}, ctx.ip)
     return meta

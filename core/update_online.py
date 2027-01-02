@@ -7,7 +7,7 @@ journalled (⚙ Admin → Update et sauvegardes → Framework). When on, and onl
           public repository on GitHub (core/update_github.py, D-F-052), or <release_site>/updates/versions.json;
   start   every newer version read and ticked (D-B-094: never a one-click update), then a background job:
           download the code (progress by bytes) -> its fingerprint -> the usual checks
-          (structure, syntax: core/update.check) -> code backup and restore point of the data -> new code
+          (structure, syntax: core/update.check) -> a trial start on a copy of the data (core/update_trial.py) -> code backup and restore point of the data -> new code
           written (data/ never touched) -> restart; the page follows /progress (percent, step, live lines) and,
           after the restart, /api/about until the new version answers.
 Config « release_site » (a mirror, a test server) replaces GitHub. HTTPS with certificate checks.
@@ -24,6 +24,7 @@ from types import SimpleNamespace
 from . import APP_VERSION, audit, code_files, db, permissions, release
 from . import update as U
 from . import update_github as github
+from . import local_copy, update_trial
 from .errors import ApiError
 
 CHUNK = 64 * 1024
@@ -49,6 +50,13 @@ def _settings(ctx):
 def _save(ctx, settings):
     _file(ctx).parent.mkdir(parents=True, exist_ok=True)
     _file(ctx).write_text(json.dumps(settings, ensure_ascii=False, indent=1), "utf-8")
+
+
+def keep(ctx, **values):
+    """Change some settings, and only those: an administrator may have changed the others meanwhile."""
+    s = dict(_settings(ctx), **values)
+    _save(ctx, s)
+    return s
 
 
 def _site(cfg):
@@ -90,7 +98,10 @@ def _state(ctx):
     listing = s.get("listing") or {}
     with _lock:
         job = dict(_job, lines=list(_job["lines"][-40:]))
-    return {"enabled": bool(s.get("enabled")), "current": APP_VERSION, "site": _site(ctx.config), "last_check": s.get("last_check", ""),
+    failed = s.get("auto_failed") or {}
+    return {"enabled": bool(s.get("enabled")), "auto": bool(s.get("auto")), "auto_error": failed.get("error", ""), "auto_error_at": failed.get("at", ""),
+            "auto_error_version": failed.get("version", ""),
+            "copy": s.get("copy", ""), "copy_default": local_copy.default(U._cfg_root(ctx)), "copy_at": s.get("copy_at", ""), "copy_error": s.get("copy_error", ""), "current": APP_VERSION, "site": _site(ctx.config), "last_check": s.get("last_check", ""),
             "latest": listing.get("latest", ""), "date": listing.get("date", ""), "bytes": listing.get("bytes", 0),
             "sha256": listing.get("sha256", ""), "commit": listing.get("commit", ""), "newer": _newer(listing) if listing else [], "job": job}
 
@@ -103,10 +114,24 @@ def api_get(ctx):
 def api_set(ctx):
     permissions.require_admin(ctx.user)
     s = _settings(ctx)
-    s["enabled"] = bool(ctx.body.get("enabled"))
+    if "copy" in ctx.body:  # « Framework + données » kept in another folder of this computer
+        root = U._cfg_root(ctx)
+        s["copy"] = str(local_copy.folder(ctx.body["copy"], root, ctx.data_dir)) if ctx.body["copy"] else ""
+        s["copy_error"] = ""
+        audit.log_action(ctx.conn, ctx.user["id"], "update_copy_" + ("enabled" if s["copy"] else "disabled"), "update", None,
+                         {"folder": s["copy"]}, ctx.ip)
+    if ctx.body.get("auto"):  # one tick is enough
+        ctx.body["enabled"] = True
+    elif ctx.body.get("enabled") is False:
+        ctx.body["auto"] = False
+    for key, name in (("enabled", "update_online_"), ("auto", "update_auto_")):  # auto: 0.7.2, D-F-053
+        if key in ctx.body and bool(ctx.body[key]) != bool(s.get(key)):
+            s[key] = bool(ctx.body[key])
+            audit.log_action(ctx.conn, ctx.user["id"], name + ("enabled" if s[key] else "disabled"), "update", None,
+                             {"site": _site(ctx.config)}, ctx.ip)
+    if ctx.body.get("auto"):
+        s["auto_failed"] = None
     _save(ctx, s)
-    audit.log_action(ctx.conn, ctx.user["id"], "update_online_" + ("enabled" if s["enabled"] else "disabled"), "update", None,
-                     {"site": _site(ctx.config)}, ctx.ip)
     return _state(ctx)
 
 
@@ -131,14 +156,28 @@ def _site_listing(ctx):
     return listing
 
 
+def read_versions(ctx):
+    """The published versions, kept in the settings, which are returned."""
+    listing = _site_listing(ctx) if ctx.config.get("release_site") else github.listing(_open)
+    return keep(ctx, listing=listing, last_check=dt.datetime.now().strftime("%Y-%m-%d %H:%M"))
+
+
+def begin(version):
+    """One update at a time: False when one is already running."""
+    with _lock:
+        if _job["state"] == "running":
+            return False
+        _job.update(state="running", percent=0, step="Préparation", lines=[], version=version, error="",
+                    started_at=dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+    return True
+
+
 def api_check(ctx):
     permissions.require_admin(ctx.user)
     s = _settings(ctx)
     if not s.get("enabled"):
         raise ApiError(409, "La vérification en ligne est coupée. Correctif : activez « Vérifier les mises à jour en ligne » (ce serveur doit avoir accès à Internet).")
-    listing = _site_listing(ctx) if ctx.config.get("release_site") else github.listing(_open)
-    s.update(listing=listing, last_check=dt.datetime.now().strftime("%Y-%m-%d %H:%M"))
-    _save(ctx, s)
+    listing = read_versions(ctx)["listing"]
     audit.log_action(ctx.conn, ctx.user["id"], "update_online_checked", "update", None,
                      {"latest": listing["latest"], "newer": len(_newer(listing))}, ctx.ip)
     return _state(ctx)
@@ -219,6 +258,8 @@ def _run(user, cfg, data_dir, ip, listing):
                 raise RuntimeError("le code reçu est la version {}, pas {} : rien n'a été modifié.".format(report["version"], listing["latest"]))
             _say(None, 78, "Paquet {} conforme : {} fichier(s) ajouté(s), {} modifié(s), {} retiré(s)".format(
                 report["version"], len(report["added"]), len(report["changed"]), len(report["removed"])))
+            _say("Essai de la nouvelle version sur une copie de vos données", 79, "Démarrage d'essai de la version " + report["version"] + "…")
+            update_trial.run(((rel, report["zip"].read(info)) for rel, info in report["files"].items()), report["version"], data_dir)
             _say("Sauvegarde du code et des données, puis écriture du nouveau code", 82,
                  "Copie du code actuel et point de restauration des données…")
             result = U._apply(ctx, data, "applied", write=write)
@@ -245,11 +286,8 @@ def api_start(ctx):
     missing = [v for v in newer if v not in read]
     if missing:  # D-B-094: every version read before the update, never one click
         raise ApiError(400, "Version(s) pas encore lue(s) : {}. Correctif : cochez « Lu » sous chaque version.".format(", ".join(missing)))
-    with _lock:
-        if _job["state"] == "running":
-            raise ApiError(409, "Une mise à jour est déjà en cours.")
-        _job.update(state="running", percent=0, step="Préparation", lines=[], version=listing["latest"], error="",
-                    started_at=dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+    if not begin(listing["latest"]):
+        raise ApiError(409, "Une mise à jour est déjà en cours.")
     audit.log_action(ctx.conn, ctx.user["id"], "update_online_started", "update", None,
                      {"from": APP_VERSION, "to": listing["latest"], "versions": newer}, ctx.ip)
     user = {k: ctx.user[k] for k in ctx.user.keys()} if hasattr(ctx.user, "keys") else dict(ctx.user)

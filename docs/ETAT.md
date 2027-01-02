@@ -1,6 +1,6 @@
 # État du projet
 
-**Version 0.7.1** — Diamond étudie la situation actuelle ; une de ses fonctions devient en un clic un processus de Forge, l'atelier où l'on
+**Version 0.7.2** — Diamond étudie la situation actuelle ; une de ses fonctions devient en un clic un processus de Forge, l'atelier où l'on
 refait les processus et les outils, du relevé de l'existant à la réception. Avant tout cela, une page dit quels défis l'entreprise affronte. S'ouvre aussi sur GitHub, derrière un mot de passe admin.
 Essayée sur un poste de développement ; pas encore utilisée par une équipe réelle.
 
@@ -12,7 +12,14 @@ Essayée sur un poste de développement ; pas encore utilisée par une équipe r
   et échéancier (modèles et coûts, comparaison des branches, priorités et vagues, stratégie), sécurité (analyse de risques, DFMEA), pièce témoin (projets pilotes),
   travaux (formation, déploiement), réception (gains, satisfaction). Avec l'échafaudage, le guide en direct, les exports CSV, « ↔ IA » et
   le cadre transporté d'un Space à l'autre.
-- **Nouveau en 0.7.1** :
+- **Nouveau en 0.7.2** : les mises à jour se font sans personne (D-F-053), une fois la case cochée dans ⚙ Administration → « Update et sauvegardes ».
+  - **Installer les nouvelles versions toutes seules** : la plateforme lit le dépôt public toutes les dix minutes, et regarde son propre dossier
+    (un `git pull`, des fichiers copiés). Elle attend deux minutes sans enregistrement, essaie la version sur une copie des données, prend un
+    point de restauration, puis redémarre. Une version qui ne démarre pas laisse celle en place, et la page dit pourquoi ;
+  - **Garder une copie complète** (Framework et données) dans un autre dossier de l'ordinateur, prête à démarrer ;
+  - **`lancer_dev.py`** lance le serveur à part et le relance : dans Spyder, plus de carré rouge ni de F5 après une mise à jour ;
+  - une page restée ouverte l'apprend et se recharge au prochain changement de page, jamais pendant qu'on écrit.
+- **Venu avec 0.7.1** :
   - **La plateforme se met à jour depuis ⚙ Administration** → « Update et sauvegardes » : « Vérifier maintenant » lit les versions dans le dépôt
     public, montre ce que chacune apporte, puis installe la dernière après un point de restauration. Une installation faite avec git avance
     par git (D-F-052) ;

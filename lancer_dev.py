@@ -28,12 +28,7 @@ OUVRIR_NAVIGATEUR = True
 # ----------------------------------------------------------------------------------------------------------------------
 
 BASE = Path(__file__).resolve().parent
-if str(BASE) not in sys.path:
-    sys.path.insert(0, str(BASE))
-# 0.7.1: Spyder keeps its console between two F5: the modules already loaded from this folder are read again, new version included
-for _name, _module in list(sys.modules.items()):
-    if _name not in ("__main__", __name__) and str(getattr(_module, "__file__", None) or "").startswith(str(BASE) + os.sep):
-        del sys.modules[_name]
+RESTART = 75  # core/update.py: « start me again », the new code is there
 
 
 def trust_dev_ca():
@@ -66,6 +61,36 @@ def open_when_ready(url):
         time.sleep(0.5)
 
 
+def serve(args):
+    """The server in a process of its own, started again after each update (0.7.2, D-F-053): in Spyder too, nobody has to press F5.
+    What it says comes back here; Ctrl+C or the red square stops it."""
+    env = dict(os.environ, DYNAMITE_SUPERVISED="1", PYTHONUNBUFFERED="1", PYTHONIOENCODING="utf-8")
+    while True:
+        child = subprocess.Popen([sys.executable, str(BASE / "app_dynamite_framework.py")] + args, cwd=str(BASE), env=env, stdin=subprocess.PIPE,
+                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8", errors="replace")
+        try:
+            for line in child.stdout:
+                print(line, end="", flush=True)
+            code = child.wait()
+        except KeyboardInterrupt:
+            stop(child)
+            return 0
+        if code != RESTART:
+            return code
+        print("Nouvelle version en place : la plateforme repart.", flush=True)
+
+
+def stop(child):
+    """Its input closes: the server ends by itself (app_dynamite_framework.stop_with_launcher); by force after five seconds."""
+    try:
+        child.stdin.close()
+        child.wait(5)
+    except (OSError, subprocess.TimeoutExpired):
+        child.kill()
+        child.wait()
+    print("Plateforme arrêtée.", flush=True)
+
+
 def main(argv):
     mode = MODE
     args = list(argv)
@@ -74,7 +99,6 @@ def main(argv):
     if "--confiance" in args:
         args.remove("--confiance")
         trust_dev_ca()
-    import app_dynamite_framework
     cli = []  # data/config.json decides development mode (dev_mode: true by default); never forced here
     if mode == "reseau":
         cli.append("--lan")
@@ -86,7 +110,7 @@ def main(argv):
         url = url.rsplit(":", 1)[0] + ":" + port
     if OUVRIR_NAVIGATEUR:
         threading.Thread(target=open_when_ready, args=(url,), daemon=True).start()
-    return app_dynamite_framework.main(cli + args)
+    return serve(cli + args)
 
 
 if __name__ == "__main__":
