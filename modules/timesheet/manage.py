@@ -7,6 +7,8 @@ from core.errors import ApiError
 
 from . import budget, catalog, leave, weeks
 
+MAX_WEEKS = 300  # sheets sent to the approval screen, most recent first; the screen says when there are more
+
 
 def _admin(ctx):
     permissions.require_admin(ctx.user)
@@ -97,9 +99,9 @@ def api_approvals(ctx):
     rows = ctx.conn.execute(
         "SELECT w.*, u.display_name, u.username, (SELECT COALESCE(SUM(hours), 0) FROM timesheet_entries e "
         "WHERE e.week_id = w.id) AS total FROM timesheet_weeks w JOIN users u ON u.id = w.user_id {} "
-        "ORDER BY w.week_start DESC, u.display_name LIMIT 300".format(where), params).fetchall()
+        "ORDER BY w.week_start DESC, u.display_name LIMIT ?".format(where), params + [MAX_WEEKS + 1]).fetchall()
     out = []
-    for r in db.rows(rows):
+    for r in db.rows(rows[:MAX_WEEKS]):
         if status == "all" and r["total"] == 0 and r["status"] == "draft":
             continue
         r["status_label"] = catalog.STATUSES[r["status"]]
@@ -113,7 +115,8 @@ def api_approvals(ctx):
         else:
             r["leave"] = leave.week_summary(ctx.conn, r["user_id"], r["entries"])
         out.append(r)
-    return {"weeks": out, "statuses": catalog.STATUSES, "is_admin": bool(ctx.user["is_admin"]), "read_only": guest}
+    return {"weeks": out, "statuses": catalog.STATUSES, "is_admin": bool(ctx.user["is_admin"]), "read_only": guest,
+            "cut_at": MAX_WEEKS if len(rows) > MAX_WEEKS else None}
 
 
 def api_decide(ctx):

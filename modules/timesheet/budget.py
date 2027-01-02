@@ -10,6 +10,7 @@ leave are not).
 Tables are attached to the Space TOOLS (catalog.CODES_KEY, D-A-010); until they exist (before the first start-up)
 the static catalogue of catalog.TASK_SETS is used.
 """
+import json
 import re
 
 from core import db, permissions, validate
@@ -28,10 +29,13 @@ def _company_id(conn):
 
 
 def seed(conn):
-    """Missing sets and lines of the static catalogue (never overwrites what an administrator changed)."""
+    """Missing sets and lines of the static catalogue (never overwrites what an administrator changed, never brings back
+    a line he deleted)."""
     pid = _company_id(conn)
     if pid is None:
         return
+    deleted = {json.loads(r["details"] or "{}").get("code") for r in conn.execute(
+        "SELECT details FROM audit_log WHERE action = 'timesheet_budget_line_delete'")}
     now = db.utc_now()
     for pos, (key, (label, items)) in enumerate(catalog.TASK_SETS.items()):
         row = conn.execute("SELECT id FROM timesheet_budget_sets WHERE key = ?", (key,)).fetchone()
@@ -45,7 +49,7 @@ def seed(conn):
             if old and key == catalog.DEFAULT_SET:  # 0.60.09 (D-O-021): the Lean names, only where the label was never reworded
                 conn.execute("UPDATE timesheet_budget_lines SET label = ?, updated_at = ? WHERE code = ? AND label = ?",
                              (name, now, code, old))
-            if not conn.execute("SELECT 1 FROM timesheet_budget_lines WHERE code = ?", (code,)).fetchone():
+            if code not in deleted and not conn.execute("SELECT 1 FROM timesheet_budget_lines WHERE code = ?", (code,)).fetchone():
                 conn.execute("INSERT INTO timesheet_budget_lines (set_id, code, label, claimable, position, active, created_at, "
                              "updated_at) VALUES (?, ?, ?, ?, ?, 1, ?, ?)",
                              (set_id, code, name, 0 if code in NOT_CLAIMABLE else 1, lpos, now, now))

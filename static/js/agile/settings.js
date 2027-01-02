@@ -18,13 +18,21 @@
       await promise;
       if (message) toast(message, "success");
       ctx.refresh();
-    } catch (err) { toast(err.message, "error"); }
+      return true;
+    } catch (err) { toast(err.message, "error"); return false; }
   }
 
-  function selectFor(items, value, onChange, attrs) {
+  /* a choice saved at once: refused, the field shows again what is recorded. save(): true when it is */
+  function selectFor(items, value, save, attrs) {
     const select = el("select", attrs || null, A.options(items, value));
-    select.addEventListener("change", () => onChange(select.value));
+    select.addEventListener("change", async () => { if (!await save(select.value)) select.value = value === null ? "" : String(value); });
     return select;
+  }
+
+  function boxFor(value, save, label) {
+    const box = el("input", { type: "checkbox", checked: Boolean(value), "aria-label": label });
+    box.addEventListener("change", async () => { if (!await save(box.checked)) box.checked = Boolean(value); });
+    return box;
   }
 
   function deleteButton(label, action) {
@@ -73,7 +81,7 @@
 
   function renameInput(value, onSave) {
     const input = el("input", { type: "text", value, maxlength: 60, class: "ag-inline-input", "aria-label": "Nom" });
-    input.addEventListener("change", () => { if (input.value.trim()) onSave(input.value.trim()); });
+    input.addEventListener("change", async () => { if (!input.value.trim() || !await onSave(input.value.trim())) input.value = value; });
     return input;
   }
 
@@ -111,12 +119,8 @@
         { "aria-label": "Icône" }) : ""),
       el("td", null, admin ? selectFor(workflows, t.workflow_id, (v) => run(ctx, api.patch(base(ctx) + "/types/" + t.id,
         { workflow_id: Number(v) })), { "aria-label": "Workflow" }) : (workflows.find((w) => w[0] === t.workflow_id) || [0, ""])[1]),
-      el("td", null, t.is_subtask ? "Sous-ticket" : admin ? (() => {
-        const box = el("input", { type: "checkbox", checked: Boolean(t.is_requirement), "aria-label": "Requirement" });
-        box.addEventListener("change", () => run(ctx, api.patch(base(ctx) + "/types/" + t.id,
-          { is_requirement: box.checked })));
-        return box;
-      })() : (t.is_requirement ? "Requirement" : ""))));
+      el("td", null, t.is_subtask ? "Sous-ticket" : admin ? boxFor(t.is_requirement, (on) => run(ctx, api.patch(base(ctx) + "/types/" + t.id,
+        { is_requirement: on })), "Requirement") : (t.is_requirement ? "Requirement" : ""))));
     const panel = el("section", { class: "panel ag-settings-panel" }, el("h2", null, "Types de tickets"),
       el("p", { class: "muted ag-sub" }, "Un type « Requirement » peut être ciblé par un lien « implémente » "
         + "depuis n'importe quel autre projet."),
@@ -156,11 +160,7 @@
       DA.table(["Version", "Date de livraison", "Livrée", ""], ctx.meta.versions.map((v) => el("tr", null,
         el("td", null, v.name),
         el("td", null, v.release_date || el("span", { class: "muted" }, "—")),
-        el("td", null, editable ? (() => {
-          const box = el("input", { type: "checkbox", checked: Boolean(v.is_released), "aria-label": "Livrée" });
-          box.addEventListener("change", () => run(ctx, api.patch(base(ctx) + "/versions/" + v.id, { is_released: box.checked })));
-          return box;
-        })() : (v.is_released ? "Oui" : "Non")),
+        el("td", null, editable ? boxFor(v.is_released, (on) => run(ctx, api.patch(base(ctx) + "/versions/" + v.id, { is_released: on })), "Livrée") : (v.is_released ? "Oui" : "Non")),
         el("td", null, A.isAdmin(ctx) ? deleteButton(null, () => run(ctx, api.del(base(ctx) + "/versions/" + v.id))) : null)))));
     if (editable) {
       const name = el("input", { type: "text", maxlength: 60, required: true, placeholder: "ex. v0.3" });

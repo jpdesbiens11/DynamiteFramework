@@ -128,8 +128,10 @@
     const url = urlOf(ctx);
     /* 0.7.4: the ticket is read first, then the page is drawn in one go, and what is being typed elsewhere on it stays (unsaved.js) */
     const reload = async () => {
+      const mine = page.asked = (page.asked || 0) + 1;
       let fresh;
       try { fresh = (await api.get(url)).issue; } catch (err) { toast(err.message, "error"); return; }
+      if (mine !== page.asked) return;  // another field was saved meanwhile: its answer is the one to show
       DA.keepScroll(() => { DA.unsaved.renew(page); draw(page, ctx, fresh); });
     };
 
@@ -189,10 +191,11 @@
     heading.title = "Cliquer pour modifier";
     const startEdit = () => {
       const input = el("input", { type: "text", value: issue.title, maxlength: 255, class: "ag-title-input", "aria-label": "Title" });
-      const done = () => { if (input.value.trim() && input.value !== issue.title) save({ title: input.value }); else input.replaceWith(heading); };
+      let over = false;  // removing the field from the page blurs it: Enter and Escape decide once
+      const done = () => { if (over) return; over = true; if (input.value.trim() && input.value !== issue.title) save({ title: input.value }); else input.replaceWith(heading); };
       input.addEventListener("keydown", (ev) => {
         if (ev.key === "Enter") done();
-        if (ev.key === "Escape") input.replaceWith(heading);
+        if (ev.key === "Escape") { over = true; input.replaceWith(heading); }
       });
       input.addEventListener("blur", done);
       DA.unsaved.hold(key, input, { get: () => true });
@@ -322,6 +325,22 @@
       A.activityBlock(ctx, issue, editable, url, reload));
   }
 
+  /* a test the requirement cites is « Failed » in Testing: « Verified » stays possible, with its reason */
+  function verifyAnyway(issue, to, url, reload) {
+    const why = el("textarea", { rows: 3, maxlength: 1000, required: true });
+    let close = () => {};
+    const form = el("form", { class: "form", "data-new": "F0.7.6-verified-reason", onsubmit: async (ev) => {
+      ev.preventDefault();
+      try { await api.post(url + "/transition", { transition_id: to.id, reason: why.value.trim() }); close(); reload(); }
+      catch (err) { toast(err.message, "error"); }
+    } }, el("p", null, el("strong", null, "Essai cité « Failed » dans Testing : "), issue.failed_tests.join(", "), "."),
+    el("p", { class: "muted" }, "Si vous passez quand même ce requirement à « Verified », écrivez pourquoi (autre preuve, essai repris…). La raison reste dans son historique."),
+    field("Pourquoi « Verified » malgré cet essai", why), el("div", { class: "form-actions" },
+      el("button", { type: "submit", class: "btn btn-primary" }, "Passer à « Verified » avec cette raison"),
+      el("a", { class: "btn", href: "#/testing/" + issue.key.split("-")[0] + "/test/" + issue.failed_tests[0], onclick: () => close() }, "Voir l'essai")));
+    close = modal("Passer à « Verified »", form);
+  }
+
   function sideColumn(ctx, issue, editable, url, save, reload) {
     const transition = el("select", { class: "ag-transition", "aria-label": "Changer de status",
       disabled: !editable || !issue.transitions.length },
@@ -330,6 +349,12 @@
     transition.classList.add("ag-status-" + issue.status_category);
     transition.addEventListener("change", async () => {
       if (!transition.value) return;
+      const to = issue.transitions.find((t) => t.id === Number(transition.value));
+      if (to && to.to_name === "Verified" && (issue.failed_tests || []).length) {
+        transition.value = "";
+        verifyAnyway(issue, to, url, reload);
+        return;
+      }
       try {
         await api.post(url + "/transition", { transition_id: Number(transition.value) });
         reload();

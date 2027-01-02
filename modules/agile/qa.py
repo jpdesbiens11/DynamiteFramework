@@ -173,14 +173,16 @@ def answer(conn, qa, text, user_id, name="", when=None):
     return st
 
 
+STATUS_KIND = {"closed": "close", "open": "reopen", "cancelled": "cancel", "answered": "revert"}
+
+
 def set_status(conn, qa, status, user_id, name="", note="", when=None):
     moment = when or dt.datetime.now()
     at = moment.strftime("%Y-%m-%dT%H:%M:%S")
     st = stamp(initials_of(name) if name else user_initials(conn, user_id), moment)
     conn.execute("UPDATE goldmine_qa SET status = ?, closed_stamp = ?, updated_at = ? WHERE id = ?",
                  (status, st if status in DONE else "", db.utc_now(), qa["id"]))
-    kind = {"closed": "close", "open": "reopen", "cancelled": "cancel", "answered": "revert"}[status]
-    _event(conn, qa["id"], kind, note, user_id, name, at, st)
+    _event(conn, qa["id"], STATUS_KIND[status], note, user_id, name, at, st)
     return st
 
 

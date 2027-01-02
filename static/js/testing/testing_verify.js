@@ -28,6 +28,11 @@
         : el("p", { class: "muted" }, "Pas encore exécuté : un résultat vient des bundles d'un plan de test envoyé, ou d'une mesure conclue."));
   };
 
+  /* what Goldmine says of the requirement, beside what the tests say: « Verified » over a failed test is shown, a person decided it */
+  const goldmineStatus = (r) => el("td", null, el("span", { class: "badge badge-neutral" }, r.status),
+    r.status === "Verified" && r.verdict === "failed"
+      ? [" ", el("span", { class: "badge badge-warn", title: "La raison écrite est dans l'historique du requirement." }, "malgré un essai « Failed »")] : null);
+
   T.verifyView = async function (main) {
     const data = await api.get(T.api("/api/testing/verification"));
     const summary = Object.entries(data.labels).map(([k, v]) => el("span", { class: "tv-count" }, badge(k, v), " " + data.counts[k]));
@@ -40,9 +45,9 @@
       main.append(el("div", { class: "empty" }, el("p", null, "Aucune requirement de ce Space ne cite encore de test.")));
       return;
     }
-    main.append(DA.table(["Requirement", "External ID", "Title", "Verdict", "Tests"], data.requirements.map((r) => el("tr", null,
+    main.append(DA.table(["Requirement", "External ID", "Title", "Status Goldmine", "Verdict", "Tests"], data.requirements.map((r) => el("tr", null,
       el("td", { class: "nowrap" }, el("a", { class: "ag-key", href: T.reqHref(r.key) }, r.key)), el("td", { class: "nowrap" }, r.external_id || "—"),
-      el("td", null, r.title), el("td", null, badge(r.verdict, r.verdict_label)),
+      el("td", null, r.title), goldmineStatus(r), el("td", null, badge(r.verdict, r.verdict_label)),
       el("td", null, r.tests.map((t) => el("a", { class: "tv-test", href: T.href("test/" + t.test_id), title: data.test_labels[t.verdict] },
         badge(t.verdict, t.test_id), t.criterion_changed ? el("span", { class: "badge badge-warn" }, CHANGED) : null, t.no_evidence ? [" ", bare(t)] : null, " ")))))));
   };

@@ -142,6 +142,22 @@ def _rows(sheet_rows):
     return out
 
 
+def _signed(who):
+    return (who or "").strip()[:20] or qa.CLIENT_DEFAULT
+
+
+def _brought(events, v, known):
+    """What this person already brought in since the export of the file: {(kind, text)}. The same file imported a second time changes
+    nothing, even when the team answered in between; a file exported since may say the same thing again."""
+    start = 0
+    for kind, text in ((("answer", v[BASE[1]]), ("comment", v[BASE[3]])) if known else ()):
+        start = max(start, next((i + 1 for i, e in enumerate(events) if text and e["kind"] == kind and e["text"] == text), 0))
+    return {(e["kind"], e["text"]) for e in events[start:] if e["name"] == _signed(v["Vos initiales"])}
+
+
+PROPOSED = "Modification proposée par le client : "
+
+
 def plan_import(conn, project_id, sheets):
     key = c.project_key(conn, project_id)
     issues = {"{}-{}".format(key, r["number"]): r for r in _requirements(conn, project_id)}
@@ -182,17 +198,20 @@ def plan_import(conn, project_id, sheets):
         changed = False
         known = v[BASE[0]] == ref  # the file says what it held when it was exported
         answer, comment, label = v["Réponse"], v["Commentaire / suivi"], v["Status"]
+        brought = _brought(history.get(q["id"], []), v, known)
         new_answer = bool(answer) and answer != q["answer"] and not (known and answer == v[BASE[1]])
+        again = new_answer and (("answer", answer) if q["direction"] == "team" else ("comment", PROPOSED + answer)) in brought
+        new_answer = new_answer and not again
         if new_answer:
             today = " (réponse actuelle : {})".format(q["answer"][:120]) if q["answer"] else ""
             if q["direction"] == "team":
                 add(line, ref, "answer", "Réponse du client : " + answer[:120] + today, qa_id=q["id"], text=answer, who=who)
             else:
                 add(line, ref, "comment", "Le client propose de modifier la réponse de l'équipe : " + answer[:100] + today, qa_id=q["id"],
-                    text="Modification proposée par le client : " + answer, who=who, reopen=True)
+                    text=PROPOSED + answer, who=who, reopen=True)
             changed = True
         last = next((e["text"] for e in reversed(history.get(q["id"], [])) if e["kind"] == "comment"), "")
-        if comment and comment != last and not (known and comment == v[BASE[3]]):
+        if comment and comment != last and not (known and comment == v[BASE[3]]) and ("comment", comment) not in brought:
             add(line, ref, "comment", "Commentaire : " + comment[:120], qa_id=q["id"], text=comment, who=who)
             changed = True
         if label:
@@ -206,12 +225,13 @@ def plan_import(conn, project_id, sheets):
                 untouched = status == STATUS_BY_LABEL.get(qa._ascii(v[BASE[2]]).lower())
             else:  # an « Open » left untouched next to an answer that is already recorded is not a request to reopen
                 untouched = status == "open" and q["status"] == "answered" and bool(answer) and answer == q["answer"]
+            untouched = untouched or (again and not known) or qa.STATUS_KIND[status] in {kind for kind, _text in brought}
             if status != q["status"] and status != after and not untouched:
                 add(line, ref, "status", "Status : {} → {}".format(q["status_label"], qa.STATUSES[status]), qa_id=q["id"],
                     status=status, who=who)
                 changed = True
         if not changed:
-            add(line, ref, "unchanged", "Aucun changement.")
+            add(line, ref, "unchanged", "Déjà enregistré lors d'un import précédent." if again else "Aucun changement.")
     return plan
 
 
@@ -223,7 +243,7 @@ def is_old_file(sheets):
 def apply_plan(ctx, project_id, plan):
     conn = ctx.conn
     for op in plan:
-        name = (op.get("who") or "").strip()[:20] or qa.CLIENT_DEFAULT
+        name = _signed(op.get("who"))
         row = conn.execute("SELECT * FROM goldmine_qa WHERE id = ?", (op["qa_id"],)).fetchone() if op.get("qa_id") else None
         if op["action"] == "create":
             issue = conn.execute("SELECT * FROM agile_issues WHERE id = ?", (op["issue_id"],)).fetchone()

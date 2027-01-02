@@ -21,10 +21,13 @@
     const parent = el("select");
     const children = el("input", { type: "checkbox", checked: true });
     const childrenRow = el("label", { class: "check" }, children, "Copier aussi les sous-pages");
+    let asked = 0;
     async function loadParents() {
+      const mine = ++asked;  // two quick choices: the pages of the last Space only
       parent.replaceChildren(el("option", { value: "" }, "(racine du Space)"));
       let pages = [];
       try { pages = (await api.get("/api/dynamite/p/" + space.value + "/pages")).pages; } catch (err) { toast(err.message, "error"); }
+      if (mine !== asked) return;
       const own = new Set();
       if (Number(space.value) === ctx.pid && mode.value === "move") {  // not under itself
         own.add(p.id);

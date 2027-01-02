@@ -1,9 +1,14 @@
 """Technical vocabulary in English (D-B-085, docs/ARCHITECTURE.md).
 
 Workflow, status, transition and issue-type names are stored in the database (they can be renamed by an admin);
-agile migration 14 renames the platform's former French defaults to English, and the CSV imports still accept
+apply() renames the platform's former French defaults to English, and the CSV imports still accept
 the French names (STATUS_ALIASES).
 """
+import json
+
+from core import db
+
+from . import controls
 
 STATUS_EN = {
     # Requirement Workflow (Goldmine)
@@ -40,22 +45,29 @@ WORKFLOW_EN = {"Workflow standard": "Standard Workflow", "Workflow Exigence": "R
 STATUS_ALIASES = {fr.casefold(): en for fr, en in STATUS_EN.items()}
 
 
-def _q(text):
-    return "'" + text.replace("'", "''") + "'"
+TABLES = (("agile_statuses", "agile_status", STATUS_EN), ("agile_transitions", "agile_transition", TRANSITION_EN),
+          ("agile_issue_types", "agile_issue_type", TYPE_EN), ("agile_workflows", "agile_workflow", WORKFLOW_EN))
+DONE = "agile_english_names"
 
 
-def migration_sql():
-    """Agile migration 14: the former French defaults renamed in English (customised names are left alone)."""
-    out = []
-    for fr, en in STATUS_EN.items():
-        out.append("UPDATE OR IGNORE agile_statuses SET name = {} WHERE name = {};".format(_q(en), _q(fr)))
-    for fr, en in TRANSITION_EN.items():
-        out.append("UPDATE OR IGNORE agile_transitions SET name = {} WHERE name = {};".format(_q(en), _q(fr)))
-    for fr, en in TYPE_EN.items():
-        out.append("UPDATE OR IGNORE agile_issue_types SET name = {} WHERE name = {};".format(_q(en), _q(fr)))
-    for fr, en in WORKFLOW_EN.items():
-        out.append("UPDATE OR IGNORE agile_workflows SET name = {} WHERE name = {};".format(_q(en), _q(fr)))
-    return "\n".join(out)
+def apply(conn):
+    """At each start. The former French defaults become English once per database, except the names an administrator typed
+    (the journal knows them): from then on, a French name is somebody's choice and stays. Only the statuses the code
+    recognises by their name are still translated afterwards: a Space restored from an old backup would lose its checks."""
+    if not conn.execute("SELECT 1 FROM app_settings WHERE key = ?", (DONE,)).fetchone():
+        chosen = {(r["object_type"], str(r["object_id"]), json.loads(r["details"] or "{}").get("name")) for r in conn.execute(
+            "SELECT object_type, object_id, details FROM audit_log WHERE action IN ('agile_status_create', 'agile_status_update', "
+            "'agile_transition_create', 'agile_type_create', 'agile_type_update', 'agile_workflow_create', 'agile_workflow_rename')")}
+        for table, kind, words in TABLES:
+            for row in conn.execute("SELECT id, name FROM {}".format(table)).fetchall():
+                if row["name"] in words and (kind, str(row["id"]), row["name"]) not in chosen:
+                    conn.execute("UPDATE OR IGNORE {} SET name = ? WHERE id = ?".format(table), (words[row["name"]], row["id"]))
+        conn.execute("INSERT INTO app_settings (key, value, updated_at) VALUES (?, '1', ?)", (DONE, db.utc_now()))
+    for wf in conn.execute("SELECT id FROM agile_workflows").fetchall():
+        known = controls.of_workflow(conn, wf["id"])
+        for fr, en in STATUS_EN.items():
+            if en in known:
+                conn.execute("UPDATE OR IGNORE agile_statuses SET name = ? WHERE workflow_id = ? AND name = ?", (en, wf["id"], fr))
 
 
 # Former French labels of Goldmine, still accepted by the CSV import (D-B-085)

@@ -6,7 +6,8 @@
 Copies land in an editable week only (Brouillon / Renvoyée) and keep the
 project, task, hours and description, to be fine-tuned afterwards. Nothing is
 written if one target day would exceed 24 h (the message names the days);
-ranges on a project no longer open to the person are skipped and reported.
+ranges on a project no longer open to the person are skipped and reported. A
+week where nothing at all can be copied is refused before anything is removed.
 """
 import datetime as dt
 
@@ -106,6 +107,10 @@ def api_copy_week(ctx):
     shift = target - source
     open_ids = _open_projects(ctx)
     usable = [r for r in rows if r["project_id"] in open_ids]
+    if not usable:
+        raise ApiError(400, "Rien à copier de la semaine du {} : ses plages sont sur des Spaces qui ne vous sont plus ouverts ({}). Votre "
+                            "semaine n'a pas changé. Correctif : choisissez une autre semaine.".format(
+                                source.isoformat(), ", ".join(sorted({r["project_key"] for r in rows}))))
     additions = {}
     for r in usable:
         day = (dt.date.fromisoformat(r["work_date"]) + shift).isoformat()

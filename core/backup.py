@@ -7,7 +7,7 @@ first, and a backup is restored as a NEW project (never over an existing one).
 Backup file (.zip): manifest.json (format, versions, project, row counts,
 SHA-256 of data.json), data.json (every row tied to the project, found by
 following the foreign keys from projects(id) -- modules need no code for it),
-attachments/ (the project's files). Restore re-numbers every row, keeps links
+attachments/ (the project's files), qa_archives/ (its Q&A workbooks). Restore re-numbers every row, keeps links
 to accounts that still exist, and lets modules fix ids stored inside content
 (hook on_restore(conn, maps, old_key, new_key)).
 Backups written by the server live in data/backups/ (kept until deleted).
@@ -22,7 +22,7 @@ import sqlite3
 import zipfile
 from pathlib import Path
 
-from . import APP_VERSION, audit, backup_links, db, modules, personal_rows, space_ids, uploads, validate
+from . import APP_VERSION, audit, backup_links, db, modules, personal_rows, space_files, space_ids, uploads, validate
 from .errors import ApiError
 from .files import RawFile
 
@@ -128,6 +128,8 @@ def build(ctx, project_id, reason=""):
             path = uploads.file_path(ctx.data_dir, project_id, att["sha256"], att["mime"])
             if path.exists():
                 z.write(path, "attachments/{}".format(path.name))
+        for path in space_files.of_space(ctx.data_dir, project["key"]):
+            z.write(path, space_files.MEMBER + path.name)
     name = "{}_{}{}.zip".format(project["key"], stamp, "_" + reason if reason else "")
     return name, buf.getvalue(), manifest
 
@@ -221,6 +223,7 @@ def api_delete(ctx):
     folder = Path(ctx.data_dir) / "attachments" / str(project_id)
     if folder.exists():
         shutil.rmtree(folder, ignore_errors=True)
+    space_files.forget(ctx.data_dir, project["key"])  # the backup just made holds them
     audit.log_action(ctx.conn, ctx.user["id"], "project_deleted", "project", project_id,
                      {"key": project["key"], "backup": name, "rows": sum(manifest["counts"].values())}, ctx.ip)
     return {"ok": True, "backup": name}
@@ -350,11 +353,12 @@ def restore(ctx, data, key=None, name=None, skip_conflicts=False):
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(z.read(member))
             files += 1
+    archives = space_files.put_back(ctx.data_dir, key, z)
     for _key, hook in modules.restore_hooks():
         hook(ctx.conn, maps, old["key"], key)
     audit.log_action(ctx.conn, ctx.user["id"], "project_restored", "project", new_pid,
                      {"from": old["key"], "key": key, "backup_of": manifest.get("created_at"), "rows": counts}, ctx.ip)
-    return {"project": {"id": new_pid, "key": key}, "counts": counts, "skipped": skipped, "files": files}
+    return {"project": {"id": new_pid, "key": key}, "counts": counts, "skipped": skipped, "files": files, "archives": archives}
 
 
 @uploads.binary_body

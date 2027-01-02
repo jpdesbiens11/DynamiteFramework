@@ -86,7 +86,8 @@ def _touch(ctx, matrix_id):
 
 
 def totals(concepts, criteria, scores, datum_id):
-    """{concept_id: {plus, same, minus, net, rated, rank}} -- the datum is all S by definition."""
+    """{concept_id: {plus, same, minus, net, rated, rank}} -- the datum is all S by definition. Only the concepts rated on every
+    criterion are ranked (the others: None), 1, 1, 3: the rule of the Excel export too."""
     out = {}
     for concept in concepts:
         t = {"plus": 0, "same": 0, "minus": 0, "rated": 0}
@@ -97,10 +98,20 @@ def totals(concepts, criteria, scores, datum_id):
                 t[{"+": "plus", "S": "same", "-": "minus"}[value]] += 1
         t["net"] = t["plus"] - t["minus"]
         out[concept["id"]] = t
-    ordered = sorted({t["net"] for t in out.values()}, reverse=True)
+    complete = [t["net"] for t in out.values() if criteria and t["rated"] == len(criteria)]
     for t in out.values():
-        t["rank"] = 1 + sum(1 for n in ordered if n > t["net"])
+        t["rank"] = 1 + sum(1 for n in complete if n > t["net"]) if criteria and t["rated"] == len(criteria) else None
     return out
+
+
+def _scored(conn, mid):
+    """True when cells of the matrix are rated, those of the functions in Diamond included."""
+    if conn.execute("SELECT 1 FROM goldmine_pugh_scores s JOIN goldmine_pugh_criteria k ON k.id = s.criterion_id WHERE k.pugh_id = ? LIMIT 1",
+                    (mid,)).fetchone():
+        return True
+    return bool(conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'diamond_pugh_fscores'").fetchone() and conn.execute(
+        "SELECT 1 FROM diamond_pugh_fscores s JOIN diamond_pugh_fcriteria k ON k.id = s.criterion_id WHERE k.pugh_id = ? LIMIT 1",
+        (mid,)).fetchone())
 
 
 def detail(conn, row):
@@ -193,6 +204,12 @@ def api_update(ctx):
         if value not in (None, "") and int(value) not in concept_ids:
             raise ApiError(400, "La référence (datum) doit être un des concepts de la matrice.")
         changes["datum_id"] = int(value) if value not in (None, "") else None
+        if changes["datum_id"] == row["datum_id"]:
+            del changes["datum_id"]
+        elif _scored(ctx.conn, row["id"]):  # « + » means better than the datum the cell was rated against
+            raise ApiError(409, "Les cases déjà notées comparent chaque concept à la référence actuelle : elles ne voudraient plus rien dire contre "
+                                "une autre. Correctif : « Nouveau tour » repart avec la nouvelle référence et des cases à noter ; ce tour-ci reste "
+                                "comme il est.")
     if "decision_note" in body:
         changes["decision_note"] = _text(body, "decision_note", "Rationale", 4000)
     if "status" in body:
@@ -235,7 +252,7 @@ def api_concept_add(ctx):
     row = _matrix(ctx, project_id)
     _editable(ctx, row)
     cid = _add_concept(ctx, row["id"], ctx.body)
-    if row["datum_id"] is None:  # the first concept is the reference until changed
+    if row["datum_id"] is None and not _scored(ctx.conn, row["id"]):  # the first concept is the reference until changed
         ctx.conn.execute("UPDATE goldmine_pugh SET datum_id = ? WHERE id = ?", (cid, row["id"]))
     _touch(ctx, row["id"])
     c.log(ctx, "pugh_concept_add", "goldmine_pugh", row["id"], {"concept": ctx.body.get("name")})

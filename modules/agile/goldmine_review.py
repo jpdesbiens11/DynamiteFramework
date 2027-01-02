@@ -4,6 +4,9 @@ A requirement created by « Commencer » (core/starter_apply.py) arrives with st
 checks the edition in force and the clause, then confirms it here; standard_checked keeps « date · who · edition ».
 Until then the requirement cannot become « Accepted » (review_guard, called by goldmine.verification_guard).
 
+« Verified » while a test the requirement cites is « Failed » in Testing: a person decides, and the proof may come from
+elsewhere, so the reason is asked and kept in the history (failed_guard, keep_reason).
+
 POST .../issues/<num>/standard-check {edition, clause?}
 """
 from core import db, validate
@@ -24,6 +27,31 @@ def review_guard(conn, issue_id, target_status_name):
     return ("Passage à « Accepted » impossible : la norme « {} » a été proposée par un assistant IA et est encore « À "
             "vérifier ».".format(row["source_doc"] or "?"),
             "Vérifiez l'édition en vigueur et la clause, puis cliquez « Confirmer la norme » dans la fiche du requirement.")
+
+
+def failed_tests(conn, project_id, test_ref):
+    """The tests cited in « Test Procedure » whose last result in this Space is « Failed »."""
+    from modules.testing import catalog, verification  # local import: Testing reads Goldmine too
+    return [ref for ref in catalog.split_refs(test_ref)
+            if verification.verdicts(verification.executions(conn, project_id, ref)).get(ref) == "failed"]
+
+
+def failed_guard(conn, project_id, test_ref):
+    failed = failed_tests(conn, project_id, test_ref)
+    if not failed:
+        return None
+    return ("Passage à « Verified » alors que {} est « Failed » dans Testing.".format(", ".join(failed)),
+            "Ouvrez la fiche du requirement, choisissez « Verified » et écrivez la raison (autre preuve, essai repris…), ou "
+            "corrigez d'abord le résultat dans Testing.")
+
+
+def keep_reason(ctx, row, target_status_name, reason):
+    if target_status_name != "Verified" or not reason:
+        return
+    ref = ctx.conn.execute("SELECT test_ref FROM agile_requirements WHERE issue_id = ?", (row["id"],)).fetchone()
+    failed = failed_tests(ctx.conn, row["project_id"], ref["test_ref"] if ref else "")
+    if failed:
+        c.add_history(ctx, row["id"], "verified_despite", None, "{} « Failed » dans Testing. Raison : {}".format(", ".join(failed), reason))
 
 
 def api_standard_check(ctx):
