@@ -2,6 +2,8 @@
 company, comes into this one as new artefacts. Its codes (P-1, E-4…) mean nothing here: they become temporary codes (« +P-1 »), the
 links follow, and the round trip creates everything with the numbers of this Space. What was MEASURED elsewhere stays there: a
 framework is a way of working, not somebody else's results."""
+from core import space_ids
+
 from .rt_dup import norm
 
 MEASURED = ("hours_measured", "lead_measured", "measured", "quality", "trained")
@@ -19,17 +21,26 @@ def _fact(item):
     return {k: v for k, v in item.items() if k not in ("text", "source", "url", "seen_on", "level")} if norm(item.get("question")) else None
 
 
-def stamp(conn, pid):
-    return {"format": "dynamite-framework", "space": conn.execute("SELECT key FROM projects WHERE id = ?", (pid,)).fetchone()[0]}
+def stamp(ctx, pid):
+    """Where a file or a prompt comes from: the Space, and the installation -- another company may have a Space of the same name."""
+    out = {"format": "dynamite-framework", "space": ctx.conn.execute("SELECT key FROM projects WHERE id = ?", (pid,)).fetchone()[0]}
+    site = space_ids.installation(ctx)
+    return dict(out, site=site) if site else out
 
 
 def is_foreign(rt, doc):
-    """A file stamped by another Space, or any document with codes in a Space whose Forge is still empty."""
+    """A file stamped by another Space or another installation, or any document with codes in a Space whose Forge is still empty (its
+    settings are always there)."""
     mark = doc.get("_framework")
-    here = stamp(rt.ctx.conn, rt.pid)["space"]
     if isinstance(mark, dict) and mark.get("space"):
-        return mark["space"] != here
-    return not any(rt.records(k) for k in rt.sections)
+        here = stamp(rt.ctx, rt.pid)
+        return mark["space"] != here["space"] or bool(mark.get("site") and here.get("site")) and mark["site"] != here["site"]
+    lists = [k for k, sec in rt.sections.items() if not sec.single]
+    return _coded(doc, lists) and not any(rt.records(k) for k in lists)
+
+
+def _coded(doc, keys):
+    return any(isinstance(i, dict) and str(i.get("code") or "+").strip()[:1] != "+" for k in keys if isinstance(doc.get(k), list) for i in doc[k])
 
 
 def adopt(rt, doc):

@@ -11,6 +11,7 @@ import json
 
 from core.terms import RULE_FR
 
+from . import rt_foreign
 from .rt import context, dump
 
 MODES = {
@@ -63,7 +64,7 @@ def _fields(sec):
 def build(rt, keys, mode, goal="", board=None):
     project = rt.ctx.conn.execute("SELECT key, name FROM projects WHERE id = ?", (rt.pid,)).fetchone()
     row = rt.ctx.conn.execute("SELECT client, builds, hourly_rate, currency FROM headframe_settings WHERE project_id = ?", (rt.pid,)).fetchone()
-    doc = dump(rt, keys)
+    doc = dict({"_framework": rt_foreign.stamp(rt.ctx, rt.pid)}, **dump(rt, keys))
     ctx = context(rt, keys)
     parts = [
         "Vous aidez l'équipe du Space {} — {} à transformer les processus de son entreprise (étapes, activités, outils et agents IA, gains, "
@@ -80,7 +81,8 @@ def build(rt, keys, mode, goal="", board=None):
     parts += [
         "RÈGLES DU DOCUMENT RENDU",
         "1. Un seul bloc ```json contenant un objet {\"section\": [éléments]}, avec chaque section que vous rendez COMPLÈTE : "
-        "un élément existant absent d'une section rendue est archivé. Ne rendez pas une section que vous ne voulez pas toucher.",
+        "un élément existant absent d'une section rendue est archivé. Ne rendez pas une section que vous ne voulez pas toucher. "
+        "Recopiez « _framework » tel quel : la plateforme y reconnaît le Space d'où vient ce document.",
         "2. Gardez le « code » de chaque élément existant, tel quel. Un nouvel élément n'a pas de code, ou un code temporaire qui "
         "commence par « + » (\"+E1\", \"+O1\") si d'autres éléments doivent le pointer. Ne recréez jamais un élément existant "
         "sans son code : la plateforme le reconnaît (même nom…) et lui rend son code ; un doublon arrive décoché.",

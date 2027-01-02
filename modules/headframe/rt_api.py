@@ -51,7 +51,7 @@ def api_export(ctx):
     pid = _pid(ctx, "reader")
     rt = RoundTrip(ctx, pid)
     keys = _keys(rt, ctx.query.get("sections"))
-    doc = dict({"_framework": rt_foreign.stamp(ctx.conn, pid)}, **dump(rt, keys), _context=context(rt, keys))
+    doc = dict({"_framework": rt_foreign.stamp(ctx, pid)}, **dump(rt, keys), _context=context(rt, keys))
     key = ctx.conn.execute("SELECT key FROM projects WHERE id = ?", (pid,)).fetchone()[0]
     return RawFile((json.dumps(doc, ensure_ascii=False, indent=1) + "\n").encode("utf-8"),
                    "{}_headframe_{}.json".format(key, "-".join(keys) if len(keys) < 4 else "complet"), "application/json")

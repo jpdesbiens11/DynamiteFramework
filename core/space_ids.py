@@ -4,10 +4,23 @@ The guest access, « Changements », the revisions and the audit log name a Spac
 Space therefore takes a number above every number ever used: the Spaces here, the last one deleted (kept in app_settings), and
 those the audit log still names (Spaces deleted before this rule existed, or created after a restore point the site went back to)."""
 import json
+import secrets
 
 from . import db
 
 SETTING = "last_space_id"
+SITE = "installation_id"
+
+
+def installation(ctx):
+    """The mark of this installation, drawn at random the first time a file needs it: two companies can both have a Space « AAA ».
+    Empty in a revision taken before it was drawn: what is written there is thrown away."""
+    found = ctx.conn.execute("SELECT value FROM app_settings WHERE key = ?", (SITE,)).fetchone()
+    if found is None and getattr(ctx, "baseline", None) is None:
+        ctx.conn.execute("INSERT OR IGNORE INTO app_settings (key, value, updated_by, updated_at) VALUES (?, ?, ?, ?)",
+                         (SITE, secrets.token_hex(8), ctx.user["id"], db.utc_now()))
+        found = ctx.conn.execute("SELECT value FROM app_settings WHERE key = ?", (SITE,)).fetchone()
+    return found["value"] if found else ""
 
 
 def next_id(conn):

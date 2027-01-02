@@ -19,6 +19,39 @@ class ExchangeCase(HeadframeCase):
         return next(e for e in self.send(doc)["entries"] if e["code"] == code)
 
 
+class WhereFromTest(ExchangeCase):
+    def test_a_space_of_the_same_key_in_another_company_is_elsewhere(self):
+        self.add("processes", name="Livrer")
+        doc = self.export("processes")
+        self.assertEqual([e["kind"] for e in self.send(doc)["entries"]], ["same"])
+        doc["_framework"]["site"] = "0123456789abcdef"
+        doc["processes"][0]["name"] = "Facturer"
+        self.assertEqual([(e["kind"], e["code"][:1]) for e in self.send(doc)["entries"]], [("new", "+")])
+        self.send(doc, "apply")
+        self.assertEqual([p["name"] for p in self.model()["processes"]], ["Livrer", "Facturer"])
+
+    def test_a_file_from_before_the_mark_still_comes_home(self):
+        self.add("processes", name="Livrer")
+        doc = self.export("processes")
+        del doc["_framework"]["site"]
+        self.assertEqual([e["kind"] for e in self.send(doc)["entries"]], ["same"])
+
+    def test_the_prompt_says_which_space_it_speaks_of(self):
+        self.add("processes", name="Livrer")
+        prompt = self.call("GET", "/rt/prompt?sections=processes")
+        text = prompt["prompt"] if isinstance(prompt, dict) else prompt
+        mark = self.export("processes")["_framework"]
+        self.assertIn(mark["site"], text)
+        self.assertIn('"space": "{}"'.format(mark["space"]), text)
+
+    def test_codes_in_an_empty_space_are_new_even_without_a_mark(self):
+        self.tree()
+        doc = self.export("processes,steps,activities")
+        del doc["_framework"]
+        empty = "/api/headframe/p/{}".format(self.space("V{}{}".format(type(self).__name__[:3].upper(), self.pid)))
+        self.assertEqual({e["kind"] for e in self.send(doc, base=empty)["entries"]}, {"new"})
+
+
 class LeftToAPersonTest(ExchangeCase):
     def test_an_import_never_says_done_nor_decided(self):
         pilot = self.add("pilots", name="Essai")
