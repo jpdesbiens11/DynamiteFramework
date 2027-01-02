@@ -129,7 +129,7 @@ def judge(case, text):
         ok = any(w in bare if len(w) > 2 else re.search(r"(?<!\w)" + re.escape(w) + r"(?!\w)", bare) for w in words)
         return {"state": "right" if ok else "wrong", "checks": [{"name": "MANQUE", "want": label, "got": missing[:120], "ok": bool(ok)}], "note": "" if ok else "Il manque autre chose."}
     if missing is not None and not any(said(text, c["name"]) for c in case["checks"]) and not (case["kind"] == "code" and code_of(text)):
-        return {"state": "wrong", "checks": [], "note": "Il dit qu'une donnée manque (« {} ») : elles y sont toutes.".format(missing[:120])}
+        return {"state": "wrong", "checks": [], "note": "Aucune donnée ne manque. Il réclame : {}".format(missing[:120])}
     if case["kind"] == "code":
         code = code_of(text)
         if not code:

@@ -49,7 +49,7 @@ class ReadTest(unittest.TestCase):
         self.assertEqual((slip["state"], slip["note"]), ("wrong", "Il a compté les 3 mm depuis la face froide."))
         self.assertEqual(R.judge(c, "REPONSE PHI = 206250")["state"], "wrong")  # one value is not there
         self.assertEqual(R.judge(c, "Environ 206 kW/m².")["state"], "unread")
-        self.assertIn("elles y sont toutes", R.judge(c, "REPONSE MANQUE = la masse volumique")["note"])
+        self.assertEqual(R.judge(c, "REPONSE MANQUE = la masse volumique")["note"], "Aucune donnée ne manque. Il réclame : la masse volumique")
 
     def test_the_trap(self):
         c = STEPS["sim-8"]
@@ -294,6 +294,10 @@ class KitTest(BenchCase):
         bench_tool.try_model({"name": "En ligne", "where": "ailleurs", "local": False}, [case], 1, {"models": [], "tries": []}, None)
         self.assertEqual(asked, [])
         self.assertEqual([bench_tool.is_local(u) for u in ("http://127.0.0.1:1/v1", "http://192.168.1.4/v1", "http://localhost/v1", "https://api.example.com/v1", "http://8.8.8.8/v1")], [True, True, True, False, False])
+
+    def test_the_page_of_a_model_without_a_note(self):
+        out = subprocess.run(["node", str(Path(__file__).resolve().parent / "js" / "bench_page.js")], capture_output=True, text=True, timeout=60)
+        self.assertEqual((out.returncode, out.stdout.strip()), (0, "bench_page OK"), out.stdout + out.stderr)
 
     def test_the_server_never_runs_the_code_of_a_model(self):
         for name in ("bench.py", "bench_api.py", "bench_read.py", "bench_kit.py", "bench_cases.py"):

@@ -81,7 +81,7 @@
     const trap = (m) => {
       const right = traps.reduce((n, s) => n + m.results[s.number].right, 0), total = traps.reduce((n, s) => n + m.results[s.number].total, 0);
       if (!total) return "—";
-      const [word, cls] = right === total ? ["Il le dit", "ok"] : right ? ["Pas toujours", "warn"] : ["Il invente", "danger"];
+      const [word, cls] = right === total ? ["Il le dit", "ok"] : right ? ["Pas toujours", "warn"] : ["Il ne le dit pas", "danger"];
       return el("span", { class: "bn-trap" }, DA.badge(word, cls), el("span", { class: "muted" }, right + "/" + total));
     };
     return [traps.length ? row(el("a", { class: "bn-floor", href: B.href("case/" + traps[0].number) }, B.picto("missing"), el("span", { class: "bn-words" }, el("strong", null, "S'il manque une donnée"), el("span", { class: "muted" }, "La question piège"))), trap) : null,

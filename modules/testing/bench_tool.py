@@ -66,7 +66,7 @@ def chrono(f, *args):
     start = time.perf_counter()
     f(*args)
     took = time.perf_counter() - start
-    seen["last"] = "{:.1f} s".format(took)
+    seen["last"] = "le code a pris {:.1f} s".format(took)
     return took
 def say(ok, note=""):
     out.write(json.dumps([bool(ok), str(note)[:160]]) + "\n")
