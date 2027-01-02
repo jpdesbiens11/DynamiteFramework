@@ -220,8 +220,14 @@ def api_review(ctx):
 
 
 def api_accept_all(ctx):
+    """{ids: [...]}: the drafts the page shows and counts (one line); without ids, every draft of the Space."""
     pid = PR.access(ctx, "editor")
-    n = ctx.conn.execute("UPDATE diamond_pfmea SET state = 'accepted', updated_by = ?, updated_at = ? WHERE project_id = ? AND state = 'draft'",
-                         (ctx.user["id"], db.utc_now(), pid)).rowcount
+    ids = ctx.body.get("ids")
+    if ids is not None and not (isinstance(ids, list) and all(type(i) is int for i in ids)):
+        raise ApiError(400, "Liste de brouillons illisible. Correctif : rechargez la page.")
+    drafts = [r[0] for r in ctx.conn.execute("SELECT id FROM diamond_pfmea WHERE project_id = ? AND state = 'draft'", (pid,))]
+    n = ctx.conn.executemany("UPDATE diamond_pfmea SET state = 'accepted', updated_by = ?, updated_at = ? WHERE id = ?",
+                             [(ctx.user["id"], db.utc_now(), i) for i in drafts if ids is None or i in set(ids)]).rowcount
+    n = max(n, 0)
     audit.log_action(ctx.conn, ctx.user["id"], "diamond_pfmea_accept_all", "project", pid, {"rows": n}, ctx.ip)
     return dict(payload(ctx.conn, ctx.user, pid), accepted=n)

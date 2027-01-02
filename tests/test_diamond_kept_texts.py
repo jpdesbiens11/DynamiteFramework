@@ -224,3 +224,18 @@ class KeptTextsTest(ServerCase):
         decide(second, "CB-1.2")  # both rounds now say the same: reopening one keeps what the other decided
         reopen(second)
         self.assertEqual(state(), ("CB-1.2", ["open", "selected"]))
+
+    def test_accepting_the_drafts_shown_leaves_the_other_line_alone(self):
+        for name in ("A", "B"):
+            _lid, (op,) = self.line(name, "Visser")
+            for mode in ("Mode 1 " + name, "Mode 2 " + name):
+                self.post("/pfmea/rows", {"operation_id": op, "failure_mode": mode})
+        rows = self.get("/pfmea")["rows"]
+        for r in rows:
+            self.post("/pfmea/rows/{}/review".format(r["id"]), {"state": "draft"})
+        shown = [r["id"] for r in rows if r["line_number"] == rows[0]["line_number"]]
+        seen = self.post("/pfmea/accept-all", {"ids": shown})
+        self.assertEqual((len(shown), seen["accepted"]), (2, 2))
+        self.assertEqual({r["id"] for r in seen["rows"] if r["state"] == "accepted"}, set(shown))
+        self.assertEqual(self.post("/pfmea/accept-all", {"ids": []})["accepted"], 0)
+        self.refused("/pfmea/accept-all", {"ids": "tous"})
