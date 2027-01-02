@@ -127,3 +127,22 @@ class KeptTextsTest(ServerCase):
         twice = csv.replace("\n;Boîte;", "\n;Boîte;1;7;;;;;;\n;Boîte;")  # one line on the page, two in the file
         self.assertEqual(len(self.post("/costs/import", {"file": twice, "apply": True})["problems"]), 1)
         self.assertEqual(prices()[-1], ("Boîte", 3))
+
+    # ------------------------------------------------------------ what a withdrawal takes with it is said
+    def test_a_retired_characteristic_is_named_where_rows_cite_it(self):
+        lid, (op,) = self.line("Ligne", "Vissage")
+        char = self.post("/characteristics", {"label": "Couple", "nominal": "2", "tol": "1", "unit": "N.m"})["created_id"]
+        self.post("/pfmea/rows", {"operation_id": op, "failure_mode": "Vis desserrée", "characteristic_id": char})
+        plan = self.post("/cplans/plans", {"scope": "assembly", "line_id": lid})["created"]
+        self.post("/cplans/plans/{}/items".format(plan), {"operation_id": op, "characteristic_id": char})
+        named = lambda: [any("C-01" in text for text in self.get(page)["checks"]) for page in ("/pfmea", "/cplans")]  # noqa: E731
+        self.assertEqual(named(), [False, False])
+        one = self.get("/characteristics")["items"][0]
+        self.assertEqual((one["pfmea_refs"], one["cp_refs"]), (["PF-10.1"], ["PC-1 CP-10.1"]))  # what the confirmation names
+        self.post("/characteristics/{}/archive".format(char), {"archived": True})
+        self.assertEqual(named(), [True, True])
+        for page in ("/pfmea", "/cplans"):  # the exported cell is empty: reading the file back keeps the link
+            csv = self.get(page + "/export.csv")
+            self.assertEqual(self.post(page + "/import", {"file": csv, "mode": "apply"})["counts"]["same"], 1)
+        self.post("/characteristics/{}/archive".format(char), {"archived": False})
+        self.assertEqual(named(), [False, False])

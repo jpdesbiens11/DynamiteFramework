@@ -77,7 +77,8 @@ def _wanted(row, cur, data):
         code = v.split()[0].upper() if v.strip() else ""
         if code and code not in chars:
             raise DIO.Refused("{} n'existe pas (inventée ?). Correctif : une caractéristique C-n de la liste, ou vide.".format(code))
-        put("characteristic_id", chars[code]["id"] if code else None, cur.get("characteristic_id"), cur.get("char_code") or "", code)
+        if code or not cur.get("char_retired"):  # a retired C-n leaves an empty cell in the export: its link stays, « Rétablir » needs it
+            put("characteristic_id", chars[code]["id"] if code else None, cur.get("characteristic_id"), cur.get("char_code") or "", code)
     for field, names in TEXTS.items():
         ok, v = IO.get(row, *names)
         if ok:

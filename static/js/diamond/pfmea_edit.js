@@ -15,7 +15,7 @@
     const f = {
       operation_id: opt(line.operations.map((o) => [o.id, "OP" + o.op + " · " + o.name]), r.operation_id, "Opération"),
       process_step: text("process_step"), characteristic_id: opt([["", "— caractéristique de procédé, sans C-n —"]].concat(d.characteristics.map((c) =>
-        [c.id, c.code + (c.class_code ? " " + c.class_symbol : "") + " · " + c.label])), r.characteristic_id, "Caractéristique produit"),
+        [c.id, c.code + (c.class_code ? " " + c.class_symbol : "") + " · " + c.label]), r.char_retired ? [[r.characteristic_id, r.char_retired + " · retirée"]] : []), r.characteristic_id, "Caractéristique produit"),
       process_char: text("process_char"), failure_mode: text("failure_mode", 2), effect: text("effect", 2), cause: text("cause", 2),
       cause_5m: opt([["", "— 5M —"]].concat(Object.entries(d.labels.causes)), r.cause_5m, "Cause 5M"), prevention: text("prevention", 2),
       detection_ctrl: text("detection_ctrl", 2), severity: rating("severity", "S"), occurrence: rating("occurrence", "O"), detection: rating("detection", "D"),

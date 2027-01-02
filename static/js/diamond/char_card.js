@@ -86,7 +86,9 @@
     };
     const archive = () => {
       if (c.archived) { state.send("post", "/" + c.id + "/archive", { archived: false }, c.code + " rétablie."); return; }
-      if (window.confirm("Retirer " + c.code + " ? Elle sort du sommaire ; son numéro n'est jamais redonné. L'action est journalisée.")) {
+      const cited = (c.pfmea_refs || []).concat(c.cp_refs || []);
+      if (window.confirm("Retirer " + c.code + " ? Elle sort du sommaire ; son numéro n'est jamais redonné. L'action est journalisée."
+        + (cited.length ? "\n\nCitée par " + cited.join(", ") + " : ces lignes perdront sa cote, sa classe et sa sévérité tant qu'elle est retirée. « Rétablir » les ramène." : ""))) {
         state.send("post", "/" + c.id + "/archive", { archived: true }, c.code + " retirée.");
       }
     };
