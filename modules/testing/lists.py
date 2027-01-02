@@ -89,7 +89,7 @@ def check(conn, kind, value, previous="", single=False):
     the item and since deactivated may stay)."""
     codes = split(value)
     if single and len(codes) > 1:
-        raise ApiError(400, "Un seul {} par test.".format(KINDS[kind].lower()))
+        raise ApiError(400, "Un seul {} par test. Correctif : gardez un de ces codes : {}.".format(KINDS[kind].lower(), ", ".join(codes)[:60]))
     known = {r["code"]: r["active"] for r in entries(conn, kind)}
     if not known:
         return ", ".join(codes)
@@ -169,7 +169,7 @@ def _fields(body, kind):
     label = str(body.get("label") or "").strip()
     limit = 600 if kind == "definition" else 160
     if not label or len(label) > limit:
-        raise ApiError(400, "{} obligatoire, {} caractères au maximum (reçu : {}).".format(
+        raise ApiError(400, "{} obligatoire, {} caractères au maximum (reçu : {}). Correctif : tapez un texte, sans dépasser cette longueur.".format(
             "Definition" if kind == "definition" else "Libellé", limit, len(label)))
     category = str(body.get("category") or "").strip()[:80]
     details = ""
@@ -186,13 +186,14 @@ def api_create(ctx):
     pid = _require_manager(ctx)
     kind = ctx.body.get("kind")
     if kind not in KINDS:
-        raise ApiError(400, "Liste « {} » inconnue : {}.".format(str(kind)[:20], ", ".join(KINDS)))
+        raise ApiError(400, "Liste « {} » inconnue. Correctif : une liste parmi {}.".format(str(kind)[:20], ", ".join(KINDS)))
     code = " ".join(str(ctx.body.get("code") or "").split())
     code = code if kind in GLOSSARY else code.upper()
     if not CODE_RE[kind].match(code):
-        raise ApiError(400, "Code « {} » invalide : {}.".format(code[:30], CODE_HINT[kind]))
+        raise ApiError(400, "Code « {} » invalide. Correctif : {}.".format(code[:30], CODE_HINT[kind]))
     if ctx.conn.execute("SELECT 1 FROM testing_lists WHERE kind = ? AND code = ? COLLATE NOCASE", (kind, code)).fetchone():
-        raise ApiError(409, "Le code {} existe déjà dans cette liste (réactivez-le au besoin).".format(code))
+        raise ApiError(409, "Le code {} existe déjà dans cette liste. "
+                            "Correctif : modifiez cette entrée (réactivez-la au besoin), ou tapez un autre code.".format(code))
     label, category, details = _fields(ctx.body, kind)
     now = db.utc_now()
     pos = ctx.conn.execute("SELECT COALESCE(MAX(position), 0) + 1 FROM testing_lists").fetchone()[0]
@@ -209,7 +210,7 @@ def api_update(ctx):
     _require_manager(ctx)
     row = ctx.conn.execute("SELECT * FROM testing_lists WHERE id = ?", (int(ctx.params["lid"]),)).fetchone()
     if row is None:
-        raise ApiError(404, "Entrée de liste introuvable.")
+        raise ApiError(404, "Entrée de liste introuvable. Correctif : rechargez la page.")
     edits.check(ctx.conn, was, ctx.body, dict(row, details=json.loads(row["details"] or "{}")),
                 {"label": "Libellé", "category": "Catégorie", "details": "Détails"})
     label, category, details = _fields(dict({"label": row["label"], "category": row["category"],

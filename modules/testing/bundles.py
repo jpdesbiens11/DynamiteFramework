@@ -41,7 +41,7 @@ def _bundle(ctx, row):
     b = ctx.conn.execute("SELECT * FROM testing_bundles WHERE id = ? AND plan_id = ?",
                          (int(ctx.params["bid"]), row["id"])).fetchone()
     if b is None:
-        raise ApiError(404, "Bundle introuvable dans {}.".format(row["code"]))
+        raise ApiError(404, "Bundle introuvable dans {}. Correctif : rechargez le plan ; il a peut-être été supprimé.".format(row["code"]))
     return b
 
 
@@ -148,7 +148,8 @@ def api_result(ctx):
     b = _bundle(ctx, row)
     test_id = str(ctx.params["tid"]).upper()
     if test_id not in json.loads(row["tests"] or "[]"):
-        raise ApiError(404, "Le test {} n'est pas dans le plan {}.".format(test_id, row["code"]))
+        raise ApiError(404, "Le test {} n'est pas dans le plan {}. Correctif : choisissez un test du plan, ou ajoutez-le au plan en Draft."
+                       .format(test_id[:40], row["code"]))
     had = ctx.conn.execute("SELECT * FROM testing_results WHERE bundle_id = ? AND test_id = ?", (b["id"], test_id)).fetchone()
     had = dict(had, evidence=json.loads(had["evidence"] or "[]")) if had else {
         "result": "", "note": "", "evidence": [], "criterion": None, "updated_by": None}
@@ -159,7 +160,7 @@ def api_result(ctx):
     note = validate.text(ctx.body, "note", 4000, required=False) if "note" in ctx.body else had["note"]
     ids = (ctx.body.get("evidence") or []) if "evidence" in ctx.body else had["evidence"]
     if not isinstance(ids, list) or not all(isinstance(i, int) for i in ids):
-        raise ApiError(400, "« evidence » doit être une liste d'identifiants de preuves.")
+        raise ApiError(400, "« evidence » doit être une liste d'identifiants de preuves. Correctif : rechargez le plan, puis cochez-les de nouveau.")
     known = {e["id"] for e in ctx.conn.execute("SELECT id FROM testing_evidence WHERE plan_id = ?", (row["id"],))}
     if set(ids) - known:
         raise ApiError(400, "Preuve inconnue dans {}. Correctif : déposez d'abord le fichier dans « Preuves ».".format(row["code"]))

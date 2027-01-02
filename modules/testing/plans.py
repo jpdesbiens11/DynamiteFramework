@@ -42,7 +42,7 @@ def _row(ctx, pid):
     code = str(ctx.params.get("code") or "").upper()
     row = ctx.conn.execute("SELECT * FROM testing_plans WHERE project_id = ? AND code = ?", (pid, code)).fetchone()
     if row is None:
-        raise ApiError(404, "Plan de test « {} » introuvable.".format(code))
+        raise ApiError(404, "Plan de test « {} » introuvable. Correctif : choisissez-le dans la liste des Test Plans.".format(code[:40]))
     return row
 
 
@@ -208,7 +208,7 @@ def api_results_file(ctx):
     row = _row(ctx, pid)
     att = ctx.conn.execute("SELECT * FROM attachments WHERE id = ?", (row["results_id"],)).fetchone() if row["results_id"] else None
     if att is None:
-        raise ApiError(404, "Aucun PDF de résultats joint à {}.".format(row["code"]))
+        raise ApiError(404, "Aucun PDF de résultats joint à {}. Correctif : « Joindre les résultats (PDF) » dans le plan.".format(row["code"]))
     return RawFile(uploads.read(ctx.data_dir, att), "{}_resultats.pdf".format(row["code"]), "application/pdf", export=False)
 
 

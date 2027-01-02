@@ -38,7 +38,7 @@ def parse(text):
             try:
                 pass_mark = int(line.split(":", 1)[1].strip().rstrip("%"))
             except ValueError:
-                problems.append("Ligne {} : « {} » — pass: attend un nombre de 0 à 100 (ex. pass: 80).".format(n, line[:40]))
+                problems.append("Ligne {} : « {} » — pass: attend un nombre de 0 à 100. Correctif : par exemple « pass: 80 ».".format(n, line[:40]))
         elif OPTION.match(line):
             if current is None:
                 problems.append("Ligne {} : réponse avant la première question. Correctif : commencez par « ## Question ».".format(n))
@@ -54,7 +54,8 @@ def parse(text):
     if not 0 <= pass_mark <= 100:
         problems.append("pass: {} hors plage. Correctif : de 0 à 100.".format(pass_mark))
     if len(questions) > MAX_QUESTIONS:
-        problems.append("{} questions : {} au maximum.".format(len(questions), MAX_QUESTIONS))
+        problems.append("{} questions : {} au maximum. Correctif : retirez des questions, ou partagez le topic en deux."
+                        .format(len(questions), MAX_QUESTIONS))
     for i, q in enumerate(questions, start=1):
         if len(q["options"]) < 2:
             problems.append("Question {} (ligne {}) : au moins 2 réponses. Correctif : ajoutez des lignes « - [ ] ».".format(i, q["line"]))
@@ -67,7 +68,8 @@ def checked(text):
     """Parsed quiz or 400 listing every problem at once (D-A-031)."""
     quiz, problems = parse(text)
     if problems:
-        raise ApiError(400, "QCM refusé — {} problème(s) : {}".format(len(problems), " | ".join(problems[:12])))
+        raise ApiError(400, "QCM refusé — {} problème(s) : {} Correctif : reprenez ces points, puis enregistrez."
+                            .format(len(problems), " | ".join(problems[:12])))
     return quiz
 
 
@@ -93,14 +95,16 @@ def grade(quiz, answers, only=None):
     """answers: {"0": [1], "1": [0, 2], ...} -> score %, right count, per question review (with its original index).
     `only`: grade these original indexes only (circle-back round)."""
     if not isinstance(answers, dict):
-        raise ApiError(400, "Réponses attendues : un objet {numéro de question: [réponses cochées]}.")
+        raise ApiError(400, "Réponses attendues : un objet {numéro de question: [réponses cochées]}. "
+                            "Correctif : rechargez le test, puis répondez de nouveau.")
     asked = range(len(quiz["questions"])) if only is None else sorted(set(only))
     review, right = [], 0
     for i in asked:
         q = quiz["questions"][i]
         given = answers.get(str(i), [])
         if not isinstance(given, list):
-            raise ApiError(400, "Question {} : réponses attendues sous forme de liste.".format(i + 1))
+            raise ApiError(400, "Question {} : réponses attendues sous forme de liste. Correctif : rechargez le test, puis répondez de nouveau."
+                                .format(i + 1))
         chosen = {int(x) for x in given if str(x).isdigit()}
         good = {j for j, o in enumerate(q["options"]) if o["right"]}
         ok = chosen == good

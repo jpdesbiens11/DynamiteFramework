@@ -28,6 +28,8 @@ SETTINGS = {  # column: (default, minimum, maximum)
     "contingency_pct": (15.0, 0.0, 300.0),
     "cost_contingency_pct": (15.0, 0.0, 300.0),
 }
+NAMES = {"hourly_rate": "Taux par défaut", "hours_per_week": "Heures par semaine", "contingency_pct": "Contingence calendrier (%)",
+         "cost_contingency_pct": "Contingence coût (%)"}  # as the page names them
 CURRENCIES = ("CAD", "CHF", "USD", "EUR", "GBP", "MXN", "JPY", "CNY", "INR", "SEK")
 
 
@@ -80,9 +82,10 @@ def clean_settings(body):
             try:
                 value = round(float(str(body.get(key)).replace(",", ".").replace("%", "").strip() or 0), 2)
             except ValueError:
-                raise ApiError(400, "{} : un nombre est attendu.".format(key))
+                raise ApiError(400, "{} « {} » : un nombre est attendu. Correctif : de {:g} à {:g}."
+                                    .format(NAMES[key], str(body.get(key))[:60], lo, hi))
             if not lo <= value <= hi:
-                raise ApiError(400, "{} : entre {:g} et {:g}.".format(key, lo, hi))
+                raise ApiError(400, "{} « {} » hors limites. Correctif : de {:g} à {:g}.".format(NAMES[key], str(body.get(key))[:60], lo, hi))
             out[key] = value
     if "currency" in body:
         currency = str(body.get("currency") or "").strip().upper()
@@ -92,20 +95,22 @@ def clean_settings(body):
     if "country_rates" in body:  # {code or name: rate, or "" / None to use the plan's rate}
         given = body.get("country_rates")
         if not isinstance(given, dict):
-            raise ApiError(400, "Taux par pays : un objet {pays: taux} est attendu.")
+            raise ApiError(400, "Taux par pays : un objet {pays: taux} est attendu. Correctif : rechargez la page, puis recommencez.")
         rates = {}
         for name, raw in given.items():
             code = countries.country_key(name)
             if not code:
-                raise ApiError(400, "Taux par pays : pays inconnu « {} ».".format(name))
+                raise ApiError(400, "Taux par pays : pays inconnu « {} ». Correctif : {}.".format(str(name)[:60], ", ".join(countries.COUNTRIES)))
             if raw in (None, ""):
                 continue
             try:
                 value = round(float(str(raw).replace(",", ".").strip()), 2)
             except ValueError:
-                raise ApiError(400, "Taux de {} : un nombre est attendu.".format(code))
+                raise ApiError(400, "Taux de {} « {} » : un nombre est attendu. Correctif : un nombre, ou vide pour le taux par défaut."
+                               .format(code, str(raw)[:60]))
             if not 0 <= value <= SETTINGS["hourly_rate"][2]:
-                raise ApiError(400, "Taux de {} : entre 0 et {:g}.".format(code, SETTINGS["hourly_rate"][2]))
+                raise ApiError(400, "Taux de {} « {} » hors limites. Correctif : de 0 à {:g}."
+                                    .format(code, str(raw)[:60], SETTINGS["hourly_rate"][2]))
             rates[code] = value
         out["country_rates"] = json.dumps(dict(sorted(rates.items())))
     return out

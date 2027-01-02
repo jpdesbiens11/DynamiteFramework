@@ -91,7 +91,7 @@ def api_quiz(ctx, item_of):
 def api_answer(ctx, item_of):
     row = item_of(ctx.conn, validate.int_param(ctx.params, "iid"))
     if relation(ctx.conn, ctx.user, row["user_id"]) != "self":
-        raise ApiError(403, "Le test est passé par l'employé lui-même.")
+        raise ApiError(403, "Le test est passé par l'employé lui-même. Correctif : demandez-lui de l'ouvrir dans son plan.")
     if row["status"] not in OPEN:
         raise ApiError(409, "Item déjà « Achieved » : le test n'est plus à passer. Correctif : votre gestionnaire peut le "
                             "rouvrir.")

@@ -45,7 +45,7 @@ def _session(ctx, pid):
     row = ctx.conn.execute("SELECT * FROM tools_ideation WHERE id = ? AND project_id = ?",
                            (validate.int_param(ctx.params, "sid"), pid)).fetchone()
     if row is None:
-        raise ApiError(404, "Séance d'idéation introuvable dans ce Space.")
+        raise ApiError(404, "Séance d'idéation introuvable dans ce Space. Correctif : choisissez-la dans la liste des séances.")
     return row
 
 
@@ -57,9 +57,9 @@ def _open(row):
 def _text(body, name, label, limit, required=False):
     value = str(body.get(name) or "").strip()
     if required and not value:
-        raise ApiError(400, "{} obligatoire.".format(label))
+        raise ApiError(400, "{} obligatoire. Correctif : remplissez ce champ.".format(label))
     if len(value) > limit:
-        raise ApiError(400, "{} : {} caractères au maximum.".format(label, limit))
+        raise ApiError(400, "{} : {} caractères au maximum ({} reçus). Correctif : raccourcissez le texte.".format(label, limit, len(value)))
     return value
 
 
@@ -68,16 +68,16 @@ def _int(body, name, label, low, high, default):
     try:
         value = int(value)
     except (TypeError, ValueError):
-        raise ApiError(400, "{} : nombre entier attendu.".format(label))
+        raise ApiError(400, "{} « {} » : nombre entier attendu. Correctif : de {} à {}.".format(label, str(value)[:60], low, high))
     if not low <= value <= high:
-        raise ApiError(400, "{} : entre {} et {}.".format(label, low, high))
+        raise ApiError(400, "{} « {} » hors limites. Correctif : un nombre entier de {} à {}.".format(label, value, low, high))
     return value
 
 
 def _level(body, name, label):
     value = str(body.get(name) or "")
     if value not in LEVELS:
-        raise ApiError(400, "{} « {} » inconnu. Valeurs : faible, moyen, fort.".format(label, value))
+        raise ApiError(400, "{} « {} » inconnu. Correctif : faible, moyen ou fort.".format(label, value[:60]))
     return value
 
 
@@ -127,7 +127,8 @@ def api_create(ctx):
     pid = access(ctx, "editor")
     method = ctx.body.get("method") or "brainstorming"
     if method not in CREATABLE:
-        raise ApiError(400, "Method inconnue. Valeurs : {}.".format(", ".join(METHODS[k][0] for k in CREATABLE)))
+        raise ApiError(400, "Method « {} » inconnue. Correctif : une méthode parmi {}."
+                            .format(str(method)[:60], ", ".join(METHODS[k][0] for k in CREATABLE)))
     now = db.utc_now()
     sid = ctx.conn.execute(
         "INSERT INTO tools_ideation (project_id, title, method, prompt, created_by, created_at, updated_by, updated_at, "
@@ -171,7 +172,7 @@ def api_brainwriting(ctx):
     row = _session(ctx, pid)
     _open(row)
     if row["method"] != "brainwriting":
-        raise ApiError(409, "Cette séance n'est pas un brainwriting.")
+        raise ApiError(409, "Cette séance n'est pas un brainwriting. Correctif : rechargez-la ; seul un brainwriting a des tours.")
     action = ctx.body.get("action")
     if action == "join":
         bw.join(ctx, row)
@@ -188,7 +189,7 @@ def api_add_idea(ctx):
     parent = ctx.body.get("parent_id")
     if parent not in (None, ""):
         if not ctx.conn.execute("SELECT 1 FROM tools_ideas WHERE id = ? AND session_id = ?", (int(parent), row["id"])).fetchone():
-            raise ApiError(400, "Idée de départ introuvable dans cette séance.")
+            raise ApiError(400, "Idée de départ introuvable dans cette séance. Correctif : rechargez la séance ; elle a peut-être été retirée.")
         parent = int(parent)
     else:
         parent = None
@@ -201,7 +202,7 @@ def api_add_idea(ctx):
         if clock["phase"] == "running":
             if not ctx.conn.execute("SELECT 1 FROM tools_ideation_people WHERE session_id = ? AND user_id = ?",
                                     (row["id"], ctx.user["id"])).fetchone():
-                raise ApiError(409, "Rejoignez la séance pour écrire vos idées (bouton « Rejoindre »).")
+                raise ApiError(409, "Vous n'avez pas encore rejoint cette séance. Correctif : « Rejoindre la séance », puis écrivez vos idées.")
             rnd = clock["round"]  # the server's clock decides the round
     x = y = None
     if row["method"] == "mindmap":
@@ -232,11 +233,11 @@ def api_update_idea(ctx):
     idea = ctx.conn.execute("SELECT * FROM tools_ideas WHERE id = ? AND session_id = ?",
                             (validate.int_param(ctx.params, "iid"), row["id"])).fetchone()
     if idea is None:
-        raise ApiError(404, "Idée introuvable.")
+        raise ApiError(404, "Idée introuvable. Correctif : rechargez la séance ; elle a peut-être été retirée.")
     owner = idea["author_id"] == ctx.user["id"] or permissions.is_project_manager(ctx.conn, ctx.user, pid)
     if ctx.body.get("delete"):
         if not owner:
-            raise ApiError(403, "Seul l'auteur (ou un admin du Space) retire une idée.")
+            raise ApiError(403, "Seul l'auteur (ou un admin du Space) retire une idée. Correctif : demandez-le à l'un d'eux.")
         ctx.conn.execute("UPDATE tools_ideas SET parent_id = NULL WHERE parent_id = ?", (idea["id"],))
         ctx.conn.execute("DELETE FROM tools_ideas WHERE id = ?", (idea["id"],))
         _log(ctx, "ideation_idea_delete", row["id"], {"idea_id": idea["id"], "text": idea["text"][:120]})
@@ -272,7 +273,7 @@ def api_star(ctx):
     _open(row)
     iid = validate.int_param(ctx.params, "iid")
     if not ctx.conn.execute("SELECT 1 FROM tools_ideas WHERE id = ? AND session_id = ?", (iid, row["id"])).fetchone():
-        raise ApiError(404, "Idée introuvable.")
+        raise ApiError(404, "Idée introuvable. Correctif : rechargez la séance ; elle a peut-être été retirée.")
     if ctx.conn.execute("DELETE FROM tools_idea_stars WHERE idea_id = ? AND user_id = ?", (iid, ctx.user["id"])).rowcount == 0:
         ctx.conn.execute("INSERT INTO tools_idea_stars (idea_id, user_id) VALUES (?, ?)", (iid, ctx.user["id"]))
     _log(ctx, "ideation_star", row["id"], {"idea_id": iid})

@@ -31,7 +31,7 @@ def _evidence(ctx, row):
     e = ctx.conn.execute("SELECT * FROM testing_evidence WHERE id = ? AND plan_id = ?",
                          (int(ctx.params["eid"]), row["id"])).fetchone()
     if e is None:
-        raise ApiError(404, "Preuve introuvable dans {}.".format(row["code"]))
+        raise ApiError(404, "Preuve introuvable dans {}. Correctif : rechargez le plan ; elle a peut-être été retirée.".format(row["code"]))
     return e
 
 
@@ -158,7 +158,7 @@ def api_update(ctx):
         bundle_id = ctx.body["bundle_id"]
         if bundle_id is not None and not ctx.conn.execute("SELECT 1 FROM testing_bundles WHERE id = ? AND plan_id = ?",
                                                           (bundle_id, row["id"])).fetchone():
-            raise ApiError(400, "Bundle inconnu dans {}.".format(row["code"]))
+            raise ApiError(400, "Bundle inconnu dans {}. Correctif : choisissez un bundle de ce plan.".format(row["code"]))
     ctx.conn.execute("UPDATE testing_evidence SET note = ?, bundle_id = ? WHERE id = ?", (note, bundle_id, e["id"]))
     _plans()._log(ctx, "testing_evidence_updated", row["id"], {"evidence": e["id"], "bundle": bundle_id})
     return {"ok": True}
@@ -193,7 +193,8 @@ def api_file(ctx):
     if want and want != str(e["version"]):
         old = next((h for h in json.loads(e["history"] or "[]") if str(h.get("version")) == want), None)
         if old is None:
-            raise ApiError(404, "Version {} introuvable pour « {} ».".format(want[:10], e["name"]))
+            raise ApiError(404, "Version {} introuvable pour « {} ». Correctif : choisissez une version de la liste de cette preuve."
+                                .format(want[:10], e["name"]))
         name, kind = old.get("name") or name, old.get("kind") or "file"
         att = ctx.conn.execute("SELECT * FROM attachments WHERE project_id = ? AND module = ? AND sha256 = ?",
                                (pid, MODULE, str(old.get("sha256") or ""))).fetchone()

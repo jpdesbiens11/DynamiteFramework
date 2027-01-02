@@ -16,6 +16,7 @@ from . import catalog, circle, quiz
 # 0.2.0 (D-F-018): a topic that a training of Forge points to is a lesson of its Space, never a topic of the catalogue (DEMO holds both)
 LESSONS = "SELECT topic_id FROM headframe_trainings WHERE topic_id IS NOT NULL"
 TOPIC_FIELDS = {"title": 200, "content": 6000, "reference": 400, "ref_label": 200, "code": 20}
+TOPIC_NAMES = {"title": "Titre", "content": "Contenu", "reference": "Référence", "ref_label": "Texte du lien", "code": "Code"}
 
 
 def _log(ctx, action, object_id, details=None):
@@ -99,7 +100,8 @@ def _topic_values(conn, body, current=None):
             if key == "title" and not value:
                 raise ApiError(400, "Titre obligatoire. Correctif : nommez le topic (ex. « Analyse fonctionnelle : arbre des fonctions »).")
             if len(value) > limit:
-                raise ApiError(400, "Champ « {} » : {} caractères au maximum (reçu : {}).".format(key, limit, len(value)))
+                raise ApiError(400, "Champ « {} » : {} caractères au maximum (reçu : {}). Correctif : raccourcissez-le."
+                                    .format(TOPIC_NAMES[key], limit, len(value)))
             out[key] = value
     if "parent_id" in body:
         parent = body.get("parent_id")
@@ -141,7 +143,7 @@ def api_update_topic(ctx):
     tid = validate.int_param(ctx.params, "tid")
     row = _catalogue_topic(ctx.conn, tid)
     if row is None:
-        raise ApiError(404, "Topic introuvable.")
+        raise ApiError(404, "Topic introuvable. Correctif : rechargez la liste des topics.")
     edits.check(ctx.conn, was, ctx.body, row, {"title": "Titre", "content": "Contenu", "quiz_md": "Test", "reference": "Référence"})
     values = _topic_values(ctx.conn, ctx.body, row)
     if values:
@@ -168,11 +170,13 @@ def api_save_workflow(ctx):
     permissions.require_admin(ctx.user)
     rules = ctx.body.get("rules")
     if not isinstance(rules, list) or not rules:
-        raise ApiError(400, "Workflow attendu : une liste de transitions [de, vers, libellé, rôles].")
+        raise ApiError(400, "Workflow attendu : une liste de transitions [de, vers, libellé, rôles]. "
+                            "Correctif : rechargez la page, puis recommencez.")
     clean = []
     for i, r in enumerate(rules, start=1):
         if not (isinstance(r, list) and len(r) == 4):
-            raise ApiError(400, "Transition {} : 4 éléments attendus (de, vers, libellé, rôles).".format(i))
+            raise ApiError(400, "Transition {} : 4 éléments attendus (de, vers, libellé, rôles). Correctif : rechargez la page, puis recommencez."
+                                .format(i))
         frm, to, label, roles = r
         if frm not in catalog.STATUSES or to not in catalog.STATUSES or frm == to:
             raise ApiError(400, "Transition {} : « {} → {} » invalide. Correctif : status parmi {}.".format(
@@ -202,7 +206,7 @@ def _item(conn, item_id):
     row = conn.execute("SELECT i.*, t.title, t.code, t.content, t.reference, t.ref_label, t.quiz_md FROM training_items i "
                        "JOIN training_topics t ON t.id = i.topic_id WHERE i.id = ?", (item_id,)).fetchone()
     if row is None:
-        raise ApiError(404, "Item de formation introuvable.")
+        raise ApiError(404, "Item de formation introuvable. Correctif : rechargez le plan ; il a peut-être été retiré.")
     return row
 
 
@@ -270,7 +274,7 @@ def api_update(ctx):
         changes["due_date"] = str(ctx.body.get("due_date") or "").strip()[:10] or None
     if "manager_eval" in ctx.body:
         if role != "manager":
-            raise ApiError(403, "L'évaluation est écrite par le gestionnaire seulement.")
+            raise ApiError(403, "L'évaluation est écrite par le gestionnaire seulement. Correctif : demandez-lui de l'écrire.")
         changes["manager_eval"] = validate.text(ctx.body, "manager_eval", 3000, required=False)
     to = ctx.body.get("status")
     if to is not None and to != row["status"]:
@@ -280,8 +284,11 @@ def api_update(ctx):
                                 "ou demandez à un administrateur d'ajouter la transition.".format(
                                     catalog.STATUSES[row["status"]], catalog.STATUSES.get(to, to)))
         if role not in rules[0][3]:
-            raise ApiError(403, "« {} » est réservé au {}.".format(rules[0][2], " ou à l'".join(
-                catalog.ROLES[r].lower() for r in rules[0][3]) or "personne"))
+            if not rules[0][3]:
+                raise ApiError(403, "« {} » n'est permis à personne. Correctif : demandez à un administrateur de cocher un rôle dans Training → "
+                                    "Workflow.".format(rules[0][2]))
+            raise ApiError(403, "« {} » est réservé {}. Correctif : demandez-lui de le faire.".format(
+                rules[0][2], "à l'employé" if role == "manager" else "au gestionnaire"))
         if to == "achieved":
             parsed, problems = quiz.parse(row["quiz_md"] or "")
             if parsed["questions"] and not problems and not row["quiz_passed"]:
