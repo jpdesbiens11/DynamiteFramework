@@ -81,7 +81,8 @@
         const m = key.includes(p.longest) && key.match(p.shape);
         if (!m) continue;
         const value = {};
-        p.order.forEach((n, i) => { value[n] = p.quoted.includes(n) ? m[i + 1] : norm(known(m[i + 1]) || m[i + 1]); });
+        const said = (v) => norm(known(v) || phrase(norm(v)) || v);  // a value may itself be a list of messages
+        p.order.forEach((n, i) => { value[n] = p.quoted.includes(n) ? m[i + 1] : m[i + 1].split(" | ").map(said).join(" | "); });
         return p.english.replace(SLOT, (slot, n) => (n in value ? value[n] : slot));
       }
     }
@@ -241,6 +242,17 @@
     const add = () => Object.keys(pairs).forEach((fr) => { if (pairs[fr] && norm(fr)) dict.set(norm(fr), pairs[fr]); });
     if (dict) add(); else load().then(add);  // at once: the observer may already be due for the lines drawn next
   };
+  /* 0.7.6: the browser's own questions and messages (confirm, alert, prompt) are no part of the page: translated before they open,
+     line by line, then sentence by sentence when the whole line is unknown */
+  function spoken(text) {
+    if (!dict || !on || typeof text !== "string") return text;
+    return translate(text) || text.split("\n").map((line) => translate(line)
+      || line.split(/(?<=[.?!]) (?=[A-ZÀ-Ý«])/).map((said) => translate(said) || said).join(" ")).join("\n");
+  }
+  ["confirm", "alert", "prompt"].forEach((name) => {
+    const open = window[name];
+    if (open) window[name] = (text, ...rest) => open.call(window, spoken(text), ...rest);
+  });
   DA.translateText = (text) => (dict && on ? translate(text) || text : text);  // for a script that builds text itself
   /* 0.60.144 (D-O-157): the French a text node had before this script translated it (the links [[CODE]] rebuild from it) */
   DA.originalText = (node) => { const seen = done.get(node); return seen && seen[1] === node.nodeValue ? seen[0] : node.nodeValue; };

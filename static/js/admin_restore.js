@@ -43,7 +43,7 @@
       } catch (err) { toast(err.message, "error"); go.disabled = false; }
     });
     close = modal("Deuxième confirmation", el("div", { class: "form" },
-      el("p", null, el("strong", null, "Suppression définitive de " + what + ". "), "Aucune autre sauvegarde ne la remplace : "
+      el("p", null, el("strong", null, "Suppression définitive " + ("de " + what).replace(/^de le /, "du ") + ". "), "Aucune autre sauvegarde ne la remplace : "
         + "il restera une chance de moins de revenir en arrière. L'opération est inscrite au journal d'audit."),
       field("Tapez SUPPRIMER pour confirmer", word),
       el("div", { class: "form-actions" }, el("button", { type: "button", class: "btn", onclick: () => close() }, "Annuler"), go)));
