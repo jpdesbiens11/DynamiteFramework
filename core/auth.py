@@ -24,6 +24,8 @@ SESSION_COOKIE = "df_session"  # over HTTPS: "__Host-df_session" (core.tls.cooki
 INITIAL_ADMIN_USERNAME = "admin"
 INITIAL_PASSWORD_FILE = "INITIAL_ADMIN_PASSWORD.txt"
 
+GUESSES, LOCK_MINUTES = 10, 15  # the current password asked again inside an open session
+
 _fail_lock = threading.Condition()
 _failures = {}  # "username|ip" -> (failure_count, locked_until_epoch)
 _ip_failures = {}  # 0.60.84 (D-O-090): ip -> [(epoch, username) of each failed login], every username together
@@ -263,13 +265,30 @@ def purge_expired_sessions(conn):
 # --------------------------------------------------------------------------
 # Account maintenance
 # --------------------------------------------------------------------------
+def _is_current(user_id, password, stored):
+    """Is this the current password of the person signed in? GUESSES wrong ones in a row, and the question waits LOCK_MINUTES."""
+    if not isinstance(password, str) or not password:
+        return False
+    key, now = "session|{}".format(user_id), time.time()
+    with _fail_lock:  # counted before it is checked: guesses sent together do not pass together
+        if _failures.get(key, (0, 0, 0))[1] > now:
+            raise ApiError(429, "Trop de mots de passe incorrects. Correctif : attendez {} minutes, ou demandez un nouveau mot de passe à un "
+                                "administrateur.".format(LOCK_MINUTES))
+        _count(key, now, GUESSES, LOCK_MINUTES)
+    good = verify_password(password[:PASSWORD_MAX_LENGTH], stored)
+    if good:
+        with _fail_lock:
+            _failures.pop(key, None)
+    return good
+
+
 def change_password(conn, user_id, old_password, new_password):
     row = conn.execute("SELECT username, password_hash FROM users WHERE id = ?",
                        (user_id,)).fetchone()
     if row is None:
         raise ApiError(404, "Utilisateur introuvable.")
-    if not isinstance(old_password, str) or not verify_password(old_password, row["password_hash"]):
-        raise ApiError(400, "Mot de passe actuel incorrect.")
+    if not _is_current(user_id, old_password, row["password_hash"]):
+        raise ApiError(400, "Mot de passe actuel incorrect. Correctif : retapez celui de votre dernière connexion.")
     if old_password == new_password:
         raise ApiError(400, "Le nouveau mot de passe doit être différent de l'actuel.")
     validate_new_password(new_password, row["username"])
@@ -280,7 +299,7 @@ def change_password(conn, user_id, old_password, new_password):
 def confirm_password(conn, user_id, password, why):
     """The person at the keyboard is the owner of the account, not someone who found its session open."""
     row = conn.execute("SELECT password_hash FROM users WHERE id = ?", (user_id,)).fetchone()
-    if not isinstance(password, str) or not password or row is None or not verify_password(password[:PASSWORD_MAX_LENGTH], row["password_hash"]):
+    if row is None or not _is_current(user_id, password, row["password_hash"]):
         raise ApiError(400, "Mot de passe actuel manquant ou incorrect. Correctif : tapez-le {}.".format(why))
 
 

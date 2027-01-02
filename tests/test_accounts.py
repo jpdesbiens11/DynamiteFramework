@@ -129,6 +129,18 @@ class AccountsTest(ServerCase):
         self.assertEqual(self.admin("PATCH", "/api/admin/users/%d" % me, {"email": "a@exemple.ca"})[0], 400)
         self.assertEqual(self.admin("PATCH", "/api/admin/users/%d" % nora.uid, {"email": "n2@exemple.ca"})[0], 200)
 
+    def test_current_password_is_not_guessed_in_an_open_session(self):
+        self.person("noa")
+        noa = Client(self.port)
+        self.assertEqual(noa.login("noa", PASSWORD), 200)
+        tries = [noa("POST", "/api/me/password", {"old_password": "faux-mot-de-passe-%d" % i, "new_password": "un-nouveau-mot-de-passe"})[0]
+                 for i in range(auth.GUESSES + 2)]
+        self.assertEqual(Counter(tries), {400: auth.GUESSES, 429: 2})
+        self.assertEqual(noa("PUT", "/api/me/email", {"email": "noa@example.com", "password": PASSWORD})[0], 429)
+        self.forget()
+        self.assertEqual(noa("POST", "/api/me/password", {"old_password": PASSWORD, "new_password": "un-nouveau-mot-de-passe"})[0], 200)
+        self.assertEqual(auth._failures, {})
+
     def test_a_mail_that_does_not_leave_is_in_the_log(self):
         oscar = self.person("oscar")
         self.assertEqual(oscar("PUT", "/api/me/email", {"email": "oscar@exemple.ca", "password": PASSWORD})[0], 200)
