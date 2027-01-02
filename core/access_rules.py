@@ -123,8 +123,17 @@ def _entry(number, action, detail="", ok=True):
     return {"line": number, "action": action, "detail": detail, "ok": ok}
 
 
-def _apply_user(conn, ctx, number, fields, created, dry):
-    from .admin import USERNAME_RE  # local import: admin imports this module
+def _new_passwords(conn, lines):
+    """{username: (temporary password, its hash)} of the accounts to create. Slow on purpose, so done before the first write: the others
+    keep saving their work meanwhile."""
+    from .admin import USERNAME_RE
+    names = {fields[0].lower() for _n, word, fields in lines if word == "utilisateur" and len(fields) > 1 and USERNAME_RE.match(fields[0].lower())}
+    names = sorted(names - {r["username"].lower() for r in conn.execute("SELECT username FROM users")} - {permissions.GUEST_USERNAME})
+    return auth.hashed_temp_passwords(names)
+
+
+def _apply_user(conn, ctx, number, fields, created, dry, passwords):
+    from .admin import GUEST_RESERVED, USERNAME_RE  # local import: admin imports this module
     if len(fields) < 2:
         return _entry(number, "refusée", "Il faut au moins « identifiant | nom affiché ».", False)
     username = fields[0].lower()
@@ -135,12 +144,14 @@ def _apply_user(conn, ctx, number, fields, created, dry):
     is_admin = len(fields) > 2 and _norm(fields[2]) == "admin"
     active = not (len(fields) > 3 and _norm(fields[3]) == "inactif")
     row = conn.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
+    if row is None and username == permissions.GUEST_USERNAME:
+        return _entry(number, "ignorée", GUEST_RESERVED, False)
     if row is None:
-        temp = auth.generate_temp_password()
+        temp, hashed = passwords.get(username, ("", ""))
         if not dry:
             uid = conn.execute("INSERT INTO users (username, display_name, password_hash, is_admin, is_active, "
                                "must_change_password, created_at) VALUES (?, ?, ?, ?, ?, 1, ?)",
-                               (username, name, auth.hash_password(temp), int(is_admin), int(active),
+                               (username, name, hashed, int(is_admin), int(active),
                                 db.utc_now())).lastrowid
             from . import prefs
             prefs.ensure_initials(conn, uid)  # 0.60.19 (D-O-030)
@@ -230,10 +241,11 @@ def _apply_right(conn, ctx, number, fields, created, dry):
 
 def import_text(ctx, text, dry=False):
     conn = ctx.conn
-    report, created = [], {}
-    for number, word, fields in _parse(text):
+    report, created, lines = [], {}, _parse(text)
+    passwords = {} if dry else _new_passwords(conn, lines)
+    for number, word, fields in lines:
         if word == "utilisateur":
-            report.append(_apply_user(conn, ctx, number, fields, created, dry))
+            report.append(_apply_user(conn, ctx, number, fields, created, dry, passwords))
         elif word in TEXT_FIELDS:
             report.append(_apply_field(conn, ctx, number, word, fields, created, dry))
         elif word == "droit":

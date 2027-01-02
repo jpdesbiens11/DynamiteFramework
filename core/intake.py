@@ -6,11 +6,16 @@ stay, and how many connections are open at once.
 - At most MAX_CONNECTIONS are open. When they are all taken, the one that has waited the longest WITHOUT having sent its
   request makes room for the newcomer: silent connections never keep a visitor out, and a request of /api/ being answered is never cut.
 """
+import json
 import logging
+import re
 import socket
+import sqlite3
 import threading
 import time
+from urllib.parse import urlsplit
 
+from . import validate
 from .errors import ApiError
 
 log = logging.getLogger("dynamite_framework.http")
@@ -18,6 +23,51 @@ log = logging.getLogger("dynamite_framework.http")
 TIMEOUT = 30            # seconds without a byte, in either direction
 MAX_CONNECTIONS = 400   # one thread and a few files each; a service has 1024 files when its unit says nothing
 CHUNK = 64 * 1024
+HALF = ("Texte refusé : il contient la moitié d'un émoji (un caractère coupé en deux). Correctif : retirez ou retapez l'émoji, puis "
+        "recommencez.")
+WRONG_TYPE = ("Demande refusée : une valeur n'a pas le type attendu (une liste ou un objet à la place d'un texte ou d'un nombre). Correctif : "
+              "rechargez la page et recommencez ; si cela revient, le détail est dans le journal du serveur.")
+UNEXPECTED = re.compile(r"unhashable type: '(list|dict)'|int\(\) argument must be .*not '(list|dict|NoneType)'|Error binding parameter .*(list|dict|unsupported type)"
+                        r"|'(int|float|bool|list|dict)' object (is not iterable|has no attribute '(strip|get|items)')")
+TOO_BIG = "Nombre trop grand pour être enregistré. Correctif : 18 chiffres au maximum."
+
+
+def cannot_hold(exc):
+    """What to tell the person whose value the database cannot hold (half an emoji in a pasted file, a number over 64 bits), or None: the
+    error is ours."""
+    if isinstance(exc, UnicodeEncodeError) and "surrogate" in exc.reason:
+        return HALF
+    if isinstance(exc, OverflowError) and ("SQLite INTEGER" in str(exc) or "infinity" in str(exc)):
+        return TOO_BIG
+    return None
+
+
+def wrong_type(exc):
+    """The same when a list or an object came in place of a text or a number, and the route did not look (its trace stays in the log)."""
+    return WRONG_TYPE if isinstance(exc, (TypeError, AttributeError, sqlite3.Error)) and UNEXPECTED.search(str(exc)) else None
+
+
+def address(target):
+    """The path asked for; « http://[ » is an address nobody can read."""
+    try:
+        return urlsplit(target).path
+    except ValueError:
+        raise ApiError(400, "Adresse « {} » illisible. Correctif : commencez-la par « / ».".format(target[:80]))
+
+
+def json_object(raw):
+    """The JSON object of a request. Half an emoji (\\ud800 alone) is valid JSON, but neither the database nor an answer can hold it."""
+    try:
+        data = json.loads(raw.decode("utf-8"), parse_float=validate.finite, parse_constant=validate.finite)
+        if b"\\u" in raw:
+            json.dumps(data, ensure_ascii=False).encode("utf-8")
+    except UnicodeEncodeError:
+        raise ApiError(400, HALF)
+    except (UnicodeDecodeError, ValueError, RecursionError):
+        raise ApiError(400, "JSON invalide. Correctif : envoyez un objet JSON en UTF-8.")
+    if not isinstance(data, dict):
+        raise ApiError(400, "Objet JSON attendu. Correctif : { … }, pas une liste ni un texte seul.")
+    return data
 
 
 def length(headers):
@@ -72,6 +122,7 @@ def received(handler):
 class ConnectionCap:
     """Mixin of a ThreadingHTTPServer."""
     max_connections = MAX_CONNECTIONS
+    request_queue_size = 128  # connections waiting to be taken: Python's 5 overflows with three browsers, each late one tries again 1 s later
 
     def __init__(self, *args, **kwargs):
         self._open = {}  # id(socket) -> [socket, still waiting for its request]; oldest first

@@ -71,7 +71,7 @@ def _start(code, data, version):
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         port = probe.getsockname()[1]
-    env = {k: v for k, v in os.environ.items() if k != SUPERVISED}
+    env = dict({k: v for k, v in os.environ.items() if k != SUPERVISED}, DYNAMITE_TRIAL="1")  # core/start_point.py
     said = data.parent / "said.txt"
     with said.open("wb") as out:
         child = subprocess.Popen([sys.executable, "-B", str(code / "app_dynamite_framework.py"), "--host", "127.0.0.1", "--port", str(port),

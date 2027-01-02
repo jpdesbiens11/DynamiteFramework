@@ -53,10 +53,14 @@
 | Créer l'équipe | ⚙ Admin → Comptes → Règles d'accès |
 | Mettre à jour | `sudo -u dynamite git -C /opt/dynamite_framework pull --ff-only`, puis `sudo systemctl restart dynamite-framework` |
 | Revenir à la version d'avant (le service ne démarre plus) | `sudo -u dynamite git -C /opt/dynamite_framework reset --keep ORIG_HEAD`, puis `sudo systemctl restart dynamite-framework` |
+| « git pull » refuse d'avancer, après un zip appliqué à l'écran | `sudo -u dynamite git -C /opt/dynamite_framework stash -u`, puis la ligne « Mettre à jour ». Le code du zip est mis de côté, pas effacé ; `data/` ne change pas |
 | Mot de passe admin oublié | `sudo -u dynamite python3 /opt/dynamite_framework/app_dynamite_framework.py --reset-password admin` |
 | Sauvegardes | ⚙ Admin → Update et sauvegardes |
 | Certificat renouvelé | recopiez les deux fichiers de l'étape 2, puis redémarrez le service |
 | Sécurité réseau | ⚙ Admin → Sécurité réseau ; certificats clients : `deploy/TLS.md` |
+
+Au premier démarrage d'une nouvelle version, le serveur prend d'abord un point de restauration des données, « Avant la mise à jour » :
+⚙ Admin → Update et sauvegardes → ↺ Restaurer. Le code d'avant, lui, revient par git (ligne du tableau).
 
 `data/` (base, pièces jointes, journaux, `config.json`, certificats) n'est jamais suivi par git et appartient à chaque
 installation.

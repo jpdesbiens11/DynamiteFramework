@@ -14,11 +14,12 @@ import csv
 import hashlib
 import io
 import re
+import threading
 from pathlib import Path
 
 from . import audit, db, permissions, uploads, validate
 from .errors import ApiError
-from .files import RawFile
+from .files import RawFile, csv_cell
 
 MIGRATIONS = [
     (3, """
@@ -57,7 +58,7 @@ MAX_IMAGE = 10 * 1024 * 1024
 
 def _choice(body, name, options, default):
     value = body.get(name, default)
-    if value not in options:
+    if not validate.known(value, options):
         raise ApiError(400, "Valeur « {} » invalide pour {}. Correctif : {}.".format(
             value, name, ", ".join(options)))
     return value
@@ -150,7 +151,7 @@ def api_image(ctx):
     path = _path(ctx.data_dir, sha, mime)
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_suffix(path.suffix + ".part")
+        tmp = path.with_suffix("{}.{}.part".format(path.suffix, threading.get_ident()))  # the same image may arrive twice at once
         tmp.write_bytes(data)
         tmp.replace(path)
     ctx.conn.execute("UPDATE ui_audits SET image_sha = ?, image_mime = ? WHERE id = ?", (sha, mime, item_id))
@@ -249,7 +250,7 @@ def api_export(ctx):
     writer = csv.writer(out, lineterminator="\r\n")
     writer.writerow(CSV_COLUMNS)
     for i in api_list(ctx)["items"]:
-        writer.writerow([i["id"], i["status_label"], i["kind_label"], i["priority_label"], i["target_release"],
+        writer.writerow(csv_cell(v) for v in [i["id"], i["status_label"], i["kind_label"], i["priority_label"], i["target_release"],
                          i["assignee_name"] or "", i["module"], i["page_url"], i["description"], i["admin_note"],
                          i["created_by_name"] or "", i["created_at"], i["updated_at"], "oui" if i["has_image"] else "non"])
     return RawFile.csv(out.getvalue(), "audit_interface_{}.csv".format(db.utc_now()[:10]))

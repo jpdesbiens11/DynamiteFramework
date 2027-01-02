@@ -72,4 +72,5 @@ Réponds en deux ou trois lignes, puis le lien.
 
 `/opt/data/dynamite` (deploy/bob/da.sh) lit l'outil par `/api/bot/v1/spaces`, `/api/bot/v1/search`, `/pages`, `/point`
 et `/summary`, en lecture seule, au plus 60 appels par minute. Sa clé vient de ⚙ Admin → Bob ; elle est rangée dans le
-fichier .env de l'agent sous le nom DA_BOT_TOKEN, et l'outil l'y lit lui-même.
+fichier .env de l'agent sous le nom DA_BOT_TOKEN, et l'outil l'y lit lui-même. L'adresse de la plateforme vient de la variable
+DA_URL de l'agent (`DA_URL=https://…`) ; sans elle, écrivez-la dans `/opt/data/dynamite`, à la ligne `URL=`.

@@ -6,7 +6,13 @@
 #   dynamite point SPACE "<écran ou #/…>" "<texte à montrer>" ["<note>"]
 #   dynamite summary SPACE
 # The key: DA_BOT_TOKEN in the environment, otherwise the line DA_BOT_TOKEN=… of the agent's .env file.
-URL="${DA_URL:-{{URL}}}"
+# The address of the tool: DA_URL in the environment, otherwise the one written here in place of {{URL}}.
+URL="${DA_URL:-}"
+[ -n "$URL" ] || URL="{{URL}}"
+case "$URL" in
+  http*) ;;
+  *) echo "Pas d'adresse de l'outil. Correctif : donnez DA_URL=https://… à l'agent, ou écrivez l'adresse dans ce script, à la ligne URL="; exit 2 ;;
+esac
 TOKEN="${DA_BOT_TOKEN:-}"
 for f in "${DA_ENV_FILE:-}" /opt/data/.env "$HOME/.env"; do
   [ -z "$TOKEN" ] && [ -n "$f" ] && [ -r "$f" ] && TOKEN=$(grep '^DA_BOT_TOKEN=' "$f" | tail -1 | cut -d= -f2-)

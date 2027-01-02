@@ -16,9 +16,11 @@ import datetime as dt
 import hashlib
 import io
 import json
+import logging
 import os
 import re
 import sqlite3
+import subprocess
 import sys
 import threading
 import zipfile
@@ -29,7 +31,9 @@ from . import code_files as code_write
 from . import update_review as review
 from .errors import ApiError
 from .files import RawFile
+from .new_tags import _seen  # noqa: F401 -- kept here for who reads it from this module
 
+log = logging.getLogger("dynamite_framework.update")
 BASE = Path(__file__).resolve().parent.parent
 ROOT = "Dynamite_Framework"
 CODE_DIRS = ("core", "modules", "static", "tools", "tests", "deploy", "docs", ".claude", ".devcontainer")  # .claude: shared skills (D-B-093)
@@ -190,8 +194,9 @@ def _members(z):
     return out, problems
 
 
-def check(root, data):
-    """Report of an update zip against the code under `root`."""
+def check(root, data, back=False):
+    """Report of an update zip against the code under `root`. `back`: a copy this server made of a code it already ran -- its version is
+    older, and what the newer code no longer says is no danger."""
     if len(data) > MAX_ZIP_MB * 1048576:
         raise ApiError(413, "Zip de {:.0f} Mo : {} Mo au maximum.".format(len(data) / 1048576, MAX_ZIP_MB))
     try:
@@ -208,7 +213,7 @@ def check(root, data):
         version = m.group(1) if m else ""
         if not version:
             problems.append("APP_VERSION introuvable dans core/__init__.py.")
-        elif _version_tuple(version) <= _version_tuple(APP_VERSION):
+        elif not back and _version_tuple(version) <= _version_tuple(APP_VERSION):
             problems.append("Version {} ≤ version en ligne {}. Correctif : Claude doit augmenter APP_VERSION.".format(version, APP_VERSION))
     for rel, info in files.items():
         if rel.endswith(".py"):
@@ -217,7 +222,7 @@ def check(root, data):
                 compile(text, rel, "exec")
             except SyntaxError as exc:
                 problems.append("{} ligne {} : erreur de syntaxe Python ({}).".format(rel, exc.lineno, exc.msg))
-            if not rel.startswith("tests/"):  # only what the update ADDS: existing features and applied migrations stay
+            if not back and not rel.startswith("tests/"):  # only what the update ADDS: existing features and applied migrations stay
                 old = (root / rel).read_text("utf-8", "replace") if (root / rel).is_file() else ""
                 for found in sorted({m.group(0).upper() for m in DESTRUCTIVE.finditer(text)}):
                     added = len(re.findall(re.escape(found), text, re.IGNORECASE)) - len(re.findall(re.escape(found), old, re.IGNORECASE))
@@ -303,59 +308,80 @@ def _write(root, report):
 def _restart(ctx):
     if ctx.config.get("update_restart", True) is False or "ipykernel" in sys.modules:
         return False  # 0.7.1: started from Spyder (F5), this process is Spyder's console: replacing it would break the console
-    def later():
-        if os.environ.get("DYNAMITE_SUPERVISED"):  # 0.7.2: lancer_dev.py starts it again, in Spyder too
-            os._exit(RESTART)
-        os.execv(sys.executable, [sys.executable] + sys.argv)
-    threading.Timer(1.5, later).start()
+    _leaving.set()
+    threading.Timer(1.5, _leave).start()
     return True
 
 
+def _leave():
+    if os.environ.get("DYNAMITE_SUPERVISED"):  # 0.7.2: lancer_dev.py starts it again, in Spyder too
+        os._exit(RESTART)
+    command = [sys.executable] + sys.argv
+    try:
+        if os.name == "nt":  # execv does not quote there: a Python in « Program Files » would not be found
+            subprocess.Popen(command)
+            os._exit(0)
+        os.execv(sys.executable, command)
+    except OSError:
+        log.exception("Restart failed: start the server again by hand")
+        _leaving.clear()
+
+
+_leaving = threading.Event()  # the new code is in place, this process ends in a moment
 _placing = threading.Lock()  # one version put in place at a time: the trial lasts a few seconds
 
 
 def _apply(ctx, data, action, **how):
-    if not _placing.acquire(blocking=False):
-        raise ApiError(409, "Une mise à jour est déjà en cours.")
+    if _leaving.is_set() or not _placing.acquire(blocking=False):
+        raise ApiError(409, "Une mise à jour est déjà en cours, ou le site redémarre. Correctif : attendez une dizaine de secondes, puis rechargez la page.")
     try:
         return _place(ctx, data, action, **how)
     finally:
         _placing.release()
 
 
-def _place(ctx, data, action, allow_same=False, write=None, tried=False):
+def _place(ctx, data, action, back=False, write=None, tried=False):
     """`write`: another way to put the code in place than writing the files of the zip (a folder cloned with git). `tried`: already
     started on a copy of the data."""
     root = _cfg_root(ctx)
-    report = check(root, data)
-    problems = [p for p in report["problems"] if not (allow_same and p.startswith("Version "))]
+    report = check(root, data, back)
+    problems = report["problems"]
     if problems:
         raise ApiError(409, "Mise à jour refusée — {} problème(s) : {}".format(len(problems), " | ".join(problems[:10])))
     code_write.require_writable(root)
     if not tried:
         update_trial.required(ctx, report["zip"], report["files"], report["version"])
     stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
-    backups = _dir(ctx, "backups")
-    code_backup = backups / "code_v{}_{}.zip".format(APP_VERSION, stamp)
+    here = _on_disk(root)  # the code copied is the one of the folder: another one than this process after a restart left to do by hand
+    code_backup = _dir(ctx, "backups") / "code_v{}_{}.zip".format(here, stamp)
     code_backup.write_bytes(_zip_code(root))
     # D-B-104: the data before the update is a restore point (3 kept), no more one database copy per update
     label = ("Avant le retour au code {}".format(report["version"]) if action == "rollback"
-             else "Avant la mise à jour {} → {}".format(APP_VERSION, report["version"]))
+             else "Avant la mise à jour {} → {}".format(here, report["version"]))
     point = restorepoints.before(ctx, "avant-retour-code" if action == "rollback" else "avant-update", label)
     if write:
         write()
     else:
         _write(root, report)
     history = _history(ctx)
-    history.append({"version": report["version"], "from": APP_VERSION, "applied_at": db.utc_now(), "by": ctx.user["display_name"],
+    history.append({"version": report["version"], "from": here, "applied_at": db.utc_now(), "by": ctx.user["display_name"],
                     "action": action, "code_backup": code_backup.name, "point": point["name"], "log": report["log"],
                     "added": len(report["added"]), "changed": len(report["changed"]), "removed": len(report["removed"])})
     _save_history(ctx, history)
     pruned = prune_code_backups(ctx)
-    _log(ctx, "update_" + action, {"from": APP_VERSION, "to": report["version"], "backup": code_backup.name,
+    _log(ctx, "update_" + action, {"from": here, "to": report["version"], "backup": code_backup.name,
                                    "point": point["name"], "code_backups_removed": pruned})
     return {"ok": True, "version": report["version"], "backup": code_backup.name, "point": point["name"],
             "restarting": _restart(ctx)}
+
+
+def _on_disk(root):
+    """The version of the code in the folder."""
+    try:
+        found = re.search(r'APP_VERSION\s*=\s*"([\w.]+)"', (root / "core" / "__init__.py").read_text("utf-8", "replace"))
+    except OSError:
+        found = None
+    return found.group(1) if found else APP_VERSION
 
 
 CODE_RE = re.compile(r"code_v([\w.]+)_(\d{8}-\d{6})\.zip")
@@ -445,7 +471,7 @@ def api_rollback(ctx):
     path = _dir(ctx, "backups") / name
     if not re.fullmatch(r"code_v[\w.]+_\d{8}-\d{6}\.zip", name) or not path.exists():
         raise ApiError(404, "Sauvegarde de code « {} » introuvable.".format(name))
-    return _apply(ctx, path.read_bytes(), "rollback", allow_same=True)
+    return _apply(ctx, path.read_bytes(), "rollback", back=True)
 
 
 def api_status(ctx):
@@ -459,30 +485,6 @@ def api_status(ctx):
                                     who=ctx.user["display_name"], root=ROOT, last_log="(joint au zip exporté)")}
 
 
-# --------------------------------------------------------------------------
-# [new] tags: what a person has already used (D-A-049)
-# --------------------------------------------------------------------------
-def _seen(conn, user_id):
-    row = conn.execute("SELECT prefs FROM user_prefs WHERE user_id = ?", (user_id,)).fetchone()
-    values = json.loads(row["prefs"]) if row else {}
-    return values, list(values.get("seen_new") or [])
-
-
-def api_seen(ctx):
-    return {"seen": _seen(ctx.conn, ctx.user["id"])[1]}
-
-
-def api_mark_seen(ctx):
-    key = re.sub(r"[^A-Za-z0-9._-]", "", str(ctx.body.get("id") or ""))[:80]
-    if not key:
-        raise ApiError(400, "Identifiant [new] manquant.")
-    values, seen = _seen(ctx.conn, ctx.user["id"])
-    if key not in seen:
-        from . import prefs  # 0.60.19: merge this one key, never the whole object (it brought old values back)
-        prefs._put(ctx.conn, ctx.user["id"], {"seen_new": (seen + [key])[-500:]})
-    return {"ok": True}
-
-
 ROUTES = [
     ("GET", r"/api/update/status", api_status, "user"),
     ("GET", r"/api/update/export\.zip", api_export, "user"),
@@ -493,6 +495,4 @@ ROUTES = [
     ("GET", r"/api/update/review/(?P<token>[a-f0-9]{32})", api_review, "user"),
     ("GET", r"/api/update/review/(?P<token>[a-f0-9]{32})/(?P<n>\d+)", api_review_step, "user"),
     ("POST", r"/api/update/review/(?P<token>[a-f0-9]{32})/(?P<n>\d+)", api_review_decide, "user"),
-    ("GET", r"/api/new/seen", api_seen, "user"),
-    ("POST", r"/api/new/seen", api_mark_seen, "user"),
 ]

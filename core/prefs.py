@@ -206,7 +206,7 @@ def clean(conn, user_id, body):
         else:
             try:
                 value = int(value)
-            except (TypeError, ValueError):
+            except (TypeError, ValueError, OverflowError):
                 value = -1
             if value == user_id:
                 raise ApiError(400, "Vous ne pouvez pas être votre propre gestionnaire. Correctif : choisissez une autre personne.")
@@ -330,8 +330,8 @@ def api_policy_put(ctx):
 
 def api_privacy_event(ctx):
     kind = ctx.body.get("kind")
-    if kind not in PRIVACY_EVENTS:
-        raise ApiError(400, "Événement inconnu.")
+    if not validate.known(kind, PRIVACY_EVENTS):
+        raise ApiError(400, "Événement « {} » inconnu. Correctif : {}.".format(str(kind)[:40], ", ".join(PRIVACY_EVENTS)))
     where = validate.text(ctx.body, "page", 300, required=False)
     audit.log_action(ctx.conn, ctx.user["id"], PRIVACY_EVENTS[kind], "privacy", None, {"page": where}, ctx.ip)
     return {"ok": True}

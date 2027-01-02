@@ -36,10 +36,13 @@ DEFAULTS = {
     "lan_share": False,
     "lan_allow": [],              # IPs or CIDR allowed to connect ([] = private networks only)
     # DEVELOPMENT PHASE: true until production. admin/admin, login form
-    # pre-filled, example team (EQP) seeded on first launch. Set to false
-    # (or start with --prod) before any real data -- see deploy/.
+    # pre-filled. Set to false (or start with --prod) before any real
+    # data -- see deploy/. The fictitious DEMO Space comes in both cases.
     "dev_mode": True,
 }
+
+
+PORTS = ("port", "http_redirect_port")
 
 
 def wrong_type(key, value):
@@ -49,6 +52,8 @@ def wrong_type(key, value):
         return None
     if isinstance(default, bool):
         good, expected = isinstance(value, bool), "true ou false, en minuscules et sans guillemets"
+    elif key in PORTS:
+        good, expected = isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 65535, "un nombre entier, de 1 à 65535"
     elif isinstance(default, int):
         good, expected = isinstance(value, (int, float)) and not isinstance(value, bool), "un nombre, sans guillemets"
     elif isinstance(default, list):
@@ -61,21 +66,33 @@ def wrong_type(key, value):
         key, json.dumps(value, ensure_ascii=False), expected, key, json.dumps(False if isinstance(default, bool) else default, ensure_ascii=False))
 
 
+def read(path):
+    """The object of a config.json; a file that cannot be read says where and what to do."""
+    try:
+        with Path(path).open("r", encoding="utf-8-sig") as handle:  # 0.60.10: a BOM (Notepad, PowerShell 5.1) is accepted
+            content = json.load(handle)
+    except json.JSONDecodeError as exc:
+        raise SystemExit("{} illisible, ligne {}, colonne {} ({}). Correctif : corrigez cette ligne (souvent une virgule de trop ou un guillemet "
+                         "oublié), ou renommez le fichier : il sera refait avec les réglages de départ.".format(path, exc.lineno, exc.colno, exc.msg))
+    except (OSError, ValueError) as exc:
+        raise SystemExit("{} illisible ({}). Correctif : enregistrez-le en UTF-8, lisible par le compte qui lance le serveur.".format(path, exc))
+    if not isinstance(content, dict):
+        raise SystemExit("{} : un objet {{ … }} attendu. Correctif : renommez le fichier, il sera refait avec les réglages de départ.".format(path))
+    return content
+
+
 def load_config(data_dir):
     """Return the merged configuration dict. Unknown keys are ignored."""
     cfg_path = Path(data_dir) / "config.json"
     cfg = dict(DEFAULTS)
     if not cfg_path.exists():
-        with cfg_path.open("w", encoding="utf-8") as handle:
-            json.dump(DEFAULTS, handle, indent=2)
+        try:
+            with cfg_path.open("w", encoding="utf-8") as handle:
+                json.dump(DEFAULTS, handle, indent=2)
+        except OSError as exc:
+            raise SystemExit("{} impossible à écrire ({}). Correctif : donnez ce dossier au compte qui lance le serveur.".format(cfg_path, exc))
         return cfg
-    try:
-        with cfg_path.open("r", encoding="utf-8-sig") as handle:  # 0.60.10: a BOM (Notepad, PowerShell 5.1) is accepted
-            user_cfg = json.load(handle)
-        if not isinstance(user_cfg, dict):
-            raise ValueError("the file must contain a JSON object")
-    except (OSError, ValueError) as exc:
-        raise SystemExit("Invalid configuration file {}: {}".format(cfg_path, exc))
+    user_cfg = read(cfg_path)
     problems = [p for p in (wrong_type(k, v) for k, v in user_cfg.items()) if p]
     if problems:
         raise SystemExit("{} : {}".format(cfg_path, " ".join(problems)))

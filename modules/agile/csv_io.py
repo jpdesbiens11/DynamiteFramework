@@ -16,7 +16,7 @@ import io
 
 from core import backup, db, permissions, validate
 from core.errors import ApiError
-from core.files import RawFile
+from core.files import RawFile, csv_cell, csv_text
 
 from . import common as c
 from . import issues as issues_mod
@@ -54,7 +54,7 @@ def _read_csv_body(ctx, expected_fields):
                             "gardez la première ligne exactement comme dans un export "
                             "(noms en anglais, sans les renommer).".format(
                                 ", ".join(missing), ", ".join(fieldnames) or "(aucune)"))
-    rows = list(reader)
+    rows = [{name: csv_text(cell) for name, cell in row.items()} for row in reader]
     if len(rows) > MAX_ROWS:
         raise ApiError(413, "{} lignes au maximum par import ({} reçues). Correctif : "
                             "découpez le fichier.".format(MAX_ROWS, len(rows)))
@@ -66,7 +66,7 @@ def _write_csv(fields, rows):
     writer = csv.DictWriter(buf, fieldnames=fields, extrasaction="ignore", lineterminator="\r\n")
     writer.writeheader()
     for row in rows:
-        writer.writerow({k: ("" if v is None else v) for k, v in row.items()})
+        writer.writerow({k: ("" if v is None else csv_cell(v)) for k, v in row.items()})
     return buf.getvalue()
 
 

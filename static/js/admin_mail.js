@@ -155,6 +155,7 @@
   /** The « Courriel… » button of an account in Admin → Comptes. */
   function emailButton(user, refresh) {
     return el("button", { type: "button", class: "btn btn-small", "data-new": "0.60.73-user-email", onclick: () => {
+      if (user.id === DA.session.user.id) { DA.accountMail.open(); return; }  // one's own address asks for the password
       const input = el("input", { type: "text", inputmode: "email", spellcheck: "false", maxlength: 254, value: user.email || "", placeholder: "prenom@exemple.ca" });
       let close = null;
       const form = el("form", {

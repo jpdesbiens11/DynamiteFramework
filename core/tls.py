@@ -57,7 +57,25 @@ def mtls_mode(cfg):
 
 
 def build_context(cfg, data_dir):
-    """Server SSLContext from the configuration (raises OSError / ssl.SSLError on a bad file)."""
+    """Server SSLContext from the configuration (raises OSError on a bad file, with its name and what to do)."""
+    files = {}
+    for name in ("tls_cert", "tls_key", "tls_client_ca", "tls_client_crl"):
+        if cfg.get(name):
+            files[name] = data_path(cfg[name], data_dir)
+            try:
+                with files[name].open("rb"):
+                    pass
+            except OSError as exc:
+                raise OSError("« {} » = {} : fichier {} illisible ({}). Correctif : corrigez ce chemin dans data/config.json (il part du dossier data/), "
+                              "et laissez le compte du service le lire.".format(name, cfg[name], files[name], exc.strerror or exc))
+    try:
+        return _context(cfg, files)
+    except (ssl.SSLError, ValueError) as exc:
+        raise OSError("Certificat ou clé refusés ({}) : {}. Correctif : des fichiers PEM, et la clé qui va avec ce certificat (deploy/TLS.md).".format(
+            exc, ", ".join(str(f) for f in files.values())))
+
+
+def _context(cfg, files):
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     if str(cfg.get("tls_min_version", "1.3")) == "1.2":
         context.minimum_version = ssl.TLSVersion.TLSv1_2
@@ -66,14 +84,13 @@ def build_context(cfg, data_dir):
         context.minimum_version = ssl.TLSVersion.TLSv1_3
     context.options |= ssl.OP_NO_COMPRESSION | ssl.OP_CIPHER_SERVER_PREFERENCE
     context.options |= getattr(ssl, "OP_NO_RENEGOTIATION", 0)
-    key = data_path(cfg["tls_key"], data_dir) if cfg.get("tls_key") else None
-    context.load_cert_chain(str(data_path(cfg["tls_cert"], data_dir)), str(key) if key else None)
+    context.load_cert_chain(str(files["tls_cert"]), str(files["tls_key"]) if "tls_key" in files else None)
     mode = mtls_mode(cfg)
     if mode != "off":
-        context.load_verify_locations(cafile=str(data_path(cfg["tls_client_ca"], data_dir)))
+        context.load_verify_locations(cafile=str(files["tls_client_ca"]))
         context.verify_mode = ssl.CERT_REQUIRED if mode == "required" else ssl.CERT_OPTIONAL
         if cfg.get("tls_client_crl"):
-            context.load_verify_locations(cafile=str(data_path(cfg["tls_client_crl"], data_dir)))
+            context.load_verify_locations(cafile=str(files["tls_client_crl"]))
             context.verify_flags |= ssl.VERIFY_CRL_CHECK_LEAF
     return context
 
@@ -122,9 +139,10 @@ def cookie_name(secure):
     return COOKIE_SECURE if secure else COOKIE_PLAIN
 
 
-def transport_headers(server):
-    """Headers added to every response once HTTPS is on (not in development: HSTS would stick to localhost)."""
-    if not getattr(server, "use_tls", False) or server.app_config.get("dev_mode"):
+def transport_headers(server, secure):
+    """Headers added to every response the person receives over HTTPS, from this server or through its trusted proxy (not in development:
+    HSTS would stick to localhost)."""
+    if not secure or server.app_config.get("dev_mode"):
         return {}
     value = "max-age={}".format(int(server.app_config.get("hsts_max_age", 31536000)))
     return {"Strict-Transport-Security": value + "; includeSubDomains"}
