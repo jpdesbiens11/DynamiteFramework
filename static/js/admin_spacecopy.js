@@ -5,6 +5,12 @@
   "use strict";
   const { api, el, field, toast, modal, clear } = DA;
 
+  /** A Space was created: its key, and what stayed in the source. */
+  function said(made) {
+    toast("Space " + made.project.key + " créé" + (made.lost_links ? " (" + made.lost_links + " lien(s) vers du contenu non copié vidé(s))" : "") + ".", "success");
+    if (made.not_copied.length) toast(["Non copié : "].concat(made.not_copied.flatMap((n, i) => [i ? ", " : "", n.count + " " + n.label]), "."), "info");
+  }
+
   async function open(onDone) {
     let data;
     try { data = await api.get("/api/admin/spacecopy"); } catch (err) { toast(err.message, "error"); return; }
@@ -32,7 +38,7 @@
       try {
         const made = await api.post("/api/admin/spacecopy", body());
         close();
-        toast("Space " + made.project.key + " créé" + (made.lost_links ? " (" + made.lost_links + " lien(s) vers du contenu non copié vidé(s))" : "") + ".", "success");
+        said(made);
         onDone(made);
       } catch (err) { toast(err.message, "error"); create.disabled = false; }
     } },
@@ -56,6 +62,7 @@
   }
 
   DA.spaceCopy = {
+    said,
     button(onDone) {
       return el("button", { type: "button", class: "btn", "data-new": "0.50.0-space-copy", onclick: () => open(onDone) },
         "Copier / composer un Space…");

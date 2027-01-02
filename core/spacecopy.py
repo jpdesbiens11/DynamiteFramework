@@ -20,6 +20,8 @@ Parts and their tables:
                their concept sheets with their images, and the competencies
   tools        ideation sessions and Kepner-Tregoe (not Generator: its numbers are unique on the whole platform)
   members      the members of a Space and their rights
+The English dictionary of a source (core/space_i18n.py) follows the texts that are copied. Test plans, results and evidence, hours, budgets, the
+progress of trainings and the Generator numbers belong to what was done in the source: never copied, and counted in the answer.
 When Agile and Goldmine come from two Spaces, Agile's settings are kept and the requirements are matched to them by
 type and status name; their numbers follow the tickets' (a new key anyway). Links to rows that were not copied are
 emptied and counted. Not copied: @mentions (personal), Test Plans (platform-unique codes), Timesheet hours.
@@ -53,6 +55,10 @@ DIAMOND = ("diamond_functions", "diamond_ports", "diamond_flows", "diamond_posit
            "diamond_concepts", "diamond_concept_functions", "diamond_concept_sheets", "diamond_pugh_scope", "diamond_pugh_option_sheets",
            "diamond_pugh_fcriteria", "diamond_pugh_fscores", "diamond_competency_ratings", "diamond_competency_staff", "diamond_competency_columns")
 ATTACHMENT_MODULES = {"dynamite": ("dynamite",), "agile": ("agile",), "goldmine": ("goldmine", "agile_requirement"), "diamond": ("diamond",)}
+# What stays with the Space it was done for; the answer says how many of each were left (not_copied)
+NOT_COPIED = (("plan(s) d'essai", ("testing_plans",)), ("dossier(s) de prototype essayé", ("testing_bundles",)), ("résultat(s) d'essai", ("testing_results",)),
+              ("preuve(s) d'essai", ("testing_evidence",)), ("numéro(s) Generator", ("codex_refs",)),
+              ("ligne(s) de Budget", ("timesheet_budget_lines",)), ("saisie(s) d'heures", ("timesheet_entries",)), ("suivi(s) de formation", ("training_items",)))
 CATALOGUE = "TESTING"  # before 0.60.41; the reference Test Base now lives in DEMO (D-O-050), see _cat()
 
 
@@ -100,9 +106,11 @@ def _project(conn, key):
 
 
 def _clean_parts(conn, body):
-    parts = {}
+    parts, wanted = {}, body.get("parts") or {}
+    if not isinstance(wanted, dict):
+        raise ApiError(400, "« parts » illisible. Correctif : un objet { onglet: clé du Space }.")
     for part in PARTS:
-        value = str((body.get("parts") or {}).get(part) or "").strip().upper()
+        value = str(wanted.get(part) or "").strip().upper()
         if value:
             parts[part] = _project(conn, value)
     return parts
@@ -225,6 +233,24 @@ def _insert(ctx, src_key, src_pid, tables, info, maps, new_pid, shift=0):
     return counts, lost
 
 
+def _english(conn, user, src, pid, whole):
+    """The English dictionary of the source (core/space_i18n.py), without the texts the copy does not hold: they may be private there."""
+    from . import space_i18n
+    if not conn.execute("SELECT 1 FROM space_i18n WHERE project_id = ? LIMIT 1", (src["id"],)).fetchone():
+        return
+    here, there = (set().union(*space_i18n._texts(conn, p, user)) for p in (pid, src["id"]))
+    for r in conn.execute("SELECT fr, en, updated_at FROM space_i18n WHERE project_id = ? ORDER BY id", (src["id"],)).fetchall():
+        if r["fr"] in here or (whole and r["fr"] not in there):
+            conn.execute("INSERT OR IGNORE INTO space_i18n (project_id, fr, en, updated_at) VALUES (?, ?, ?, ?)", (pid, r["fr"], r["en"], r["updated_at"]))
+
+
+def _left(conn, sources):
+    """[{label, count}] of NOT_COPIED in these Spaces."""
+    rows = [backup.collect(conn, pid)[1] for pid in sources]
+    counts = [(label, sum(len(r.get(t, [])) for r in rows for t in tables)) for label, tables in NOT_COPIED]
+    return [{"label": label, "count": n} for label, n in counts if n]
+
+
 def summary(conn, parts):
     plan = _plan(conn, parts)
     out = []
@@ -290,11 +316,16 @@ def compose(ctx, key, name, description, parts):
         pass  # copied with its rows above
     top = ctx.conn.execute("SELECT COALESCE(MAX(number), 0) FROM agile_issues WHERE project_id = ?", (pid,)).fetchone()[0]
     ctx.conn.execute("UPDATE projects SET next_ticket_number = ? WHERE id = ?", (top + 1, pid))
+    for src in order:
+        if src["key"] in done:
+            done.discard(src["key"])
+            _english(ctx.conn, ctx.user, src, pid, all((parts.get(p) or {}).get("key") == src["key"] for p in PARTS if p != "members"))
+    left = _left(ctx.conn, {s["id"] for p, s in parts.items() if p != "testing" or s["key"] != _cat(ctx.conn)})  # the catalogue is not a source
     if "members" not in parts:
         ctx.conn.execute("INSERT OR IGNORE INTO memberships (user_id, project_id, role) VALUES (?, ?, 'manager')", (ctx.user["id"], pid))
     audit.log_action(ctx.conn, ctx.user["id"], "space_composed", "project", pid,
-                     {"key": key, "parts": {p: s["key"] for p, s in parts.items()}, "rows": report, "lost_links": lost}, ctx.ip)
-    return {"project": {"id": pid, "key": key}, "rows": report, "lost_links": lost}
+                     {"key": key, "parts": {p: s["key"] for p, s in parts.items()}, "rows": report, "lost_links": lost, "not_copied": left}, ctx.ip)
+    return {"project": {"id": pid, "key": key}, "rows": report, "lost_links": lost, "not_copied": left}
 
 
 def api_sources(ctx):

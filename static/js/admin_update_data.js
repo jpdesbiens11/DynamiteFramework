@@ -10,7 +10,8 @@
   const TEXT = {
     data: { api: "/api/data", what: "données", newTag: "0.49.0-data",
       exportHelp: "Comptes (sans mots de passe), Spaces cochés avec tout leur contenu (pages, tickets, Requirements, Gantt, "
-        + "essais…) et leurs pièces jointes. Les préférences, objectifs et feuilles de temps hors Space ne voyagent qu'avec « Site complet ».",
+        + "essais…) et leurs pièces jointes. Les préférences, les objectifs, les heures, les plans de formation des personnes et vos ajouts à la bibliothèque "
+        + "commune (listes d'essai, codes de temps) ne voyagent qu'avec « Site complet ».",
       importHelp: "Étapes : contenu du paquet, comptes (les absents sont créés avec un mot de passe temporaire, jamais administrateurs ; "
         + "les existants ne changent pas), puis un Space par étape : un Space qui existe déjà ici n'est jamais écrasé — sautez-le "
         + "ou importez-le sous une autre clé, avec les types cochés." },

@@ -215,7 +215,7 @@
   I.toPugh = function (state) {
     const ctx = state.ctx;
     const byId = new Map(state.data.ideas.map((i) => [i.id, i]));
-    const concepts = Array.from(state.selected).map((id) => byId.get(id)).filter(Boolean).map((i) => i.text.slice(0, 80));
+    const concepts = Array.from(state.selected).map((id) => byId.get(id)).filter(Boolean).map((i) => Array.from(i.text).slice(0, 80).join(""));
     const title = el("input", { type: "text", maxlength: 200, value: state.data.session.title });
     let close = null;
     const form = el("form", { class: "ag-form", onsubmit: async (ev) => {

@@ -88,6 +88,7 @@ class ServerSideCase(ServerCase):
         with mock.patch.object(restorepoints, "_copy", side_effect=lambda path: (path.write_bytes(b"x"), (_ for _ in ()).throw(OSError(28, "full")))):
             for point in restorepoints.points(self.data):
                 (folder / (point["name"] + ".sqlite")).unlink()
+            (folder / restorepoints.DAILY).unlink(missing_ok=True)  # another day: the one of this day is done
             restorepoints._checked.clear()
             with self.assertRaises(OSError):
                 restorepoints.daily(self.data, {})

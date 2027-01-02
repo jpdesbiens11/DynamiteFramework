@@ -9,6 +9,7 @@ Each account gets an e-mail address (users.email, unique when set): the administ
 the person changes it from the menu at their name (« Courriel de récupération »).
 """
 import json
+import logging
 import os
 import re
 import smtplib
@@ -18,8 +19,10 @@ from email.message import EmailMessage
 from email.utils import formataddr, make_msgid
 from pathlib import Path
 
-from . import audit, validate
+from . import audit, auth, validate
 from .errors import ApiError
+
+log = logging.getLogger("dynamite_framework.mail")
 
 MIGRATIONS = [
     (19, """
@@ -195,15 +198,15 @@ def _hint(step, cfg, err):
     return "vérifiez l'hôte, le port, la sécurité et le compte (Gmail : un mot de passe d'application)."
 
 
-def send_later(data_dir, to, subject, text, on_error=None):
+def send_later(data_dir, to, subject, text, what):
     """Same, in the background: the answer of « Mot de passe oublié » never waits for the mail server (nor says,
-    by its delay, whether the account exists)."""
+    by its delay, whether the account exists). A failure goes to the log of the server: `what` was being sent and why it did not leave,
+    never to whom nor the text."""
     def run():
         try:
             send(data_dir, to, subject, text)
-        except ApiError as err:
-            if on_error:
-                on_error(err.message)
+        except Exception as err:  # noqa: BLE001 -- nobody is waiting for this thread
+            log.error("E-mail not sent (%s): %s", what, re.sub(r"[^\s<>«»(),;:]+@[^\s<>«»(),;:]+", "…@…", getattr(err, "message", "") or str(err)))
     threading.Thread(target=run, daemon=True).start()
 
 
@@ -292,6 +295,9 @@ def api_me_get(ctx):
 
 
 def api_me_put(ctx):
+    now = ctx.conn.execute("SELECT email FROM users WHERE id = ?", (ctx.user["id"],)).fetchone()["email"]
+    if clean_email(ctx.body.get("email")).lower() != now.lower():  # this address is enough to choose a new password
+        auth.confirm_password(ctx.conn, ctx.user["id"], ctx.body.get("password"), "pour changer l'adresse de récupération")
     email = set_user_email(ctx.conn, ctx.user["id"], ctx.body.get("email"))
     audit.log_action(ctx.conn, ctx.user["id"], "email_changed", "user", ctx.user["id"], None, ctx.ip)
     return {"email": email, "reset_ready": ready(ctx.data_dir)}

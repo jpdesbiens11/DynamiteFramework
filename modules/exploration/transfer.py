@@ -11,7 +11,7 @@ import io
 
 from core import backup, db, uploads
 from core.errors import ApiError
-from core.files import RawFile
+from core.files import RawFile, csv_cell, csv_text
 
 from . import countries, critical, fields, nonhr, people as people_mod, plan, xlsx
 
@@ -199,7 +199,7 @@ def export_csv(conn, project_id):
     writer = csv.writer(out, lineterminator="\r\n")
     writer.writerow([h for h, _ in COLUMNS])
     for t in tasks:
-        writer.writerow([t["code"], t["phase"], t["title"], t["description"], _owner_label(t), t["country"],
+        writer.writerow(csv_cell(v) for v in [t["code"], t["phase"], t["title"], t["description"], _owner_label(t), t["country"],
                          t["skill"], t["effort_hours"] if t["effort_hours"] is not None else "", ", ".join(t["predecessors"]), t["duration_weeks"], t["start_date"] or "", t["start"],
                          t["end"], t["status_label"], t["progress"], t["note"], "" if t["unrated"] else t["cost"], t["non_hr"], *_buy(t)])
     return out.getvalue()
@@ -256,7 +256,8 @@ def read_file(data, filename=""):
             except UnicodeDecodeError:
                 continue
         first = text.splitlines()[0] if text and text.splitlines() else ""
-        table = list(csv.reader(io.StringIO(text or ""), delimiter=";" if first.count(";") > first.count(",") else ","))
+        table = [[csv_text(cell) for cell in row] for row in
+                 csv.reader(io.StringIO(text or ""), delimiter=";" if first.count(";") > first.count(",") else ",")]
     header_at = next((i for i, row in enumerate(table[:10])
                       if {"code", "title"} <= set(_map_headers(row).values())), None)
     if header_at is None:

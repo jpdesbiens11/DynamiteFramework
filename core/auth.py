@@ -24,9 +24,10 @@ SESSION_COOKIE = "df_session"  # over HTTPS: "__Host-df_session" (core.tls.cooki
 INITIAL_ADMIN_USERNAME = "admin"
 INITIAL_PASSWORD_FILE = "INITIAL_ADMIN_PASSWORD.txt"
 
-_fail_lock = threading.Lock()
+_fail_lock = threading.Condition()
 _failures = {}  # "username|ip" -> (failure_count, locked_until_epoch)
 _ip_failures = {}  # 0.60.84 (D-O-090): ip -> [(epoch, username) of each failed login], every username together
+_checking = {}  # ip -> [username of each password being checked now]
 
 
 # --------------------------------------------------------------------------
@@ -73,6 +74,12 @@ def generate_temp_password():
     return DEV_TEMP_PASSWORD or secrets.token_urlsafe(12)
 
 
+def hashed_temp_passwords(names):
+    """{name: (temporary password, its hash)}: what an import of accounts needs, to compute before its first write (each one is slow)."""
+    temps = {name: generate_temp_password() for name in names}
+    return {name: (temp, hash_password(temp)) for name, temp in temps.items()}
+
+
 def reset_pending_temp_passwords(conn):
     """Development mode (D-A-040): accounts that never chose their own password get the development temporary
     password. Accounts that already changed theirs are left alone. Returns the number of accounts reset."""
@@ -87,28 +94,58 @@ def reset_pending_temp_passwords(conn):
 # --------------------------------------------------------------------------
 # Login throttling (in memory, reset when the server restarts)
 # --------------------------------------------------------------------------
-def _check_lock(key, now, ip=None, cfg=None, known=None):
-    """429 if this username is locked from this address, or if the address itself is over its ceiling.
+def _begin(key, now, ip, username, cfg, known):
+    """Count an attempt BEFORE its password is checked (0.7.6: counted after, passwords sent together were all checked before the first
+    failure was written); 429 if this username is locked from this address, or if the address itself is over its ceiling.
 
     0.60.95 (D-O-101, R1 of D-O-095): behind a shared address (company VPN, NAT, school network) one person mistyping
     must not lock everyone out. The address ceiling therefore counts the different usernames that failed (one password
     tried on many accounts: « spraying »), next to a much higher ceiling of raw failures; someone who mistypes their own
     password only meets the per-username lock (login_max_failures). Above the ceiling, a username that already signed in
     from this address within login_known_days (`known()`, read from the audit log only then) may still try: its own
-    lock still applies."""
+    lock still applies. Attempts being checked are not failures yet: when they alone would reach the ceiling (a class signing in at
+    once), the newcomer waits for them instead of being refused."""
+    wait_until = time.monotonic() + 20
+    while True:
+        with _fail_lock:
+            entry = _failures.get(key)
+            if entry and entry[1] > now:
+                raise ApiError(429, "Trop de tentatives. Réessayez dans quelques minutes.")
+            over = _over(ip, now, cfg, [])
+            if not over and _over(ip, now, cfg, _checking.get(ip, [])) and time.monotonic() < wait_until:
+                _fail_lock.wait(1)
+                continue
+            if not over or known is None:
+                _count(key, now, int(cfg["login_max_failures"]), int(cfg["login_lock_minutes"]))
+                _checking.setdefault(ip, []).append(username)
+                return
+        if not known():
+            raise ApiError(429, "Trop de tentatives depuis cette adresse. Réessayez dans quelques minutes.")
+        known = None
+
+
+def _over(ip, now, cfg, checking):
+    """Under _fail_lock: is this address over its ceiling (0.60.84, D-O-090), counting the attempts of `checking` as failures?"""
+    window = float(cfg.get("login_ip_window_minutes", 15)) * 60
+    recent = _ip_failures[ip] = [(t, u) for t, u in _ip_failures.get(ip, []) if now - t < window]
+    return (len(recent) + len(checking) >= int(cfg.get("login_ip_max_failures", 200))
+            or len({u for _t, u in recent} | set(checking)) >= int(cfg.get("login_ip_max_usernames", 10)))
+
+
+def _end(key, now, ip, username, ok):
+    """The password was checked: a failure counts for the address too; a success forgets what this person mistyped."""
     with _fail_lock:
-        entry = _failures.get(key)
-        if entry and entry[1] > now:
-            raise ApiError(429, "Trop de tentatives. Réessayez dans quelques minutes.")
-        over = False
-        if ip is not None and cfg is not None:  # 0.60.84 (D-O-090): one password tried on every account (spraying)
-            window = float(cfg.get("login_ip_window_minutes", 15)) * 60
-            recent = [(t, u) for t, u in _ip_failures.get(ip, []) if now - t < window]
-            _ip_failures[ip] = recent
-            over = (len(recent) >= int(cfg.get("login_ip_max_failures", 200))
-                    or len({u for _t, u in recent}) >= int(cfg.get("login_ip_max_usernames", 10)))
-    if over and not (known and known()):
-        raise ApiError(429, "Trop de tentatives depuis cette adresse. Réessayez dans quelques minutes.")
+        _checking[ip].remove(username)
+        if not _checking[ip]:
+            del _checking[ip]
+        if ok:
+            _failures.pop(key, None)
+            if ip in _ip_failures:  # 0.60.95 (D-O-101): this person has proven who they are; their typos no longer count
+                _ip_failures[ip] = [(t, u) for t, u in _ip_failures[ip] if u != username]
+        else:
+            _ip_failures.setdefault(ip, []).append((now, username))
+        _prune(now)
+        _fail_lock.notify_all()
 
 
 def _known_here(conn, username, ip, days):
@@ -128,17 +165,13 @@ def _prune(now, keep=1024):
             del _ip_failures[ip]
 
 
-def _record_failure(key, now, max_failures, lock_minutes, ip=None, username=""):
-    with _fail_lock:
-        count, locked_until = _failures.get(key, (0, 0, 0))[:2]
-        if locked_until and locked_until <= now:
-            count = 0  # Previous lock expired: start counting again
-        count += 1
-        locked_until = now + lock_minutes * 60 if count >= max_failures else 0
-        _failures[key] = (count, locked_until, now)
-        if ip is not None:
-            _ip_failures.setdefault(ip, []).append((now, username))
-        _prune(now)
+def _count(key, now, max_failures, lock_minutes):
+    """Under _fail_lock: one more attempt for this username from this address."""
+    count, locked_until = _failures.get(key, (0, 0, 0))[:2]
+    if locked_until and locked_until <= now:
+        count = 0  # Previous lock expired: start counting again
+    count += 1
+    _failures[key] = (count, now + lock_minutes * 60 if count >= max_failures else 0, now)
 
 
 # --------------------------------------------------------------------------
@@ -160,22 +193,21 @@ def login(conn, username, password, ip, cfg):
 
     key = "{}|{}".format(username, ip)
     now = time.time()
-    _check_lock(key, now, ip, cfg, lambda: _known_here(conn, username, ip, cfg.get("login_known_days", 30)))
-
-    user = conn.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
-    password_ok = verify_password(password, user["password_hash"] if user else _DUMMY_HASH)
-    if not (user and user["is_active"] and password_ok):
-        _record_failure(key, now, int(cfg["login_max_failures"]), int(cfg["login_lock_minutes"]), ip, username)
+    _begin(key, now, ip, username, cfg, lambda: _known_here(conn, username, ip, cfg.get("login_known_days", 30)))
+    ok = False
+    try:
+        user = conn.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
+        password_ok = verify_password(password, user["password_hash"] if user else _DUMMY_HASH)
+        ok = bool(user and user["is_active"] and password_ok)
+    finally:
+        _end(key, now, ip, username, ok)
+    if not ok:
         user_id = user["id"] if user else None
         audit.log_action(conn, user_id, "login_failed", "user", user_id,
                          {"username": username}, ip)
         conn.commit()  # Keep the audit entry even though we raise below
         raise invalid
 
-    with _fail_lock:
-        _failures.pop(key, None)
-        if ip in _ip_failures:  # 0.60.95 (D-O-101): this person has proven who they are; their typos no longer count
-            _ip_failures[ip] = [(t, u) for t, u in _ip_failures[ip] if u != username]
     purge_expired_sessions(conn)
     token, csrf = create_session(conn, user["id"], ip, cfg["session_hours"])
     audit.log_action(conn, user["id"], "login", "user", user["id"], None, ip)
@@ -243,6 +275,13 @@ def change_password(conn, user_id, old_password, new_password):
     validate_new_password(new_password, row["username"])
     conn.execute("UPDATE users SET password_hash = ?, must_change_password = 0 WHERE id = ?",
                  (hash_password(new_password), user_id))
+
+
+def confirm_password(conn, user_id, password, why):
+    """The person at the keyboard is the owner of the account, not someone who found its session open."""
+    row = conn.execute("SELECT password_hash FROM users WHERE id = ?", (user_id,)).fetchone()
+    if not isinstance(password, str) or not password or row is None or not verify_password(password[:PASSWORD_MAX_LENGTH], row["password_hash"]):
+        raise ApiError(400, "Mot de passe actuel manquant ou incorrect. Correctif : tapez-le {}.".format(why))
 
 
 def set_temp_password(conn, user_id):

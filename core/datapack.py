@@ -325,6 +325,7 @@ def _insert_space(ctx, z, tables, info, maps, user_map, key, types):
         space_files.put_back(ctx.data_dir, key, z, "{}{}/".format(space_files.MEMBER, old["key"]))
     for _key, hook in modules.restore_hooks():
         hook(ctx.conn, maps, old["key"], key)
+    backup.fix_counter(ctx.conn, pid)
     return pid, counts, lost
 
 
@@ -333,18 +334,21 @@ def api_apply(ctx):
     folder, state = _state(ctx)
     review.require_ready(state)
     path = seal.incoming(ctx, state["token"], PREFIX)
-    point = restorepoints.before(ctx, "avant-import")  # D-B-104
     z = zipfile.ZipFile(path)  # the seal was checked at opening; the file has not left data/
+    accounts = _read(z, "accounts.json")
+    here = {r["username"].lower() for r in ctx.conn.execute("SELECT username FROM users")}
+    passwords = auth.hashed_temp_passwords([a["username"] for a in accounts if a["username"].lower() not in here])  # before the first write
+    point = restorepoints.before(ctx, "avant-import")  # D-B-104
     user_map, created = {}, []
-    for a in _read(z, "accounts.json"):
+    for a in accounts:
         row = ctx.conn.execute("SELECT id FROM users WHERE username = ?", (a["username"],)).fetchone()
         if row:
             user_map[a["id"]] = row["id"]
             continue
-        temp = auth.generate_temp_password()
+        temp, hashed = passwords[a["username"]]
         cols = {r[1] for r in ctx.conn.execute("PRAGMA table_info(users)")}
         values = {k: v for k, v in a.items() if k in cols and k not in ("id", "is_admin") and k not in SECRET_USER_COLS}
-        values.update(password_hash=auth.hash_password(temp), must_change_password=1, is_admin=0,
+        values.update(password_hash=hashed, must_change_password=1, is_admin=0,
                       created_at=values.get("created_at") or db.utc_now())
         user_map[a["id"]] = ctx.conn.execute('INSERT INTO users ({}) VALUES ({})'.format(
             ",".join('"{}"'.format(k) for k in values), ",".join("?" * len(values))), list(values.values())).lastrowid

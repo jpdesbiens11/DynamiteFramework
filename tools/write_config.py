@@ -21,7 +21,7 @@ def main(argv=None):
     parser.add_argument("settings", nargs="+", help="key=value")
     args = parser.parse_args(argv)
     path = args.data_dir / "config.json"
-    cfg = json.loads(path.read_text(encoding="utf-8-sig")) if path.exists() else {}
+    cfg = config.read(path) if path.exists() else {}
     for item in args.settings:
         key, sep, raw = item.partition("=")
         if not sep or not key.strip():
@@ -34,8 +34,11 @@ def main(argv=None):
         if problem:
             raise SystemExit(problem)
         cfg[key.strip()] = value
-    args.data_dir.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(cfg, indent=2, ensure_ascii=False), encoding="utf-8")
+    try:
+        args.data_dir.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(cfg, indent=2, ensure_ascii=False), encoding="utf-8")
+    except OSError as exc:
+        raise SystemExit("{} impossible à écrire ({}). Correctif : lancez la commande avec le compte du service.".format(path, exc))
     print("{} : {}".format(path, ", ".join(sorted(k.partition("=")[0] for k in args.settings))))
     return 0
 

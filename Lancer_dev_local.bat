@@ -10,7 +10,12 @@ if not defined PY (
   for /f "delims=" %%P in ('where python 2^>nul ^| findstr /v /i "WindowsApps"') do if not defined PY set "PY=%%P"
 )
 if not defined PY (
-  echo Python introuvable. Ouvrez lancer_dev.py dans Spyder et appuyez sur F5 (MODE = "local").
+  rem The launcher of python.org: there even when "Add to PATH" was left unticked
+  for /f "delims=" %%P in ('py -3 -c "import sys; print(sys.executable)" 2^>nul') do if not defined PY set "PY=%%P"
+)
+if not defined PY (
+  echo Python introuvable. Correctif : installez Python 3.10 ou plus recent, de https://www.python.org/downloads/ , puis relancez ce fichier.
+  echo Avec Spyder : ouvrez lancer_dev.py et appuyez sur F5, MODE = "local".
   pause
   exit /b 1
 )

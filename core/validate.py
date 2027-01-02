@@ -4,6 +4,7 @@ import re
 
 from .errors import ApiError
 
+MAX_INT = 2 ** 63 - 1  # what the database can hold
 HALF = re.compile("[\ud800-\udfff]")
 
 
@@ -74,10 +75,25 @@ def boolean(body, name, default=None):
     return value
 
 
+def known(value, options):
+    """True for a text that is one of `options`; a list or an object in its place is refused like any other value, not an error."""
+    return isinstance(value, str) and value in options
+
+
+def number(body, name):
+    """The whole number of a field (an identifier), 0 when it is absent."""
+    value = body.get(name) or 0
+    if isinstance(value, str) and value.strip().isascii() and value.strip().isdigit():
+        value = int(value.strip()[:19])
+    if isinstance(value, bool) or not isinstance(value, int) or abs(value) > MAX_INT:
+        raise ApiError(400, "Champ invalide : {} = « {} ». Correctif : un nombre entier.".format(name, str(value)[:40]))
+    return value
+
+
 def choice(body, name, options):
     """Return a string field that must be one of `options`."""
     value = body.get(name)
-    if value not in options:
+    if not known(value, options):
         raise ApiError(400, "Valeur invalide pour {}.".format(name))
     return value
 
@@ -85,6 +101,9 @@ def choice(body, name, options):
 def int_param(params, name):
     """Return an integer captured from the URL pattern."""
     try:
-        return int(params[name])
+        value = int(params[name])
     except (KeyError, TypeError, ValueError):
         raise ApiError(400, "Paramètre invalide : {}.".format(name))
+    if abs(value) > MAX_INT:
+        raise ApiError(404, "Numéro « {}… » introuvable : aucun élément n'en a un si grand. Correctif : rechargez la page.".format(str(value)[:20]))
+    return value

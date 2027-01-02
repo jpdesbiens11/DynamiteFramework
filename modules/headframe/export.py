@@ -4,7 +4,7 @@ import csv
 import io
 
 from core.errors import ApiError
-from core.files import RawFile
+from core.files import RawFile, csv_cell
 
 from . import costs, crud, labels as L, model, reality
 from .tables import T
@@ -143,10 +143,7 @@ def _cell(value):
     if isinstance(value, float):
         value = int(value) if value.is_integer() else value
         return str(value).replace(".", ",")
-    if isinstance(value, int):
-        return str(value)
-    text = str(value)
-    return "'" + text if text.startswith(("=", "+", "-", "@", "\t", "\r")) else text  # a text never becomes a formula in the spreadsheet
+    return csv_cell(str(value))
 
 
 def api_export(ctx):

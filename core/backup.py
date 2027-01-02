@@ -42,7 +42,7 @@ FORMAT = "dynamite-project-backup"
 FORMAT_VERSION = 1
 SKIP = {"users", "sessions", "audit_log", "schema_migrations", "meta", "ui_audits", "user_prefs", "app_settings",
         "timesheet_weeks", "change_seen", "change_acks"}  # 0.60.120: the read state of « Changements » is personal
-NAME_RE = re.compile(r"^[A-Z0-9]{2,10}_\d{8}-\d{6}(_[a-z-]+)?\.zip$")
+NAME_RE = re.compile(r"^[A-Z0-9]{2,10}_\d{8}-\d{6}(-\d+)?(_[a-z-]+)?\.zip$")
 KEEP_IMPORTS = 5  # « avant-import » backups kept for each Space (DAT-12); the others are never removed on their own
 
 
@@ -140,12 +140,39 @@ def _backup_dir(ctx):
     return path
 
 
+def _moment(name):
+    """(day, time, rank in that second) of a backup, from its name: « EQP_20270102-120000-1_avant-import.zip »."""
+    day, hour, *rank = name.split("_")[1].split(".")[0].split("-")
+    return day, hour, int(rank[0]) if rank else 0
+
+
+def _keep(ctx, name, data):
+    """Write a backup under its name, or « …-1… » when another one of the same second came before; returns the name."""
+    folder = _backup_dir(ctx)
+    start = re.match(r"[^_]+_\d+-\d+", name).group()
+    while True:
+        same = [_moment(p.name)[2] for p in folder.glob(start + "*.zip")]
+        final = name if not same else "{}-{}{}".format(start, max(same) + 1, name[len(start):])
+        try:
+            with open(folder / final, "xb") as out:
+                out.write(data)
+            return final
+        except FileExistsError:
+            continue  # another backup took the name meanwhile
+
+
+def fix_counter(conn, project_id):
+    """The next ticket number is above every ticket: a backup taken while tickets were created may hold a counter that is late."""
+    conn.execute("UPDATE projects SET next_ticket_number = MAX(next_ticket_number, 1 + COALESCE((SELECT MAX(number) FROM agile_issues "
+                 "WHERE project_id = projects.id), 0)) WHERE id = ?", (project_id,))
+
+
 def before_import(ctx, pid):
     """A full backup of the Space taken before an import writes in it, kept on the server (⚙ Admin → Spaces → Sauvegardes);
     returns its file name."""
     name, data, _manifest = build(ctx, pid, reason="avant-import")
-    (_backup_dir(ctx) / name).write_bytes(data)
-    older = sorted(_backup_dir(ctx).glob(name.split("_")[0] + "_*_avant-import.zip"), key=lambda p: p.name, reverse=True)
+    name = _keep(ctx, name, data)
+    older = sorted(_backup_dir(ctx).glob(name.split("_")[0] + "_*_avant-import.zip"), key=lambda p: _moment(p.name), reverse=True)
     for path in older[KEEP_IMPORTS:]:
         path.unlink(missing_ok=True)
     return name
@@ -162,7 +189,7 @@ def api_backup(ctx):
     """Download a backup now; a copy is also kept on the server."""
     project_id = _project_id(ctx)
     name, data, manifest = build(ctx, project_id)
-    (_backup_dir(ctx) / name).write_bytes(data)
+    name = _keep(ctx, name, data)
     audit.log_action(ctx.conn, ctx.user["id"], "project_backup", "project", project_id,
                      {"file": name, "rows": sum(manifest["counts"].values())}, ctx.ip)
     return RawFile(data, name, "application/zip")
@@ -204,7 +231,7 @@ def api_delete(ctx):
     if str(ctx.body.get("confirm_key", "")).strip().upper() != project["key"]:
         raise ApiError(400, "Clé de confirmation incorrecte. Correctif : tapez exactement {} pour confirmer.".format(project["key"]))
     name, data, manifest = build(ctx, project_id, "avant-suppression")
-    (_backup_dir(ctx) / name).write_bytes(data)
+    name = _keep(ctx, name, data)
     order = _order(info, [t for t in rows if t != "projects"])
     for t in order:  # break self references, then delete children first
         for col, parent, _pc in info[t]["fks"]:
@@ -356,6 +383,7 @@ def restore(ctx, data, key=None, name=None, skip_conflicts=False):
     archives = space_files.put_back(ctx.data_dir, key, z)
     for _key, hook in modules.restore_hooks():
         hook(ctx.conn, maps, old["key"], key)
+    fix_counter(ctx.conn, new_pid)
     audit.log_action(ctx.conn, ctx.user["id"], "project_restored", "project", new_pid,
                      {"from": old["key"], "key": key, "backup_of": manifest.get("created_at"), "rows": counts}, ctx.ip)
     return {"project": {"id": new_pid, "key": key}, "counts": counts, "skipped": skipped, "files": files, "archives": archives}

@@ -161,17 +161,17 @@ def _clean(body, fields):
         except (TypeError, ValueError):
             raise ApiError(400, "Avancement invalide. Correctif : 0 à 100.")
     if "status" in body and "status" in fields:
-        if body["status"] not in STATUSES:
+        if not validate.known(body["status"], STATUSES):
             raise ApiError(400, "Statut inconnu. Correctif : " + ", ".join(STATUSES) + ".")
         out["status"] = body["status"]
     if "target_level" in body and "target_level" in fields:
         value = body["target_level"]
         if value in (None, ""):
             out["target_level"] = None
-        elif int(value) in LEVELS:
+        elif str(value) in map(str, LEVELS):
             out["target_level"] = int(value)
         else:
-            raise ApiError(400, "Niveau visé : 1 à 5.")
+            raise ApiError(400, "Niveau visé « {} » inconnu. Correctif : 1 à 5.".format(str(value)[:40]))
     return out
 
 
@@ -182,8 +182,11 @@ def api_create(ctx):
     _open_year(ctx.conn, target, year)
     _not_agreed(ctx.conn, target, year)
     kind = ctx.body.get("kind", "annual")
-    if kind not in KINDS:
-        raise ApiError(400, "Type d'objectif inconnu.")
+    if not validate.known(kind, KINDS):
+        raise ApiError(400, "Type d'objectif « {} » inconnu. Correctif : {}.".format(str(kind)[:40], ", ".join(KINDS)))
+    if rel == "self" and ctx.body.get("expectation"):
+        raise ApiError(403, "Champ expectation réservé à votre gestionnaire : ce qu'il attend, c'est lui qui l'écrit. Correctif : créez "
+                            "l'objectif sans ce champ.")
     fields = _clean(ctx.body, EMPLOYEE_FIELDS + MANAGER_FIELDS)
     if "title" not in fields:
         raise ApiError(400, "Titre manquant. Correctif : un objectif clair et mesurable.")
@@ -227,9 +230,9 @@ def api_comment(ctx):
     _open_year(ctx.conn, target, year)
     body = validate.text(ctx.body, "body", 4000)
     context = ctx.body.get("context", "libre")
-    if context not in CONTEXTS:
-        raise ApiError(400, "Contexte inconnu.")
-    objective_id = ctx.body.get("objective_id") or None
+    if not validate.known(context, CONTEXTS):
+        raise ApiError(400, "Contexte « {} » inconnu. Correctif : {}.".format(str(context)[:40], ", ".join(CONTEXTS)))
+    objective_id = validate.number(ctx.body, "objective_id") or None
     if objective_id and not ctx.conn.execute("SELECT 1 FROM objectives WHERE id = ? AND user_id = ? AND year = ?",
                                              (objective_id, target, year)).fetchone():
         raise ApiError(400, "Objectif introuvable pour cette année.")

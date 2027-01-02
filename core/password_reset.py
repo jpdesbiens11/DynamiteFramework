@@ -103,7 +103,7 @@ def api_forgot(ctx):
     audit.log_action(ctx.conn, None, "password_reset_requested", "user", user["id"], None, ctx.ip)
     link = mail.load(ctx.data_dir)["public_url"] + "/#reset=" + token
     subject, text = _message(link, user["display_name"])
-    mail.send_later(ctx.data_dir, user["email"], subject, text)
+    mail.send_later(ctx.data_dir, user["email"], subject, text, "forgotten password")
     return {"ok": True, "message": SENT}
 
 

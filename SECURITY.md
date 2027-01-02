@@ -4,18 +4,20 @@
 
 **FR** · N'ouvrez pas d'issue publique pour une faille. Utilisez le signalement privé de GitHub : onglet **Security** du
 dépôt → **Report a vulnerability**. Décrivez la version (`/api/about`, champ `version`), les étapes pour reproduire et
-l'effet. Le projet est maintenu par une seule personne : la réponse vient dès que possible ; un correctif publié porte
-la mention du signalement dans `docs/releases/`, avec votre nom si vous le souhaitez.
+l'effet. Le projet est maintenu par une seule personne : la réponse vient dès que possible ; la publication du
+correctif mentionne le signalement, avec votre nom si vous le souhaitez.
 
 **EN** · Do not open a public issue for a vulnerability. Use GitHub's private reporting: the repository's **Security**
 tab → **Report a vulnerability**. Give the version (`/api/about`, field `version`), the steps to reproduce and the
-impact. The project has a single maintainer: the answer comes as soon as possible; a published fix credits the report in
-`docs/releases/`, with your name if you wish.
+impact. The project has a single maintainer: the answer comes as soon as possible; the published fix credits the
+report, with your name if you wish.
 
 ## Versions prises en charge · Supported versions
 
-Seule la dernière version publiée reçoit les correctifs : mettez à jour par ⚙ Admin → Update → « Mise à jour en ligne ».
-Only the latest published version gets fixes: update through ⚙ Admin → Update → "Online update".
+Seule la dernière version publiée reçoit les correctifs. Installé avec git : `git pull`, puis redémarrez. Sinon, ou si vous préférez
+l'écran : ⚙ Admin → Update, « Mise à jour en ligne » (à activer d'abord) ou le zip du dépôt (Code → Download ZIP).
+Only the latest published version gets fixes. Installed with git: `git pull`, then restart. Otherwise, or if you prefer the
+screen: ⚙ Admin → Update, "Online update" (turn it on first) or the zip of the repository (Code → Download ZIP).
 
 ## Dans le périmètre · In scope
 

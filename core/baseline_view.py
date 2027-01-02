@@ -13,6 +13,7 @@ view, settings of the person, session) and EXPORTS. Nothing in the handlers chan
           the revision no longer sees it there either.
 """
 import gzip
+import json
 import re
 import shutil
 import sqlite3
@@ -30,6 +31,11 @@ READ_ONLY = ("LECTURE_SEULE: vous consultez la révision {} : tout le site est e
 LIVE_TABLES = ("users", "memberships", "user_prefs")
 _locks = {}
 _guard = threading.Lock()
+
+
+class _Copy(sqlite3.Connection):
+    """A working copy; `journal_from`: the last line of its journal when the request began."""
+    journal_from = 0
 
 
 def _lock(key):
@@ -112,12 +118,26 @@ def open_copy(data_dir, rec, user_id):
     with _lock(str(path)):
         if not path.exists() or path.stat().st_mtime < cache.stat().st_mtime:
             shutil.copyfile(cache, path)
-        conn = sqlite3.connect(str(path), timeout=10)
+        conn = sqlite3.connect(str(path), timeout=10, factory=_Copy)
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA foreign_keys = OFF")  # a frozen copy: nothing cascades
         conn.execute("PRAGMA busy_timeout = 10000")
         _sync(conn)
+        conn.journal_from = conn.execute("SELECT COALESCE(MAX(id), 0) FROM audit_log").fetchone()[0]
     return conn
+
+
+def keep_journal(work, live, rec):
+    """Who read whose objectives or evaluation is journalled, in a revision too: the lines written in the working copy, which is thrown
+    away, go to the journal of the site, with the revision they were read in."""
+    for row in work.execute("SELECT * FROM audit_log WHERE id > ? ORDER BY id", (work.journal_from,)).fetchall():
+        new = {k: row[k] for k in row.keys() if k != "id"}
+        try:
+            details = json.loads(new["details"] or "{}")
+        except ValueError:
+            details = {"details": new["details"]}
+        new["details"] = json.dumps(dict(details if isinstance(details, dict) else {"details": details}, revision=rec["label"]), ensure_ascii=False)
+        live.execute("INSERT INTO audit_log ({}) VALUES ({})".format(", ".join(new), ", ".join("?" * len(new))), list(new.values()))
 
 
 def drop_copies(data_dir, user_id=None):

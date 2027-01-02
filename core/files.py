@@ -1,6 +1,20 @@
 """Non-JSON HTTP responses: a handler returns a RawFile instead of a dict
 to send a downloadable file (CSV export today; attachments/reports later).
 """
+import re
+
+_FORMULA = re.compile(r"'*[=+\-@\t\r]")
+_NUMBER = re.compile(r"[+-]?\d+(?:[.,]\d+)?")
+
+
+def csv_cell(value):
+    """A cell of a CSV file: a text a spreadsheet would run as a formula (« =… », « -… ») gets an apostrophe in front; an amount never does."""
+    return "'" + value if isinstance(value, str) and _FORMULA.match(value) and not _NUMBER.fullmatch(value) else value
+
+
+def csv_text(value):
+    """The text of a cell written by csv_cell: a file exported, then imported, brings back the same text."""
+    return value[1:] if isinstance(value, str) and value[:1] == "'" and csv_cell(value[1:]) == value else value
 
 
 class RawFile:
