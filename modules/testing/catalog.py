@@ -349,8 +349,7 @@ def ensure(ctx):
     complete_bases(ctx.conn, pid, ctx.user["id"])
     give_bases(ctx.conn)
     _ensure_pages(ctx, pid)
-    ctx.conn.execute("INSERT OR IGNORE INTO memberships (user_id, project_id, role) "
-                     "SELECT id, ?, 'editor' FROM users WHERE is_active = 1 AND is_admin = 0", (pid,))
+    reference.enrol_everyone(ctx.conn, pid)
     return pid
 
 
