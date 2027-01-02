@@ -13,6 +13,7 @@ import csv
 import datetime as dt
 import io
 import math
+import re
 
 from core import audit, db
 from core.errors import ApiError
@@ -52,8 +53,30 @@ def stats(values, lsl, usl):
     return out
 
 
+def moment(text):
+    """When a measurement was taken, comparable, from « 2026-12-02 », « 2026-12-02T14:05:00 » or « 02/12/2026 14:05 » (day first);
+    None when it is not a date."""
+    m = re.fullmatch(r"(?:(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})|(\d{1,2})[-/.](\d{1,2})[-/.](\d{4}))"
+                     r"(?:[T ]+(\d{1,2})[:h](\d{2})(?::(\d{2})(?:[.,]\d+)?)?(?:Z|[+-][\d:]*)?)?", str(text or "").strip())
+    if not m:
+        return None
+    y, mo, d, d2, mo2, y2 = m.groups()[:6]
+    try:
+        return dt.datetime(int(y or y2), int(mo or mo2), int(d or d2), *(int(x or 0) for x in m.groups()[6:]))
+    except ValueError:
+        return None
+
+
+def ordered(conn, cid):
+    """The measurements in the order they were taken, whichever way their dates are written (the Cpk depends on it); an old date
+    nobody can read counts as the moment it was entered."""
+    rows = [dict(r) for r in conn.execute("SELECT m.*, u.display_name AS by_name FROM diamond_measurements m LEFT JOIN users u ON u.id = m.entered_by "
+                                          "WHERE m.characteristic_id = ?", (cid,))]
+    return sorted(rows, key=lambda r: (moment(r["taken_at"]) or moment(r["created_at"]) or dt.datetime.min, r["id"]))
+
+
 def values_of(conn, cid):
-    return [r["value"] for r in conn.execute("SELECT value FROM diamond_measurements WHERE characteristic_id = ? ORDER BY taken_at, id", (cid,))]
+    return [r["value"] for r in ordered(conn, cid)]
 
 
 def summary(conn, c):
@@ -93,6 +116,8 @@ def parse(text, default_date):
     iv = next((i for i, h in enumerate(head) if h in ("valeur", "value", "mesure")), 0) if start else 0
     idate = next((i for i, h in enumerate(head) if h in ("date", "taken_at", "horodatage")), 1) if start else 1
     isample = next((i for i, h in enumerate(head) if h in ("lot", "échantillon", "echantillon", "série", "serie", "sample", "n° de série")), 2) if start else 2
+    if start and idate in (iv, isample):
+        idate = len(head)  # no column of dates in this file
     for n, row in enumerate(rows[start:], start=start + 1):
         if not any(c.strip() for c in row):
             continue
@@ -104,6 +129,9 @@ def parse(text, default_date):
         if value is None:
             problems.append("Ligne {} : valeur « {} » illisible — ignorée.".format(n, cell(iv)))
             continue
+        if cell(idate) and moment(cell(idate)) is None:
+            raise ApiError(400, "Ligne {} : date « {} » illisible, rien n'a été ajouté (le Cpk dépend de l'ordre des mesures). Correctif : AAAA-MM-JJ "
+                                "ou JJ/MM/AAAA, avec l'heure si vous l'avez (14:05).".format(n, cell(idate)[:30]))
         out.append((value, cell(idate)[:25] or default_date, cell(isample)[:60]))
     if len(out) > MAX_VALUES:
         raise ApiError(413, "{} valeurs au plus par envoi.".format(MAX_VALUES))
@@ -127,10 +155,9 @@ def api_measures(ctx):
 
 def api_get_one(conn, pid, cid):
     c = _char(conn, pid, cid)
-    rows = [dict(r) for r in conn.execute("SELECT m.*, u.display_name AS by_name FROM diamond_measurements m LEFT JOIN users u ON u.id = m.entered_by "
-                                          "WHERE m.characteristic_id = ? ORDER BY m.taken_at DESC, m.id DESC LIMIT 200", (cid,))]
-    st = stats(values_of(conn, cid), c["lsl"], c["usl"])
-    return {"characteristic_id": cid, "measurements": rows, "stats": st, "today": dt.date.today().isoformat()}
+    rows = ordered(conn, cid)
+    st = stats([r["value"] for r in rows], c["lsl"], c["usl"])
+    return {"characteristic_id": cid, "measurements": rows[::-1][:200], "stats": st, "today": dt.date.today().isoformat()}
 
 
 def api_get(ctx):

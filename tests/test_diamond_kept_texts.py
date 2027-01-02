@@ -175,3 +175,27 @@ class KeptTextsTest(ServerCase):
         self.post("/pn/bom", {"file": "PN;Désignation;Matière\nX-1;Équerre;\nX-2;Aimant rond;NdFeB", "mode": "apply"})
         self.assertEqual([(b["pn"], b["rev"], b["designation"], b["supplier"], b["material"]) for b in self.get("/pn")["bom"]],
                          [("X-1", "C", "Équerre", "Acme", ""), ("X-2", "B", "Aimant rond", "Acme", "NdFeB")])
+
+    # ------------------------------------------------------------ figures that say what was entered
+    def measured(self, values, **fields):
+        cid = self.post("/characteristics", dict({"label": "Cote", "nominal": "10", "tol": "1"}, **fields))["created_id"]
+        return cid, self.post("/cplans/measures", {"characteristic_id": cid, "values": values})
+
+    def test_the_cpk_does_not_depend_on_how_the_dates_are_written(self):
+        days = [(11, d) for d in range(1, 29)] + [(12, d) for d in range(1, 15)]
+        values = ["{:.3f}".format(9.8 + 0.01 * i + 0.005 * (i % 2)) for i in range(len(days))]
+        found = []
+        for form in ("2026-{0:02d}-{1:02d}", "{1:02d}/{0:02d}/2026", "{1:02d}/{0:02d}/2026 14:05", "2026-{0:02d}-{1:02d}T14:05:00"):
+            _cid, res = self.measured("\n".join("{};{}".format(v, form.format(*d)) for v, d in zip(values, days)))
+            self.assertEqual(res["measurements"][0]["taken_at"], form.format(12, 14))  # kept as typed, the latest first
+            found.append(res["stats"]["cpk"])
+        self.assertEqual(len(set(found)), 1, found)
+
+    def test_a_date_nobody_can_read_is_refused_and_nothing_is_added(self):
+        cid, _res = self.measured("10,0;01/11/2026")
+        for bad in ("12/22/2026", "hier", "22/12/26"):
+            self.assertIn(bad, self.refused("/cplans/measures", {"characteristic_id": cid, "values": "10,1;02/11/2026\n10,2;" + bad}))
+        self.assertEqual(self.get("/cplans/measures/{}".format(cid))["stats"]["n"], 1)
+        for plain in ("Valeur;Lot\n10,1;lot 12", "Lot;Valeur\nlot 12;10,1", "Valeur;Date;Lot\n10,1;;lot 12"):  # no date given: the moment of the entry
+            res = self.post("/cplans/measures", {"characteristic_id": cid, "values": plain})
+            self.assertEqual((res["added"], res["measurements"][0]["sample"]), (1, "lot 12"))
