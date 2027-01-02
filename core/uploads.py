@@ -19,6 +19,7 @@ RawFile.image() after checking the reader's role on the project.
 import hashlib
 import io
 import re
+import threading
 import zipfile
 from pathlib import Path
 
@@ -227,17 +228,17 @@ def _store(ctx, project_id, module, upload, mime):
     path = file_path(ctx.data_dir, project_id, digest, mime)
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_suffix(path.suffix + ".part")
+        tmp = path.with_suffix("{}.{}.part".format(path.suffix, threading.get_ident()))  # the same file may arrive twice at once
         tmp.write_bytes(upload.data)
         tmp.replace(path)  # atomic: a reader never sees half a file
     if existing is not None:
         return dict(existing)
-    new_id = conn.execute(
-        "INSERT INTO attachments (project_id, module, sha256, mime, size, original_name, created_by, "
+    conn.execute(
+        "INSERT OR IGNORE INTO attachments (project_id, module, sha256, mime, size, original_name, created_by, "
         "created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
         (project_id, module, digest, mime, len(upload.data), _clean_name(upload.filename),
-         ctx.user["id"], db.utc_now())).lastrowid
-    return dict(conn.execute("SELECT * FROM attachments WHERE id = ?", (new_id,)).fetchone())
+         ctx.user["id"], db.utc_now()))
+    return dict(conn.execute("SELECT * FROM attachments WHERE project_id = ? AND module = ? AND sha256 = ?", (project_id, module, digest)).fetchone())
 
 
 def file_path(data_dir, project_id, digest, mime):

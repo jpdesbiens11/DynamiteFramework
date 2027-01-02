@@ -24,7 +24,7 @@ from .stamp_office import stamp as office_stamp
 
 KINDS = {"docx", "xlsx", "pptx", "csv", "pdf"}
 REGISTER = "extracts.jsonl"
-_lock = threading.Lock()
+_lock = threading.RLock()
 
 
 def _ext(filename):
@@ -77,7 +77,16 @@ def renamed(filename, label):
 
 
 def apply(ctx, raw, path, live_conn):
-    """Stamp `raw` (a RawFile) for the person and register it; returns the RawFile to send."""
+    """Stamp `raw` (a RawFile) for the person and register it; returns the RawFile to send. One file at a time."""
+    with _lock:
+        out, entry = _stamp(ctx, raw, path, live_conn)
+    # outside the lock: this line waits for a request that is writing, and that one may be waiting for the lock
+    audit.log_action(live_conn, ctx.user["id"], "data_extracted", "baseline", entry["n"],
+                     {"file": entry["file"], "baseline": entry["baseline"], "sha256": entry["sha256"]}, ctx.ip)
+    return out
+
+
+def _stamp(ctx, raw, path, live_conn):
     data_dir = ctx.data_dir
     rec = getattr(ctx, "baseline", None)
     now = dt.datetime.now()
@@ -86,7 +95,8 @@ def apply(ctx, raw, path, live_conn):
     initials = prefs.get(live_conn, who["id"]).get("initials", "") or ""
     recs = baselines.records(data_dir)
     last = recs[-1] if recs else None
-    number = (entries(data_dir)[-1]["n"] + 1) if entries(data_dir) else 1  # final number given by _append (same lock order)
+    last_line = entries(data_dir)[-1:]  # under _lock until the line is written (apply): the number in the file is the one of the register
+    number = last_line[0]["n"] + 1 if last_line else 1
     if rec:
         first = "Révision de référence {} — « {} » — figée le {} (empreinte {})".format(
             rec["label"], rec["title"], rec["local"], rec["sha256"][:12])
@@ -114,11 +124,9 @@ def apply(ctx, raw, path, live_conn):
         "baseline_sha256": rec["sha256"] if rec else None, "after": last["label"] if (last and not rec) else None,
         "route": path, "query": {k: v for k, v in (ctx.query or {}).items()}, "file": filename,
         "original": raw.filename, "kind": ext, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()})
-    audit.log_action(live_conn, who["id"], "data_extracted", "baseline", entry["n"],
-                     {"file": filename, "baseline": entry["baseline"], "sha256": entry["sha256"]}, ctx.ip)
     out = RawFile(data, filename, raw.content_type)
     out.export = False
-    return out
+    return out, entry
 
 
 # --------------------------------------------------------------------------

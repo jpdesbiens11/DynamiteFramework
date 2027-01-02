@@ -14,6 +14,7 @@ import csv
 import hashlib
 import io
 import re
+import threading
 from pathlib import Path
 
 from . import audit, db, permissions, uploads, validate
@@ -150,7 +151,7 @@ def api_image(ctx):
     path = _path(ctx.data_dir, sha, mime)
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_suffix(path.suffix + ".part")
+        tmp = path.with_suffix("{}.{}.part".format(path.suffix, threading.get_ident()))  # the same image may arrive twice at once
         tmp.write_bytes(data)
         tmp.replace(path)
     ctx.conn.execute("UPDATE ui_audits SET image_sha = ?, image_mime = ? WHERE id = ?", (sha, mime, item_id))

@@ -321,6 +321,7 @@ def _insert_space(ctx, z, tables, info, maps, user_map, key, types):
             target.write_bytes(z.read(member))
     for _key, hook in modules.restore_hooks():
         hook(ctx.conn, maps, old["key"], key)
+    backup.fix_counter(ctx.conn, pid)
     return pid, counts, lost
 
 
