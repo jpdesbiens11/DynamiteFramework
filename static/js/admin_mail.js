@@ -60,7 +60,9 @@
     const fields = { host, port, security, username: user, sender, sender_name: name, public_url: url, contact_to: cTo,
       contact_origin: cOrigin };
     const checks = { enabled: on, contact_enabled: cOn };
-    const state = () => JSON.stringify([Object.values(fields).map((f) => f.value.trim()), Object.values(checks).map((c) => c.checked), pass.value]);
+    const wipe = el("input", { type: "checkbox" });  // acts with « Enregistrer », like the rest of the form
+    const state = () => JSON.stringify([Object.values(fields).map((f) => f.value.trim()), Object.values(checks).map((c) => c.checked), pass.value,
+      wipe.checked]);
     const saved = state();
     const load = el("input", { type: "file", accept: ".json,application/json", hidden: true });
     load.addEventListener("change", async () => {
@@ -89,6 +91,7 @@
             username: user.value.trim(), sender: sender.value.trim(), sender_name: name.value.trim(), public_url: url.value.trim(),
             contact_enabled: cOn.checked, contact_to: cTo.value.trim(), contact_origin: cOrigin.value.trim() };
           if (pass.value) payload.password = pass.value;
+          else if (wipe.checked) payload.clear_password = true;  // a password typed replaces the saved one: nothing left to erase
           await api.put("/api/admin/mail", payload);
           toast(on.checked ? "Courriel activé : « Mot de passe oublié ? » apparaît sur la page de connexion." : "Réglages enregistrés (courriel coupé).", "success");
           render(body);
@@ -102,11 +105,7 @@
         el("span", { "data-new": "0.60.87-app-password" }, "Gmail : un « mot de passe d'application » de 16 lettres, jamais le mot de "
           + "passe du compte Google — ", outLink(APP_PASSWORDS, "créer un mot de passe d'application ↗"),
           " (validation en deux étapes activée).")),
-      data.has_password ? el("label", { class: "check" }, el("input", { type: "checkbox", onchange: async (ev) => {
-        if (!ev.target.checked) return;
-        try { await api.put("/api/admin/mail", { clear_password: true }); toast("Mot de passe SMTP effacé.", "success"); render(body); }
-        catch (err) { toast(err.message, "error"); }
-      } }), "Effacer le mot de passe enregistré") : null),
+      data.has_password ? el("label", { class: "check" }, wipe, "Effacer le mot de passe enregistré") : null),
       el("div", { class: "form-row" }, field("Expéditeur", sender, "L'adresse « De : » des courriels."), field("Nom de l'expéditeur", name)),
       el("div", { class: "form-row" }, field("Adresse de l'outil", url, "Celle que voit l'équipe : les liens envoyés y mènent.")),
       el("label", { class: "privacy-item" }, on, el("span", null, el("strong", null, "Activer « Mot de passe oublié ? »"),

@@ -79,6 +79,7 @@
         onclick: () => { if (DA.adminUpdateData) DA.adminUpdateData.preselect(p.key); location.hash = "#/admin/update/data"; } },
       "Sauvegarder ou transférer…"),
       el("button", { type: "button", class: "btn", onclick: async () => {
+        if (!p.is_archived && !confirm("Archiver le Space " + p.key + " ? Il disparaît des listes ; rien n'est effacé.")) return;
         try {
           await api.patch("/api/admin/projects/" + p.id, { is_archived: !p.is_archived });
           toast(p.is_archived ? "Space réactivé." : "Space archivé.", "success"); reload();
