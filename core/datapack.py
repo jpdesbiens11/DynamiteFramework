@@ -2,7 +2,7 @@
 
 Export: a sealed zip (core/seal.py) with the accounts WITHOUT their passwords (accounts.json), one file per Space
 with every row tied to it (spaces/<KEY>.json, found by following the foreign keys like core/backup.py) and the
-Space's attachments (attachments/<KEY>/...). All the Spaces or a selection. Data that belongs to no Space
+Space's attachments (attachments/<KEY>/...) and Q&A workbooks (qa_archives/<KEY>/...). All the Spaces or a selection. Data that belongs to no Space
 (preferences, objectives, Timesheet weeks, Audit) only travels with « Site complet » (core/sitemove.py).
 
 Import, step by step (core/update_review.py), nothing written before the last approval:
@@ -18,7 +18,7 @@ import re
 import sqlite3
 import zipfile
 
-from . import APP_VERSION, audit, auth, backup, backup_links, db, modules, permissions, restorepoints, seal, space_ids, uploads
+from . import APP_VERSION, audit, auth, backup, backup_links, db, modules, permissions, restorepoints, seal, space_files, space_ids, uploads
 from . import update_review as review
 from .errors import ApiError
 
@@ -77,6 +77,8 @@ def _members(ctx, projects):
             path = uploads.file_path(ctx.data_dir, p["id"], att["sha256"], att["mime"])
             if path.exists():
                 yield "attachments/{}/{}".format(p["key"], path.name), path.read_bytes()
+        for path in space_files.of_space(ctx.data_dir, p["key"]):
+            yield "{}{}/{}".format(space_files.MEMBER, p["key"], path.name), path.read_bytes()
 
 
 def api_export(ctx):
@@ -319,6 +321,8 @@ def _insert_space(ctx, z, tables, info, maps, user_map, key, types):
         if member in names:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(z.read(member))
+    if "goldmine" in types:
+        space_files.put_back(ctx.data_dir, key, z, "{}{}/".format(space_files.MEMBER, old["key"]))
     for _key, hook in modules.restore_hooks():
         hook(ctx.conn, maps, old["key"], key)
     return pid, counts, lost
