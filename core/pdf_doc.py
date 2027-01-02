@@ -26,6 +26,7 @@ NAVY, INK, MUTED, LINE = (0.11, 0.18, 0.31), (0.09, 0.13, 0.2), (0.4, 0.45, 0.53
 FAMILY = {1: (1, 0.82, 0.25), 2: (0.61, 0.48, 1), 3: (0.24, 0.78, 0.88), 4: (1, 0.54, 0.24), 5: (0.37, 0.82, 0.54),
           6: (1, 0.44, 0.57), 7: (0.3, 0.55, 1), 8: (0.18, 0.77, 0.71)}
 FONTS = {"R": "Helvetica", "B": "Helvetica-Bold", "I": "Helvetica-Oblique"}
+HEAD_LINES = 12  # a title row taller than this is cut: it must leave room for its rows on every page
 WIDE_COLUMNS = 6  # a table of more columns goes to Tabloid landscape
 TEMPLATE = Path(__file__).resolve().parent.parent / "modules" / "testing" / "templates" / "document.docx"
 FOOTER = "Document généré par Dynamite | Framework. La version électronique fait foi ; la version imprimée est pour référence."
@@ -193,6 +194,7 @@ def _table(wr, header, rows, size=8):
         wr.y = top - h
 
     head = [wr.wrap(t, "B", size, w - 7) for t, w in zip(header, cw)]
+    head = [x if len(x) <= HEAD_LINES else x[:HEAD_LINES - 1] + [x[HEAD_LINES - 1][:-1] + "…"] for x in head]
     head_h = max(len(x) for x in head) * lead + 6
 
     def row(cells):
