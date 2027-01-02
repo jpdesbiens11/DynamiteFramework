@@ -7,9 +7,11 @@ import re
 
 from . import audit, auth, db, mail, prefs, space_ids, validate
 from .errors import ApiError
-from .permissions import VALID_ROLES
+from .permissions import GUEST_USERNAME, VALID_ROLES
 
 USERNAME_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{1,31}$")
+GUEST_RESERVED = ("Identifiant « {} » réservé au compte partagé des visiteurs, qui lit sans écrire. Correctif : choisissez un autre identifiant ; pour "
+                  "ouvrir le site aux visiteurs, ⚙ Admin → Comptes → Accès invité.".format(GUEST_USERNAME))
 PROJECT_KEY_RE = re.compile(r"^[A-Z][A-Z0-9]{1,9}$")
 USER_COLUMNS = ("id, username, display_name, is_admin, is_active, must_change_password, created_at, "
                 "title, expertise, route_when, study_profile, email")
@@ -59,6 +61,8 @@ def create_user(ctx):
     if not USERNAME_RE.match(username):
         raise ApiError(400, "Identifiant invalide : 2 à 32 caractères parmi minuscules, "
                             "chiffres, point, tiret et soulignement.")
+    if username == GUEST_USERNAME:
+        raise ApiError(400, GUEST_RESERVED)
     display_name = validate.text(ctx.body, "display_name", 80)
     is_admin = validate.boolean(ctx.body, "is_admin", default=False)
     profile = validate.text(ctx.body, "study_profile", 80, required=False)  # 0.60.01
@@ -95,6 +99,9 @@ def update_user(ctx):
         changes["email"] = mail.clean_email(ctx.body.get("email"))
         if mail.email_taken(ctx.conn, changes["email"], user_id):
             raise ApiError(409, "Ce courriel est déjà celui d'un autre compte.")
+        if is_self and changes["email"].lower() != (target["email"] or "").lower():
+            raise ApiError(400, "Votre propre adresse de récupération se change avec votre mot de passe. Correctif : menu à votre nom → "
+                                "« Courriel de récupération ».")
     for flag in ("is_admin", "is_active"):
         if flag in ctx.body:
             value = validate.boolean(ctx.body, flag)
